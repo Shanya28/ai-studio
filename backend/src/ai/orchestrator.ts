@@ -1,0 +1,195 @@
+import { generate, AiError } from "./client.js";
+import * as S from "./schemas.js";
+import { BRIEF_SYSTEM, briefUser } from "./prompts/brief.js";
+import { EVENT_PROMPTS } from "./prompts/event.js";
+import { BRAND_PROMPTS } from "./prompts/brand.js";
+import { BEAUTY_PROMPTS } from "./prompts/beauty.js";
+import { ASSISTANT_SYSTEM, assistantUser } from "./prompts/assistant.js";
+import { briefContext } from "./prompts/common.js";
+import { buildBudget, budgetTotals, perHead, tierOf, type BudgetLine } from "../domain/money.js";
+import { buildShopping, buildSchedule } from "../domain/quantities.js";
+import { progress, slugify } from "../domain/progress.js";
+
+export type Project = {
+  id: string;
+  userId: string;
+  studio: "event" | "brand" | "beauty";
+  type: string;
+  title: string;
+  palette: S.Brief["palette"];
+  vibe: string;
+  currency: "XOF" | "EUR" | "USD";
+  raw: string;
+  guests: number | null;
+  budget: number | null;
+  date: string | null;
+  time: string | null;
+  place: string | null;
+  link: string | null;
+  modules: Record<string, any>;
+  failed: string[];
+  checked: Record<string, boolean>;
+  checkTotal: number;
+  progress: number;
+  guestList: { name: string; status: "Vient" | "Peut-être" | "Ne vient pas"; via: "lien" | "manuel" }[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const readBrief = (text: string) =>
+  generate({ module: "brief", schema: S.BriefSchema, system: BRIEF_SYSTEM, user: briefUser(text), maxTokens: 700 });
+
+const ctx = (p: Project) =>
+  briefContext({ title: p.title, type: p.type, guests: p.guests, budget: p.budget, palette: p.palette, vibe: p.vibe, date: p.date, time: p.time, place: p.place, raw: p.raw });
+
+/** Un module = un appel. Ils partent ensemble et arrivent séparément. */
+type ModuleSpec = { name: string; schema: any; system: string; maxTokens?: number };
+
+function specsFor(p: Project): ModuleSpec[] {
+  if (p.studio === "brand") return [
+    { name: "strategy", schema: S.BrandStrategySchema, system: BRAND_PROMPTS.strategy },
+    { name: "names", schema: S.BrandNamesSchema, system: BRAND_PROMPTS.names },
+    { name: "visual", schema: S.BrandVisualSchema, system: BRAND_PROMPTS.visual },
+    { name: "products", schema: S.BrandProductsSchema, system: BRAND_PROMPTS.products },
+    { name: "packaging", schema: S.BrandPackagingSchema, system: BRAND_PROMPTS.packaging },
+    { name: "social", schema: S.BrandSocialSchema, system: BRAND_PROMPTS.social, maxTokens: 2500 },
+    { name: "launch", schema: S.BrandLaunchSchema, system: BRAND_PROMPTS.launch },
+  ];
+  if (p.studio === "beauty") return [
+    { name: "profile", schema: S.BeautyProfileSchema, system: BEAUTY_PROMPTS.profile },
+    { name: "routine", schema: S.RoutineSchema, system: BEAUTY_PROMPTS.routine },
+    { name: "looks", schema: S.LooksSchema, system: BEAUTY_PROMPTS.looks, maxTokens: 2500 },
+    { name: "shopping", schema: S.BeautyShoppingSchema, system: BEAUTY_PROMPTS.shopping },
+    { name: "getready", schema: S.GetReadySchema, system: BEAUTY_PROMPTS.getready },
+  ];
+  return [
+    { name: "theme", schema: S.ThemeSchema, system: EVENT_PROMPTS.theme },
+    { name: "mood", schema: S.MoodSchema, system: EVENT_PROMPTS.mood },
+    { name: "budgetSplit", schema: S.BudgetSplitSchema, system: EVENT_PROMPTS.budgetSplit },
+    { name: "shopping", schema: S.ShoppingSchema, system: EVENT_PROMPTS.shopping, maxTokens: 2500 },
+    { name: "food", schema: S.FoodSchema, system: EVENT_PROMPTS.food },
+    { name: "playlist", schema: S.PlaylistSchema, system: EVENT_PROMPTS.playlist },
+    { name: "activities", schema: S.ActivitiesSchema, system: EVENT_PROMPTS.activities },
+    { name: "schedule", schema: S.ScheduleSchema, system: EVENT_PROMPTS.schedule },
+    { name: "messages", schema: S.MessagesSchema, system: EVENT_PROMPTS.messages },
+    { name: "checklist", schema: S.ChecklistSchema, system: EVENT_PROMPTS.checklist },
+    { name: "invitation", schema: S.InvitationSchema, system: EVENT_PROMPTS.invitation },
+  ];
+}
+
+async function runModules(p: Project, names?: string[]) {
+  const specs = specsFor(p).filter((s) => !names || names.includes(s.name));
+  const results = await Promise.allSettled(
+    specs.map((s) => generate({ module: s.name, schema: s.schema, system: s.system, user: ctx(p), maxTokens: s.maxTokens }))
+  );
+  results.forEach((r, i) => {
+    const name = specs[i]!.name;
+    if (r.status === "fulfilled") {
+      p.modules[name] = r.value;
+      p.failed = p.failed.filter((f) => f !== name);
+    } else if (!p.failed.includes(name)) {
+      p.failed.push(name);
+    }
+  });
+  derive(p);
+  p.updatedAt = new Date().toISOString();
+  return p;
+}
+
+/** Tout ce qui est chiffré, daté ou compté est recalculé ici, jamais renvoyé par le modèle. */
+export function derive(p: Project) {
+  const m = p.modules;
+  if (p.studio === "event") {
+    if (m.budgetSplit && p.budget != null) {
+      const previous: BudgetLine[] = m.budget?.lines ?? [];
+      const lines = buildBudget(p.budget, m.budgetSplit.lines);
+      lines.forEach((l) => { l.real = previous.find((x) => x.cat === l.cat)?.real ?? 0; });
+      m.budget = { total: p.budget, lines, ...budgetTotals(lines, p.budget), perHead: perHead(p.budget, p.guests ?? 1), tier: tierOf(perHead(p.budget, p.guests ?? 1)) };
+    }
+    if (m.shopping?.groups) m.shoppingList = buildShopping(m.shopping.groups, p.guests ?? 1);
+    if (m.schedule?.steps) m.timeline = buildSchedule(p.time ?? "18:00", m.schedule.steps);
+    if (!p.link) p.link = `i/${slugify(p.title)}-${p.id.slice(0, 5)}`;
+    p.checkTotal =
+      (m.checklist?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
+      (m.shoppingList ?? []).reduce((n: number, g: any) => n + g.items.length, 0);
+  }
+  if (p.studio === "brand") {
+    if (m.names?.names?.length && p.title === "Ma marque") p.title = m.names.names[0].name;
+    p.checkTotal = (m.launch?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0);
+    if (m.products?.products) m.productsTotal = m.products.products.reduce((s: number, x: any) => s + x.price, 0);
+  }
+  if (p.studio === "beauty") {
+    p.checkTotal =
+      (m.getready?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
+      (m.shopping?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0);
+    if (m.shopping?.groups) m.shoppingTotal = m.shopping.groups.reduce((s: number, g: any) => s + g.items.reduce((t: number, i: any) => t + i.price, 0), 0);
+  }
+  p.progress = progress(p.checked, p.checkTotal, p.guestList.length > 0);
+  return p;
+}
+
+export async function createProject(userId: string, text: string, overrides: Partial<Project> = {}) {
+  const brief = await readBrief(text);
+  const now = new Date().toISOString();
+  const p: Project = {
+    id: Math.random().toString(36).slice(2, 12),
+    userId, studio: brief.studio, type: brief.type, title: brief.title,
+    palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
+    guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [],
+    createdAt: now, updatedAt: now, ...overrides,
+  };
+  return runModules(p);
+}
+
+export const regenerate = (p: Project, moduleName: string) => runModules(p, [moduleName]);
+
+/* ---------- Assistant : le modèle propose, le serveur applique ---------- */
+export async function ask(p: Project, message: string) {
+  const summary = {
+    studio: p.studio, title: p.title, guests: p.guests, budget: p.budget, palette: p.palette,
+    categories: (p.modules.budget?.lines ?? []).map((l: any) => l.cat),
+    invitation: p.modules.invitation?.template, logo: p.modules.visual?.logo,
+    modules: Object.keys(p.modules),
+  };
+  const out = await generate({
+    module: "assistant", schema: S.AssistantSchema, system: ASSISTANT_SYSTEM,
+    user: assistantUser(summary, message), maxTokens: 800,
+  });
+  await applyOps(p, out.ops);
+  return { ...out, project: p };
+}
+
+export async function applyOps(p: Project, ops: S.PatchOp[]) {
+  for (const op of ops) {
+    switch (op.op) {
+      case "setBudget": p.budget = op.value; break;
+      case "setGuests": p.guests = op.value; break;
+      case "setPalette": p.palette = op.value; if (p.modules.visual) p.modules.visual.palette = op.value; break;
+      case "setInvitationTemplate": p.modules.invitation = { ...(p.modules.invitation ?? {}), template: op.value }; break;
+      case "setTitle": p.title = op.value; break;
+      case "setLogo": if (p.modules.visual) p.modules.visual.logo = op.value; break;
+      case "scaleCategory": {
+        const line = p.modules.budgetSplit?.lines?.find((l: any) => l.cat.toLowerCase() === op.cat.toLowerCase());
+        if (line) line.share = Math.max(0.01, line.share * op.factor);
+        break;
+      }
+      case "scalePrices":
+        if (p.modules.products?.products)
+          p.modules.products.products = p.modules.products.products.map((x: any) => ({ ...x, price: Math.round((x.price * op.factor) / 500) * 500 }));
+        break;
+      case "trimRoutine":
+        if (p.modules.routine) {
+          p.modules.routine.matin = p.modules.routine.matin.slice(0, op.value);
+          p.modules.routine.soir = p.modules.routine.soir.slice(0, op.value);
+        }
+        break;
+      case "regenerate": await runModules(p, [op.module]); break;
+    }
+  }
+  derive(p);
+  p.updatedAt = new Date().toISOString();
+  return p;
+}
+
+export { AiError };

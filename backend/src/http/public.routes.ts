@@ -1,0 +1,38 @@
+import { Router } from "express";
+import { z } from "zod";
+import { store } from "../store/index.js";
+import { asyncRoute, rateLimit } from "./middleware.js";
+import { derive } from "../ai/orchestrator.js";
+
+/** Pages d'invitation : accessibles sans compte, c'est tout l'intérêt du lien. */
+export const publicRoutes = Router();
+const rsvpLimit = rateLimit(20, 10 * 60 * 1000);
+
+publicRoutes.get("/i/:slug", asyncRoute(async (req, res) => {
+  const p = await store.getProjectByLink(`i/${req.params.slug}`);
+  if (!p) return res.status(404).json({ error: "Invitation introuvable" });
+  res.json({
+    title: p.title,
+    date: p.date, time: p.time, place: p.place,
+    palette: p.palette,
+    invitation: p.modules.invitation ?? null,
+    theme: p.modules.theme ? { name: p.modules.theme.name, dress: p.modules.theme.dress } : null,
+    host: null,
+    responded: p.guestList.length,
+  });
+}));
+
+publicRoutes.post("/i/:slug/rsvp", rsvpLimit, asyncRoute(async (req, res) => {
+  const { name, status } = z.object({
+    name: z.string().min(1).max(40),
+    status: z.enum(["Vient", "Peut-être", "Ne vient pas"]),
+  }).parse(req.body);
+  const p = await store.getProjectByLink(`i/${req.params.slug}`);
+  if (!p) return res.status(404).json({ error: "Invitation introuvable" });
+  const existing = p.guestList.find((g) => g.name.toLowerCase() === name.toLowerCase());
+  if (existing) existing.status = status;
+  else p.guestList.push({ name, status, via: "lien" });
+  derive(p);
+  await store.saveProject(p);
+  res.status(201).json({ ok: true, message: "C'est noté" });
+}));

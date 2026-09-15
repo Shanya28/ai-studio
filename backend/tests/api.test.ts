@@ -1,0 +1,108 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createApp } from "../src/index.js";
+import type { Server } from "node:http";
+
+let server: Server;
+const base = () => `http://127.0.0.1:${(server.address() as any).port}`;
+const start = () => new Promise<void>((r) => { server = createApp().listen(0, r); });
+const stop = () => new Promise<void>((r) => { server.close(() => r()); });
+
+const call = async (path: string, init: RequestInit = {}) => {
+  const res = await fetch(base() + path, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
+  return { status: res.status, body: await res.json().catch(() => null) as any };
+};
+
+test("parcours complet : compte, projet, RSVP public, assistant", async (t) => {
+  await start();
+  t.after(stop);
+
+  const health = await call("/health");
+  assert.equal(health.body.ok, true);
+
+  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "shanya@example.com", password: "motdepasse1", name: "Shanya" }) });
+  assert.equal(reg.status, 201);
+  const auth = { Authorization: `Bearer ${reg.body.token}` };
+
+  const dup = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "shanya@example.com", password: "motdepasse1" }) });
+  assert.equal(dup.status, 409);
+
+  const weak = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "court" }) });
+  assert.equal(weak.status, 400);
+
+  const anon = await call("/projects");
+  assert.equal(anon.status, 401);
+
+  const created = await call("/projects", {
+    method: "POST", headers: auth,
+    body: JSON.stringify({ text: "mon anniversaire des 20 ans, 15 personnes, rose et argent, budget 150 000 FCFA" }),
+  });
+  assert.equal(created.status, 201);
+  const id = created.body.id;
+  assert.equal(created.body.modules.budget.total, 150_000);
+
+  const list = await call("/projects", { headers: auth });
+  assert.equal(list.body.length, 1);
+  assert.equal(list.body[0].id, id);
+
+  // le projet d'une autre personne reste invisible
+  const other = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "autre@example.com", password: "motdepasse1" }) });
+  const stolen = await call(`/projects/${id}`, { headers: { Authorization: `Bearer ${other.body.token}` } });
+  assert.equal(stolen.status, 404);
+
+  // page publique, sans compte
+  const slug = created.body.link.replace("i/", "");
+  const page = await call(`/public/i/${slug}`);
+  assert.equal(page.status, 200);
+  assert.equal(page.body.title, created.body.title);
+
+  const rsvp = await call(`/public/i/${slug}/rsvp`, { method: "POST", body: JSON.stringify({ name: "Awa", status: "Vient" }) });
+  assert.equal(rsvp.status, 201);
+  const again = await call(`/public/i/${slug}/rsvp`, { method: "POST", body: JSON.stringify({ name: "awa", status: "Peut-être" }) });
+  assert.equal(again.status, 201);
+
+  const reloaded = await call(`/projects/${id}`, { headers: auth });
+  assert.equal(reloaded.body.guestList.length, 1, "une invitée qui répond deux fois ne compte qu'une fois");
+  assert.equal(reloaded.body.guestList[0].status, "Peut-être");
+  assert.equal(reloaded.body.progress, 35, "les premières réponses font avancer le projet");
+
+  // édition manuelle
+  const patched = await call(`/projects/${id}`, {
+    method: "PATCH", headers: auth,
+    body: JSON.stringify({ checked: { "c:0": true }, title: "Mes 20 ans 🎂" }),
+  });
+  assert.equal(patched.body.title, "Mes 20 ans 🎂");
+  assert.ok(patched.body.progress > 35);
+
+  // assistant
+  const asked = await call(`/projects/${id}/ask`, { method: "POST", headers: auth, body: JSON.stringify({ message: "je n'ai que 100 000 FCFA" }) });
+  assert.equal(asked.status, 200);
+  assert.equal(asked.body.project.budget, 100_000);
+  assert.equal(asked.body.project.modules.budget.lines.reduce((s: number, l: any) => s + l.est, 0), 100_000);
+
+  // opérations directes, sans modèle
+  const ops = await call(`/projects/${id}/ops`, { method: "POST", headers: auth, body: JSON.stringify({ ops: [{ op: "setPalette", value: "sauge" }] }) });
+  assert.equal(ops.body.palette, "sauge");
+
+  const bad = await call(`/projects/${id}/ops`, { method: "POST", headers: auth, body: JSON.stringify({ ops: [{ op: "supprimeTout" }] }) });
+  assert.equal(bad.status, 400);
+
+  const usage = await call("/projects/_usage/recent", { headers: auth });
+  assert.ok(usage.body.calls > 0);
+
+  const gone = await call(`/projects/${id}`, { method: "DELETE", headers: auth });
+  assert.equal(gone.status, 204);
+});
+
+test("la limite de débit protège les routes qui coûtent de l'argent", async (t) => {
+  await start();
+  t.after(stop);
+  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "limite@example.com", password: "motdepasse1" }) });
+  const auth = { Authorization: `Bearer ${reg.body.token}` };
+  let blocked = false;
+  for (let i = 0; i < 14; i++) {
+    const r = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: "anniversaire 10 personnes budget 80 000 FCFA" }) });
+    if (r.status === 429) { blocked = true; break; }
+  }
+  assert.equal(blocked, true);
+});

@@ -1,0 +1,109 @@
+import { Router } from "express";
+import { z } from "zod";
+import { store } from "../store/index.js";
+import { asyncRoute, auth, rateLimit, type AuthedRequest } from "./middleware.js";
+import { createProject, regenerate, ask, applyOps, derive } from "../ai/orchestrator.js";
+import { PatchOpSchema } from "../ai/schemas.js";
+import { getUsage } from "../ai/client.js";
+
+export const projectRoutes = Router();
+projectRoutes.use(auth);
+
+/** Les routes qui appellent le modèle sont limitées plus sévèrement que les autres. */
+const aiLimit = rateLimit(12, 60 * 60 * 1000);
+const writeLimit = rateLimit(120, 60 * 1000);
+
+projectRoutes.get("/", asyncRoute(async (req: AuthedRequest, res) => {
+  const list = await store.listProjects(req.userId!);
+  res.json(list.map((p) => ({
+    id: p.id, studio: p.studio, title: p.title, palette: p.palette, progress: (p as any).progress ?? 30,
+    guests: p.guests, budget: p.budget, link: p.link, updatedAt: p.updatedAt, failed: p.failed,
+  })));
+}));
+
+projectRoutes.post("/", aiLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  const { text, overrides } = z.object({
+    text: z.string().min(10, "Écris une phrase pour que je comprenne ton projet").max(1200),
+    overrides: z.record(z.unknown()).optional(),
+  }).parse(req.body);
+  const project = await createProject(req.userId!, text, overrides as any);
+  await store.saveProject(project);
+  res.status(201).json(project);
+}));
+
+projectRoutes.get("/:id", asyncRoute(async (req: AuthedRequest, res) => {
+  const p = await store.getProject(req.params.id!, req.userId!);
+  if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  res.json(p);
+}));
+
+projectRoutes.delete("/:id", asyncRoute(async (req: AuthedRequest, res) => {
+  const ok = await store.deleteProject(req.params.id!, req.userId!);
+  res.status(ok ? 204 : 404).end();
+}));
+
+/** Édition manuelle : cases cochées, dépenses réelles, textes modifiés à la main. */
+projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  const body = z.object({
+    checked: z.record(z.boolean()).optional(),
+    spent: z.record(z.number().min(0)).optional(),
+    title: z.string().min(2).max(60).optional(),
+    invitation: z.record(z.string().max(120)).optional(),
+    guestList: z.array(z.object({
+      name: z.string().min(1).max(40),
+      status: z.enum(["Vient", "Peut-être", "Ne vient pas"]),
+      via: z.enum(["lien", "manuel"]),
+    })).optional(),
+  }).parse(req.body);
+  const p = await store.getProject(req.params.id!, req.userId!);
+  if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  if (body.checked) Object.assign(p.checked, body.checked);
+  if (body.title) p.title = body.title;
+  if (body.invitation) p.modules.invitation = { ...(p.modules.invitation ?? {}), ...body.invitation };
+  if (body.guestList) p.guestList = body.guestList;
+  if (body.spent && p.modules.budget?.lines)
+    for (const line of p.modules.budget.lines) if (body.spent[line.cat] != null) line.real = body.spent[line.cat]!;
+  derive(p);
+  await store.saveProject(p);
+  res.json(p);
+}));
+
+/** L'assistant contextuel : une phrase entre, des opérations appliquées sortent. */
+projectRoutes.post("/:id/ask", aiLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  const { message } = z.object({ message: z.string().min(2).max(500) }).parse(req.body);
+  const p = await store.getProject(req.params.id!, req.userId!);
+  if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  const out = await ask(p, message);
+  await store.saveProject(p);
+  res.json({ reply: out.reply, focus: out.focus, ops: out.ops, project: p });
+}));
+
+/** Application directe d'opérations, sans passer par le modèle (boutons de l'interface). */
+projectRoutes.post("/:id/ops", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  const { ops } = z.object({ ops: z.array(PatchOpSchema).max(6) }).parse(req.body);
+  const p = await store.getProject(req.params.id!, req.userId!);
+  if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  await applyOps(p, ops);
+  await store.saveProject(p);
+  res.json(p);
+}));
+
+projectRoutes.post("/:id/regenerate", aiLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  const { module } = z.object({ module: z.string().min(2).max(30) }).parse(req.body);
+  const p = await store.getProject(req.params.id!, req.userId!);
+  if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  await regenerate(p, module);
+  await store.saveProject(p);
+  res.json(p);
+}));
+
+projectRoutes.get("/_usage/recent", asyncRoute(async (_req, res) => {
+  const rows = getUsage();
+  res.json({
+    calls: rows.length,
+    costUsd: Number(rows.reduce((s, r) => s + r.costUsd, 0).toFixed(4)),
+    avgMs: rows.length ? Math.round(rows.reduce((s, r) => s + r.ms, 0) / rows.length) : 0,
+    repairRate: rows.length ? Number((rows.filter((r) => r.repaired).length / rows.length).toFixed(2)) : 0,
+    rows: rows.slice(-25),
+  });
+}));

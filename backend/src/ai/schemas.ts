@@ -1,0 +1,170 @@
+import { z } from "zod";
+
+/* =========================================================================
+   Contrats de données. Toute sortie de modèle passe par ici avant d'exister.
+   Si la validation échoue, la réponse est rejetée puis réparée, jamais affichée.
+   ========================================================================= */
+
+export const PaletteKey = z.enum(["rose-argent", "rose-or", "sauge", "bordeaux", "lavande"]);
+export const StudioId = z.enum(["event", "brand", "beauty"]);
+
+/* ---------- 1. Lecture de la demande (remplace les expressions régulières) ---------- */
+export const BriefSchema = z.object({
+  studio: StudioId,
+  type: z.string().min(2).max(40),
+  title: z.string().min(2).max(60),
+  guests: z.number().int().min(1).max(500).nullable(),
+  budget: z.number().int().min(0).max(100000000).nullable(),
+  currency: z.enum(["XOF", "EUR", "USD"]).default("XOF"),
+  palette: PaletteKey,
+  vibe: z.string().min(3).max(40),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  time: z.string().regex(/^\d{2}:\d{2}$/).nullable(),
+  place: z.string().max(80).nullable(),
+  missing: z.array(z.string()).max(6),
+});
+export type Brief = z.infer<typeof BriefSchema>;
+
+/* ---------- 2. Modules Event ---------- */
+export const ThemeSchema = z.object({
+  name: z.string().min(2).max(40),
+  concept: z.string().min(40).max(400),
+  dress: z.string().max(120),
+  lighting: z.string().max(120),
+  focal: z.string().max(120),
+});
+export const MoodSchema = z.object({
+  tiles: z.array(z.object({
+    kind: z.enum(["table", "cake", "flowers", "lights", "drape", "balloons", "jewels"]),
+    label: z.string().max(30),
+    note: z.string().max(120),
+  })).min(5).max(8),
+});
+/** Le modèle choisit la répartition, jamais les montants : le calcul est fait en TypeScript. */
+export const BudgetSplitSchema = z.object({
+  lines: z.array(z.object({
+    cat: z.string().min(2).max(40),
+    share: z.number().min(0.01).max(0.6),
+    why: z.string().max(120),
+  })).min(4).max(10),
+});
+export const ShoppingSchema = z.object({
+  groups: z.array(z.object({
+    group: z.string().max(30),
+    items: z.array(z.object({
+      label: z.string().max(60),
+      perGuest: z.number().min(0).max(10).nullable(),
+      fixed: z.number().int().min(0).max(999).nullable(),
+    })).min(2).max(10),
+  })).min(3).max(6),
+});
+export const FoodSchema = z.object({
+  sections: z.array(z.object({ name: z.string().max(30), items: z.array(z.string().max(80)).min(2).max(8) })).min(3).max(5),
+});
+export const PlaylistSchema = z.object({
+  blocks: z.array(z.object({ moment: z.string().max(40), mood: z.string().max(120) })).min(4).max(8),
+});
+export const ActivitiesSchema = z.object({ items: z.array(z.string().max(80)).min(3).max(6) });
+/** Offsets en minutes depuis l'heure de début : les horaires réels sont calculés en code. */
+export const ScheduleSchema = z.object({
+  steps: z.array(z.object({ offsetMin: z.number().int().min(0).max(720), label: z.string().max(60) })).min(4).max(10),
+});
+export const MessagesSchema = z.object({
+  whatsapp: z.string().max(700),
+  reminder: z.string().max(400),
+  caption: z.string().max(300),
+  thanks: z.string().max(300),
+});
+export const ChecklistSchema = z.object({
+  groups: z.array(z.object({ group: z.string().max(40), items: z.array(z.string().max(80)).min(2).max(8) })).min(3).max(5),
+});
+export const InvitationSchema = z.object({
+  template: z.enum(["arche", "botanique", "editorial", "monogramme", "confetti"]),
+  line1: z.string().max(30),
+  line5: z.string().max(60),
+});
+
+/* ---------- 3. Modules Brand ---------- */
+export const BrandStrategySchema = z.object({
+  positionnement: z.string().min(40).max(400),
+  cible: z.string().max(300),
+  promesse: z.string().max(200),
+  differenciation: z.string().max(200),
+  valeurs: z.array(z.string().max(30)).length(3),
+  personnalite: z.array(z.string().max(20)).length(3),
+});
+export const BrandNamesSchema = z.object({
+  names: z.array(z.object({ name: z.string().min(2).max(30), why: z.string().max(160) })).length(3),
+  taglines: z.array(z.string().max(60)).length(3),
+});
+export const BrandVisualSchema = z.object({
+  palette: PaletteKey,
+  logo: z.enum(["wordmark", "monogramme", "embleme"]),
+  typo: z.array(z.string().max(120)).length(2),
+  direction: z.string().max(300),
+});
+export const BrandProductsSchema = z.object({
+  products: z.array(z.object({
+    name: z.string().max(40),
+    price: z.number().int().min(500).max(5000000),
+    note: z.string().max(120),
+  })).min(3).max(6),
+});
+export const BrandPackagingSchema = z.object({
+  items: z.array(z.object({ name: z.string().max(30), detail: z.string().max(140) })).min(3).max(5),
+  unboxing: z.array(z.string().max(80)).min(3).max(6),
+});
+export const BrandSocialSchema = z.object({
+  bio: z.string().max(300),
+  captions: z.array(z.string().max(400)).length(3),
+  calendar: z.array(z.object({ day: z.string().max(20), idea: z.string().max(120) })).min(5).max(8),
+});
+export const BrandLaunchSchema = ChecklistSchema;
+
+/* ---------- 4. Modules Beauty ---------- */
+export const BeautyProfileSchema = z.object({
+  peau: z.enum(["Sèche", "Mixte", "Mixte à grasse", "Grasse", "Sensible", "Normale"]),
+  objectifs: z.array(z.string().max(60)).min(1).max(4),
+  style: z.string().max(40),
+});
+export const RoutineSchema = z.object({
+  matin: z.array(z.object({ step: z.string().max(50), why: z.string().max(140) })).min(3).max(6),
+  soir: z.array(z.object({ step: z.string().max(50), why: z.string().max(140) })).min(3).max(6),
+});
+export const LooksSchema = z.object({
+  looks: z.array(z.object({
+    name: z.string().max(30),
+    desc: z.string().max(200),
+    steps: z.array(z.string().max(60)).min(3).max(8),
+  })).length(3),
+  hair: z.array(z.string().max(80)).min(3).max(5),
+  nails: z.array(z.object({ style: z.enum(["french", "dots", "fleur", "diag"]), name: z.string().max(30) })).min(3).max(4),
+});
+export const BeautyShoppingSchema = z.object({
+  groups: z.array(z.object({
+    group: z.string().max(30),
+    items: z.array(z.object({ label: z.string().max(60), price: z.number().int().min(200).max(500000) })).min(2).max(8),
+  })).min(2).max(4),
+});
+export const GetReadySchema = ChecklistSchema;
+
+/* ---------- 5. Assistant : le modèle renvoie des opérations, pas du texte ---------- */
+export const PatchOpSchema = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("setBudget"), value: z.number().int().min(0) }),
+  z.object({ op: z.literal("setGuests"), value: z.number().int().min(1).max(500) }),
+  z.object({ op: z.literal("setPalette"), value: PaletteKey }),
+  z.object({ op: z.literal("setInvitationTemplate"), value: z.enum(["arche", "botanique", "editorial", "monogramme", "confetti"]) }),
+  z.object({ op: z.literal("scaleCategory"), cat: z.string().max(40), factor: z.number().min(0.2).max(3) }),
+  z.object({ op: z.literal("scalePrices"), factor: z.number().min(0.2).max(3) }),
+  z.object({ op: z.literal("setTitle"), value: z.string().min(2).max(60) }),
+  z.object({ op: z.literal("setLogo"), value: z.enum(["wordmark", "monogramme", "embleme"]) }),
+  z.object({ op: z.literal("trimRoutine"), value: z.number().int().min(2).max(6) }),
+  z.object({ op: z.literal("regenerate"), module: z.string().max(30) }),
+]);
+export const AssistantSchema = z.object({
+  reply: z.string().min(3).max(240),
+  focus: z.string().max(20).nullable(),
+  ops: z.array(PatchOpSchema).max(6),
+});
+export type AssistantOut = z.infer<typeof AssistantSchema>;
+export type PatchOp = z.infer<typeof PatchOpSchema>;
