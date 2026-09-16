@@ -33,6 +33,10 @@ export type Project = {
   checkTotal: number;
   progress: number;
   guestList: { name: string; status: "Vient" | "Peut-être" | "Ne vient pas"; via: "lien" | "manuel" }[];
+  /** Notes libres du Creative Board : jamais générées par le modèle, seulement écrites
+      et déplacées par l'utilisatrice. Position en pourcentage du board, pas en pixels,
+      pour rester correcte quelle que soit la taille d'écran. */
+  notes: { id: string; text: string; x: number; y: number; color: string }[];
   createdAt: string;
   updatedAt: string;
 };
@@ -152,7 +156,7 @@ export async function createProject(userId: string, text: string, overrides: Par
     userId, studio: brief.studio, type: brief.type, title: brief.title,
     palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
-    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [],
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [],
     createdAt: now, updatedAt: now, ...overrides,
   };
   return runModules(p);
@@ -181,7 +185,7 @@ export async function createProjectStreaming(
     userId, studio: brief.studio, type: brief.type, title: brief.title,
     palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
-    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [],
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [],
     createdAt: now, updatedAt: now, ...overrides,
   };
   await onEvent({ type: "project", project: p });

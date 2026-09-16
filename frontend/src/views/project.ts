@@ -8,8 +8,10 @@ import { Panel } from "../panels/event";
 import { PanelBrand } from "../panels/brand";
 import { PanelBeauty } from "../panels/beauty";
 import { Dashboard } from "./dashboard";
+import { Board } from "./board";
 
 function panelOf(p: ProjectType): string {
+  if (state.tab === "board") return Board(p);
   return p.studio === "brand" ? PanelBrand(p) : p.studio === "beauty" ? PanelBeauty(p) : Panel(p);
 }
 

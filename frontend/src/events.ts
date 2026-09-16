@@ -7,7 +7,8 @@ import { runFx } from "./fx";
 import { submitAuth } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
 import { submitPublicRsvp } from "./views/public";
-import type { PaymentMethod } from "./types";
+import type { PaymentMethod, BoardNote } from "./types";
+import { PALETTES } from "./lib/palettes";
 
 export async function sendAI(): Promise<void> {
   const inp = $("#ai-in") as HTMLInputElement | null; if (!inp) return;
@@ -89,6 +90,13 @@ document.addEventListener("click", async e => {
     return toast("Copié, colle-le dans WhatsApp");
   }
   if ((n = el("[data-ai]"))) { const f = $("#ai-in") as HTMLInputElement | null; if (f) f.value = n.dataset.ai!; return sendAI(); }
+  if ((n = el("[data-note-del]"))) {
+    if (!p) return;
+    const notes = p.notes.filter(x => x.id !== n!.dataset.noteDel);
+    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes } })); }
+    catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
   if ((n = el("[data-act]"))) {
     const a = n.dataset.act;
     if (a === "ai-send") return sendAI();
@@ -178,6 +186,30 @@ document.addEventListener("click", async e => {
     if (a === "retry-checkout") { return go("checkout"); }
     if (a === "change-method") { state.checkout.method = null; return go("checkout"); }
     if (a === "buy-credits") { return go("pricing"); }
+    if (a === "board-add-note") {
+      if (!p) return;
+      const c = PALETTES[p.palette].c;
+      const note: BoardNote = {
+        id: Math.random().toString(36).slice(2, 10), text: "",
+        x: 8 + Math.random() * 60, y: 8 + Math.random() * 50,
+        color: [c[0], c[1], "#fff"][p.notes.length % 3]!,
+      };
+      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes: [...p.notes, note] } })); }
+      catch (err: any) { toast(err.message); }
+      return renderFn();
+    }
+    if (a === "board-create") {
+      if (!p) return;
+      try {
+        const out = await api<{ reply: string; focus: string | null; project: Project }>(`/projects/${p.id}/ask`, {
+          method: "POST", body: { message: "Propose de nouvelles créations qui prolongent ce qui existe déjà sur ce projet, cohérentes avec le reste." },
+        });
+        replaceProject(out.project);
+        if (out.focus && zonesOf(out.project).some(z => z[0] === out.focus)) state.tab = out.focus;
+        toast(out.reply);
+      } catch (err: any) { toast(err.message); }
+      return renderFn();
+    }
   }
 });
 
@@ -205,6 +237,14 @@ document.addEventListener("change", async e => {
       const body = field === "title" ? { title: val } : { invitation: { [field]: val } };
       replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body })); renderFn();
     } catch (err: any) { toast(err.message); }
+    return;
+  }
+  const note = target.closest("[data-note-text]") as HTMLTextAreaElement | null;
+  if (note && p) {
+    const id = note.dataset.noteText!;
+    const notes = p.notes.map(x => x.id === id ? { ...x, text: note.value } : x);
+    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes } })); }
+    catch (err: any) { toast(err.message); }
   }
 });
 
@@ -220,6 +260,35 @@ document.addEventListener("input", e => {
     return;
   }
   if ((target as HTMLElement).id === "brief") state.draft.text = (target as HTMLTextAreaElement).value;
+});
+
+/* ---------- CREATIVE BOARD : notes déplaçables ---------- */
+let dragNote: { id: string; el: HTMLElement; board: HTMLElement } | null = null;
+document.addEventListener("pointerdown", e => {
+  const handle = (e.target as HTMLElement).closest("[data-note-drag]") as HTMLElement | null;
+  if (!handle) return;
+  const card = handle.closest(".board-note") as HTMLElement | null;
+  const board = document.getElementById("board-notes");
+  if (!card || !board) return;
+  handle.setPointerCapture(e.pointerId);
+  dragNote = { id: handle.dataset.noteDrag!, el: card, board };
+  card.classList.add("dragging");
+});
+document.addEventListener("pointermove", e => {
+  if (!dragNote) return;
+  const r = dragNote.board.getBoundingClientRect();
+  const x = Math.min(94, Math.max(0, ((e.clientX - r.left) / r.width) * 100 - 6));
+  const y = Math.min(90, Math.max(0, ((e.clientY - r.top) / r.height) * 100 - 4));
+  dragNote.el.style.left = `${x}%`; dragNote.el.style.top = `${y}%`;
+});
+document.addEventListener("pointerup", async () => {
+  if (!dragNote) return;
+  const { id, el } = dragNote; dragNote = null; el.classList.remove("dragging");
+  const p = cur(); if (!p) return;
+  const x = parseFloat(el.style.left), y = parseFloat(el.style.top);
+  const notes = p.notes.map(n => n.id === id ? { ...n, x, y } : n);
+  try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes } })); }
+  catch (err: any) { toast(err.message); renderFn(); }
 });
 
 document.addEventListener("keydown", e => {

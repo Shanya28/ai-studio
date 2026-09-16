@@ -36,8 +36,19 @@ export interface Project {
   checkTotal: number;
   progress: number;
   guestList: GuestEntry[];
+  notes: BoardNote[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** Note libre du Creative Board : jamais générée par le modèle. Position en pourcentage
+    du board (0-100), pas en pixels, pour rester juste quelle que soit la taille d'écran. */
+export interface BoardNote {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  color: string;
 }
 
 /** Miroir de StreamEvent côté backend (backend/src/ai/orchestrator.ts). */

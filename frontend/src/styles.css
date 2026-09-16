@@ -342,6 +342,28 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 .cv.wide{grid-column:span 2}
 .cv b{position:absolute;left:12px;bottom:10px;color:#fff;font-size:13px;font-weight:500;text-shadow:0 1px 10px rgba(0,0,0,.5)}
 
+/* CREATIVE BOARD */
+.board-sec{margin:30px 0}
+.board-sec h2{font-size:19px;margin-bottom:4px}
+.board-mood{grid-auto-rows:150px;margin-top:14px}
+.tile.txt{background:#fff;border:1px solid var(--trait);padding:14px;display:flex;flex-direction:column;overflow:hidden}
+.tile.txt .tile-lab{position:static;color:var(--bois-fonce);font-size:12px;text-transform:uppercase;letter-spacing:.04em;text-shadow:none;font-weight:500;margin-bottom:6px;display:block}
+.tile.txt p{margin:0;font-size:13px;color:var(--gris);line-height:1.5;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.tile.inv-tile{background:linear-gradient(160deg,#F6EDE9,#EFE0DA);display:grid;place-items:center;padding:8px}
+.board-notes-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:0}
+.board-notes{position:relative;min-height:300px;border:1px dashed var(--trait);border-radius:var(--r);background:var(--porcelaine);margin-top:14px;padding:10px}
+.board-notes-empty{color:var(--gris);font-size:13.5px;text-align:center;padding-top:120px;margin:0}
+.board-note{position:absolute;width:170px;min-height:130px;border-radius:12px;padding:10px;box-shadow:0 14px 30px -20px rgba(58,42,45,.5);display:flex;flex-direction:column;gap:4px}
+.board-note.dragging{box-shadow:0 22px 40px -18px rgba(58,42,45,.55);z-index:5}
+.board-note-top{display:flex;justify-content:space-between;align-items:center}
+.board-note-drag{cursor:grab;font-style:normal;color:rgba(43,31,34,.35);letter-spacing:-2px;font-size:13px;touch-action:none;user-select:none}
+.board-note-del{font-size:15px;color:rgba(43,31,34,.4);line-height:1;padding:2px 4px}
+.board-note-del:hover{color:var(--prune)}
+.board-note textarea{flex:1;border:0;background:transparent;resize:none;font-size:13px;line-height:1.4;padding:0;min-height:80px;font-family:inherit;color:var(--encre)}
+.board-note textarea:focus{outline:none}
+.board-cta{margin-top:30px;padding:20px;border-radius:var(--r);background:linear-gradient(150deg,#FBEFEA,#F1DED7);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.board-cta .note{margin:0;max-width:52ch;color:var(--bois-fonce)}
+
 .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--prune);color:#fff;padding:11px 18px;border-radius:999px;font-size:13.5px;z-index:60;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 

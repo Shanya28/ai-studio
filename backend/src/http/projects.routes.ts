@@ -93,6 +93,15 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       status: z.enum(["Vient", "Peut-être", "Ne vient pas"]),
       via: z.enum(["lien", "manuel"]),
     })).optional(),
+    /** Notes du Creative Board : jamais générées par le modèle, l'utilisatrice écrit et
+        déplace elle-même, le client renvoie le tableau complet (même motif que guestList). */
+    notes: z.array(z.object({
+      id: z.string().min(1).max(40),
+      text: z.string().max(280),
+      x: z.number().min(0).max(100),
+      y: z.number().min(0).max(100),
+      color: z.string().max(20),
+    })).max(30).optional(),
   }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
@@ -100,6 +109,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
   if (body.title) p.title = body.title;
   if (body.invitation) p.modules.invitation = { ...(p.modules.invitation ?? {}), ...body.invitation };
   if (body.guestList) p.guestList = body.guestList;
+  if (body.notes) p.notes = body.notes;
   if (body.spent && p.modules.budget?.lines)
     for (const line of p.modules.budget.lines) if (body.spent[line.cat] != null) line.real = body.spent[line.cat]!;
   derive(p);
