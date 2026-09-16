@@ -19,14 +19,16 @@ export function scene(kind: string, c: string[]): string {
   const grad = (a: string, b: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
   const W = 200, H = 150, body: Record<string, string> = {};
 
+  // Un vrai centre de table (nappe, bougies fines, bouquet), plutôt qu'une arche abstraite :
+  // réutilise bloom()/sprig(), les mêmes fonctions qui dessinent déjà les fleurs d'invitation,
+  // pour rester cohérent avec le reste du dessin plutôt que d'inventer des formes à part.
   body.table = `<defs>${grad(c[3]!, c[1]!)}</defs><rect width="${W}" height="${H}" fill="url(#${id})"/>
-    <path d="M62 92 V46 a38 38 0 0 1 76 0 V92 Z" fill="${c[0]}" opacity=".35"/>
-    ${[[100, 40], [86, 50], [114, 50]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#fff" opacity=".9"/><circle cx="${x}" cy="${y}" r="3" fill="${c[2]}"/>`).join("")}
-    <path d="M100 47 V72" stroke="${c[2]}" stroke-width="1.2" opacity=".6"/>
-    <rect x="0" y="92" width="${W}" height="58" fill="${c[0]}"/><rect x="0" y="104" width="${W}" height="16" fill="${c[1]}" opacity=".85"/>
-    ${[38, 100, 162].map(x => `<circle cx="${x}" cy="118" r="15" fill="#fff"/><circle cx="${x}" cy="118" r="9" fill="none" stroke="${c[2]}" stroke-width="1.2"/>`).join("")}
-    ${[66, 132].map(x => `<path d="M${x - 6} 86 L${x + 6} 86 L${x + 3} 100 L${x - 3} 100 Z" fill="#fff" opacity=".92"/><rect x="${x - 4}" y="100" width="8" height="2" fill="#fff" opacity=".9"/>`).join("")}
-    ${[14, 88, 186].map(x => `<rect x="${x}" y="72" width="4" height="22" rx="2" fill="#fff" opacity=".9"/><ellipse cx="${x + 2}" cy="69" rx="3" ry="5" fill="${c[1]}"/>`).join("")}`;
+    <rect x="0" y="98" width="${W}" height="52" fill="${c[0]}"/>
+    <rect x="0" y="98" width="${W}" height="9" fill="${c[1]}" opacity=".55"/>
+    ${[36, 164].map(x => `<rect x="${x - 1.3}" y="74" width="2.6" height="32" rx="1.3" fill="#FFFDFB" opacity=".95"/><ellipse cx="${x}" cy="70" rx="3.2" ry="5.5" fill="${c[2]}"/><ellipse cx="${x}" cy="70" rx="1.4" ry="2.4" fill="#FFF3E2"/>`).join("")}
+    ${[64, 136].map(x => `<ellipse cx="${x}" cy="121" rx="14" ry="12" fill="#fff" opacity=".96"/><circle cx="${x}" cy="121" r="8" fill="none" stroke="${c[2]}" stroke-width="1"/>`).join("")}
+    ${sprig(88, 100, 30, -22, c[2]!, .55)}${sprig(112, 100, 28, 20, c[2]!, .5)}
+    ${bloom(90, 76, 8, "#FFFDFB", c[2]!)}${bloom(108, 80, 6.5, c[1]!, c[2]!)}${bloom(99, 68, 5.5, "#FFFDFB", c[1]!)}`;
 
   body.cake = `<defs>${grad(c[1]!, c[0]!)}</defs><rect width="${W}" height="${H}" fill="url(#${id})"/>
     <ellipse cx="100" cy="140" rx="78" ry="12" fill="${c[2]}" opacity=".3"/>
