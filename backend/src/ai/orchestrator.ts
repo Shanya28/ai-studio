@@ -37,6 +37,13 @@ export type Project = {
       et déplacées par l'utilisatrice. Position en pourcentage du board, pas en pixels,
       pour rester correcte quelle que soit la taille d'écran. */
   notes: { id: string; text: string; x: number; y: number; color: string }[];
+  /** Choisi par l'utilisatrice au démarrage, jamais déduit par le modèle : passé tel quel
+      dans le contexte de chaque module pour garder un style cohérent d'une création à l'autre. */
+  styleDNA: string | null;
+  /** Historique court (5 versions max) : un instantané des champs créatifs juste avant
+      chaque régénération ou modification, pour pouvoir revenir en arrière. Pas une timeline
+      figée en étapes inventées, seulement ce qui s'est réellement passé, dans l'ordre. */
+  history: { id: string; label: string; snapshot: Pick<Project, "title" | "budget" | "palette" | "modules">; createdAt: string }[];
   createdAt: string;
   updatedAt: string;
 };
@@ -45,7 +52,19 @@ export const readBrief = (text: string, userId?: string) =>
   generate({ module: "brief", schema: S.BriefSchema, system: BRIEF_SYSTEM, user: briefUser(text), maxTokens: 700, userId });
 
 const ctx = (p: Project) =>
-  briefContext({ title: p.title, type: p.type, guests: p.guests, budget: p.budget, palette: p.palette, vibe: p.vibe, date: p.date, time: p.time, place: p.place, raw: p.raw });
+  briefContext({ title: p.title, type: p.type, guests: p.guests, budget: p.budget, palette: p.palette, vibe: p.vibe, date: p.date, time: p.time, place: p.place, raw: p.raw, styleDNA: p.styleDNA });
+
+/** Garde au plus 5 versions, la plus récente en tête. Appelé juste avant toute mutation
+    réelle (régénération, opération de l'assistant), jamais à la création initiale : rien
+    à restaurer avant le premier changement. */
+function snapshot(p: Project, label: string) {
+  const entry = {
+    id: Math.random().toString(36).slice(2, 10), label,
+    snapshot: { title: p.title, budget: p.budget, palette: p.palette, modules: JSON.parse(JSON.stringify(p.modules)) },
+    createdAt: new Date().toISOString(),
+  };
+  p.history = [entry, ...p.history].slice(0, 5);
+}
 
 /** Un module = un appel. Ils partent ensemble et arrivent séparément. */
 type ModuleSpec = { name: string; schema: any; system: string; maxTokens?: number };
@@ -156,7 +175,7 @@ export async function createProject(userId: string, text: string, overrides: Par
     userId, studio: brief.studio, type: brief.type, title: brief.title,
     palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
-    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [],
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [], styleDNA: (overrides as any).styleDNA ?? null, history: [],
     createdAt: now, updatedAt: now, ...overrides,
   };
   return runModules(p);
@@ -185,7 +204,7 @@ export async function createProjectStreaming(
     userId, studio: brief.studio, type: brief.type, title: brief.title,
     palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
-    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [],
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [], styleDNA: (overrides as any).styleDNA ?? null, history: [],
     createdAt: now, updatedAt: now, ...overrides,
   };
   await onEvent({ type: "project", project: p });
@@ -212,7 +231,24 @@ export async function createProjectStreaming(
   return p;
 }
 
-export const regenerate = (p: Project, moduleName: string) => runModules(p, [moduleName]);
+export const regenerate = (p: Project, moduleName: string) => {
+  snapshot(p, `Avant régénération : ${moduleName}`);
+  return runModules(p, [moduleName]);
+};
+
+/** Reprend l'état d'une version conservée dans l'historique. Ne restaure pas la version
+    elle-même comme nouvelle entrée d'historique : restaurer n'est pas une régénération. */
+export function restoreVersion(p: Project, versionId: string): Project {
+  const v = p.history.find((h) => h.id === versionId);
+  if (!v) throw new Error("Version introuvable");
+  p.title = v.snapshot.title;
+  p.budget = v.snapshot.budget;
+  p.palette = v.snapshot.palette;
+  p.modules = JSON.parse(JSON.stringify(v.snapshot.modules));
+  derive(p);
+  p.updatedAt = new Date().toISOString();
+  return p;
+}
 
 /* ---------- Assistant : le modèle propose, le serveur applique ---------- */
 export async function ask(p: Project, message: string) {
@@ -230,7 +266,17 @@ export async function ask(p: Project, message: string) {
   return { ...out, project: p };
 }
 
+const OP_LABELS: Record<string, string> = {
+  setBudget: "budget modifié", setGuests: "nombre d'invitées modifié", setPalette: "palette changée",
+  setInvitationTemplate: "gabarit d'invitation changé", setTitle: "titre modifié", setLogo: "logo changé",
+  scaleCategory: "répartition ajustée", scalePrices: "prix ajustés", trimRoutine: "routine raccourcie",
+  regenerate: "régénération demandée",
+};
+const labelForOps = (ops: S.PatchOp[]): string =>
+  ops.length === 1 ? `Avant : ${OP_LABELS[ops[0]!.op] ?? "modification"}` : `Avant : ${ops.length} changements`;
+
 export async function applyOps(p: Project, ops: S.PatchOp[]) {
+  if (ops.length) snapshot(p, labelForOps(ops));
   for (const op of ops) {
     switch (op.op) {
       case "setBudget": p.budget = op.value; break;

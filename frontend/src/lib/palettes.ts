@@ -26,6 +26,10 @@ export const fcfa = (n: number | null | undefined): string =>
     qui est fait pour des budgets estimés, pas pour un montant contractuel comme 3 900 FCFA. */
 export const priceFcfa = (n: number): string => `${new Intl.NumberFormat("fr-FR").format(n)} FCFA`;
 
+/** Creative DNA : un style choisi par l'utilisatrice, jamais déduit. Passé au modèle
+    (backend/src/ai/prompts/common.ts) pour garder une cohérence d'une création à l'autre. */
+export const DNA_STYLES = ["Minimal", "Élégant", "Romantique", "Affirmé", "Luxueux", "Ludique", "Y2K", "Doux", "Éditorial", "Coloré"];
+
 export const STUDIOS: StudioDef[] = [
   { id: "event", emo: "🎉", name: "Event Studio", desc: "Organiser un événement de A à Z." },
   { id: "brand", emo: "🎀", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },

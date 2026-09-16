@@ -1,6 +1,6 @@
 import { apiStream } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
-import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, GEN_MODULES } from "../lib/palettes";
+import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, GEN_MODULES, DNA_STYLES } from "../lib/palettes";
 import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn } from "../state";
 import { Side } from "./side";
 
@@ -26,6 +26,10 @@ export function Create(): string {
     </div>
     <div class="types">${types.map(t => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
       <span>${t.emo}</span><b>${t.label}</b><small>${t.hint}</small></button>`).join("")}</div>
+    <div class="field">
+      <label>Ton style, si tu en as un en tête <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
+      <div class="chips dna-chips">${DNA_STYLES.map(s => `<button class="chip ${d.styleDNA === s ? "on" : ""}" data-dna="${s}">${s}</button>`).join("")}</div>
+    </div>
     <div class="field" id="brief-zone" ${d.type ? "" : "hidden"}>
       <label for="brief">${C.label}</label>
       <textarea id="brief" rows="4" placeholder="${C.ph}">${esc(d.text)}</textarea>
@@ -80,6 +84,7 @@ export async function submitCreate(): Promise<void> {
   if (d.text.trim().length < 10) return toast("Écris une phrase un peu plus longue pour que je comprenne ton projet");
   const overrides: Record<string, unknown> = { studio: d.studio, type: d.type };
   if (d.title.trim()) overrides.title = d.title.trim();
+  if (d.styleDNA) overrides.styleDNA = d.styleDNA;
   if (d.studio === "event") {
     if (d.place.trim()) overrides.place = d.place.trim();
     if (d.date) overrides.date = d.date;

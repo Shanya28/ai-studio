@@ -2,7 +2,7 @@ import type { Project } from "../types";
 import { PALETTES, STUDIOS } from "../lib/palettes";
 import { scene, logoSVG, nailSVG, invSVG } from "../lib/svg";
 import { invitationView } from "../lib/invitation";
-import { state, esc, studioOf, subtitleOf, progress } from "../state";
+import { state, esc, studioOf, subtitleOf, progress, skelRows } from "../state";
 import { Side } from "./side";
 
 export interface AssetTile { n: string; s: string; v: string; id: string; tab: string; }
@@ -35,7 +35,7 @@ export function assetsOf(p: Project): AssetTile[] {
 /* ---------- DASHBOARD ---------- */
 export function Dashboard(): string {
   const h = new Date().getHours(), hello = h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
-  const list = !state.projectsLoaded ? `<p class="sub">Chargement de tes projets…</p>` :
+  const list = !state.projectsLoaded ? skelRows(3) :
     state.projects.length ? state.projects.map(p => `
     <button class="proj" data-open="${p.id}"><span class="thumb" style="background:${PALETTES[p.palette].c[0]}">${studioOf(p).emo}</span>
       <span><b>${esc(p.title)}</b><small>${esc(subtitleOf(p))}</small>

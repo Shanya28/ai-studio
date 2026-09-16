@@ -37,8 +37,18 @@ export interface Project {
   progress: number;
   guestList: GuestEntry[];
   notes: BoardNote[];
+  /** Choisi par l'utilisatrice au démarrage, jamais déduit par le modèle. */
+  styleDNA: string | null;
+  /** 5 dernières versions, la plus récente en tête. Voir backend/src/ai/orchestrator.ts. */
+  history: ProjectVersion[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ProjectVersion {
+  id: string;
+  label: string;
+  createdAt: string;
 }
 
 /** Note libre du Creative Board : jamais générée par le modèle. Position en pourcentage
@@ -78,6 +88,7 @@ export interface DraftState {
   palette: PaletteKey;
   vibe: string;
   host: string;
+  styleDNA: string | null;
 }
 
 export interface AuthFormState {

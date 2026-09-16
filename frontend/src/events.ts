@@ -34,6 +34,7 @@ document.addEventListener("click", async e => {
   if ((n = el("[data-hero]"))) { state.hero = n.dataset.hero as any; state.heroLock = true; return renderFn(); }
   if ((n = el("[data-pm]"))) { state.checkout.method = n.dataset.pm as PaymentMethod; return renderFn(); }
   if ((n = el("[data-type]"))) { state.draft.type = n.dataset.type!; return renderFn(); }
+  if ((n = el("[data-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.dna ? null : n.dataset.dna!; return renderFn(); }
   if ((n = el("[data-add]"))) {
     const ta = $("#brief") as HTMLTextAreaElement; ta.value = (ta.value.trim() + " " + n.dataset.add).trim(); state.draft.text = ta.value; ta.focus(); return;
   }
@@ -90,6 +91,12 @@ document.addEventListener("click", async e => {
     return toast("Copié, colle-le dans WhatsApp");
   }
   if ((n = el("[data-ai]"))) { const f = $("#ai-in") as HTMLInputElement | null; if (f) f.value = n.dataset.ai!; return sendAI(); }
+  if ((n = el("[data-restore]"))) {
+    if (!p) return;
+    try { replaceProject(await api<Project>(`/projects/${p.id}/restore`, { method: "POST", body: { versionId: n.dataset.restore } })); toast("Version restaurée"); }
+    catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
   if ((n = el("[data-note-del]"))) {
     if (!p) return;
     const notes = p.notes.filter(x => x.id !== n!.dataset.noteDel);

@@ -10,7 +10,7 @@ export const state: AppState = {
   projects: [], projectsLoaded: false, projectsLoading: false, current: null, rsvpDone: false, user: null, authNext: null, authTab: null,
   auth: { mode: "login", email: "", password: "", name: "", error: null, busy: false },
   genStatus: {}, briefReceived: false,
-  draft: { studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000, palette: "rose-or", vibe: "Élégant", host: "Shanya" },
+  draft: { studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000, palette: "rose-or", vibe: "Élégant", host: "Shanya", styleDNA: null },
   pricingConfig: null, pricingLoading: false,
   billing: null, billingLoading: false,
   payments: [], paymentsLoaded: false,
@@ -25,6 +25,13 @@ export const $ = (s: string): HTMLElement | null => document.querySelector(s);
 export const root = (): HTMLElement => document.getElementById("root")!;
 export const esc = (s: unknown): string => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
 export const cur = (): Project | undefined => state.projects.find(x => x.id === state.current);
+
+/** Squelette de chargement pour une liste de projets, plutôt qu'une page vide ou un
+    simple "Chargement…" : donne une idée de la forme du contenu qui arrive. */
+export const skelRows = (n = 3): string =>
+  Array.from({ length: n }, () => `<div class="skel-row"><div class="skel-circle"></div>
+    <div><div class="skel-bar w1"></div><div class="skel-bar w2"></div></div>
+    <div class="skel-pct"></div></div>`).join("");
 
 export function toast(m: string): void {
   const t = $("#toast"); if (!t) return;

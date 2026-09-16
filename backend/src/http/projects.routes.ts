@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, rateLimit, type AuthedRequest } from "./middleware.js";
-import { createProject, createProjectStreaming, regenerate, ask, applyOps, derive } from "../ai/orchestrator.js";
+import { createProject, createProjectStreaming, regenerate, ask, applyOps, derive, restoreVersion } from "../ai/orchestrator.js";
 import { PatchOpSchema } from "../ai/schemas.js";
 import { getUsage, onUsage, AiError } from "../ai/client.js";
 import { spendCredits, refundCredits } from "../billing/index.js";
@@ -149,6 +149,20 @@ projectRoutes.post("/:id/regenerate", aiLimit, asyncRoute(async (req: AuthedRequ
   } catch (err) {
     await refundCredits(req.userId!, "module.regenerate");
     throw err;
+  }
+  await store.saveProject(p);
+  res.json(p);
+}));
+
+/** Restaure une version conservée dans l'historique du projet (5 dernières, voir orchestrator.ts). */
+projectRoutes.post("/:id/restore", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  const { versionId } = z.object({ versionId: z.string().min(1) }).parse(req.body);
+  const p = await store.getProject(req.params.id!, req.userId!);
+  if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  try {
+    restoreVersion(p, versionId);
+  } catch {
+    return res.status(404).json({ error: "Version introuvable" });
   }
   await store.saveProject(p);
   res.json(p);

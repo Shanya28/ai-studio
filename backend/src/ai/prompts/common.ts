@@ -15,6 +15,7 @@ Règles absolues :
 export const briefContext = (b: {
   title: string; type: string; guests: number | null; budget: number | null;
   palette: string; vibe: string; date: string | null; time: string | null; place: string | null; raw: string;
+  styleDNA?: string | null;
 }) => `
 Demande initiale de l'utilisatrice : "${b.raw}"
 
@@ -26,4 +27,5 @@ Palette : ${b.palette}
 Ambiance : ${b.vibe}
 Date : ${b.date ?? "non précisée"} à ${b.time ?? "18:00"}
 Lieu : ${b.place ?? "non précisé"}
+${b.styleDNA ? `Style personnel choisi par l'utilisatrice : ${b.styleDNA}. Garde une cohérence forte avec ce style dans tous les choix créatifs de ce module, comme dans les autres modules de ce même projet.` : ""}
 `.trim();

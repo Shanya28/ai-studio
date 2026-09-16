@@ -66,5 +66,13 @@ export function Board(p: ProjectType): string {
   <div class="board-cta">
     <button class="btn" data-act="board-create">✨ Créer depuis ce board</button>
     <p class="note">L'assistant regarde ce qui existe déjà sur ce projet et propose de nouvelles créations cohérentes avec le reste.</p>
-  </div>`;
+  </div>
+
+  ${p.history.length ? `<div class="board-sec"><h2>Historique</h2>
+    <p class="note">Les 5 derniers changements. Restaure une version si tu préfères ce qu'il y avait avant.</p>
+    <div class="history-list">${p.history.map(v => `
+      <div class="history-row"><span>${esc(v.label)}</span>
+        <span class="history-date">${new Date(v.createdAt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+        <button class="btn ghost sm" data-restore="${v.id}">Restaurer</button></div>`).join("")}</div>
+  </div>` : ""}`;
 }
