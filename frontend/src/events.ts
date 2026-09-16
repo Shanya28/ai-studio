@@ -40,6 +40,11 @@ document.addEventListener("click", async e => {
   }
   if (el("#go-generate")) return submitCreate();
   if (el("#mir-submit")) return submitIdea();
+  if ((n = el("[data-mir-fill]"))) {
+    const ta = $("#mir-input") as HTMLTextAreaElement | null;
+    if (ta) { ta.value = n.dataset.mirFill!; ta.focus(); }
+    return;
+  }
   if (el("#au-submit")) return submitAuth();
   if (el("#au-switch")) { state.auth = { ...state.auth, mode: state.auth.mode === "login" ? "register" : "login", error: null }; return renderFn(); }
   if (el("#au-pass-toggle")) {
