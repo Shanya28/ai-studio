@@ -1,14 +1,30 @@
 import { apiStream } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
-import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, GEN_MODULES, DNA_STYLES } from "../lib/palettes";
+import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, GEN_MODULES, DNA_STYLES, DNA_PALETTE, PALETTES } from "../lib/palettes";
+import { scene } from "../lib/svg";
 import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn } from "../state";
 import { Side } from "./side";
+
+function wizProgress(phase: 1 | 2 | 3): string {
+  const labels = ["Direction", "Creative DNA", "Projet"];
+  return `<div class="wiz-progress">${labels.map((l, i) => `<span class="wiz-step ${i + 1 < phase ? "done" : i + 1 === phase ? "on" : ""}">${String(i + 1).padStart(2, "0")} · ${l}</span>`).join("")}</div>`;
+}
+
+function dnaPreview(styleDNA: string | null): string {
+  if (!styleDNA) return `<div class="dna-preview"><p class="note">Choisis un style ci-dessus pour voir un aperçu.</p></div>`;
+  const pal = PALETTES[DNA_PALETTE[styleDNA]!];
+  return `<div class="dna-preview on">
+    <div class="dna-preview-visual">${scene("flowers", pal.c)}</div>
+    <div class="dna-preview-meta"><b>${esc(styleDNA)}</b>
+      <div class="pv-sw">${pal.c.map(x => `<i style="background:${x}"></i>`).join("")}</div>
+      <span>${esc(pal.name)}</span></div></div>`;
+}
 
 /* ---------- ONBOARDING ---------- */
 export function Create(): string {
   const d = state.draft;
   if (!d.studio) return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
-    <div class="steps"><i class="on"></i><i></i><i></i></div>
+    ${wizProgress(1)}
     <h1 class="hi">Dans quel studio ?</h1><p class="sub">Trois ateliers, la même méthode : une idée entre, un projet complet en sort.</p>
     <div class="studios-grid" style="margin-top:24px">${STUDIOS.map(x => `
       <button class="studio-card" data-studio="${x.id}"><span class="pill">Disponible</span>
@@ -16,32 +32,39 @@ export function Create(): string {
   </div></main></div>`;
   const C = STUDIO_COPY[d.studio], types = d.studio === "event" ? EVENT_TYPES : d.studio === "brand" ? BRAND_TYPES : BEAUTY_TYPES;
   return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
-    <div class="steps"><i class="on"></i><i class="on"></i><i class="${d.type ? "on" : ""}"></i></div>
+    ${wizProgress(2)}
     <button class="chip" data-act="back-studio" style="margin-bottom:16px">‹ Changer de studio</button>
     <h1 class="hi">${C.h}</h1><p class="sub">${C.p}</p>
-    <div class="kit-panel">
-      <p class="kit-title">✨ Ton ${esc(STUDIOS.find(s => s.id === d.studio)!.name)}</p>
-      <ol class="kit-list">${GEN_MODULES[d.studio].map(([, l, ic], i) => `<li><b>${String(i + 1).padStart(2, "0")}</b><span>${ic} ${esc(l)}</span></li>`).join("")}</ol>
-      <p class="kit-note">Généré ensemble, cohérent d'un bout à l'autre, modifiable après coup.</p>
-    </div>
+
+    <p class="wiz-sec">01 · Direction</p>
     <div class="types">${types.map(t => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
       <span>${t.emo}</span><b>${t.label}</b><small>${t.hint}</small></button>`).join("")}</div>
+
+    <p class="wiz-sec">02 · Creative DNA</p>
+    <div class="kit-panel">
+      <p class="kit-title">✨ Ton ${esc(STUDIOS.find(s => s.id === d.studio)!.name)}</p>
+      <div class="kit-tiles">${GEN_MODULES[d.studio].map(([, l, ic]) => `<div class="kit-tile"><span>${ic}</span><small>${esc(l)}</small></div>`).join("")}</div>
+      <p class="kit-note">Généré ensemble, cohérent d'un bout à l'autre, modifiable après coup.</p>
+    </div>
     <div class="field">
       <label>Ton style, si tu en as un en tête <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
       <div class="chips dna-chips">${DNA_STYLES.map(s => `<button class="chip ${d.styleDNA === s ? "on" : ""}" data-dna="${s}">${s}</button>`).join("")}</div>
+      ${dnaPreview(d.styleDNA)}
     </div>
     <div class="field" id="brief-zone" ${d.type ? "" : "hidden"}>
       <label for="brief">${C.label}</label>
       <textarea id="brief" rows="4" placeholder="${C.ph}">${esc(d.text)}</textarea>
       <div class="chips">${C.chips.map(c => `<button class="chip" data-add="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-      <div class="row2" style="margin-top:20px">
-        <div><label for="f-title">${d.studio === "brand" ? "Nom de la marque (facultatif)" : "Nom du projet"}</label>
-          <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="${d.studio === "brand" ? "Je peux en proposer trois" : d.studio === "beauty" ? "Ma routine" : "Mes 20 ans"}"></div>
+      <p class="sub" style="margin-top:16px;font-size:13px">Les chiffres, les couleurs et l'ambiance sont lus directement dans ton texte par le modèle.</p>
+
+      <p class="wiz-sec">03 · Projet</p>
+      <div class="row2">
+        <div><label for="f-title">${d.studio === "brand" ? "Nom de la marque" : "Nom du projet"} <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
+          <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="${d.studio === "brand" ? "Je peux en proposer trois" : d.studio === "beauty" ? "Je peux en choisir un" : "Je peux en choisir un"}"></div>
         ${d.studio === "event" ? `<div><label for="f-place">Lieu</label><input class="inp" id="f-place" value="${esc(d.place)}" placeholder="Chez moi, Cotonou"></div>
         <div><label for="f-date">Date</label><input class="inp" id="f-date" type="date" value="${d.date}"></div>
         <div><label for="f-time">Heure</label><input class="inp" id="f-time" type="time" value="${d.time}"></div>` : ""}</div>
-      <p class="sub" style="margin-top:16px;font-size:13px">Les chiffres, les couleurs et l'ambiance sont lus directement dans ton texte par le modèle.</p>
-      <button class="btn" id="go-generate" style="margin-top:18px">Créer le projet</button></div>
+      <button class="btn" id="go-generate" style="margin-top:18px">✨ Rendre ça réel</button></div>
   </div></main></div>`;
 }
 

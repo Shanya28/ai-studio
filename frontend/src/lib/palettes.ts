@@ -30,6 +30,14 @@ export const priceFcfa = (n: number): string => `${new Intl.NumberFormat("fr-FR"
     (backend/src/ai/prompts/common.ts) pour garder une cohérence d'une création à l'autre. */
 export const DNA_STYLES = ["Minimal", "Élégant", "Romantique", "Affirmé", "Luxueux", "Ludique", "Y2K", "Doux", "Éditorial", "Coloré"];
 
+/** Palette de démonstration par style : réutilise les 5 palettes existantes, n'en invente
+    pas une nouvelle par mot. Sert seulement à donner un aperçu visuel avant de créer. */
+export const DNA_PALETTE: Record<string, PaletteKey> = {
+  Minimal: "sauge", Élégant: "rose-argent", Romantique: "rose-or", Affirmé: "bordeaux",
+  Luxueux: "bordeaux", Ludique: "rose-or", Y2K: "lavande", Doux: "rose-or",
+  Éditorial: "sauge", Coloré: "lavande",
+};
+
 export const STUDIOS: StudioDef[] = [
   { id: "event", emo: "🎉", name: "Event Studio", desc: "Organiser un événement de A à Z." },
   { id: "brand", emo: "🎀", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },
