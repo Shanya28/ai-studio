@@ -9,7 +9,7 @@ export const state: AppState = {
   view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, askOpen: false, flash: null, fxBusy: null,
   projects: [], projectsLoaded: false, projectsLoading: false, current: null, rsvpDone: false, user: null, authNext: null, authTab: null,
   auth: { mode: "login", email: "", password: "", name: "", error: null, busy: false },
-  genStatus: {},
+  genStatus: {}, briefReceived: false,
   draft: { studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000, palette: "rose-or", vibe: "Élégant", host: "Shanya" },
   pricingConfig: null, pricingLoading: false,
   billing: null, billingLoading: false,

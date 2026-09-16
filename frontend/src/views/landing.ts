@@ -14,45 +14,52 @@ function heroPreview(studio: StudioId): string {
     },
   };
   const head = {
-    event: ["Mes 20 ans", "Nuit de velours · 15 invitées · 150 000 FCFA", "72%", ["Vision", "Invitées", "Logistique", "Jour J"]],
-    brand: ["Lunora", "Bijoux · petite série · Cotonou", "46%", ["Identité", "Visuel", "Produits", "Lancement"]],
-    beauty: ["Ma routine", "Soft glam · peau mixte", "58%", ["Profil", "Routines", "Looks", "Shopping"]],
-  }[studio] as [string, string, string, string[]];
+    event: ["Mes 20 ans", "Nuit de velours · 15 invitées · 150 000 FCFA", "72%", ["Vision", "Invitées", "Logistique", "Jour J"], "« Mon anniv, 15 filles, rose et argent, 150 000 FCFA »"],
+    brand: ["Lunora", "Bijoux · petite série · Cotonou", "46%", ["Identité", "Visuel", "Produits", "Lancement"], "« Une petite marque de bijoux, élégante et accessible »"],
+    beauty: ["Ma routine", "Soft glam · peau mixte", "58%", ["Profil", "Routines", "Looks", "Shopping"], "« Une routine soft glam pour ma peau mixte »"],
+  }[studio] as [string, string, string, string[], string];
   let tiles = "";
   if (studio === "event") tiles = `
-    <div class="pv-tile wide" style="--d:.1s">${scene("table", dp)}<b>Moodboard</b></div>
-    <div class="pv-tile pad" style="--d:.2s"><span>Palette</span><div class="pv-sw">${dp.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>Blush & or</em></div>
-    <div class="pv-tile pad" style="--d:.3s"><span>Budget</span>
+    <div class="pv-tile wide" style="--d:2.8s">${scene("table", dp)}<b>Moodboard</b></div>
+    <div class="pv-tile pad" style="--d:2.9s"><span>Palette</span><div class="pv-sw">${dp.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>Blush & or</em></div>
+    <div class="pv-tile pad" style="--d:3s"><span>Budget</span>
       ${[["Décoration", 72], ["Nourriture", 90], ["Gâteau", 44]].map(([l, v]) => `<div class="pv-bar"><u>${l}</u><i style="width:${v}%"></i></div>`).join("")}
       <em>150 000 FCFA répartis</em></div>
-    <div class="pv-tile pad" style="--d:.4s"><span>Checklist</span>
+    <div class="pv-tile pad" style="--d:3.1s"><span>Checklist</span>
       ${[["Envoyer le lien", 1], ["Commander le gâteau", 1], ["Acheter la déco", 0]].map(([l, d]) => `<div class="pv-ck ${d ? "ok" : ""}"><i></i>${l}</div>`).join("")}<em>9 tâches sur 14</em></div>
-    <div class="pv-tile inv" style="--d:.5s">${invSVG(demo, 64)}<b>Invitation</b></div>
-    <div class="pv-tile pad" style="--d:.6s"><span>Planning</span>
+    <div class="pv-tile inv" style="--d:3.2s">${invSVG(demo, 64)}<b>Invitation</b></div>
+    <div class="pv-tile pad" style="--d:3.3s"><span>Planning</span>
       <div class="pv-tl"><u>18:00</u> Arrivée</div><div class="pv-tl"><u>19:15</u> Dîner</div><div class="pv-tl"><u>21:00</u> Gâteau</div></div>`;
   else if (studio === "brand") tiles = `
-    <div class="pv-tile wide logo" style="--d:.1s">${logoSVG("Lunora", dp, "wordmark", 320)}<b></b></div>
-    <div class="pv-tile pad" style="--d:.2s"><span>Palette</span><div class="pv-sw">${dp.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>Sauge & crème</em></div>
-    <div class="pv-tile pad" style="--d:.3s"><span>Collection</span>
+    <div class="pv-tile wide logo" style="--d:2.8s">${logoSVG("Lunora", dp, "wordmark", 320)}<b></b></div>
+    <div class="pv-tile pad" style="--d:2.9s"><span>Palette</span><div class="pv-sw">${dp.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>Sauge & crème</em></div>
+    <div class="pv-tile pad" style="--d:3s"><span>Collection</span>
       ${[["Collier Étoile", "18 000"], ["Boucles Pétale", "12 500"], ["Bague Fine", "9 500"]].map(([n, pr]) => `<div class="pv-tl"><span style="flex:1;text-transform:none;letter-spacing:0;font-size:10.5px;color:var(--gris)">${n}</span><u>${pr}</u></div>`).join("")}</div>
-    <div class="pv-tile pad" style="--d:.4s"><span>Bio Instagram</span><em style="margin-top:6px">Lunora · bijoux en petite série ✨<br>Cotonou, livraison Bénin<br>Commande par WhatsApp 👇</em></div>
-    <div class="pv-tile pad" style="--d:.5s"><span>Lancement</span>
+    <div class="pv-tile pad" style="--d:3.1s"><span>Bio Instagram</span><em style="margin-top:6px">Lunora · bijoux en petite série ✨<br>Cotonou, livraison Bénin<br>Commande par WhatsApp 👇</em></div>
+    <div class="pv-tile pad" style="--d:3.2s"><span>Lancement</span>
       ${[["Réserver le compte", 1], ["Séance photo produit", 1], ["Ouvrir les commandes", 0]].map(([l, d]) => `<div class="pv-ck ${d ? "ok" : ""}"><i></i>${l}</div>`).join("")}</div>
-    <div class="pv-tile pad" style="--d:.6s"><span>Packaging</span><em style="margin-top:6px">Kraft teinté, pochette écrue, sceau monogramme</em></div>`;
+    <div class="pv-tile pad" style="--d:3.3s"><span>Packaging</span><em style="margin-top:6px">Kraft teinté, pochette écrue, sceau monogramme</em></div>`;
   else tiles = `
-    <div class="pv-tile wide" style="--d:.1s">${nailSVG("fleur", dp, 340)}<b>Nail art</b></div>
-    <div class="pv-tile pad" style="--d:.2s"><span>Routine matin</span>
+    <div class="pv-tile wide" style="--d:2.8s">${nailSVG("fleur", dp, 340)}<b>Nail art</b></div>
+    <div class="pv-tile pad" style="--d:2.9s"><span>Routine matin</span>
       ${["Nettoyant doux", "Sérum vitamine C", "SPF 50"].map((l, ix) => `<div class="pv-tl"><u>${ix + 1}</u> ${l}</div>`).join("")}</div>
-    <div class="pv-tile pad" style="--d:.3s"><span>Teintes</span><div class="pv-sw">${dp.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>Lavande & perle</em></div>
-    <div class="pv-tile pad" style="--d:.4s"><span>Look</span><em style="margin-top:6px">Soft glam : peau lumineuse, ombres cuivrées, lèvres nude</em></div>
-    <div class="pv-tile pad" style="--d:.5s"><span>Shopping</span>
+    <div class="pv-tile pad" style="--d:3s"><span>Teintes</span><div class="pv-sw">${dp.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>Lavande & perle</em></div>
+    <div class="pv-tile pad" style="--d:3.1s"><span>Look</span><em style="margin-top:6px">Soft glam : peau lumineuse, ombres cuivrées, lèvres nude</em></div>
+    <div class="pv-tile pad" style="--d:3.2s"><span>Shopping</span>
       ${[["Sérum", 1], ["Blush crème", 1], ["Masque cheveux", 0]].map(([l, d]) => `<div class="pv-ck ${d ? "ok" : ""}"><i></i>${l}</div>`).join("")}<em>38 000 FCFA</em></div>
-    <div class="pv-tile pad" style="--d:.6s"><span>Get ready</span>
+    <div class="pv-tile pad" style="--d:3.3s"><span>Get ready</span>
       <div class="pv-tl"><u>J-7</u> Masque</div><div class="pv-tl"><u>J-2</u> Manucure</div><div class="pv-tl"><u>Jour J</u> Maquillage</div></div>`;
   return `<button class="preview" data-go="dashboard" aria-label="Voir un projet exemple">
-    <div class="pv-top"><div><b>${head[0]}</b><small>${head[1]}</small></div><span class="pv-pct">${head[2]}</span></div>
-    <div class="pv-tabs">${head[3].map((t, ix) => `<i class="${ix === 0 ? "on" : ""}">${t}</i>`).join("")}</div>
-    <div class="pv-grid">${tiles}</div></button>`;
+    <div class="pv-story">
+      <p class="pv-idea">${head[4]}</p>
+      <p class="pv-status s1"><i></i>Je comprends ton idée…</p>
+      <p class="pv-status s2"><i></i>Je construis ton univers…</p>
+    </div>
+    <div class="pv-output">
+      <div class="pv-top"><div><b>${head[0]}</b><small>${head[1]}</small></div><span class="pv-pct">${head[2]}</span></div>
+      <div class="pv-tabs">${head[3].map((t, ix) => `<i class="${ix === 0 ? "on" : ""}">${t}</i>`).join("")}</div>
+      <div class="pv-grid">${tiles}</div>
+    </div></button>`;
 }
 
 export function Landing(): string {

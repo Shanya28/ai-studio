@@ -162,6 +162,9 @@ export interface AppState {
   draft: DraftState;
   /** État de l'écran de génération : quel module est arrivé, en échec, ou encore en attente. */
   genStatus: Record<string, "done" | "failed">;
+  /** Vrai dès que le brief est lu par le modèle (événement {type:"project"} du flux),
+      avant le premier module : sert de première étape honnête de l'écran de génération. */
+  briefReceived: boolean;
 
   pricingConfig: PricingConfig | null;
   pricingLoading: boolean;

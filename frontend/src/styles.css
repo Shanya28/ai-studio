@@ -50,9 +50,20 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois);font
 .hero-tabs button.on:hover{border-color:var(--prune);color:#fff}
 .pv-tile.logo{display:grid;place-items:center;background:#fff;height:96px;padding:6px}
 .pv-tile.logo svg{width:86%;height:auto}
-.preview{display:block;width:min(430px,94vw);background:#fff;border:1px solid var(--trait);border-radius:22px;padding:15px;text-align:left;
+.preview{position:relative;display:block;width:min(430px,94vw);min-height:340px;background:#fff;border:1px solid var(--trait);border-radius:22px;padding:15px;text-align:left;
   box-shadow:0 36px 72px -42px rgba(58,42,45,.65);animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
 .preview:hover{border-color:var(--bois)}
+.pv-story{position:absolute;inset:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;animation:pvStoryHide .01s linear 2.9s forwards}
+@keyframes pvStoryHide{to{opacity:0;pointer-events:none}}
+.pv-idea,.pv-status{opacity:0;margin:0;animation:pvBlip .9s ease forwards}
+.pv-idea{font-family:"Fraunces",serif;font-style:italic;font-size:15.5px;color:var(--prune);animation-delay:0s;max-width:26ch}
+.pv-status{display:flex;align-items:center;gap:7px;color:var(--bois-fonce);font-size:12px;letter-spacing:.02em}
+.pv-status i{width:6px;height:6px;border-radius:50%;background:var(--bois);flex:none}
+.pv-status.s1{animation-delay:.9s}
+.pv-status.s2{animation-delay:1.8s}
+@keyframes pvBlip{0%{opacity:0;transform:translateY(4px)}15%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(-4px)}}
+.pv-output{opacity:0;animation:pvReveal .5s ease 2.7s forwards}
+@keyframes pvReveal{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
 .pv-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:11px}
 .pv-top b{font-family:"Fraunces",serif;font-weight:400;font-size:18px;display:block}
 .pv-top small{color:var(--gris);font-size:11.5px}
@@ -218,6 +229,12 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 /* GENERATION */
 .gen-wrap{min-height:70vh;display:flex;flex-direction:column;justify-content:center;max-width:860px}
 .gen-read{font-size:clamp(22px,3vw,30px);line-height:1.25;max-width:22ch}
+.gen-steps{display:flex;flex-direction:column;gap:9px;margin-top:20px}
+.gen-step{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--gris)}
+.gen-step i{font-style:normal;width:16px;text-align:center;color:var(--trait)}
+.gen-step.done{color:var(--prune)} .gen-step.done i{color:var(--bois)}
+.gen-step.active{color:var(--prune);font-weight:500} .gen-step.active i{color:var(--bois);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .gen-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:26px}
 @media(max-width:860px){.gen-grid{grid-template-columns:repeat(3,1fr)}}
 /* Chaque carte reflète l'état réel du module (pending/done/failed) envoyé par /projects/stream,

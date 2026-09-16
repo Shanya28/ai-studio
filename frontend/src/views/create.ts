@@ -54,12 +54,13 @@ export async function submitCreate(): Promise<void> {
     if (d.date) overrides.date = d.date;
     if (d.time) overrides.time = d.time;
   }
-  state.genStatus = {};
+  state.genStatus = {}; state.briefReceived = false;
   go("generating");
   const result: { project: Project | null } = { project: null };
   try {
     await apiStream<StreamEvent>("/projects/stream", { body: { text: d.text, overrides } }, (evt) => {
       if (evt.type === "error") throw new Error(evt.message);
+      if (evt.type === "project") state.briefReceived = true;
       if (evt.type === "module") state.genStatus[evt.name] = evt.project.failed.includes(evt.name) ? "failed" : "done";
       if (evt.type === "done") result.project = evt.project;
       renderFn();
