@@ -37,6 +37,32 @@ export function Create(): string {
 }
 
 /* ---------- SÉQUENCE DE GÉNÉRATION ---------- */
+/** Commune à submitCreate() (studio choisi dans l'assistant) et submitIdea() (idée seule,
+    "Make it real" : le studio n'est pas imposé, c'est le modèle qui le lit dans le texte,
+    via BriefSchema côté backend, exactement comme en mode maquette avec des mots-clés). */
+async function runGeneration(text: string, overrides: Record<string, unknown>): Promise<void> {
+  state.genStatus = {}; state.briefReceived = false;
+  go("generating");
+  const result: { project: Project | null } = { project: null };
+  try {
+    await apiStream<StreamEvent>("/projects/stream", { body: { text, overrides } }, (evt) => {
+      if (evt.type === "error") throw new Error(evt.message);
+      if (evt.type === "project") { state.briefReceived = true; state.draft.studio = evt.project.studio; state.draft.type = evt.project.type; }
+      if (evt.type === "module") state.genStatus[evt.name] = evt.project.failed.includes(evt.name) ? "failed" : "done";
+      if (evt.type === "done") result.project = evt.project;
+      renderFn();
+    });
+    const project = result.project;
+    if (!project) throw new Error("La génération a échoué, réessaie");
+    replaceProject(project); state.current = project.id;
+    go("project", zonesOf(project)[0]![0]);
+    toast(project.studio === "brand" ? "Marque structurée, à toi de choisir le nom" : project.studio === "beauty" ? "Ton espace beauté est prêt" : "Projet créé, ton lien d'invitation est prêt");
+  } catch (err: any) {
+    go(overrides.studio ? "create" : "dashboard");
+    toast(err.message || "La génération a échoué, réessaie");
+  }
+}
+
 export async function submitCreate(): Promise<void> {
   const d = state.draft;
   d.text = ($("#brief") as HTMLTextAreaElement).value;
@@ -54,24 +80,14 @@ export async function submitCreate(): Promise<void> {
     if (d.date) overrides.date = d.date;
     if (d.time) overrides.time = d.time;
   }
-  state.genStatus = {}; state.briefReceived = false;
-  go("generating");
-  const result: { project: Project | null } = { project: null };
-  try {
-    await apiStream<StreamEvent>("/projects/stream", { body: { text: d.text, overrides } }, (evt) => {
-      if (evt.type === "error") throw new Error(evt.message);
-      if (evt.type === "project") state.briefReceived = true;
-      if (evt.type === "module") state.genStatus[evt.name] = evt.project.failed.includes(evt.name) ? "failed" : "done";
-      if (evt.type === "done") result.project = evt.project;
-      renderFn();
-    });
-    const project = result.project;
-    if (!project) throw new Error("La génération a échoué, réessaie");
-    replaceProject(project); state.current = project.id;
-    go("project", zonesOf(project)[0]![0]);
-    toast(project.studio === "brand" ? "Marque structurée, à toi de choisir le nom" : project.studio === "beauty" ? "Ton espace beauté est prêt" : "Projet créé, ton lien d'invitation est prêt");
-  } catch (err: any) {
-    go("create");
-    toast(err.message || "La génération a échoué, réessaie");
-  }
+  return runGeneration(d.text, overrides);
+}
+
+/** "✨ Make it real" : une idée, aucun studio choisi à l'avance. Le dashboard porte le champ. */
+export async function submitIdea(): Promise<void> {
+  const ta = $("#mir-input") as HTMLTextAreaElement | null;
+  const text = (ta?.value || "").trim();
+  if (text.length < 10) return toast("Écris une phrase un peu plus longue pour que je comprenne ton idée");
+  state.draft = { ...state.draft, studio: null, type: null, text };
+  return runGeneration(text, {});
 }

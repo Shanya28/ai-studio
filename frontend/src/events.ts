@@ -5,7 +5,7 @@ import { invitationView } from "./lib/invitation";
 import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadBillingState } from "./state";
 import { runFx } from "./fx";
 import { submitAuth } from "./views/auth";
-import { submitCreate } from "./views/create";
+import { submitCreate, submitIdea } from "./views/create";
 import { submitPublicRsvp } from "./views/public";
 import type { PaymentMethod } from "./types";
 
@@ -37,6 +37,7 @@ document.addEventListener("click", async e => {
     const ta = $("#brief") as HTMLTextAreaElement; ta.value = (ta.value.trim() + " " + n.dataset.add).trim(); state.draft.text = ta.value; ta.focus(); return;
   }
   if (el("#go-generate")) return submitCreate();
+  if (el("#mir-submit")) return submitIdea();
   if (el("#au-submit")) return submitAuth();
   if (el("#au-switch")) { state.auth = { ...state.auth, mode: state.auth.mode === "login" ? "register" : "login", error: null }; return renderFn(); }
   if (el("#au-pass-toggle")) {

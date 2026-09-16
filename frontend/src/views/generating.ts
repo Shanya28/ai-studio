@@ -20,7 +20,16 @@ function phasesFor(studio: StudioId): { label: string; keys: string[] }[] {
 /** L'état de chaque carte suit les événements NDJSON réels de /projects/stream :
     pas d'animation chronométrée, elle reflète ce que le serveur vient d'envoyer. */
 export function Generating(): string {
-  const d = state.draft, studio = d.studio || "event";
+  const d = state.draft;
+  if (!d.studio) {
+    // "Make it real" : le studio n'est connu qu'une fois le brief lu (évènement {type:"project"}),
+    // pas avant. Pas de grille de modules tant qu'on ne sait pas laquelle est la bonne.
+    return `<div class="shell">${Side("dashboard")}<main class="main"><div class="gen-wrap">
+      <h2 class="gen-read">Je regarde ton idée…</h2>
+      <div class="gen-steps"><div class="gen-step active"><i>●</i><span>Comprendre ton idée…</span></div></div>
+    </div></main></div>`;
+  }
+  const studio = d.studio;
   const label = d.studio === "brand" ? (BRAND_TYPES.find(t => t.id === d.type) || ({} as any)).label
     : d.studio === "beauty" ? (BEAUTY_TYPES.find(t => t.id === d.type) || ({} as any)).label
       : (EVENT_TYPES.find(t => t.id === d.type) || ({} as any)).label;

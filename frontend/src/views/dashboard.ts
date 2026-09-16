@@ -45,7 +45,14 @@ export function Dashboard(): string {
   const assets = state.projectsLoaded ? state.projects.flatMap(assetsOf).slice(0, 8) : [];
   return `<div class="shell">${Side("dashboard")}<main class="main">
     <div class="topline"><div><h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)} ✨</h1><p class="sub">Qu'est-ce que tu crées aujourd'hui ?</p></div>
-      <button class="btn" data-go="create">Nouveau projet</button></div>
+      <button class="btn ghost sm" data-go="create">Choisir un studio moi-même</button></div>
+    <div class="mir-card">
+      <textarea id="mir-input" rows="2" placeholder="Une baby shower rose et blanche pour 25 personnes…"></textarea>
+      <div class="mir-row">
+        <button class="btn" id="mir-submit">✨ Rendre ça réel</button>
+        <p class="mir-hint">Décris ton idée, le studio se choisit tout seul : thème et invitation (Event), nom et packaging (Brand), ou routine et looks (Beauty).</p>
+      </div>
+    </div>
     <div class="studios-grid">${STUDIOS.map(x => `
       <button class="studio-card" data-studio="${x.id}"><span class="pill">Disponible</span>
         <h3>${x.name}</h3><p>${x.desc}</p><span class="tail">Commencer</span></button>`).join("")}</div>
