@@ -1,4 +1,4 @@
-import { api } from "./lib/api";
+import { api, ApiError } from "./lib/api";
 import type { GuestStatus, PaletteKey, Project } from "./types";
 import { invSVG } from "./lib/svg";
 import { invitationView } from "./lib/invitation";
@@ -96,6 +96,17 @@ document.addEventListener("click", async e => {
     return toast("Copié, colle-le dans WhatsApp");
   }
   if ((n = el("[data-ai]"))) { const f = $("#ai-in") as HTMLInputElement | null; if (f) f.value = n.dataset.ai!; return sendAI(); }
+  if ((n = el("[data-next-create]"))) {
+    if (!p) return;
+    try {
+      replaceProject(await api<Project>(`/projects/${p.id}/regenerate`, { method: "POST", body: { module: n.dataset.nextCreate } }));
+      state.creditGate = null;
+    } catch (err: any) {
+      if (err instanceof ApiError && err.status === 402) state.creditGate = { action: n.dataset.nextCreate!, message: err.message };
+      else toast(err.message);
+    }
+    return renderFn();
+  }
   if ((n = el("[data-restore]"))) {
     if (!p) return;
     try { replaceProject(await api<Project>(`/projects/${p.id}/restore`, { method: "POST", body: { versionId: n.dataset.restore } })); toast("Version restaurée"); }

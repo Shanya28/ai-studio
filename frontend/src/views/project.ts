@@ -1,5 +1,5 @@
 import type { Project as ProjectType } from "../types";
-import { PALETTES, fcfa, BRAND_TYPES } from "../lib/palettes";
+import { PALETTES, fcfa, BRAND_TYPES, GEN_MODULES } from "../lib/palettes";
 import { scene, photoOr, invSVG, logoSVG, nailSVG } from "../lib/svg";
 import { invitationView } from "../lib/invitation";
 import { state, esc, cur, studioOf, zonesOf, progress } from "../state";
@@ -15,27 +15,80 @@ function panelOf(p: ProjectType): string {
   return p.studio === "brand" ? PanelBrand(p) : p.studio === "beauty" ? PanelBeauty(p) : Panel(p);
 }
 
+/** Résumé du brief : jamais un nouveau texte inventé pour l'occasion, seulement une
+    description déjà générée et validée (theme.concept, strategy.positionnement...),
+    juste mise en avant en haut de page plutôt qu'enfouie dans un onglet. */
+function heroSummary(p: ProjectType): { desc: string; mood: string[] } {
+  if (p.studio === "brand") {
+    const s = p.modules.strategy;
+    return { desc: s?.positionnement || "", mood: s?.personnalite || [] };
+  }
+  if (p.studio === "beauty") {
+    const l = p.modules.looks?.looks?.[0];
+    return { desc: l?.desc || "", mood: p.modules.profile?.objectifs?.slice(0, 3) || [] };
+  }
+  return { desc: p.modules.theme?.concept || "", mood: [] };
+}
+
+/** Mosaïque éditoriale asymétrique : mêmes visuels réels qu'avant (aucun contenu fabriqué),
+    juste composés comme une page de moodboard plutôt qu'une grille SaaS uniforme. */
 export function Cover(p: ProjectType): string {
   const c = PALETTES[p.palette].c;
   if (p.studio === "brand") {
     const logo = p.modules.visual?.logo || "wordmark";
-    return `<div class="cover">
-    <button class="cv wide" data-tab="visuel" style="background:#fff">${logoSVG(p.title, c, logo, 420)}</button>
-    <button class="cv" data-tab="visuel">${scene("drape", c)}<b>Palette</b></button>
-    <button class="cv" data-tab="produits">${photoOr(p.modules.packagingImage?.url, "jewels", c)}<b>${p.modules.packagingImage?.url ? "Packaging" : "Collection"}</b></button></div>`;
+    const names = p.modules.names?.names || [];
+    return `<div class="cover-ed">
+    <button class="cv ced-mood" data-tab="visuel" style="background:#fff">${logoSVG(p.title, c, logo, 420)}</button>
+    <button class="cv ced-inv" data-tab="produits">${photoOr(p.modules.packagingImage?.url, "jewels", c)}<b>${p.modules.packagingImage?.url ? "Packaging" : "Collection"}</b></button>
+    <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
+    <button class="cv ced-detail txt" data-tab="identite">${names.length ? `<span>Noms proposés</span>${names.slice(0, 3).map((n: any) => `<div class="pv-tl"><u>·</u>${esc(n.name)}</div>`).join("")}` : `<span>Positionnement</span><p>${esc((p.modules.strategy?.positionnement || "").slice(0, 140))}</p>`}</button></div>`;
   }
   if (p.studio === "beauty") {
-    const nails = p.modules.looks?.nails || [];
-    return `<div class="cover">
-    <button class="cv wide" data-tab="looks">${nails[0] ? nailSVG(nails[0].style, c, 420) : ""}<b>${esc(nails[0]?.name || "")}</b></button>
-    <button class="cv" data-tab="profil">${scene("jewels", c)}<b>Teintes</b></button>
-    <button class="cv" data-tab="looks">${nails[1] ? nailSVG(nails[1].style, c, 220) : ""}<b>${esc(nails[1]?.name || "")}</b></button></div>`;
+    const nails = p.modules.looks?.nails || [], look = p.modules.looks?.looks?.[0];
+    return `<div class="cover-ed">
+    <button class="cv ced-mood" data-tab="looks">${nails[0] ? nailSVG(nails[0].style, c, 420) : ""}<b>${esc(nails[0]?.name || "")}</b></button>
+    <button class="cv ced-inv" data-tab="profil">${scene("jewels", c)}<b>Teintes</b></button>
+    <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
+    <button class="cv ced-detail txt" data-tab="looks"><span>${esc(look?.name || "Look")}</span><p>${esc((look?.desc || "").slice(0, 140))}</p></button></div>`;
   }
   const mood = p.modules.mood?.tiles || [], theme = p.modules.theme;
-  return `<div class="cover">
-    <button class="cv wide" data-tab="vision">${mood[0] ? photoOr(p.modules.moodboardImage?.url, mood[0].kind, c) : ""}<b>${esc(theme?.name || p.title)}</b></button>
-    <button class="cv" data-tab="vision">${mood[2] ? scene(mood[2].kind, c) : ""}<b>${esc(mood[2]?.label || "")}</b></button>
-    <button class="cv inv" data-tab="invitees" style="background:linear-gradient(150deg,${c[0]},${c[2]})">${invSVG({ invitation: invitationView(p) }, 92)}<b>Invitation</b></button></div>`;
+  return `<div class="cover-ed">
+    <button class="cv ced-mood" data-tab="vision">${mood[0] ? photoOr(p.modules.moodboardImage?.url, mood[0].kind, c) : ""}<b>${esc(theme?.name || p.title)}</b></button>
+    <button class="cv ced-inv" data-tab="invitees" style="background:linear-gradient(150deg,${c[0]},${c[2]})">${invSVG({ invitation: invitationView(p) }, 92)}<b>Invitation</b></button>
+    <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
+    <button class="cv ced-detail" data-tab="vision">${mood[1] ? scene(mood[1].kind, c) : ""}<b>${esc(mood[1]?.label || "Ambiance")}</b></button></div>`;
+}
+
+/** Ton univers visuel : que des champs réels (style choisi, palette, ambiance, personnalité
+    de marque ou objectifs beauté déjà générés). Rien n'est inventé pour cette carte,
+    en particulier pas de typographie : l'app n'en propose qu'une seule, partout. */
+function visualDNACard(p: ProjectType): string {
+  const c = PALETTES[p.palette].c, { mood } = heroSummary(p);
+  return `<div class="card visual-dna"><h3>Ton univers visuel</h3>
+    <div class="kv"><span>Style</span><b>${p.styleDNA ? esc(p.styleDNA) : "Laissé libre au modèle"}</b></div>
+    <div class="kv"><span>Ambiance</span><b>${esc(p.vibe)}</b></div>
+    <div class="swatches">${c.map(x => `<div class="sw"><i style="background:${x}"></i></div>`).join("")}</div>
+    <small style="color:var(--gris)">${esc(PALETTES[p.palette].name)}</small>
+    ${mood.length ? `<div class="chips" style="margin-top:12px">${mood.map((m: string) => `<span class="chip">${esc(m)}</span>`).join("")}</div>` : ""}</div>`;
+}
+
+/** Prochaine étape : calculée depuis les vrais modules du studio (GEN_MODULES) comparés à
+    ce qui est réellement dans p.modules, jamais une suite d'étapes inventée. Les modules
+    image sont exclus : ils ne se régénèrent pas via un simple clic (voir orchestrator.ts). */
+function nextStepPanel(p: ProjectType): string {
+  const modules = GEN_MODULES[p.studio].filter(([k]) => !k.toLowerCase().endsWith("image"));
+  const isDone = (k: string) => p.modules[k] != null && !p.failed.includes(k);
+  const done = modules.filter(([k]) => isDone(k));
+  const next = modules.find(([k]) => !isDone(k));
+  const pct = Math.round((done.length / modules.length) * 100);
+  return `<div class="card next-panel"><h3>Ta progression créative</h3>
+    <div class="next-progress"><b>${pct}%</b><span>de ton univers créatif est prêt</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <ul class="next-checklist">${modules.map(([k, l]) => `<li class="${isDone(k) ? "done" : next?.[0] === k ? "next" : ""}"><i></i>${esc(l)}</li>`).join("")}</ul>
+    ${next ? `<div class="next-step-cta"><p>Prochaine étape : <b>${esc(next[1])}</b></p>
+      <button class="btn sm" data-next-create="${next[0]}">Créer ${esc(next[1])} →</button></div>`
+      : `<p class="next-step-done">✨ Ton univers créatif est complet.</p>`}
+    <button class="btn ghost sm" data-act="board-create" style="margin-top:10px">✨ Créer depuis cet univers</button></div>`;
 }
 
 export function Project(): string {
@@ -50,9 +103,11 @@ export function Project(): string {
   const sugg = p.studio === "brand" ? ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"]
     : p.studio === "beauty" ? ["Routine plus courte", "Look plus naturel", "Budget 15 000 FCFA"]
       : ["Je n'ai que 100 000 FCFA", "Ajoute 5 invitées", "Passe la palette en sauge"];
+  const { desc } = heroSummary(p);
   return `<div class="shell">${Side("projects")}<main class="main">
-    <div class="p-head"><div><div class="crumb">${S.name} · Mes projets</div>
+    <div class="p-head"><div><p class="p-eyebrow">✦ Ton univers créatif</p><div class="crumb">${S.name} · Mes projets</div>
       <h1 class="p-title">${esc(p.title)}</h1>
+      ${desc ? `<p class="p-desc">${esc(desc)}</p>` : ""}
       <div class="p-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div></div>
       <div style="display:flex;gap:8px;align-items:center"><span class="pct">${progress(p)}%</span>
         ${p.studio === "event" ? `<button class="btn sm" data-act="copy-link">Partager le lien</button>` : `<button class="btn ghost sm" data-act="export">Exporter</button>`}
@@ -68,6 +123,7 @@ export function Project(): string {
         <button class="btn" data-go="pricing">Passer à Creator</button>
         <button class="btn ghost" data-act="buy-credits">Acheter des crédits</button>
       </div></div>` : ""}
+    <div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>
     <div class="tabs">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>
     ${panelOf(p)}</main></div>`;
 }
