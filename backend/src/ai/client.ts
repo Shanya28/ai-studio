@@ -4,8 +4,18 @@ import { env, aiMode } from "../env.js";
 import { mockGenerate } from "./mock.js";
 
 export type Usage = { module: string; ms: number; inputTokens: number; outputTokens: number; costUsd: number; repaired: boolean };
+export type UsageRow = Usage & { userId?: string };
 const usageLog: Usage[] = [];
 export const getUsage = () => usageLog.slice(-200);
+
+/** Écrit chaque appel dans la table ai_calls sans coupler ce module au store (qui dépend
+    déjà, ailleurs, du type Project). Branché une fois par projects.routes.ts au démarrage. */
+let usageSink: ((row: UsageRow) => void) | null = null;
+export const onUsage = (fn: (row: UsageRow) => void) => { usageSink = fn; };
+function record(row: UsageRow) {
+  usageLog.push(row);
+  usageSink?.(row);
+}
 
 /** Tarifs indicatifs par million de jetons, ajustables sans toucher au code appelant. */
 const PRICE: Record<string, { in: number; out: number }> = {
@@ -75,6 +85,7 @@ type GenArgs<T extends z.ZodTypeAny> = {
   system: string;
   user: string;
   maxTokens?: number;
+  userId?: string;
 };
 
 /**
@@ -85,7 +96,7 @@ export async function generate<T extends z.ZodTypeAny>(args: GenArgs<T>): Promis
   const started = Date.now();
   if (!client) {
     const data = await mockGenerate(args.module, args.schema, args.user);
-    usageLog.push({ module: args.module, ms: Date.now() - started, inputTokens: 0, outputTokens: 0, costUsd: 0, repaired: false });
+    record({ module: args.module, ms: Date.now() - started, inputTokens: 0, outputTokens: 0, costUsd: 0, repaired: false, userId: args.userId });
     return data;
   }
   const tool = {
@@ -112,10 +123,10 @@ export async function generate<T extends z.ZodTypeAny>(args: GenArgs<T>): Promis
     const block = res.content.find((c) => c.type === "tool_use");
     const parsed = args.schema.safeParse(block && "input" in block ? block.input : undefined);
     if (parsed.success) {
-      usageLog.push({
+      record({
         module: args.module, ms: Date.now() - started,
         inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens,
-        costUsd: cost(env.model, res.usage.input_tokens, res.usage.output_tokens), repaired,
+        costUsd: cost(env.model, res.usage.input_tokens, res.usage.output_tokens), repaired, userId: args.userId,
       });
       return parsed.data;
     }

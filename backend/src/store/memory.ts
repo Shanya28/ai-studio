@@ -1,10 +1,15 @@
-import type { Store, User } from "./index.js";
+import type { Store, User, PaymentRow, CreditLedgerEntry, SubscriptionRow, PaymentStatus, PaymentProviderId } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
+import { creditBalance } from "../domain/billing.js";
 
 /** Utilisé en développement et dans les tests. Même interface que Postgres. */
 export function memoryStore(): Store {
   const users = new Map<string, User>();
   const projects = new Map<string, Project>();
+  const subscriptions = new Map<string, SubscriptionRow>();
+  const payments = new Map<string, PaymentRow>();
+  const ledger = new Map<string, CreditLedgerEntry[]>();
+  const processedWebhooks = new Set<string>();
   const id = () => Math.random().toString(36).slice(2, 12);
   return {
     async createUser(u) {
@@ -31,6 +36,60 @@ export function memoryStore(): Store {
       const p = projects.get(pid);
       if (!p || p.userId !== userId) return false;
       projects.delete(pid);
+      return true;
+    },
+    // Rien à persister ici : en mode mémoire, ai/client.ts garde déjà les derniers appels
+    // pour GET /projects/_usage/recent, et il n'y a de toute façon rien entre les redémarrages.
+    async recordAiCall() {},
+
+    async getSubscription(userId) {
+      return subscriptions.get(userId) ?? {
+        userId, planCode: "free", status: "active", startedAt: null, expiresAt: null, period: null, lastPaymentId: null,
+      };
+    },
+    async upsertSubscription(row) { subscriptions.set(row.userId, row); },
+
+    async createPayment(p) {
+      const now = new Date().toISOString();
+      const row: PaymentRow = { ...p, id: id(), createdAt: now, updatedAt: now };
+      payments.set(row.id, row);
+      return row;
+    },
+    async getPayment(pid) { return payments.get(pid) ?? null; },
+    async updatePaymentStatus(pid, status: PaymentStatus, providerRef) {
+      const p = payments.get(pid);
+      if (!p) throw new Error("Paiement introuvable");
+      p.status = status;
+      if (providerRef !== undefined) p.providerRef = providerRef;
+      p.updatedAt = new Date().toISOString();
+      return p;
+    },
+    async listPayments(userId, limit = 50) {
+      return [...payments.values()].filter((p) => p.userId === userId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
+    },
+
+    async getCreditBalance(userId) { return creditBalance(ledger.get(userId) ?? []); },
+    async spendCredits(userId, delta, reason) {
+      const bal = creditBalance(ledger.get(userId) ?? []);
+      if (bal < delta) return false;
+      const entry: CreditLedgerEntry = { id: id(), userId, delta: -delta, reason, paymentId: null, createdAt: new Date().toISOString() };
+      ledger.set(userId, [...(ledger.get(userId) ?? []), entry]);
+      return true;
+    },
+    async addCreditLedgerEntry(e) {
+      const entry: CreditLedgerEntry = { ...e, id: id(), createdAt: new Date().toISOString() };
+      ledger.set(e.userId, [...(ledger.get(e.userId) ?? []), entry]);
+      return entry;
+    },
+    async listCreditLedger(userId, limit = 50) {
+      return (ledger.get(userId) ?? []).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
+    },
+
+    async claimWebhookEvent(provider: PaymentProviderId, eventId) {
+      const key = `${provider}:${eventId}`;
+      if (processedWebhooks.has(key)) return false;
+      processedWebhooks.add(key); // synchrone : pas de fenêtre de course en mode mémoire
       return true;
     },
   };

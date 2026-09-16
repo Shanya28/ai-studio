@@ -15,12 +15,22 @@ function pad(min: number, seed: string) {
   return s.trim();
 }
 
+/** Dernier nombre trouvé dans une clé du type "products3.price" : sert à faire varier
+    les valeurs fabriquées entre éléments d'un même tableau (voir fabricate ci-dessous). */
+function trailingIndex(key: string): number {
+  const m = key.match(/(\d+)(?!.*\d)/);
+  return m ? parseInt(m[1]!, 10) : 0;
+}
+
 function fabricate(schema: z.ZodTypeAny, key = "", depth = 0): any {
   const def: any = (schema as any)._def;
   switch (def.typeName) {
     case "ZodObject": {
       const out: any = {};
-      for (const [k, v] of Object.entries<any>(def.shape())) out[k] = fabricate(v, k, depth + 1);
+      // La clé indexée par le tableau parent (ex. "products3") est propagée dans les
+      // sous-champs ("products3.price"), sinon tous les éléments d'un tableau se
+      // retrouvent avec le même texte et le même nombre, indistinguables les uns des autres.
+      for (const [k, v] of Object.entries<any>(def.shape())) out[k] = fabricate(v, key ? `${key}.${k}` : k, depth + 1);
       return out;
     }
     case "ZodArray": {
@@ -49,7 +59,8 @@ function fabricate(schema: z.ZodTypeAny, key = "", depth = 0): any {
         if (c.kind === "min") min = c.value;
         if (c.kind === "max") max = c.value;
       }
-      const v = min + (max - min) * 0.2;
+      const frac = 0.15 + ((trailingIndex(key) * 7) % 10) / 15;
+      const v = min + (max - min) * frac;
       return isInt ? Math.round(v) : Number(v.toFixed(2));
     }
     case "ZodBoolean": return false;
@@ -64,38 +75,141 @@ function fabricate(schema: z.ZodTypeAny, key = "", depth = 0): any {
   }
 }
 
-/** Contenu lisible pour les modules qu'on montre en démonstration. */
-const OVERRIDES: Record<string, (user: string) => any> = {
-  brief: (user) => ({
-    studio: /marque|business|logo|vendre/i.test(user) ? "brand" : /peau|routine|maquillage|ongles/i.test(user) ? "beauty" : "event",
-    type: /baby/i.test(user) ? "baby" : /marque/i.test(user) ? "bijoux" : "birthday",
-    title: /marque/i.test(user) ? "Ma marque" : "Mon projet",
-    guests: Number(user.match(/(\d{1,3})\s*(personnes|invit|filles)/i)?.[1] ?? 15),
-    budget: Number((user.match(/(\d[\d\s.]{2,})\s*(f\s?cfa|fcfa|xof)/i)?.[1] ?? "150000").replace(/[\s.]/g, "")),
-    currency: "XOF",
-    palette: /argent/i.test(user) ? "rose-argent" : /sauge|vert/i.test(user) ? "sauge" : /lavande|violet/i.test(user) ? "lavande" : "rose-or",
-    vibe: /cosy|intime/i.test(user) ? "Cosy et intime" : "Élégant",
-    date: null, time: null, place: null,
-    missing: ["date", "lieu"],
-  }),
-  theme: () => ({
-    name: "Nuit de velours",
-    concept: "Une réception intime portée par une palette douce, une table centrale dressée bas, et une lumière chaude qui vient uniquement des bougies.",
-    dress: "Satin, longueur midi, teintes nude ou argent",
-    lighting: "Guirlandes chaudes et vingt bougies chauffe-plat",
-    focal: "Un mur photo derrière la table du gâteau",
-  }),
-  budgetSplit: () => ({
-    lines: [
-      { cat: "Décoration", share: 0.22, why: "Poste le plus visible sur les photos" },
-      { cat: "Nourriture", share: 0.28, why: "Le repas structure la soirée" },
-      { cat: "Boissons", share: 0.12, why: "Prévoir large, les invitées restent" },
-      { cat: "Gâteau", share: 0.11, why: "Moment fort de la soirée" },
-      { cat: "Photo et souvenirs", share: 0.08, why: "Ce qu'il reste après" },
-      { cat: "Musique", share: 0.07, why: "Enceinte et playlist" },
-      { cat: "Imprévu", share: 0.12, why: "Toujours prévu, toujours utilisé" },
-    ],
-  }),
+/** Relit dans le contexte construit par briefContext() (ai/prompts/common.ts) ce qui a déjà
+    été décidé pour ce projet, pour que les modules suivants restent cohérents avec lui
+    plutôt que de répéter le même contenu quel que soit ce que l'utilisatrice a écrit. */
+function parseCtx(user: string) {
+  const raw = user.match(/Demande initiale de l'utilisatrice\s*:\s*"([^"]*)"/)?.[1] ?? user;
+  const type = user.match(/^Type\s*:\s*(.+)$/m)?.[1]?.trim() ?? "";
+  const vibe = user.match(/^Ambiance\s*:\s*(.+)$/m)?.[1]?.trim() ?? "";
+  const guests = Number(user.match(/^Invit[ée]es\s*:\s*(\d+)/m)?.[1] ?? "15");
+  return { raw, type, vibe, guests, text: `${type} ${vibe} ${raw}`.toLowerCase() };
+}
+
+/** Un nombre stable à partir d'un texte : choisit toujours la même variante pour la même
+    demande, mais des variantes différentes pour des demandes différentes. */
+function pick<T>(pool: T[], seed: string): T {
+  const h = Array.from(seed).reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 0);
+  return pool[h % pool.length]!;
+}
+
+const EVENT_TYPE_KEYWORDS: [string, RegExp][] = [
+  ["baby", /baby|future maman|grossesse/i],
+  ["bridal", /bridal|evjf|avant.le.mariage|enterrement de vie/i],
+  ["brunch", /brunch|matin[ée]e/i],
+  ["grad", /graduation|dipl[ôo]me|fin d'[ée]tudes/i],
+  ["dinner", /d[îi]ner|repas assis/i],
+  ["girls", /entre filles|pyjama|soir[ée]e filles/i],
+  ["birthday", /anniversaire|ans\b/i],
+];
+const detectEventType = (raw: string) => EVENT_TYPE_KEYWORDS.find(([, re]) => re.test(raw))?.[0] ?? "other";
+
+const BRAND_CATEGORY_KEYWORDS: [string, RegExp][] = [
+  ["mode", /mode|v[êe]tement|robe|foulard|tote bag/i],
+  ["beaute", /beaut[ée]|soin|maquillage|cosm[ée]tique/i],
+  ["food", /p[âa]tisserie|g[âa]teau|traiteur|cuisine|cookie/i],
+  ["deco", /bougie|d[ée]co|photophore|diffuseur|maison/i],
+  ["digital", /contenu|agence|formation|digital|community/i],
+  ["bijoux", /bijou|collier|bague|boucle|bracelet/i],
+];
+const detectBrandCategory = (raw: string) => BRAND_CATEGORY_KEYWORDS.find(([, re]) => re.test(raw))?.[0] ?? "bijoux";
+
+const THEME_NAMES: Record<string, string[]> = {
+  birthday: ["Nuit de velours", "Golden Hour", "Minuit Rosé"],
+  girls: ["Soft Night In", "Pyjama Club", "Cinéma Rose"],
+  baby: ["Petit Nuage", "Douceur Sucrée", "Berceau d'Étoiles"],
+  bridal: ["Avant le Oui", "Fleur Blanche", "Dernier Soir entre Filles"],
+  brunch: ["Matinée Pastel", "Table au Soleil", "Dimanche Lent"],
+  grad: ["Chapitre Suivant", "Bravo à Moi", "Encre et Confettis"],
+  dinner: ["Table de Velours", "Dîner Ambré", "Service Doux"],
+  other: ["Studio Rose", "Soirée Signature", "Carte Blanche"],
+};
+const DRESS_BY_VIBE: [RegExp, string][] = [
+  [/festi|danse|fun/i, "Paillettes, talons, une touche de brillance qui bouge bien sur la piste"],
+  [/cosy|intime|calme/i, "Confortable et doux : pyjama en soie ou maille fine, chaussettes assorties"],
+  [/boh[èe]me|nature|jardin/i, "Lin et coton léger, motifs floraux, sandales plates"],
+];
+const dressFor = (vibe: string) => DRESS_BY_VIBE.find(([re]) => re.test(vibe))?.[1] ?? "Satin ou soie, longueur midi, teintes nude ou métal doux";
+
+/** Une part de budget par catégorie, par type d'événement : mêmes proportions que
+    l'ancien prototype front-end, reformulées en {cat,share,why} pour ce schéma. */
+const BUDGET_SPLITS: Record<string, [string, number, string][]> = {
+  birthday: [["Décoration", .22, "Le poste le plus visible sur les photos"], ["Nourriture", .28, "Le repas structure la soirée"], ["Boissons", .12, "Prévoir large, les invitées restent"], ["Gâteau", .11, "Le moment fort de la soirée"], ["Photo et souvenirs", .08, "Ce qu'il reste après"], ["Musique", .07, "Enceinte et playlist"], ["Imprévu", .12, "Toujours prévu, toujours utilisé"]],
+  girls: [["Snacks et repas", .3, "Le cœur de la soirée entre filles"], ["Boissons", .15, "Prévoir large sur une soirée longue"], ["Décoration", .16, "Une ambiance cosy avant tout"], ["Activités et jeux", .14, "Ce qui fait qu'on se souvient de la soirée"], ["Beauté", .13, "Masques, vernis, petits soins entre copines"], ["Imprévu", .12, "Toujours prévu, toujours utilisé"]],
+  baby: [["Décoration", .26, "Douceur et couleurs pastel avant tout"], ["Buffet", .26, "Un moment convivial autour de la table"], ["Boissons", .1, "Sans alcool, prévoir des options variées"], ["Gâteau", .12, "Le centre de la table"], ["Jeux", .1, "Pronostics et animations autour du bébé"], ["Cadeaux invitées", .08, "Un petit souvenir à offrir"], ["Imprévu", .08, "Toujours prévu, toujours utilisé"]],
+  bridal: [["Décoration", .24, "Une ambiance soignée pour la future mariée"], ["Repas", .26, "Le moment convivial de la soirée"], ["Boissons", .13, "Prévoir large, la soirée dure"], ["Gâteau et douceurs", .11, "Un dessert qui marque le coup"], ["Activités", .1, "Jeux et souvenirs autour du couple"], ["Souvenirs", .08, "Photos et petits cadeaux"], ["Imprévu", .08, "Toujours prévu, toujours utilisé"]],
+  brunch: [["Buffet", .38, "Le cœur d'un brunch réussi"], ["Boissons", .16, "Jus, café, quelque chose de pétillant"], ["Décoration et table", .24, "Une table soignée, lumière naturelle"], ["Fleurs", .12, "Une touche fraîche sur la table"], ["Imprévu", .1, "Toujours prévu, toujours utilisé"]],
+  grad: [["Décoration", .2, "Marquer le passage à une nouvelle étape"], ["Repas", .3, "Le moment convivial du jour"], ["Boissons", .14, "Prévoir large pour l'ensemble des invités"], ["Gâteau", .1, "Un dessert qui célèbre le diplôme"], ["Photo", .14, "Garder une trace de ce jour"], ["Imprévu", .12, "Toujours prévu, toujours utilisé"]],
+  dinner: [["Repas", .4, "Le cœur d'un dîner assis"], ["Boissons", .16, "Accords avec le repas"], ["Table et décoration", .24, "Une mise en place soignée"], ["Fleurs", .1, "Une touche fraîche sur la table"], ["Imprévu", .1, "Toujours prévu, toujours utilisé"]],
+  other: [["Décoration", .25, "L'ambiance générale de l'événement"], ["Nourriture", .3, "Le repas ou le buffet"], ["Boissons", .13, "Prévoir large"], ["Animation", .12, "Ce qui occupe les invités"], ["Divers", .1, "Les petits achats qu'on oublie"], ["Imprévu", .1, "Toujours prévu, toujours utilisé"]],
+};
+
+const BRAND_LABEL: Record<string, string> = { bijoux: "bijoux", mode: "mode", beaute: "beauté", food: "pâtisserie", deco: "déco", digital: "digital" };
+const BRAND_NAMES: Record<string, [string, string][]> = {
+  bijoux: [["Lunora", "Lune et aura, pour un bijou qui capte la lumière"], ["Fleur d'Éclat", "Direct, évoque les fleurs et la brillance"], ["Selva", "Court, mémorisable, sonne bien à l'oral"]],
+  mode: [["Maison Noor", "Noor veut dire lumière, registre couture"], ["Ivoire & Co", "Matière et couleur, facile à retenir"], ["Lisière", "Un mot rare, élégant, disponible partout"]],
+  beaute: [["Peau de Lune", "Poétique, mémorable, très visuel"], ["Rosée", "Un seul mot, évoque la fraîcheur du soin"], ["Baume & Or", "Le produit et la valeur dans le même nom"]],
+  food: [["Sucre Doux", "Chaleureux, se retient tout de suite"], ["Maison Mielle", "Sonne artisanal et premium"], ["La Part Belle", "Expression connue, ton généreux"]],
+  deco: [["Cire & Sable", "Les matières, très sensoriel"], ["Foyer", "Un mot, chaleureux, large"], ["Ambre Maison", "Évoque l'odeur et l'intérieur"]],
+  digital: [["Studio Halo", "Moderne, sonne agence"], ["Claire & Co", "Humain, accessible"], ["Onde", "Court, disponible, moderne"]],
+};
+const BRAND_PRODUCTS: Record<string, [string, number][]> = {
+  bijoux: [["Collier Étoile", 18000], ["Boucles Pétale", 12500], ["Bague Fine", 9500], ["Bracelet Jonc", 15000]],
+  mode: [["Chemise en lin", 28000], ["Robe midi", 42000], ["Tote bag brodé", 12000], ["Foulard imprimé", 9000]],
+  beaute: [["Huile visage", 14000], ["Baume lèvres", 4500], ["Gommage sucre", 9500], ["Brume parfumée", 11000]],
+  food: [["Layer cake 12 parts", 25000], ["Boîte de 9 douceurs", 12000], ["Cookies x6", 6000], ["Coffret anniversaire", 35000]],
+  deco: [["Bougie 180 g", 12000], ["Photophore", 8000], ["Diffuseur", 18000], ["Coffret trois bougies", 30000]],
+  digital: [["Pack contenu mensuel", 75000], ["Audit de compte", 25000], ["Séance photo produit", 60000], ["Formation express", 15000]],
+};
+
+/** Ordonne les trois looks pour que celui qui correspond au style détecté arrive en premier. */
+const BEAUTY_LOOKS = [
+  { name: "Everyday", desc: "Teint unifié, sourcils peignés, gloss transparent. Dix minutes montre en main.", steps: ["Base hydratante", "Correcteur sous les yeux uniquement", "Blush crème sur les pommettes", "Mascara une couche", "Gloss"] },
+  { name: "Soft glam", desc: "Regard travaillé, peau lumineuse, lèvres nude chaudes.", steps: ["Base floutante", "Fond de teint léger", "Ombres cuivrées dégradées", "Liner fin", "Highlighter", "Lèvres nude"] },
+  { name: "Soirée marquée", desc: "Ce qui tient sur les photos et jusqu'à minuit.", steps: ["Primer tenue longue", "Fond de teint moyen fixé à la poudre", "Paupière métallique", "Faux cils", "Lèvres mates", "Spray fixateur"] },
+];
+
+/** Contenu lisible pour les modules qu'on montre en démonstration.
+    Le studio Event et le studio Beauty ont chacun un module "shopping", avec des schémas
+    différents : l'entrée reçoit donc aussi le schéma, pour renvoyer la forme qui convient. */
+const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
+  brief: (user) => {
+    const isBrand = /marque|business|logo|vendre|boutique/i.test(user);
+    const isBeauty = /peau|routine|maquillage|ongles|cheveux/i.test(user);
+    const studio = isBrand ? "brand" : isBeauty ? "beauty" : "event";
+    const type = studio === "brand" ? detectBrandCategory(user) : studio === "event" ? detectEventType(user) : "routine";
+    return {
+      studio, type,
+      title: studio === "brand" ? "Ma marque" : "Mon projet",
+      guests: Number(user.match(/(\d{1,3})\s*(personnes|invit|filles|amies)/i)?.[1] ?? 15),
+      budget: Number((user.match(/(\d[\d\s.]{2,})\s*(f\s?cfa|fcfa|xof)/i)?.[1] ?? "150000").replace(/[\s.]/g, "")),
+      currency: "XOF",
+      palette: /argent/i.test(user) ? "rose-argent" : /sauge|vert/i.test(user) ? "sauge" : /lavande|violet/i.test(user) ? "lavande" : /bordeaux|rouge|vin/i.test(user) ? "bordeaux" : "rose-or",
+      vibe: /festi|danse|fun/i.test(user) ? "Festif" : /cosy|intime|calme/i.test(user) ? "Cosy et intime" : /boh[èe]me|nature/i.test(user) ? "Bohème" : "Élégant",
+      date: null, time: null, place: null,
+      missing: ["date", "lieu"],
+    };
+  },
+  theme: (user) => {
+    const { raw, type, vibe } = parseCtx(user);
+    const t = detectEventType(`${type} ${raw}`);
+    const name = pick(THEME_NAMES[t] ?? THEME_NAMES.other!, raw);
+    const vibeFeminine: Record<string, string> = { "Élégant": "élégante", "Festif": "festive", "Bohème": "bohème", "Cosy et intime": "cosy et intime" };
+    const vibeAdj = vibeFeminine[vibe] ?? "soignée";
+    return {
+      name,
+      concept: `Une réception ${vibeAdj}, pensée pour ce que tu as décrit : "${raw.slice(0, 140)}". Une table centrale comme point focal, une lumière basse et chaude, et une déco qui reste cohérente du début à la fin.`,
+      dress: dressFor(vibe),
+      lighting: "Guirlandes chaudes et une vingtaine de bougies chauffe-plat",
+      focal: t === "baby" ? "Un mur de ballons pastel derrière la table à langer symbolique" : t === "brunch" ? "Une table longue dressée près de la lumière naturelle" : "Un mur photo derrière la table du gâteau",
+    };
+  },
+  budgetSplit: (user) => {
+    const { raw, type } = parseCtx(user);
+    const t = detectEventType(`${type} ${raw}`);
+    const lines = BUDGET_SPLITS[t] ?? BUDGET_SPLITS.other!;
+    return { lines: lines.map(([cat, share, why]) => ({ cat, share, why })) };
+  },
   schedule: () => ({
     steps: [
       { offsetMin: 0, label: "Arrivée des invitées, cocktail" },
@@ -115,30 +229,164 @@ const OVERRIDES: Record<string, (user: string) => any> = {
       { group: "Le jour J", items: ["Installer la décoration", "Dresser la table", "Se préparer deux heures avant"] },
     ],
   }),
-  messages: () => ({
-    whatsapp: "Coucou ✨\n\nJe t'invite à mon anniversaire. Tout est sur le lien, réponds-moi directement dessus 💌",
-    reminder: "Petit rappel 🌸 c'est après-demain. Pense au dress code, à très vite !",
-    caption: "Une table, quinze personnes, beaucoup trop de bougies. Merci d'être venues.",
-    thanks: "Merci d'être venue hier 🤍 Les photos arrivent très vite.",
+  messages: (user) => {
+    const { vibe } = parseCtx(user);
+    const warm = /cosy|intime/i.test(vibe);
+    return {
+      whatsapp: warm
+        ? "Coucou toi ✨\n\nJ'aimerais beaucoup t'avoir à mes côtés pour ce moment, juste entre nous. Tout est sur le lien, réponds-moi directement dessus 💌"
+        : "Coucou ✨\n\nJe t'invite à mon événement ! Tout est sur le lien, réponds-moi directement dessus 💌",
+      reminder: "Petit rappel 🌸 c'est après-demain. Pense au dress code, à très vite !",
+      caption: "Une table, plein d'invitées, beaucoup trop de bougies. Merci d'être venues.",
+      thanks: "Merci d'être venue 🤍 Les photos arrivent très vite.",
+    };
+  },
+  shopping: (_user, schema) => {
+    const eventShape = {
+      groups: [
+        { group: "Décoration", items: [
+          { label: "ballons", perGuest: 1.5, fixed: null },
+          { label: "bougies chauffe-plat", perGuest: 1.5, fixed: null },
+          { label: "nappe", perGuest: null, fixed: 2 },
+          { label: "bouquet de fleurs", perGuest: null, fixed: 3 },
+        ] },
+        { group: "Table", items: [
+          { label: "assiettes", perGuest: 1, fixed: null },
+          { label: "verres", perGuest: 1.2, fixed: null },
+          { label: "couverts", perGuest: 1, fixed: null },
+        ] },
+        { group: "Boissons", items: [
+          { label: "bouteilles d'eau", perGuest: 0.6, fixed: null },
+          { label: "jus de bissap", perGuest: 0.4, fixed: null },
+          { label: "sac de glaçons", perGuest: null, fixed: 2 },
+        ] },
+      ],
+    };
+    if (schema.safeParse(eventShape).success) return eventShape;
+    // Sinon, forme du studio Beauty : des prix, pas des quantités par invitée.
+    return {
+      groups: [
+        { group: "Soin", items: [
+          { label: "nettoyant doux", price: 4500 },
+          { label: "sérum hydratant", price: 8500 },
+          { label: "crème de jour SPF", price: 7000 },
+        ] },
+        { group: "Maquillage", items: [
+          { label: "fond de teint léger", price: 7000 },
+          { label: "mascara", price: 3500 },
+        ] },
+      ],
+    };
+  },
+  strategy: (user) => {
+    const { raw, type } = parseCtx(user);
+    const cat = BRAND_LABEL[detectBrandCategory(`${type} ${raw}`)] ?? "produits";
+    return {
+      positionnement: `Une marque de ${cat} pensée pour les femmes de 18 à 35 ans qui veulent du beau sans payer le prix du luxe, à partir de : "${raw.slice(0, 120)}"`,
+      cible: "Femmes 18 à 35 ans, actives ou étudiantes, sensibles au design, qui achètent surtout via Instagram et WhatsApp.",
+      promesse: "Des pièces soignées, produites en petite série, à un prix qui reste atteignable.",
+      differenciation: "Le niveau de finition et la cohérence visuelle, là où les concurrents locaux vendent sans identité.",
+      valeurs: ["Soin du détail", "Petite série", "Prix honnête"],
+      personnalite: ["Douce", "Sûre d'elle", "Créative"],
+    };
+  },
+  names: (user) => {
+    const { raw, type } = parseCtx(user);
+    const cat = detectBrandCategory(`${type} ${raw}`);
+    const pool = BRAND_NAMES[cat] ?? BRAND_NAMES.bijoux!;
+    return {
+      names: pool.map(([name, why]) => ({ name, why })),
+      taglines: ["Le beau, à ta portée.", "Pensé pour celles qui remarquent les détails.", "Petite série, grande attention."],
+    };
+  },
+  visual: (user) => {
+    const { raw, type } = parseCtx(user);
+    const cat = detectBrandCategory(`${type} ${raw}`);
+    const palette = /argent/i.test(raw) ? "rose-argent" : /sauge|vert/i.test(raw) ? "sauge" : /lavande|violet/i.test(raw) ? "lavande" : /bordeaux|vin/i.test(raw) ? "bordeaux" : "rose-or";
+    const logo = cat === "mode" || cat === "digital" ? "wordmark" : cat === "bijoux" || cat === "beaute" ? "monogramme" : "embleme";
+    return {
+      palette, logo,
+      typo: ["Fraunces pour les titres, un serif doux et contemporain", "Instrument Sans pour les textes, neutre et lisible"],
+      direction: "Fonds crème, lumière naturelle rasante, gros plans sur la matière, jamais de fond blanc pur.",
+    };
+  },
+  products: (user) => {
+    const { raw, type } = parseCtx(user);
+    const cat = detectBrandCategory(`${type} ${raw}`);
+    const pool = BRAND_PRODUCTS[cat] ?? BRAND_PRODUCTS.bijoux!;
+    return { products: pool.map(([name, price]) => ({ name, price, note: "Pièce phare de la première collection" })) };
+  },
+  packaging: () => ({
+    items: [
+      { name: "Boîte", detail: "Carton kraft teinté, fermeture aimantée, intérieur imprimé" },
+      { name: "Pochette", detail: "Coton lavé écru, nom brodé au fil doré" },
+      { name: "Carte", detail: "Format carte postale, message manuscrit imprimé" },
+      { name: "Sceau", detail: "Autocollant rond avec le monogramme" },
+    ],
+    unboxing: ["Sceau à décoller", "Papier de soie plié", "Carte de remerciement", "Pochette avec la pièce", "Petit échantillon surprise"],
   }),
-  shopping: () => ({
+  social: (user) => {
+    const { raw, type } = parseCtx(user);
+    const cat = BRAND_LABEL[detectBrandCategory(`${type} ${raw}`)] ?? "produits";
+    return {
+      bio: `${cat.charAt(0).toUpperCase() + cat.slice(1)} en petite série ✨\nCotonou, livraison Bénin et international\nCommande par WhatsApp 👇`,
+      captions: [
+        "La première pièce de la collection. Trois semaines de travail pour arriver à cette finition.",
+        "Pourquoi la petite série ? Parce que je préfère quinze pièces bien faites à cent pièces moyennes.",
+        "Nouvelle arrivée en boutique. Dites-moi en commentaire laquelle vous choisiriez.",
+      ],
+      calendar: [
+        { day: "Lundi", idea: "Photo produit sur fond crème" }, { day: "Mercredi", idea: "Coulisses de fabrication" },
+        { day: "Vendredi", idea: "Portée par une cliente" }, { day: "Samedi", idea: "Question en story" },
+        { day: "Dimanche", idea: "Citation ou ambiance" },
+      ],
+    };
+  },
+  launch: () => ({
     groups: [
-      { group: "Décoration", items: [
-        { label: "ballons", perGuest: 1.5, fixed: null },
-        { label: "bougies chauffe-plat", perGuest: 1.5, fixed: null },
-        { label: "nappe", perGuest: null, fixed: 2 },
-        { label: "bouquet de fleurs", perGuest: null, fixed: 3 },
-      ] },
-      { group: "Table", items: [
-        { label: "assiettes", perGuest: 1, fixed: null },
-        { label: "verres", perGuest: 1.2, fixed: null },
-        { label: "couverts", perGuest: 1, fixed: null },
-      ] },
-      { group: "Boissons", items: [
-        { label: "bouteilles d'eau", perGuest: 0.6, fixed: null },
-        { label: "jus de bissap", perGuest: 0.4, fixed: null },
-        { label: "sac de glaçons", perGuest: null, fixed: 2 },
-      ] },
+      { group: "Semaine 1 : poser les bases", items: ["Choisir le nom définitif", "Réserver le compte Instagram", "Écrire la bio", "Définir les prix"] },
+      { group: "Semaine 2 : produire", items: ["Finaliser les premières pièces", "Commander le packaging", "Préparer les cartes de remerciement"] },
+      { group: "Semaine 3 : contenu", items: ["Séance photo produit", "Écrire les légendes", "Programmer les publications"] },
+      { group: "Semaine 4 : lancer", items: ["Publier le compte à rebours", "Ouvrir les commandes", "Relancer les personnes intéressées"] },
+    ],
+  }),
+  profile: (user) => {
+    const { raw } = parseCtx(user);
+    const peau = /grasse|brillan/i.test(raw) ? "Mixte à grasse" : /s[èe]che|tiraill/i.test(raw) ? "Sèche" : /sensible|rougeur/i.test(raw) ? "Sensible" : "Mixte";
+    const style = /naturel|discret|nude/i.test(raw) ? "Naturel" : /glam|glow|marqu/i.test(raw) ? "Soft glam" : "Naturel lumineux";
+    const objectifs = /tache|hyperpigment/i.test(raw) ? ["Uniformiser le teint", "Hydrater"] : /bouton|acn[ée]/i.test(raw) ? ["Calmer les imperfections", "Hydrater sans graisser"] : ["Peau nette et hydratée", "Teint lumineux"];
+    return { peau, objectifs, style };
+  },
+  routine: () => ({
+    matin: [
+      { step: "Nettoyant doux", why: "Sans savon, pour ne pas décaper la peau au réveil" },
+      { step: "Sérum vitamine C", why: "Éclat et uniformité du teint, à appliquer sur peau sèche" },
+      { step: "Hydratant léger", why: "Gel-crème pour une peau mixte, crème riche si tiraillements" },
+      { step: "Écran solaire SPF 50", why: "L'étape la plus importante, y compris à l'intérieur" },
+    ],
+    soir: [
+      { step: "Démaquillage à l'huile", why: "Fait fondre maquillage et écran solaire" },
+      { step: "Nettoyant doux", why: "Deuxième nettoyage, court" },
+      { step: "Traitement ciblé", why: "Un actif à la fois, deux à trois soirs par semaine au début" },
+      { step: "Hydratant", why: "Plus riche que le matin" },
+    ],
+  }),
+  looks: (user) => {
+    const { raw } = parseCtx(user);
+    const style = /glam|glow|marqu/i.test(raw) ? "Soft glam" : /soir[ée]e|anniversaire|marqu/i.test(raw) ? "Soirée marquée" : "Everyday";
+    const looks = [...BEAUTY_LOOKS].sort((a, b) => (a.name === style ? -1 : b.name === style ? 1 : 0));
+    return {
+      looks,
+      hair: ["Brushing lisse avec une raie au milieu", "Tresses collées terminées en boucles", "Chignon bas avec deux mèches libres", "Wash and go défini au gel léger"],
+      nails: [{ style: "french", name: "French rosée" }, { style: "dots", name: "Perles" }, { style: "fleur", name: "Petite fleur" }, { style: "diag", name: "Diagonale" }],
+    };
+  },
+  getready: () => ({
+    groups: [
+      { group: "J-7", items: ["Masque hydratant", "Épilation ou rasage", "Soin profond cheveux"] },
+      { group: "J-2", items: ["Manucure", "Test du look maquillage en entier", "Repérer la tenue"] },
+      { group: "La veille", items: ["Masque apaisant", "Coucher tôt", "Préparer la trousse"] },
+      { group: "Jour J", items: ["Routine soin complète", "Coiffure", "Maquillage deux heures avant"] },
     ],
   }),
   assistant: (user) => {
@@ -158,7 +406,7 @@ export async function mockGenerate<T extends z.ZodTypeAny>(module: string, schem
   await new Promise((r) => setTimeout(r, 15));
   const override = OVERRIDES[module];
   if (override) {
-    const parsed = schema.safeParse(override(user));
+    const parsed = schema.safeParse(override(user, schema));
     if (parsed.success) return parsed.data;
   }
   return schema.parse(fabricate(schema));

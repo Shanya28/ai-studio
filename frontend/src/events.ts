@@ -1,0 +1,225 @@
+import { api } from "./lib/api";
+import type { GuestStatus, PaletteKey, Project } from "./types";
+import { invSVG } from "./lib/svg";
+import { invitationView } from "./lib/invitation";
+import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadBillingState } from "./state";
+import { runFx } from "./fx";
+import { submitAuth } from "./views/auth";
+import { submitCreate } from "./views/create";
+import { submitPublicRsvp } from "./views/public";
+import type { PaymentMethod } from "./types";
+
+export async function sendAI(): Promise<void> {
+  const inp = $("#ai-in") as HTMLInputElement | null; if (!inp) return;
+  const txt = inp.value.trim(); if (!txt) return;
+  const p = cur(); if (!p) return;
+  state.askOpen = false; renderFn();
+  try {
+    const out = await api<{ reply: string; focus: string | null; project: Project }>(`/projects/${p.id}/ask`, { method: "POST", body: { message: txt } });
+    replaceProject(out.project);
+    if (out.focus && zonesOf(out.project).some(z => z[0] === out.focus)) state.tab = out.focus;
+    renderFn(); toast(out.reply);
+  } catch (err: any) { toast(err.message); renderFn(); }
+}
+
+document.addEventListener("click", async e => {
+  const target = e.target as HTMLElement;
+  const p = cur(), el = (t: string) => target.closest(t) as HTMLElement | null;
+  let n: HTMLElement | null;
+
+  if ((n = el("[data-go]"))) { e.preventDefault(); return go(n.dataset.go!, n.dataset.go === "project" ? state.tab : undefined); }
+  if ((n = el("[data-open]"))) { state.current = n.dataset.open!; return go("project", n.dataset.tab || "apercu"); }
+  if ((n = el("[data-studio]"))) { state.draft = { ...state.draft, studio: n.dataset.studio as any, type: null, text: "", title: "" }; return go("create"); }
+  if ((n = el("[data-hero]"))) { state.hero = n.dataset.hero as any; state.heroLock = true; return renderFn(); }
+  if ((n = el("[data-pm]"))) { state.checkout.method = n.dataset.pm as PaymentMethod; return renderFn(); }
+  if ((n = el("[data-type]"))) { state.draft.type = n.dataset.type!; return renderFn(); }
+  if ((n = el("[data-add]"))) {
+    const ta = $("#brief") as HTMLTextAreaElement; ta.value = (ta.value.trim() + " " + n.dataset.add).trim(); state.draft.text = ta.value; ta.focus(); return;
+  }
+  if (el("#go-generate")) return submitCreate();
+  if (el("#au-submit")) return submitAuth();
+  if (el("#au-switch")) { state.auth = { ...state.auth, mode: state.auth.mode === "login" ? "register" : "login", error: null }; return renderFn(); }
+  if (el("#pf-save")) {
+    const name = ($("#pf-name") as HTMLInputElement).value.trim() || "Shanya"; state.draft.host = name;
+    try {
+      await api("/auth/me/prefs", { method: "PUT", body: { host: name, palette: state.draft.palette, vibe: state.draft.vibe, budget: state.draft.budget, guests: state.draft.guests } });
+      if (state.user) state.user.name = name;
+      toast("Préférences enregistrées");
+    } catch (err: any) { toast(err.message); }
+    return;
+  }
+  if ((n = el("[data-fx]"))) { return runFx(p, n.dataset.fx!); }
+  if ((n = el("[data-tab]"))) { state.tab = n.dataset.tab!; state.flash = null; state.creditGate = null; return renderFn(); }
+  if ((n = el("[data-pal]"))) {
+    if (!p) return;
+    try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setPalette", value: n.dataset.pal as PaletteKey }] } })); toast("Palette mise à jour partout"); }
+    catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
+  if ((n = el("[data-invtpl]"))) {
+    if (!p) return;
+    try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setInvitationTemplate", value: n.dataset.invtpl }] } })); }
+    catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
+  if ((n = el("[data-rsvp]"))) {
+    if (!p) return;
+    const ix = Number(n.dataset.rsvp), order: GuestStatus[] = ["Vient", "Peut-être", "Ne vient pas"];
+    const guestList = p.guestList.map((g, i) => i === ix ? { ...g, status: order[(order.indexOf(g.status) + 1) % 3]! } : g);
+    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { guestList } })); }
+    catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
+  if ((n = el("[data-rsvp-answer]"))) {
+    if (!p) return;
+    const nm = ($("#rsvp-name") as HTMLInputElement).value.trim();
+    if (!nm) return toast("Écris ton prénom d'abord");
+    try { await submitPublicRsvp(p, nm, n.dataset.rsvpAnswer as GuestStatus); state.rsvpDone = true; }
+    catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
+  if ((n = el("[data-copy]"))) {
+    navigator.clipboard?.writeText(document.getElementById(n.dataset.copy!)!.textContent || "");
+    return toast("Copié, colle-le dans WhatsApp");
+  }
+  if ((n = el("[data-ai]"))) { const f = $("#ai-in") as HTMLInputElement | null; if (f) f.value = n.dataset.ai!; return sendAI(); }
+  if ((n = el("[data-act]"))) {
+    const a = n.dataset.act;
+    if (a === "ai-send") return sendAI();
+    if (a === "toggle-ask") { state.askOpen = !state.askOpen; renderFn(); if (state.askOpen) ($("#ai-in") as HTMLInputElement | null)?.focus(); return; }
+    if (a === "back-studio") { state.draft = { ...state.draft, studio: null, type: null }; return renderFn(); }
+    if (a === "pick-name") {
+      if (!p) return;
+      try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setTitle", value: n.dataset.name }] } })); toast("Marque renommée : " + n.dataset.name); }
+      catch (err: any) { toast(err.message); }
+      return renderFn();
+    }
+    if (a === "pick-logo") {
+      if (!p) return;
+      try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setLogo", value: n.dataset.logo }] } })); }
+      catch (err: any) { toast(err.message); }
+      return renderFn();
+    }
+    if (a === "preview") { state.rsvpDone = false; return go("public"); }
+    if (a === "copy-link") { navigator.clipboard?.writeText("https://aistudio.app/" + p!.link); return toast("Lien copié, envoie-le sur WhatsApp"); }
+    if (a === "simulate") {
+      if (!p) return;
+      const names = ["Awa", "Grâce", "Ines", "Mariam", "Laure"].filter(x => !p.guestList.some(g => g.name === x)).slice(0, 3);
+      try {
+        for (let i = 0; i < names.length; i++) await submitPublicRsvp(p, names[i]!, i === 2 ? "Peut-être" : "Vient");
+        toast("3 réponses reçues via le lien");
+      } catch (err: any) { toast(err.message); }
+      return renderFn();
+    }
+    if (a === "add-guest") {
+      if (!p) return;
+      const v = ($("#g-name") as HTMLInputElement).value.trim(); if (!v) return;
+      const guestList = [...p.guestList, { name: v, status: "Peut-être" as GuestStatus, via: "manuel" as const }];
+      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { guestList } })); }
+      catch (err: any) { toast(err.message); }
+      return renderFn();
+    }
+    if (a === "download-inv") {
+      if (!p) return;
+      const b = new Blob([invSVG({ invitation: invitationView(p) }, 700)], { type: "image/svg+xml" });
+      const u = URL.createObjectURL(b), l = document.createElement("a");
+      l.href = u; l.download = `invitation-${(p.link || "projet").split("/").pop()}.svg`; l.click(); URL.revokeObjectURL(u);
+      return toast("Invitation téléchargée");
+    }
+    if (a === "export") return toast("Export prêt : PDF et PNG dans la version complète");
+    if (a === "copy-playlist") {
+      const pl = p?.modules?.playlist;
+      if (pl) navigator.clipboard?.writeText(pl.blocks.map((x: any) => `${x.moment} : ${x.mood}`).join("\n"));
+      return toast("Playlist copiée");
+    }
+    if (a === "toggle-period") { state.checkout.period = n.dataset.period as any; return renderFn(); }
+    if (a === "choose-plan") {
+      state.checkout = {
+        kind: n.dataset.pack ? "credit_pack" : "subscription",
+        planCode: n.dataset.pack ? null : "creator",
+        period: n.dataset.pack ? null : (n.dataset.period as any) || state.checkout.period,
+        packId: n.dataset.pack || null,
+        method: null, paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null,
+        busy: false, error: null,
+      };
+      return go("checkout");
+    }
+    if (a === "start-checkout") {
+      if (!state.checkout.method) return toast("Choisis un moyen de paiement");
+      state.checkout.busy = true; renderFn();
+      try {
+        const out = await api<{ paymentId: string; amountFcfa: number; status: string; redirectUrl: string | null; instructions: string | null }>(
+          "/billing/checkout", {
+            method: "POST",
+            body: state.checkout.kind === "subscription"
+              ? { kind: "subscription", planCode: state.checkout.planCode, period: state.checkout.period, method: state.checkout.method }
+              : { kind: "credit_pack", packId: state.checkout.packId, method: state.checkout.method },
+          });
+        state.checkout = { ...state.checkout, ...out, busy: false };
+        if (out.redirectUrl) window.location.href = out.redirectUrl; else renderFn();
+      } catch (err: any) { state.checkout.busy = false; toast(err.message); renderFn(); }
+      return;
+    }
+    if (a === "dev-resolve") {
+      try {
+        const out = await api<{ status: string }>("/billing/_dev/resolve", {
+          method: "POST", body: { paymentId: state.checkout.paymentId, outcome: n.dataset.outcome },
+        });
+        await loadBillingState();
+        return go(out.status === "successful" ? "checkout-success" : "checkout-failure");
+      } catch (err: any) { toast(err.message); return renderFn(); }
+    }
+    if (a === "retry-checkout") { return go("checkout"); }
+    if (a === "change-method") { state.checkout.method = null; return go("checkout"); }
+    if (a === "buy-credits") { return go("pricing"); }
+  }
+});
+
+document.addEventListener("change", async e => {
+  const p = cur();
+  const target = e.target as HTMLElement;
+  const c = target.closest("[data-check]") as HTMLInputElement | null;
+  if (c && p) {
+    const key = c.dataset.check!, val = c.checked;
+    p.checked[key] = val; renderFn();
+    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { checked: { [key]: val } } })); renderFn(); }
+    catch (err: any) { toast(err.message); }
+    return;
+  }
+  const s = target.closest("[data-spend]") as HTMLInputElement | null;
+  if (s && p) {
+    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { spent: { [s.dataset.spend!]: parseFloat(s.value) || 0 } } })); renderFn(); }
+    catch (err: any) { toast(err.message); }
+    return;
+  }
+  const inv = target.closest("[data-inv]") as HTMLInputElement | null;
+  if (inv && p) {
+    const field = inv.dataset.inv!, val = inv.value;
+    try {
+      const body = field === "title" ? { title: val } : { invitation: { [field]: val } };
+      replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body })); renderFn();
+    } catch (err: any) { toast(err.message); }
+  }
+});
+
+document.addEventListener("input", e => {
+  const target = e.target as HTMLElement;
+  const inv = target.closest("[data-inv]") as HTMLInputElement | null;
+  if (inv) {
+    const stage = $("#inv-stage"); if (!stage) return;
+    const p = cur(); if (!p) return;
+    const iv = invitationView(p), field = inv.dataset.inv!, val = inv.value;
+    const overlay = field === "title" ? { ...iv, line2: val } : { ...iv, [field]: val };
+    stage.innerHTML = invSVG({ invitation: overlay });
+    return;
+  }
+  if ((target as HTMLElement).id === "brief") state.draft.text = (target as HTMLTextAreaElement).value;
+});
+
+document.addEventListener("keydown", e => {
+  const target = e.target as HTMLElement;
+  if (e.key === "Enter" && target.id === "ai-in") { e.preventDefault(); sendAI(); }
+  if (e.key === "Enter" && target.id === "g-name") { e.preventDefault(); (document.querySelector('[data-act="add-guest"]') as HTMLElement | null)?.click(); }
+  if (e.key === "Enter" && target.id === "rsvp-name") { e.preventDefault(); (document.querySelector('[data-rsvp-answer="Vient"]') as HTMLElement | null)?.click(); }
+  if (e.key === "Enter" && ["au-email", "au-pass", "au-name"].includes(target.id)) { e.preventDefault(); (document.getElementById("au-submit") as HTMLElement | null)?.click(); }
+});

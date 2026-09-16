@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "test": "tsx --test tests/*.test.ts",
+    "eval": "tsx evals/run.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

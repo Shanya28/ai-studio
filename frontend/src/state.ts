@@ -1,0 +1,111 @@
+import type { AppState, Project, PricingConfig, BillingState, PaymentSummary } from "./types";
+import { api, authToken } from "./lib/api";
+import { STUDIOS, BRAND_TYPES, fcfa } from "./lib/palettes";
+import { ZONES, ZONES_BRAND, ZONES_BEAUTY } from "./lib/zones";
+
+const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription"]);
+
+export const state: AppState = {
+  view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, askOpen: false, flash: null, fxBusy: null,
+  projects: [], projectsLoaded: false, projectsLoading: false, current: null, rsvpDone: false, user: null, authNext: null, authTab: null,
+  auth: { mode: "login", email: "", password: "", name: "", error: null, busy: false },
+  genStatus: {},
+  draft: { studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000, palette: "rose-or", vibe: "Élégant", host: "Shanya" },
+  pricingConfig: null, pricingLoading: false,
+  billing: null, billingLoading: false,
+  payments: [], paymentsLoaded: false,
+  checkout: {
+    kind: null, planCode: null, period: "monthly", packId: null, method: null,
+    paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, busy: false, error: null,
+  },
+  creditGate: null,
+};
+
+export const $ = (s: string): HTMLElement | null => document.querySelector(s);
+export const root = (): HTMLElement => document.getElementById("root")!;
+export const esc = (s: unknown): string => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+export const cur = (): Project | undefined => state.projects.find(x => x.id === state.current);
+
+export function toast(m: string): void {
+  const t = $("#toast"); if (!t) return;
+  t.textContent = m; t.classList.add("on");
+  clearTimeout((t as any)._h);
+  (t as any)._h = setTimeout(() => t.classList.remove("on"), 2800);
+}
+
+/** Rompt le cycle d'imports entre state.ts et render.ts : render.ts assigne cette
+    référence après avoir défini render(), tout le reste appelle renderFn() (binding vivant ESM). */
+export let renderFn: () => void = () => {};
+export function setRenderFn(fn: () => void): void { renderFn = fn; }
+
+export function go(v: string, tab?: string): void {
+  if (PROTECTED.has(v) && !authToken()) {
+    state.authNext = v; state.authTab = tab ?? null; state.view = "auth";
+    window.scrollTo(0, 0); return renderFn();
+  }
+  state.view = v; if (tab) state.tab = tab;
+  window.scrollTo(0, 0); renderFn();
+  if (["dashboard", "projects", "assets"].includes(v)) loadProjects();
+  if (v === "pricing") loadPricingConfig();
+  if (v === "subscription") { loadBillingState(); loadPayments(); }
+}
+
+export const progress = (p: Project): number => p.progress;
+export const studioOf = (p: Project) => STUDIOS.find(s => s.id === (p.studio || "event"))!;
+export const zonesOf = (p: Project) => (p.studio === "brand" ? ZONES_BRAND : p.studio === "beauty" ? ZONES_BEAUTY : ZONES);
+
+export function subtitleOf(p: Project): string {
+  if (p.studio === "brand") {
+    const label = (BRAND_TYPES.find(t => t.id === p.type) || { label: "Marque" }).label;
+    const n = p.modules.products?.products?.length || 0, tag = p.modules.names?.taglines?.[0];
+    return `${label} · ${n} pièces${tag ? ` · ${tag}` : ""}`;
+  }
+  if (p.studio === "beauty") {
+    const pf = p.modules.profile;
+    return pf ? `${pf.style} · peau ${pf.peau.toLowerCase()}` : "Génération en cours";
+  }
+  const yes = p.guestList.filter(g => g.status === "Vient").length;
+  return `${p.modules.theme ? p.modules.theme.name : p.title} · ${yes}/${p.guests ?? "?"} confirmées · ${fcfa(p.budget)}`;
+}
+
+export function replaceProject(project: Project): Project {
+  const i = state.projects.findIndex(x => x.id === project.id);
+  if (i >= 0) state.projects[i] = project; else state.projects.unshift(project);
+  return project;
+}
+export async function refreshProject(id: string): Promise<Project> {
+  return replaceProject(await api<Project>(`/projects/${id}`));
+}
+export async function loadProjects(): Promise<void> {
+  if (!authToken()) return;
+  state.projectsLoading = true;
+  try {
+    const summaries = await api<{ id: string }[]>("/projects");
+    const full = await Promise.all(summaries.map(s => api<Project>(`/projects/${s.id}`)));
+    state.projects = full; state.projectsLoaded = true;
+  } catch (err: any) { toast(err.message); }
+  state.projectsLoading = false; renderFn();
+}
+
+/** Public : la section Tarifs doit s'afficher même déconnectée. Chargé une seule fois. */
+export async function loadPricingConfig(): Promise<void> {
+  if (state.pricingConfig || state.pricingLoading) return;
+  state.pricingLoading = true; renderFn();
+  try { state.pricingConfig = await api<PricingConfig>("/billing/config"); }
+  catch (err: any) { toast(err.message); }
+  state.pricingLoading = false; renderFn();
+}
+
+export async function loadBillingState(): Promise<void> {
+  if (!authToken()) return;
+  state.billingLoading = true; renderFn();
+  try { state.billing = await api<BillingState>("/billing/me"); }
+  catch (err: any) { toast(err.message); }
+  state.billingLoading = false; renderFn();
+}
+
+export async function loadPayments(): Promise<void> {
+  if (!authToken()) return;
+  try { state.payments = await api<PaymentSummary[]>("/billing/payments"); state.paymentsLoaded = true; renderFn(); }
+  catch (err: any) { toast(err.message); }
+}

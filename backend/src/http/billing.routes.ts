@@ -1,0 +1,124 @@
+import { Router } from "express";
+import { z } from "zod";
+import { store } from "../store/index.js";
+import { asyncRoute, auth, rateLimit, type AuthedRequest } from "./middleware.js";
+import { getPricingConfig, planByCode, packById } from "../domain/pricing.js";
+import { priceForPlan, yearlySavingsFcfa, yearlySavingsPercent } from "../domain/billing.js";
+import { paymentService, paymentProvider, settlePayment } from "../billing/index.js";
+import { getStatus as getSubscriptionStatus } from "../billing/subscription-service.js";
+import { getBalance } from "../billing/credit-service.js";
+import { env } from "../env.js";
+
+export const billingRoutes = Router();
+
+/** Lectures fréquentes mais peu coûteuses, contrairement aux routes qui déclenchent un paiement. */
+const billingReadLimit = rateLimit(60, 60 * 1000);
+const writeLimit = rateLimit(120, 60 * 1000);
+
+/** Public : la section Tarifs doit s'afficher déconnectée. */
+billingRoutes.get("/config", asyncRoute(async (_req, res) => {
+  const { plans, creditPacks } = getPricingConfig();
+  res.json({
+    plans: plans.map((p) => ({ ...p, yearlySavingsFcfa: yearlySavingsFcfa(p), yearlySavingsPercent: yearlySavingsPercent(p) })),
+    creditPacks,
+  });
+}));
+
+billingRoutes.use(auth);
+
+billingRoutes.get("/me", billingReadLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  const sub = await getSubscriptionStatus(req.userId!);
+  const creditBalance = await getBalance(req.userId!);
+  res.json({
+    plan: sub.planCode, status: sub.status, startedAt: sub.startedAt, expiresAt: sub.expiresAt,
+    period: sub.period, creditBalance,
+  });
+}));
+
+const CheckoutBody = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("subscription"),
+    planCode: z.literal("creator"),
+    period: z.enum(["monthly", "yearly"]),
+    method: z.enum(["mtn_momo", "moov_money", "card"]),
+  }),
+  z.object({
+    kind: z.literal("credit_pack"),
+    packId: z.string().min(1).max(40),
+    method: z.enum(["mtn_momo", "moov_money", "card"]),
+  }),
+]);
+
+/** Le montant est toujours recalculé ici à partir de la table de prix, jamais reçu du client. */
+billingRoutes.post("/checkout", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  const body = CheckoutBody.parse(req.body);
+  let amountFcfa: number;
+  let planCode: "creator" | null = null;
+  let period: "monthly" | "yearly" | null = null;
+  let packId: string | null = null;
+  let description: string;
+
+  if (body.kind === "subscription") {
+    const plan = planByCode(body.planCode);
+    amountFcfa = priceForPlan(plan, body.period);
+    planCode = body.planCode;
+    period = body.period;
+    description = `Offre Creator, ${body.period === "monthly" ? "mensuelle" : "annuelle"}`;
+  } else {
+    const pack = packById(body.packId);
+    amountFcfa = pack.priceFcfa;
+    packId = body.packId;
+    description = pack.label;
+  }
+
+  const payment = await store.createPayment({
+    userId: req.userId!, kind: body.kind, planCode, period, packId,
+    amountFcfa, provider: paymentProvider, providerRef: null, status: "pending", method: body.method,
+  });
+  const session = await paymentService.startCheckout({
+    paymentId: payment.id, amountFcfa, method: body.method, userId: req.userId!, description,
+    returnUrl: `${env.publicBaseUrl}/billing/checkout/${payment.id}`,
+  });
+  res.status(201).json({
+    paymentId: payment.id, amountFcfa, status: session.status,
+    redirectUrl: session.redirectUrl, instructions: session.instructions,
+  });
+}));
+
+billingRoutes.get("/payments", billingReadLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  res.json(await store.listPayments(req.userId!));
+}));
+
+/** Déclencheur de développement : résout un paiement bac à sable pour tester le parcours
+    de bout en bout. Jamais atteignable si un vrai prestataire est configuré ou en production. */
+billingRoutes.post("/_dev/resolve", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  if (paymentProvider !== "sandbox" || env.nodeEnv === "production")
+    return res.status(404).json({ error: "Introuvable" });
+  const { paymentId, outcome } = z.object({
+    paymentId: z.string().min(1),
+    outcome: z.enum(["successful", "failed", "cancelled"]).default("successful"),
+  }).parse(req.body);
+  const payment = await store.getPayment(paymentId);
+  if (!payment || payment.userId !== req.userId) return res.status(404).json({ error: "Paiement introuvable" });
+  // Chaque appel fabrique un eventId différent (rien à rejouer en bac à sable) : c'est le statut
+  // du paiement lui-même, pas claimWebhookEvent, qui empêche de le résoudre une seconde fois.
+  if (payment.status !== "pending" && payment.status !== "processing")
+    return res.json({ ok: true, status: payment.status, alreadyProcessed: true });
+  const eventId = `dev-${paymentId}-${Date.now()}`;
+  await settlePayment(paymentId, eventId, outcome, "sandbox", eventId);
+  res.json({ ok: true, status: outcome });
+}));
+
+/** Monté séparément dans index.ts, avec express.raw() en amont du parseur JSON global,
+    car la vérification de signature a besoin du corps brut. Pas de middleware auth ici :
+    trafic serveur à serveur, authentifié par la signature elle-même. */
+export const billingWebhookHandler = asyncRoute(async (req, res) => {
+  let event;
+  try {
+    event = paymentService.verifyWebhookSignature(req.body as Buffer, req.headers as Record<string, string | string[] | undefined>);
+  } catch {
+    return res.status(401).json({ error: "Signature de webhook invalide" });
+  }
+  await settlePayment(event.paymentId, event.eventId, event.status, paymentProvider, event.providerRef);
+  res.json({ received: true });
+});

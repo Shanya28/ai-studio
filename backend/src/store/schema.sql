@@ -34,3 +34,54 @@ create table if not exists ai_calls (
   repaired      boolean not null default false,
   created_at    timestamptz not null default now()
 );
+
+-- Facturation (phase 1 : fondations, fournisseur sandbox tant qu'aucun prestataire réel
+-- n'est branché, voir backend/src/billing/). Contrairement à ai_calls, ces tables sont
+-- la source de vérité de l'accès aux fonctionnalités payantes : jamais d'écriture best-effort.
+create table if not exists subscriptions (
+  user_id         uuid primary key references users(id) on delete cascade,
+  plan_code       text not null default 'free' check (plan_code in ('free','creator')),
+  status          text not null default 'active' check (status in ('active','expired','cancelled')),
+  started_at      timestamptz,
+  expires_at      timestamptz,
+  period          text check (period in ('monthly','yearly')),
+  last_payment_id text
+);
+
+create table if not exists payments (
+  id            text primary key,
+  user_id       uuid not null references users(id) on delete cascade,
+  kind          text not null check (kind in ('subscription','credit_pack')),
+  plan_code     text check (plan_code in ('free','creator')),
+  period        text check (period in ('monthly','yearly')),
+  pack_id       text,
+  amount_fcfa   integer not null,
+  provider      text not null,
+  provider_ref  text,
+  status        text not null default 'pending'
+                 check (status in ('pending','processing','successful','failed','cancelled','refunded')),
+  method        text check (method in ('mtn_momo','moov_money','card')),
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+create index if not exists payments_user_idx on payments (user_id, created_at desc);
+create unique index if not exists payments_provider_ref_idx on payments (provider, provider_ref) where provider_ref is not null;
+
+create table if not exists credit_ledger (
+  id          bigserial primary key,
+  user_id     uuid not null references users(id) on delete cascade,
+  delta       integer not null,
+  reason      text not null,
+  payment_id  text references payments(id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists credit_ledger_user_idx on credit_ledger (user_id, created_at desc);
+
+-- Idempotence des webhooks : une même livraison rejouée ne doit jamais doubler un octroi.
+create table if not exists webhook_events (
+  provider     text not null,
+  event_id     text not null,
+  payment_id   text references payments(id) on delete set null,
+  processed_at timestamptz not null default now(),
+  primary key (provider, event_id)
+);

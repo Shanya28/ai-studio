@@ -1,0 +1,91 @@
+import type { Palette, PaletteKey, StudioId, StudioDef, TypeDef } from "../types";
+
+export const PALETTES: Record<PaletteKey, Palette> = {
+  "rose-argent": { name: "Rose poudré & argent", c: ["#F3DDD8", "#D9A7A0", "#B9837A", "#C9CBD1", "#5B4145"] },
+  "rose-or": { name: "Blush & or", c: ["#F6E3DA", "#E8C9B4", "#C79A6B", "#B9837A", "#4A3236"] },
+  "sauge": { name: "Sauge & crème", c: ["#E9EDE4", "#C5D0BE", "#9BAE92", "#E6D9C9", "#3F4A3D"] },
+  "bordeaux": { name: "Bordeaux & champagne", c: ["#F2E4DC", "#D9BFA7", "#A6555E", "#7B2F3B", "#331C21"] },
+  "lavande": { name: "Lavande & perle", c: ["#EDE7F2", "#D3C6E3", "#A895C4", "#EFE3D8", "#3C3245"] },
+};
+
+export const EVENT_TYPES: TypeDef[] = [
+  { id: "birthday", emo: "🎂", label: "Anniversaire", hint: "18, 20, 25 ans…" },
+  { id: "girls", emo: "🎀", label: "Soirée entre filles", hint: "pyjama, ciné, jeux" },
+  { id: "baby", emo: "🍼", label: "Baby shower", hint: "future maman" },
+  { id: "bridal", emo: "💍", label: "Bridal shower", hint: "avant le mariage" },
+  { id: "brunch", emo: "🥐", label: "Brunch", hint: "matinée douce" },
+  { id: "grad", emo: "🎓", label: "Graduation", hint: "fin d'études" },
+  { id: "dinner", emo: "🍽️", label: "Dîner à thème", hint: "table dressée" },
+  { id: "other", emo: "✨", label: "Autre chose", hint: "décris-le toi-même" },
+];
+
+export const fcfa = (n: number | null | undefined): string =>
+  new Intl.NumberFormat("fr-FR").format(Math.round((n || 0) / 500) * 500) + " FCFA";
+
+/** Prix exact (abonnements, packs de crédits) : jamais arrondi au multiple de 500 comme fcfa(),
+    qui est fait pour des budgets estimés, pas pour un montant contractuel comme 3 900 FCFA. */
+export const priceFcfa = (n: number): string => `${new Intl.NumberFormat("fr-FR").format(n)} FCFA`;
+
+export const STUDIOS: StudioDef[] = [
+  { id: "event", emo: "🎉", name: "Event Studio", desc: "Organiser un événement de A à Z." },
+  { id: "brand", emo: "🎀", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },
+  { id: "beauty", emo: "💄", name: "Beauty Studio", desc: "Routine, looks et préparation." },
+];
+
+export const BRAND_TYPES: TypeDef[] = [
+  { id: "bijoux", emo: "💍", label: "Bijoux", hint: "colliers, bagues" },
+  { id: "mode", emo: "👗", label: "Mode", hint: "vêtements, accessoires" },
+  { id: "beaute", emo: "💄", label: "Beauté", hint: "soins, maquillage" },
+  { id: "food", emo: "🍰", label: "Food", hint: "pâtisserie, traiteur" },
+  { id: "deco", emo: "🕯️", label: "Déco", hint: "bougies, objets" },
+  { id: "digital", emo: "✨", label: "Digital", hint: "contenu, service" },
+];
+export const BEAUTY_TYPES: TypeDef[] = [
+  { id: "routine", emo: "🧴", label: "Routine", hint: "matin et soir" },
+  { id: "event", emo: "💫", label: "Préparer un événement", hint: "get ready plan" },
+  { id: "makeup", emo: "💄", label: "Nouveau look", hint: "maquillage" },
+  { id: "nails", emo: "💅", label: "Ongles & cheveux", hint: "idées et entretien" },
+];
+
+export interface StudioCopy { h: string; p: string; label: string; ph: string; chips: string[]; }
+export const STUDIO_COPY: Record<StudioId, StudioCopy> = {
+  event: {
+    h: "Qu'est-ce que tu organises ?", p: "Choisis un point de départ, le reste se décide en écrivant.",
+    label: "Raconte-moi ce que tu as en tête",
+    ph: "Ex : mon anniversaire des 20 ans, 15 filles, ambiance élégante rose et argent, budget 150 000 FCFA, chez moi le 18 octobre.",
+    chips: ["15 personnes", "budget 150 000 FCFA", "rose et argent", "ambiance élégante", "ambiance cosy et intime"],
+  },
+  brand: {
+    h: "Quelle marque veux-tu créer ?", p: "Dis-moi l'idée, même vague. Je m'occupe de la structurer.",
+    label: "Décris ta marque",
+    ph: "Ex : une marque de bijoux féminine inspirée des fleurs et des étoiles, accessible mais élégante, vendue sur Instagram à Cotonou.",
+    chips: ["inspirée des fleurs", "accessible mais élégante", "fait main en petite série", "couleurs sauge", "ton lavande"],
+  },
+  beauty: {
+    h: "Sur quoi veux-tu travailler ?", p: "Conseil et organisation beauté, pas de diagnostic médical.",
+    label: "Parle-moi de ta peau et de tes envies",
+    ph: "Ex : peau mixte à grasse, quelques boutons, je veux une routine simple et un look naturel pour mon anniversaire, budget 25 000 FCFA.",
+    chips: ["peau mixte à grasse", "peau sèche", "look naturel", "soft glam", "budget 25 000 FCFA"],
+  },
+};
+
+/** Un module = un appel côté serveur (backend/src/ai/orchestrator.ts, specsFor()).
+    Le nom (première valeur) doit correspondre exactement au nom d'événement NDJSON
+    envoyé par /projects/stream, pour que l'écran de génération coche le bon module. */
+export const GEN_MODULES: Record<StudioId, [string, string, string][]> = {
+  event: [
+    ["theme", "Thème", "✦"], ["mood", "Moodboard", "◈"], ["budgetSplit", "Budget", "₣"],
+    ["shopping", "Courses", "☑"], ["food", "Menu", "♨"], ["playlist", "Playlist", "♪"],
+    ["activities", "Activités", "✧"], ["schedule", "Planning", "◷"], ["messages", "Messages", "✎"],
+    ["checklist", "Checklist", "✓"], ["invitation", "Invitation", "✉"], ["moodboardImage", "Photo moodboard", "🖼"],
+  ],
+  brand: [
+    ["strategy", "Positionnement", "✦"], ["names", "Noms", "✎"], ["visual", "Visuel", "◈"],
+    ["products", "Produits", "₣"], ["packaging", "Packaging", "▣"], ["social", "Instagram", "✉"],
+    ["launch", "Lancement", "✓"], ["packagingImage", "Photo packaging", "🖼"],
+  ],
+  beauty: [
+    ["profile", "Profil", "✦"], ["routine", "Routine", "☾"], ["looks", "Looks", "◈"],
+    ["shopping", "Shopping", "₣"], ["getready", "Get ready", "◷"],
+  ],
+};

@@ -1,0 +1,56 @@
+export type EvalStudio = "event" | "brand" | "beauty";
+
+export interface EvalCase {
+  id: string;
+  studio: EvalStudio;
+  text: string;
+  /** Mots qu'on s'attend à retrouver dans le texte généré si le ton est respecté.
+      Indicatif seulement : leur absence ne fait pas échouer l'évaluation, elle est
+      juste signalée pour qu'une personne y jette un œil. Le vrai jugement de ton
+      vient du modèle (voir judge.ts), quand une clé Anthropic est disponible. */
+  expectVibeHints: string[];
+}
+
+/**
+ * Un petit jeu représentatif des trois studios, choisi pour couvrir des ambiances
+ * opposées (festif/cosy, accessible/premium, naturel/glam) : si le modèle produit
+ * le même texte générique quel que soit le cas, ça doit se voir ici.
+ */
+export const CASES: EvalCase[] = [
+  {
+    id: "event-festif",
+    studio: "event",
+    text: "soirée entre filles pour mes 25 ans, 20 personnes, ambiance festive et dansante, budget 200 000 FCFA",
+    expectVibeHints: ["danse", "fest", "énerg", "amapiano", "musique"],
+  },
+  {
+    id: "event-cosy",
+    studio: "event",
+    text: "brunch calme et intime pour 6 amies proches, ambiance cosy, budget 60 000 FCFA",
+    expectVibeHints: ["calme", "doux", "intime", "cosy", "tranquille"],
+  },
+  {
+    id: "brand-premium",
+    studio: "brand",
+    text: "marque de bijoux haut de gamme, pièces rares en très petite série, clientèle exigeante",
+    expectVibeHints: ["rare", "exigean", "précieu", "raffin", "exclusi"],
+  },
+  {
+    id: "brand-accessible",
+    studio: "brand",
+    text: "marque de pâtisserie accessible et gourmande pour le quotidien, prix doux",
+    expectVibeHints: ["accessible", "gourmand", "doux", "quotidien", "abordable"],
+  },
+  {
+    id: "beauty-naturel",
+    studio: "beauty",
+    text: "peau sèche, je veux une routine simple et un look naturel pour tous les jours, budget 20 000 FCFA",
+    expectVibeHints: ["natur", "simple", "discret", "doux"],
+  },
+  {
+    id: "beauty-glam",
+    studio: "beauty",
+    text: "peau mixte, je veux un maquillage soft glam marqué pour une soirée, budget 40 000 FCFA",
+    expectVibeHints: ["glam", "marqu", "soir", "intens"],
+  },
+];

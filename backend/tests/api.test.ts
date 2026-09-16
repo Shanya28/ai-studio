@@ -94,6 +94,40 @@ test("parcours complet : compte, projet, RSVP public, assistant", async (t) => {
   assert.equal(gone.status, 204);
 });
 
+test("la création en flux envoie un événement par module, puis un événement final", async (t) => {
+  await start();
+  t.after(stop);
+
+  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "flux@example.com", password: "motdepasse1" }) });
+  const auth = { Authorization: `Bearer ${reg.body.token}` };
+
+  const res = await fetch(base() + "/projects/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...auth },
+    body: JSON.stringify({ text: "mon anniversaire des 20 ans, 15 personnes, rose et argent, budget 150 000 FCFA" }),
+  });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type") ?? "", /ndjson/);
+
+  const lines = (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
+  assert.equal(lines[0].type, "project");
+  assert.ok(lines[0].project.id);
+
+  const moduleEvents = lines.filter((l) => l.type === "module");
+  assert.equal(moduleEvents.length, 12, "un événement par module du studio event, plus l'image du moodboard");
+
+  const last = lines[lines.length - 1];
+  assert.equal(last.type, "done");
+  const seen = moduleEvents.map((e) => e.name).sort();
+  assert.deepEqual(seen, ["activities", "budgetSplit", "checklist", "food", "invitation", "mood", "moodboardImage", "messages", "playlist", "schedule", "shopping", "theme"].sort());
+  assert.equal(last.project.modules.moodboardImage, null, "aucun fournisseur d'images branché : repli sur la scène SVG côté frontend");
+
+  // le projet est sauvegardé au fil de l'eau, pas seulement à la fin
+  const fetched = await call(`/projects/${last.project.id}`, { headers: auth });
+  assert.equal(fetched.status, 200);
+  assert.equal(fetched.body.modules.budget.total, 150_000);
+});
+
 test("la limite de débit protège les routes qui coûtent de l'argent", async (t) => {
   await start();
   t.after(stop);

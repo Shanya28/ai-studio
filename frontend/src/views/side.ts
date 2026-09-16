@@ -1,0 +1,7 @@
+export function Side(a: string): string {
+  const it = (k: string, ic: string, l: string) => `<a href="#" class="${a === k ? "on" : ""}" data-go="${k}">${ic} ${l}</a>`;
+  return `<aside class="side"><div class="logo"><b>AI Studio</b><span>for Girls</span></div>
+    ${it("dashboard", "🏠", "Accueil")}${it("create", "✨", "Studios")}${it("projects", "📁", "Mes projets")}
+    ${it("assets", "🖼️", "Mes créations")}${it("profile", "🎀", "Profil")}${it("subscription", "💳", "Abonnement")}
+    <div class="side-foot"><b style="font-family:Fraunces,serif;font-weight:400">Astuce</b><br>Ouvre le ✦ en haut d'un projet pour demander un changement en une phrase à l'assistant.</div></aside>`;
+}

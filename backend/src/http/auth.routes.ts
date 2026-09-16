@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, sign, type AuthedRequest } from "./middleware.js";
+import { grantCredits } from "../billing/index.js";
+import { FREE_SIGNUP_CREDITS } from "../domain/pricing.js";
 
 export const authRoutes = Router();
 
@@ -21,6 +23,7 @@ authRoutes.post("/register", asyncRoute(async (req, res) => {
     name: name ?? email.split("@")[0]!,
     prefs: {},
   });
+  await grantCredits(user.id, FREE_SIGNUP_CREDITS, "signup_free_grant");
   res.status(201).json({ token: sign(user.id), user: { id: user.id, email: user.email, name: user.name } });
 }));
 

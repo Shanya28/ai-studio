@@ -1,0 +1,30 @@
+import { api } from "../lib/api";
+import type { GuestStatus, Project } from "../types";
+import { invSVG } from "../lib/svg";
+import { invitationView } from "../lib/invitation";
+import { state, cur, refreshProject } from "../state";
+import { Dashboard } from "./dashboard";
+
+/* ---------- PAGE PUBLIQUE (ce que reçoit une invitée) ---------- */
+export function Public(): string {
+  const p = cur(); if (!p) return Dashboard();
+  const iv = invitationView(p);
+  return `<div class="public"><div class="pub-inner">
+    <div class="pub-card">${invSVG({ invitation: iv }, 360)}</div>
+    ${state.rsvpDone ? `<div class="rsvp" style="text-align:center"><h3>C'est noté 🤍</h3>
+      <p style="margin:6px 0 0">Ta réponse est enregistrée. Un rappel arrive avant le jour J.</p></div>`
+      : `<div class="rsvp"><h3>Tu viens ?</h3><p>Réponds en deux secondes, sans créer de compte.</p>
+      <input id="rsvp-name" placeholder="Ton prénom">
+      <div class="rsvp-btns"><button class="y" data-rsvp-answer="Vient">Je viens</button>
+        <button data-rsvp-answer="Peut-être">Peut-être</button>
+        <button data-rsvp-answer="Ne vient pas">Je ne peux pas</button></div></div>`}
+    <div class="pub-foot">Créé avec <b>AI Studio</b> <span style="font-family:Fraunces,serif;font-style:italic">for Girls</span>
+      <div style="margin-top:10px"><button class="btn ghost sm" data-go="project">Revenir à mon projet</button></div></div>
+  </div></div>`;
+}
+
+export async function submitPublicRsvp(p: Project, name: string, status: GuestStatus): Promise<Project> {
+  const slug = (p.link || "").replace(/^i\//, "");
+  await api(`/public/i/${slug}/rsvp`, { method: "POST", body: { name, status } });
+  return refreshProject(p.id);
+}

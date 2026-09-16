@@ -12,22 +12,26 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 
 | Partie | État |
 | --- | --- |
-| `frontend/index.html` | Prototype complet en un seul fichier, HTML et JavaScript sans dépendance. Génération simulée localement, aucun appel réseau. |
-| `backend/` | API réelle en TypeScript. Compile, 19 tests passent. Couche IA branchée sur l'API Anthropic, avec un fournisseur factice quand la clé manque. |
-| Liaison des deux | Pas faite. C'est le chantier suivant. |
+| `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public. |
+| `backend/` | API réelle en TypeScript. Compile, 25 tests passent. Couche IA branchée sur l'API Anthropic (texte) et OpenAI gpt-image-1 (images), avec un fournisseur factice quand la clé manque. Chaque appel Anthropic est écrit dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
+| Liaison des deux | Faite, diffusion en flux comprise : l'écran de génération suit les modules au fur et à mesure qu'ils arrivent, plus une attente chronométrée. |
 
 ## Commandes
 
 ```bash
 cd backend && npm install
 npm run dev        # http://localhost:3000
-npm test           # 19 tests, aucune clé API requise
+npm test           # 25 tests, aucune clé API requise
+npm run eval        # jeu d'évaluations de pertinence, voir plus bas
 npm run typecheck
 
-cd ../frontend && python3 -m http.server 5173   # puis ouvrir index.html
+cd ../frontend && npm install
+npm run dev         # http://localhost:5173, nécessite le backend sur :3000
+npm run build        # tsc -b && vite build
+npm run typecheck
 ```
 
-Sans `ANTHROPIC_API_KEY` le backend tourne en mode maquette, sans `DATABASE_URL` il stocke en mémoire. Les deux modes sont annoncés sur `GET /health`.
+Sans `ANTHROPIC_API_KEY` le backend tourne en mode maquette, sans `DATABASE_URL` il stocke en mémoire, sans `OPENAI_API_KEY` les moodboards et packagings retombent sur la scène SVG. Les trois modes sont annoncés sur `GET /health`.
 
 ## Règle d'architecture qui ne se négocie pas
 
@@ -41,7 +45,7 @@ Si tu ajoutes un module, respecte cette frontière : un schéma Zod pour la part
 
 - Toute l'interface et tous les textes générés sont en français.
 - Pas de tiret cadratin. Virgule, deux-points ou point médian.
-- TypeScript strict côté backend. Pas de `any` sauf sur les structures JSON dynamiques déjà typées loosely (`Project.modules`).
+- TypeScript strict côté backend et côté frontend. Pas de `any` sauf sur les structures JSON dynamiques déjà typées loosely (`Project.modules`).
 - Toute sortie de modèle passe par un schéma Zod avant d'exister. Aucune donnée non validée n'atteint l'interface.
 - L'assistant renvoie des opérations d'une liste fermée (`PatchOpSchema`), jamais du texte appliqué directement.
 - Les nouveaux visuels sont dessinés en SVG à partir de la palette du projet, jamais des images de banque figées.
@@ -50,32 +54,57 @@ Si tu ajoutes un module, respecte cette frontière : un schéma Zod pour la part
 ## Carte du code
 
 ```
-frontend/index.html          prototype complet
-  PALETTES, STUDIOS          données de référence
-  generateProject/Brand/Beauty  génération simulée
-  FX                         actions IA intégrées aux modules
-  invSVG, scene, logoSVG, nailSVG   visuels générés
-  Panel/PanelBrand/PanelBeauty     rendu des zones
+frontend/src/
+  types.ts                    miroir du type Project du backend, états UI
+  state.ts                    état global, sélecteurs (studioOf, zonesOf, subtitleOf),
+                               go()/render via un binding renderFn (évite le cycle avec render.ts)
+  render.ts                   dispatch des vues selon state.view
+  events.ts                   écouteurs délégués sur document, assistant (sendAI)
+  fx.ts                       registre FX : chaque action appelle /ops ou /regenerate
+  lib/api.ts                  appel fetch authentifié vers le backend
+  lib/svg.ts                  scene, invSVG, logoSVG, nailSVG : dessin SVG, inchangé depuis le prototype
+  lib/palettes.ts, lib/invitation.ts, lib/zones.ts   données de référence
+  panels/event.ts, panels/brand.ts, panels/beauty.ts  rendu des zones par studio
+  views/                       une vue par écran (landing, auth, dashboard, create, project, public, ...)
 
 backend/src/
   ai/schemas.ts              contrats Zod de toutes les sorties
   ai/client.ts               appel Anthropic, outil forcé, validation, réparation, coût
   ai/mock.ts                 fournisseur factice conforme aux schémas
-  ai/orchestrator.ts         brief, modules en parallèle, derive(), assistant
+  ai/images.ts               generateImage() : appelle OpenAI (gpt-image-1) si OPENAI_API_KEY
+                               est renseignée, renvoie null sinon (repli SVG, voir plus bas)
+  ai/orchestrator.ts         brief, modules en parallèle, derive(), assistant, createProjectStreaming()
   ai/prompts/                règles maison et un fichier par studio
   domain/                    argent, quantités, progression
-  store/                     interface unique, mémoire ou Postgres
+  store/                     interface unique, mémoire ou Postgres, recordAiCall() (no-op en mémoire)
   http/                      routes, JWT, limites de débit, erreurs
+
+evals/                       jeu d'évaluations de pertinence (npm run eval), distinct de tests/
+  cases.ts                   demandes représentatives, une par studio et par ambiance
+  guardrails.ts              vérifications déterministes sur une vraie génération de bout en bout
+                               (budget cohérent, quantités qui montent avec le nombre d'invitées, ...)
+  judge.ts                   jugement du modèle (cohérence, ton) : actif seulement en mode Anthropic
+  run.ts                     lance les deux, imprime un rapport, code de sortie non nul si un
+                               garde-fou déterministe échoue (les notes du juge restent indicatives)
 ```
 
-## Chantier suivant, dans l'ordre
+`POST /projects` reste synchrone (utilisé tel quel par les tests et par tout appelant qui veut juste le résultat final). `POST /projects/stream` fait la même création mais répond en NDJSON, un événement `{type:"project"}` dès que le brief est lu, un `{type:"module", name}` à chaque module qui arrive, un `{type:"done"}` à la fin. `frontend/src/lib/api.ts` (`apiStream`) et `frontend/src/views/create.ts` (`submitCreate`) sont les seuls consommateurs ; `frontend/src/views/generating.ts` colore chaque carte selon l'état réel plutôt qu'un minutage fixe.
 
-1. **Brancher le frontend sur l'API.** Remplacer les fonctions `generate*` locales par des appels à `POST /projects`, `POST /projects/:id/ops`, `PATCH /projects/:id`. Les actions du registre `FX` correspondent déjà une à une aux opérations validées par `PatchOpSchema`.
-2. **Extraire le frontend en vrai projet.** Le fichier unique a rempli son rôle de maquette. Vers du React ou du Vite, en gardant les fonctions de génération SVG telles quelles.
-3. **Diffusion en flux des modules**, pour que l'animation de génération suive les arrivées réelles.
-4. **Génération d'images** pour les moodboards et le packaging, avec les scènes SVG en secours.
-5. **Écrire les appels dans la table `ai_calls`** (le schéma SQL existe, l'écriture est encore en mémoire).
-6. **Jeu d'évaluations** sur la qualité des générations : budget cohérent, quantités proportionnelles, ton respecté. Les tests actuels vérifient la structure, pas la pertinence.
+**Images.** `ai/images.ts` appelle l'API Images d'OpenAI (`gpt-image-1`, qualité `low`, 1024×1024) une fois par projet (moodboard en Event, packaging en Brand), avec `OPENAI_API_KEY`. Sans clé, sur une erreur réseau ou une réponse inattendue, `generateImage()` renvoie `null` plutôt que de faire échouer la génération du projet : la photo est un bonus, jamais une dépendance dure. La réponse OpenAI (base64 ou URL) est stockée telle quelle dans `modules.moodboardImage.url` / `modules.packagingImage.url` (une image en base64 est une URI `data:` assez lourde dans le JSON du projet : acceptable pour ce projet, à surveiller si le volume de projets grandit). Le frontend (`lib/svg.ts`, fonction `photoOr`) affiche la vraie photo si elle existe, sinon la scène SVG habituelle.
+
+**Journal des appels modèle.** `ai/client.ts` (`onUsage`) signale chaque appel (module, latence, jetons, coût, `userId`) ; `projects.routes.ts` branche ce signal sur `store.recordAiCall()` au démarrage. En Postgres, chaque appel est une ligne dans `ai_calls`. En mémoire, `recordAiCall()` ne fait rien : le suivi léger de `GET /projects/_usage/recent` reste servi par le cache en mémoire de `ai/client.ts` (`getUsage()`), qui existait déjà et n'a pas besoin de la base pour un process qui ne persiste rien de toute façon. Les appels images (OpenAI) ne passent pas encore par ce journal, seuls les appels Anthropic sont couverts.
+
+**Jeu d'évaluations (`npm run eval`).** Distinct de `npm test` : les tests vérifient qu'une sortie fabriquée à la main respecte un schéma ou un calcul, l'évaluation juge une vraie génération de bout en bout (mode maquette ou modèle réel selon l'environnement) sur trois axes : budget cohérent, quantités proportionnelles au nombre d'invitées, ton respecté. Les garde-fous déterministes (`evals/guardrails.ts`) tournent toujours et font échouer la commande s'ils cassent. Le jugement de pertinence (`evals/judge.ts`, cohérence et ton notés sur 5 par le modèle) ne tourne qu'avec `ANTHROPIC_API_KEY` : sans clé, il est annoncé comme ignoré plutôt que de renvoyer un score fabriqué et trompeur. En construisant ces garde-fous, deux défauts réels du fournisseur factice sont apparus et ont été corrigés : `fabricate()` (dans `ai/mock.ts`) donnait le même texte et le même nombre à chaque élément d'un tableau (les trois noms de marque proposés étaient identiques), et son repli pour la liste de courses beauté ignorait le budget annoncé.
+
+## Chantier suivant
+
+La feuille de route initiale (câbler le frontend, l'extraire en projet Vite, diffuser en flux, brancher les images, journaliser les appels, évaluer la pertinence) est terminée. Les priorités suivantes se décident à l'usage plutôt que d'en fabriquer d'avance ; voir « Limites connues côté frontend » ci-dessous pour les manques déjà identifiés.
+
+## Limites connues côté frontend
+
+- Pas d'historique serveur : les actions IA de module (`/regenerate`) n'ont pas de bouton « Annuler ».
+- La date et le lieu d'un événement ne sont pas modifiables après création (`PATCH /projects/:id` ne les expose pas).
+- La page publique d'invitation (`Public()`) est un aperçu dans l'application, pas une URL publique indépendante : le vrai routage attend un outil dédié (React Router ou équivalent) plutôt que le routeur maison actuel.
 
 ## À ne pas faire
 

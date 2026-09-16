@@ -1,0 +1,205 @@
+export type PaletteKey = "rose-argent" | "rose-or" | "sauge" | "bordeaux" | "lavande";
+export type StudioId = "event" | "brand" | "beauty";
+export type GuestStatus = "Vient" | "Peut-être" | "Ne vient pas";
+
+export interface Palette {
+  name: string;
+  c: [string, string, string, string, string];
+}
+
+export interface GuestEntry {
+  name: string;
+  status: GuestStatus;
+  via: "lien" | "manuel";
+}
+
+/** Miroir du type Project du backend (backend/src/ai/orchestrator.ts).
+    modules reste en Record<string, any> : ce sont des sorties de modèle déjà validées
+    côté serveur par des schémas Zod, mais dont la forme varie par studio. */
+export interface Project {
+  id: string;
+  studio: StudioId;
+  type: string;
+  title: string;
+  palette: PaletteKey;
+  vibe: string;
+  currency: "XOF" | "EUR" | "USD";
+  guests: number | null;
+  budget: number | null;
+  date: string | null;
+  time: string | null;
+  place: string | null;
+  link: string | null;
+  modules: Record<string, any>;
+  failed: string[];
+  checked: Record<string, boolean>;
+  checkTotal: number;
+  progress: number;
+  guestList: GuestEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Miroir de StreamEvent côté backend (backend/src/ai/orchestrator.ts). */
+export type StreamEvent =
+  | { type: "project"; project: Project }
+  | { type: "module"; name: string; project: Project }
+  | { type: "done"; project: Project }
+  | { type: "error"; message: string };
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  prefs?: Record<string, unknown>;
+}
+
+export interface DraftState {
+  studio: StudioId | null;
+  type: string | null;
+  text: string;
+  title: string;
+  date: string;
+  time: string;
+  place: string;
+  guests: number;
+  budget: number;
+  palette: PaletteKey;
+  vibe: string;
+  host: string;
+}
+
+export interface AuthFormState {
+  mode: "login" | "register";
+  email: string;
+  password: string;
+  name: string;
+  error: string | null;
+  busy: boolean;
+}
+
+export interface FlashState {
+  id: string;
+  text: string;
+}
+
+/* ---------- Facturation : miroir de backend/src/http/billing.routes.ts ---------- */
+export type PlanCode = "free" | "creator";
+export type BillingPeriod = "monthly" | "yearly";
+export type PaymentMethod = "mtn_momo" | "moov_money" | "card";
+export type PaymentStatus = "pending" | "processing" | "successful" | "failed" | "cancelled" | "refunded";
+
+export interface PlanDef {
+  code: PlanCode;
+  label: string;
+  priceMonthlyFcfa: number;
+  priceYearlyFcfa: number;
+  monthlyCredits: number;
+  features: string[];
+  yearlySavingsFcfa: number;
+  yearlySavingsPercent: number;
+}
+
+export interface CreditPackDef { id: string; credits: number; priceFcfa: number; label: string; }
+
+export interface PricingConfig { plans: PlanDef[]; creditPacks: CreditPackDef[]; }
+
+export interface BillingState {
+  plan: PlanCode;
+  status: "active" | "expired" | "cancelled";
+  startedAt: string | null;
+  expiresAt: string | null;
+  period: BillingPeriod | null;
+  creditBalance: number;
+}
+
+export interface PaymentSummary {
+  id: string;
+  kind: "subscription" | "credit_pack";
+  planCode: PlanCode | null;
+  period: BillingPeriod | null;
+  packId: string | null;
+  amountFcfa: number;
+  status: PaymentStatus;
+  method: PaymentMethod | null;
+  createdAt: string;
+}
+
+export interface CheckoutFormState {
+  kind: "subscription" | "credit_pack" | null;
+  planCode: "creator" | null;
+  period: BillingPeriod | null;
+  packId: string | null;
+  method: PaymentMethod | null;
+  paymentId: string | null;
+  amountFcfa: number | null;
+  redirectUrl: string | null;
+  instructions: string | null;
+  busy: boolean;
+  error: string | null;
+}
+
+export interface CreditGateState { action: string; message: string; }
+
+export interface AppState {
+  view: string;
+  tab: string;
+  hero: StudioId;
+  heroLock: boolean;
+  heroTimer: ReturnType<typeof setInterval> | null;
+  askOpen: boolean;
+  flash: FlashState | null;
+  fxBusy: string | null;
+  projects: Project[];
+  projectsLoaded: boolean;
+  projectsLoading: boolean;
+  current: string | null;
+  rsvpDone: boolean;
+  user: User | null;
+  authNext: string | null;
+  authTab: string | undefined | null;
+  auth: AuthFormState;
+  draft: DraftState;
+  /** État de l'écran de génération : quel module est arrivé, en échec, ou encore en attente. */
+  genStatus: Record<string, "done" | "failed">;
+
+  pricingConfig: PricingConfig | null;
+  pricingLoading: boolean;
+  billing: BillingState | null;
+  billingLoading: boolean;
+  payments: PaymentSummary[];
+  paymentsLoaded: boolean;
+  checkout: CheckoutFormState;
+  /** Bannière affichée sur un 402 crédits insuffisants, jamais un blocage muet. */
+  creditGate: CreditGateState | null;
+}
+
+/** Vue reconstituée pour dessiner la carte d'invitation : mélange de texte généré par le
+    modèle (line1, line5, template) et de champs calculés côté projet (titre, date, lieu). */
+export interface InvitationView {
+  template: string;
+  line1: string;
+  line2: string;
+  line3: string;
+  line4: string;
+  line5: string;
+  rsvp: string;
+  bg: string;
+  ink: string;
+  accent: string;
+  palette: string[];
+}
+
+export interface TypeDef {
+  id: string;
+  emo: string;
+  label: string;
+  hint: string;
+}
+
+export interface StudioDef {
+  id: StudioId;
+  emo: string;
+  name: string;
+  desc: string;
+}

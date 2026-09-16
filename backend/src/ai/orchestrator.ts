@@ -9,6 +9,7 @@ import { briefContext } from "./prompts/common.js";
 import { buildBudget, budgetTotals, perHead, tierOf, type BudgetLine } from "../domain/money.js";
 import { buildShopping, buildSchedule } from "../domain/quantities.js";
 import { progress, slugify } from "../domain/progress.js";
+import { generateImage, moodboardPrompt, packagingPrompt } from "./images.js";
 
 export type Project = {
   id: string;
@@ -36,8 +37,8 @@ export type Project = {
   updatedAt: string;
 };
 
-export const readBrief = (text: string) =>
-  generate({ module: "brief", schema: S.BriefSchema, system: BRIEF_SYSTEM, user: briefUser(text), maxTokens: 700 });
+export const readBrief = (text: string, userId?: string) =>
+  generate({ module: "brief", schema: S.BriefSchema, system: BRIEF_SYSTEM, user: briefUser(text), maxTokens: 700, userId });
 
 const ctx = (p: Project) =>
   briefContext({ title: p.title, type: p.type, guests: p.guests, budget: p.budget, palette: p.palette, vibe: p.vibe, date: p.date, time: p.time, place: p.place, raw: p.raw });
@@ -80,7 +81,7 @@ function specsFor(p: Project): ModuleSpec[] {
 async function runModules(p: Project, names?: string[]) {
   const specs = specsFor(p).filter((s) => !names || names.includes(s.name));
   const results = await Promise.allSettled(
-    specs.map((s) => generate({ module: s.name, schema: s.schema, system: s.system, user: ctx(p), maxTokens: s.maxTokens }))
+    specs.map((s) => generate({ module: s.name, schema: s.schema, system: s.system, user: ctx(p), maxTokens: s.maxTokens, userId: p.userId }))
   );
   results.forEach((r, i) => {
     const name = specs[i]!.name;
@@ -92,6 +93,7 @@ async function runModules(p: Project, names?: string[]) {
     }
   });
   derive(p);
+  await attachImages(p);
   p.updatedAt = new Date().toISOString();
   return p;
 }
@@ -128,8 +130,22 @@ export function derive(p: Project) {
   return p;
 }
 
+/**
+ * Un seul essai par projet, jamais répété sur une simple régénération de module : tant qu'aucun
+ * fournisseur d'images n'est branché (voir ai/images.ts), ceci pose juste moodboardImage/
+ * packagingImage à null une fois pour toutes, et l'interface retombe sur la scène SVG.
+ */
+async function attachImages(p: Project) {
+  if (p.studio === "event" && p.modules.theme && p.modules.moodboardImage === undefined) {
+    p.modules.moodboardImage = await generateImage(moodboardPrompt(p.modules.theme, p.palette));
+  }
+  if (p.studio === "brand" && p.modules.packaging && p.modules.packagingImage === undefined) {
+    p.modules.packagingImage = await generateImage(packagingPrompt(p.modules.packaging, p.palette));
+  }
+}
+
 export async function createProject(userId: string, text: string, overrides: Partial<Project> = {}) {
-  const brief = await readBrief(text);
+  const brief = await readBrief(text, userId);
   const now = new Date().toISOString();
   const p: Project = {
     id: Math.random().toString(36).slice(2, 12),
@@ -140,6 +156,56 @@ export async function createProject(userId: string, text: string, overrides: Par
     createdAt: now, updatedAt: now, ...overrides,
   };
   return runModules(p);
+}
+
+export type StreamEvent =
+  | { type: "project"; project: Project }
+  | { type: "module"; name: string; project: Project }
+  | { type: "done"; project: Project };
+
+/**
+ * Variante en flux de createProject : chaque module est signalé dès qu'il arrive,
+ * au lieu d'attendre que Promise.allSettled ait tout réuni. L'appelant (la route HTTP)
+ * décide quoi faire de chaque événement (l'écrire sur la réponse, sauvegarder le projet).
+ */
+export async function createProjectStreaming(
+  userId: string,
+  text: string,
+  overrides: Partial<Project> = {},
+  onEvent: (evt: StreamEvent) => unknown,
+) {
+  const brief = await readBrief(text, userId);
+  const now = new Date().toISOString();
+  const p: Project = {
+    id: Math.random().toString(36).slice(2, 12),
+    userId, studio: brief.studio, type: brief.type, title: brief.title,
+    palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
+    guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [],
+    createdAt: now, updatedAt: now, ...overrides,
+  };
+  await onEvent({ type: "project", project: p });
+
+  const specs = specsFor(p);
+  await Promise.all(specs.map(async (s) => {
+    try {
+      const value = await generate({ module: s.name, schema: s.schema, system: s.system, user: ctx(p), maxTokens: s.maxTokens, userId: p.userId });
+      p.modules[s.name] = value;
+      p.failed = p.failed.filter((f) => f !== s.name);
+    } catch {
+      if (!p.failed.includes(s.name)) p.failed.push(s.name);
+    }
+    derive(p);
+    p.updatedAt = new Date().toISOString();
+    await onEvent({ type: "module", name: s.name, project: p });
+  }));
+
+  await attachImages(p);
+  const imageName = p.studio === "event" ? "moodboardImage" : p.studio === "brand" ? "packagingImage" : null;
+  if (imageName) await onEvent({ type: "module", name: imageName, project: p });
+
+  await onEvent({ type: "done", project: p });
+  return p;
 }
 
 export const regenerate = (p: Project, moduleName: string) => runModules(p, [moduleName]);
@@ -154,7 +220,7 @@ export async function ask(p: Project, message: string) {
   };
   const out = await generate({
     module: "assistant", schema: S.AssistantSchema, system: ASSISTANT_SYSTEM,
-    user: assistantUser(summary, message), maxTokens: 800,
+    user: assistantUser(summary, message), maxTokens: 800, userId: p.userId,
   });
   await applyOps(p, out.ops);
   return { ...out, project: p };

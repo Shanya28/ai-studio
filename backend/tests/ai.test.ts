@@ -5,6 +5,9 @@ import { toJsonSchema } from "../src/ai/client.js";
 import { mockGenerate } from "../src/ai/mock.js";
 import * as S from "../src/ai/schemas.js";
 import { createProject, ask, applyOps, derive } from "../src/ai/orchestrator.js";
+import { generateImage, parseImageResponse } from "../src/ai/images.js";
+import { onUsage, type UsageRow } from "../src/ai/client.js";
+import { memoryStore } from "../src/store/memory.js";
 
 test("chaque schéma se convertit en JSON Schema exploitable par l'outil", () => {
   const js = toJsonSchema(S.BriefSchema);
@@ -23,11 +26,21 @@ test("le fournisseur factice respecte tous les schémas de modules", async () =>
     ["strategy", S.BrandStrategySchema], ["names", S.BrandNamesSchema], ["visual", S.BrandVisualSchema],
     ["products", S.BrandProductsSchema], ["social", S.BrandSocialSchema],
     ["profile", S.BeautyProfileSchema], ["routine", S.RoutineSchema], ["looks", S.LooksSchema],
+    ["shopping", S.BeautyShoppingSchema], ["getready", S.GetReadySchema],
   ];
   for (const [name, schema] of schemas) {
     const out = await mockGenerate(name, schema, "test");
     assert.doesNotThrow(() => schema.parse(out), `${name} invalide`);
   }
+});
+
+test("le fournisseur factice varie ses valeurs entre éléments d'un même tableau", async () => {
+  // Régression : fabricate() réutilisait la même clé pour chaque champ d'un objet imbriqué,
+  // donc les trois noms de marque (et leurs prix produits) sortaient identiques.
+  const names = await mockGenerate("names", S.BrandNamesSchema, "marque sans texte de démonstration prévu");
+  assert.equal(new Set(names.names.map((n) => n.name)).size, names.names.length, "trois noms distincts");
+  const products = await mockGenerate("products", S.BrandProductsSchema, "marque sans texte de démonstration prévu");
+  assert.ok(new Set(products.products.map((p) => p.price)).size > 1, "des prix qui varient");
 });
 
 test("une sortie hors schéma est rejetée plutôt qu'affichée", () => {
@@ -46,6 +59,7 @@ test("un projet événement se crée entièrement et ses chiffres sont cohérent
   assert.ok(p.modules.timeline[0].time.match(/^\d{2}:\d{2}$/));
   assert.match(p.link!, /^i\//);
   assert.equal(p.progress, 30);
+  assert.equal(p.modules.moodboardImage, null, "aucun fournisseur d'images branché : le frontend retombe sur la scène SVG");
 });
 
 test("changer le budget recalcule toutes les catégories", async () => {
@@ -77,10 +91,39 @@ test("une opération interdite ne passe pas la validation", () => {
   assert.equal(S.PatchOpSchema.safeParse({ op: "scalePrices", factor: 1.3 }).success, true);
 });
 
+test("la réponse OpenAI Images se décode en URL exploitable, base64 comme URL directe", () => {
+  assert.deepEqual(parseImageResponse({ data: [{ b64_json: "QUJD" }] }), { url: "data:image/png;base64,QUJD" });
+  assert.deepEqual(parseImageResponse({ data: [{ url: "https://exemple.test/photo.png" }] }), { url: "https://exemple.test/photo.png" });
+  assert.equal(parseImageResponse({ data: [{}] }), null);
+  assert.equal(parseImageResponse({}), null);
+});
+
+test("sans OPENAI_API_KEY, generateImage ne fait aucun appel réseau et renvoie null", async () => {
+  assert.equal(await generateImage("une photo de test"), null);
+});
+
+test("chaque appel modèle est signalé à onUsage, avec le bon userId, pour être écrit dans ai_calls", async () => {
+  const rows: UsageRow[] = [];
+  onUsage((row) => rows.push(row));
+  try {
+    await createProject("u-journalisée", "anniversaire 12 personnes budget 90 000 FCFA");
+    assert.ok(rows.length > 0, "au moins l'appel brief() a dû être journalisé");
+    assert.ok(rows.every((r) => r.userId === "u-journalisée"), "tous les appels portent l'utilisatrice qui les a déclenchés");
+    assert.ok(rows.some((r) => r.module === "brief"));
+  } finally {
+    onUsage(() => {}); // ne pas laisser fuir ce sink vers les tests suivants
+  }
+});
+
+test("le store mémoire accepte recordAiCall sans rien persister (pas de garantie entre process)", async () => {
+  await assert.doesNotReject(memoryStore().recordAiCall({ module: "theme", ms: 10, inputTokens: 1, outputTokens: 1, costUsd: 0, repaired: false }));
+});
+
 test("les studios marque et beauté produisent leurs propres modules", async () => {
   const brand = await createProject("u1", "je veux créer une marque de bijoux inspirée des fleurs, couleurs sauge");
   assert.equal(brand.studio, "brand");
   assert.ok(brand.modules.names.names.length === 3);
+  assert.equal(brand.modules.packagingImage, null);
   const beauty = await createProject("u1", "ma peau est mixte à grasse, je veux une routine simple et un maquillage naturel");
   assert.equal(beauty.studio, "beauty");
   assert.ok(beauty.modules.routine.matin.length >= 3);

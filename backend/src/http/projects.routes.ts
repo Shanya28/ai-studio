@@ -2,12 +2,20 @@ import { Router } from "express";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, rateLimit, type AuthedRequest } from "./middleware.js";
-import { createProject, regenerate, ask, applyOps, derive } from "../ai/orchestrator.js";
+import { createProject, createProjectStreaming, regenerate, ask, applyOps, derive } from "../ai/orchestrator.js";
 import { PatchOpSchema } from "../ai/schemas.js";
-import { getUsage } from "../ai/client.js";
+import { getUsage, onUsage, AiError } from "../ai/client.js";
+import { spendCredits, refundCredits } from "../billing/index.js";
 
 export const projectRoutes = Router();
 projectRoutes.use(auth);
+
+/** Chaque appel modèle atterrit ici pour être écrit dans ai_calls (no-op en mémoire).
+ * Câblé côté route plutôt que dans ai/client.ts ou l'orchestrateur pour ne pas leur faire
+ * connaître le store ; un échec d'écriture est journalisé mais ne remonte jamais à l'appelant. */
+onUsage((row) => {
+  store.recordAiCall(row).catch((err) => console.error("Écriture ai_calls échouée :", err));
+});
 
 /** Les routes qui appellent le modèle sont limitées plus sévèrement que les autres. */
 const aiLimit = rateLimit(12, 60 * 60 * 1000);
@@ -29,6 +37,37 @@ projectRoutes.post("/", aiLimit, asyncRoute(async (req: AuthedRequest, res) => {
   const project = await createProject(req.userId!, text, overrides as any);
   await store.saveProject(project);
   res.status(201).json(project);
+}));
+
+/** Même création, mais diffusée module par module en NDJSON, pour que l'animation de
+ * génération suive les arrivées réelles au lieu d'attendre la réponse complète. */
+projectRoutes.post("/stream", aiLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  const { text, overrides } = z.object({
+    text: z.string().min(10, "Écris une phrase pour que je comprenne ton projet").max(1200),
+    overrides: z.record(z.unknown()).optional(),
+  }).parse(req.body);
+
+  let started = false;
+  const write = (evt: unknown) => {
+    if (!started) {
+      res.setHeader("Content-Type", "application/x-ndjson");
+      res.setHeader("Cache-Control", "no-cache");
+      started = true;
+    }
+    res.write(JSON.stringify(evt) + "\n");
+  };
+
+  try {
+    await createProjectStreaming(req.userId!, text, overrides as any, async (evt) => {
+      await store.saveProject(evt.project);
+      write(evt);
+    });
+  } catch (err) {
+    const message = err instanceof AiError ? err.message : "La génération a échoué";
+    if (!started) { res.status(502).json({ error: message }); return; }
+    write({ type: "error", message });
+  }
+  res.end();
 }));
 
 projectRoutes.get("/:id", asyncRoute(async (req: AuthedRequest, res) => {
@@ -88,11 +127,19 @@ projectRoutes.post("/:id/ops", writeLimit, asyncRoute(async (req: AuthedRequest,
   res.json(p);
 }));
 
+/** Preuve de concept du gating par crédits (phase 1) : dépense avant l'appel modèle,
+    remboursement tracé si la régénération échoue. Les autres routes IA restent gratuites. */
 projectRoutes.post("/:id/regenerate", aiLimit, asyncRoute(async (req: AuthedRequest, res) => {
   const { module } = z.object({ module: z.string().min(2).max(30) }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
-  await regenerate(p, module);
+  await spendCredits(req.userId!, "module.regenerate");
+  try {
+    await regenerate(p, module);
+  } catch (err) {
+    await refundCredits(req.userId!, "module.regenerate");
+    throw err;
+  }
   await store.saveProject(p);
   res.json(p);
 }));

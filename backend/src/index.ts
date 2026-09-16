@@ -1,12 +1,17 @@
 import express from "express";
-import { env, aiMode, storeMode } from "./env.js";
+import { env, aiMode, storeMode, imageMode, paymentMode } from "./env.js";
 import { authRoutes } from "./http/auth.routes.js";
 import { projectRoutes } from "./http/projects.routes.js";
 import { publicRoutes } from "./http/public.routes.js";
+import { billingRoutes, billingWebhookHandler } from "./http/billing.routes.js";
 import { errorHandler } from "./http/middleware.js";
 
 export function createApp() {
   const app = express();
+  // Le webhook a besoin du corps brut pour vérifier une signature : il est monté avant
+  // le parseur JSON global, qui consommerait sinon le flux pour tout le reste de l'app.
+  app.post("/billing/webhook", express.raw({ type: "*/*", limit: "256kb" }), billingWebhookHandler);
+
   app.use(express.json({ limit: "256kb" }));
   app.use((_req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -16,10 +21,11 @@ export function createApp() {
   });
   app.options("*", (_req, res) => res.sendStatus(204));
 
-  app.get("/health", (_req, res) => res.json({ ok: true, ai: aiMode, store: storeMode }));
+  app.get("/health", (_req, res) => res.json({ ok: true, ai: aiMode, store: storeMode, images: imageMode, payments: paymentMode }));
   app.use("/auth", authRoutes);
   app.use("/projects", projectRoutes);
   app.use("/public", publicRoutes);
+  app.use("/billing", billingRoutes);
   app.use(errorHandler);
   return app;
 }
@@ -28,6 +34,6 @@ const isMain = process.argv[1]?.endsWith("index.ts") || process.argv[1]?.endsWit
 if (isMain) {
   createApp().listen(env.port, () => {
     console.log(`AI Studio API sur http://localhost:${env.port}`);
-    console.log(`Modèle : ${aiMode === "anthropic" ? env.model : "maquette (pas de clé API)"} | Stockage : ${storeMode}`);
+    console.log(`Modèle : ${aiMode === "anthropic" ? env.model : "maquette (pas de clé API)"} | Stockage : ${storeMode} | Images : ${imageMode === "openai" ? "OpenAI (gpt-image-1)" : "maquette (repli SVG)"} | Paiements : ${paymentMode}`);
   });
 }
