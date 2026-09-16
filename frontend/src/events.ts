@@ -39,6 +39,11 @@ document.addEventListener("click", async e => {
   if (el("#go-generate")) return submitCreate();
   if (el("#au-submit")) return submitAuth();
   if (el("#au-switch")) { state.auth = { ...state.auth, mode: state.auth.mode === "login" ? "register" : "login", error: null }; return renderFn(); }
+  if (el("#au-pass-toggle")) {
+    const inp = $("#au-pass") as HTMLInputElement;
+    inp.type = inp.type === "password" ? "text" : "password";
+    return;
+  }
   if (el("#pf-save")) {
     const name = ($("#pf-name") as HTMLInputElement).value.trim() || "Shanya"; state.draft.host = name;
     try {

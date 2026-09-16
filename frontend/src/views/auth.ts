@@ -1,23 +1,56 @@
 import { api, setAuthToken } from "../lib/api";
 import type { User } from "../types";
 import { state, esc, $, go, renderFn } from "../state";
+import { PALETTES } from "../lib/palettes";
+import { invSVG, logoSVG, scene } from "../lib/svg";
+import type { InvitationView } from "../types";
+
+function authVisual(): string {
+  const c = PALETTES["rose-or"].c;
+  const demo: { invitation: InvitationView } = {
+    invitation: {
+      template: "arche", line1: "Tu es invitée", line2: "My 20th Birthday", line3: "samedi 18 octobre",
+      line4: "Rooftop, Cotonou", line5: "", rsvp: "", bg: c[0]!, ink: c[4]!, accent: c[2]!, palette: c,
+    },
+  };
+  return `<div class="auth-visual">
+    <p class="auth-tagline">Have an idea ?<br><em>Make it real.</em></p>
+    <div class="auth-cards">
+      <div class="auth-card ac-1">${invSVG(demo, 92)}<b>Event</b></div>
+      <div class="auth-card ac-2">${logoSVG("Lunora", c, "wordmark", 150)}<b>Brand</b></div>
+      <div class="auth-card ac-3">${scene("flowers", c)}<b>Beauty</b></div>
+    </div>
+  </div>`;
+}
 
 /* ---------- AUTHENTIFICATION ---------- */
 export function Auth(): string {
   const a = state.auth;
-  return `<div class="shell" style="grid-template-columns:1fr"><main class="main" style="max-width:420px;margin:0 auto;padding-top:60px">
+  return `<div class="auth-wrap"><main class="auth-form">
     <div class="logo" style="margin-bottom:26px"><b>AI Studio</b><span>for Girls</span></div>
     <h1 class="hi">${a.mode === "login" ? "Content de te revoir" : "Créer ton compte"}</h1>
-    <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes projets." : "Un compte gratuit pour sauvegarder tes projets."}</p>
+    <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes projets." : "Un espace pour transformer tes idées en créations concrètes."}</p>
+
+    <button class="btn ghost auth-google" disabled title="Bientôt disponible">
+      <span>Continuer avec Google</span><small class="pill soon">Bientôt</small></button>
+    <div class="auth-divider"><span>ou avec ton email</span></div>
+
     <div class="field">
       ${a.mode === "register" ? `<label for="au-name">Prénom</label><input class="inp" id="au-name" value="${esc(a.name)}" style="margin-bottom:12px">` : ""}
       <label for="au-email">Email</label><input class="inp" id="au-email" type="email" value="${esc(a.email)}" style="margin-bottom:12px">
-      <label for="au-pass">Mot de passe</label><input class="inp" id="au-pass" type="password" value="${esc(a.password)}" placeholder="Huit caractères minimum">
+      <label for="au-pass">Mot de passe</label>
+      <div class="auth-pass-wrap">
+        <input class="inp" id="au-pass" type="password" value="${esc(a.password)}" placeholder="Huit caractères minimum">
+        <button type="button" class="auth-pass-toggle" id="au-pass-toggle" aria-label="Afficher le mot de passe">👁</button>
+      </div>
+      ${a.mode === "login" ? `<button type="button" class="auth-forgot" disabled title="Bientôt disponible">Mot de passe oublié ?</button>` : ""}
       ${a.error ? `<p style="color:#A6555E;font-size:13.5px;margin-top:12px">${esc(a.error)}</p>` : ""}
-      <button class="btn" id="au-submit" style="margin-top:18px" ${a.busy ? "disabled" : ""}>${a.busy ? "…" : a.mode === "login" ? "Se connecter" : "Créer mon compte"}</button><br>
-      <button class="chip" id="au-switch" style="margin-top:14px">${a.mode === "login" ? "Pas encore de compte ? En créer un" : "Déjà un compte ? Se connecter"}</button>
+      <button class="btn" id="au-submit" style="margin-top:18px" ${a.busy ? "disabled" : ""}>${a.busy ? "…" : a.mode === "login" ? "Se connecter" : "Créer mon compte →"}</button>
+      ${a.mode === "register" ? `<p class="auth-legal">En créant ton compte, tu acceptes nos conditions d'utilisation et notre politique de confidentialité.</p>` : ""}
+      <br><button class="chip" id="au-switch" style="margin-top:14px">${a.mode === "login" ? "Pas encore de compte ? En créer un" : "Déjà un compte ? Se connecter"}</button>
     </div>
-  </main></div>`;
+  </main>
+  ${authVisual()}</div>`;
 }
 
 export async function submitAuth(): Promise<void> {
