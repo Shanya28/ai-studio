@@ -212,6 +212,14 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois);font
 .asset .lab{padding:9px 12px;font-size:13px}
 .asset .lab small{display:block;color:var(--gris);font-size:12px}
 
+.kit-panel{background:linear-gradient(160deg,#fff,var(--porcelaine));border:1px solid var(--trait);border-radius:var(--r);padding:18px 20px;margin:20px 0}
+.kit-title{margin:0 0 12px;font-family:"Fraunces",serif;font-size:15px;color:var(--prune)}
+.kit-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+@media(max-width:560px){.kit-list{grid-template-columns:1fr}}
+.kit-list li{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--gris)}
+.kit-list li b{font-family:"Fraunces",serif;font-weight:400;color:var(--bois-fonce);font-size:12px}
+.kit-note{margin:12px 0 0;font-size:12px;color:var(--gris)}
+
 /* WIZARD */
 .wizard{max-width:720px}
 .steps{display:flex;gap:8px;margin-bottom:26px}

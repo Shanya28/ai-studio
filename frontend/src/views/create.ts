@@ -1,6 +1,6 @@
 import { apiStream } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
-import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES } from "../lib/palettes";
+import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, GEN_MODULES } from "../lib/palettes";
 import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn } from "../state";
 import { Side } from "./side";
 
@@ -19,6 +19,11 @@ export function Create(): string {
     <div class="steps"><i class="on"></i><i class="on"></i><i class="${d.type ? "on" : ""}"></i></div>
     <button class="chip" data-act="back-studio" style="margin-bottom:16px">‹ Changer de studio</button>
     <h1 class="hi">${C.h}</h1><p class="sub">${C.p}</p>
+    <div class="kit-panel">
+      <p class="kit-title">✨ Ton ${esc(STUDIOS.find(s => s.id === d.studio)!.name)}</p>
+      <ol class="kit-list">${GEN_MODULES[d.studio].map(([, l, ic], i) => `<li><b>${String(i + 1).padStart(2, "0")}</b><span>${ic} ${esc(l)}</span></li>`).join("")}</ol>
+      <p class="kit-note">Généré ensemble, cohérent d'un bout à l'autre, modifiable après coup.</p>
+    </div>
     <div class="types">${types.map(t => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
       <span>${t.emo}</span><b>${t.label}</b><small>${t.hint}</small></button>`).join("")}</div>
     <div class="field" id="brief-zone" ${d.type ? "" : "hidden"}>
