@@ -35,6 +35,9 @@ document.addEventListener("click", async e => {
   if ((n = el("[data-pm]"))) { state.checkout.method = n.dataset.pm as PaymentMethod; return renderFn(); }
   if ((n = el("[data-type]"))) { state.draft.type = n.dataset.type!; return renderFn(); }
   if ((n = el("[data-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.dna ? null : n.dataset.dna!; return renderFn(); }
+  if ((n = el("[data-draft-palette]"))) { state.draft.palette = n.dataset.draftPalette as PaletteKey; return renderFn(); }
+  if ((n = el("[data-draft-vibe]"))) { state.draft.vibe = n.dataset.draftVibe!; return renderFn(); }
+  if ((n = el("[data-draft-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.draftDna ? null : n.dataset.draftDna!; return renderFn(); }
   if ((n = el("[data-add]"))) {
     const ta = $("#brief") as HTMLTextAreaElement; ta.value = (ta.value.trim() + " " + n.dataset.add).trim(); state.draft.text = ta.value; ta.focus(); return;
   }
@@ -55,7 +58,7 @@ document.addEventListener("click", async e => {
   if (el("#pf-save")) {
     const name = ($("#pf-name") as HTMLInputElement).value.trim() || "Shanya"; state.draft.host = name;
     try {
-      await api("/auth/me/prefs", { method: "PUT", body: { host: name, palette: state.draft.palette, vibe: state.draft.vibe, budget: state.draft.budget, guests: state.draft.guests } });
+      await api("/auth/me/prefs", { method: "PUT", body: { host: name, palette: state.draft.palette, vibe: state.draft.vibe, styleDNA: state.draft.styleDNA, budget: state.draft.budget, guests: state.draft.guests } });
       if (state.user) state.user.name = name;
       toast("Préférences enregistrées");
     } catch (err: any) { toast(err.message); }

@@ -1,20 +1,41 @@
-import { PALETTES, fcfa } from "../lib/palettes";
+import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
+import { scene } from "../lib/svg";
 import { state, esc } from "../state";
 import { Side } from "./side";
 
+const VIBES = ["Élégant", "Festif", "Cosy et intime", "Bohème"];
+
 export function Profile(): string {
-  const d = state.draft;
+  const d = state.draft, c = PALETTES[d.palette].c;
   return `<div class="shell">${Side("profile")}<main class="main"><h1 class="hi">Profil & préférences</h1>
-    <p class="sub">L'IA s'en sert pour proposer des choses qui te ressemblent.</p>
-    <div class="grid2" style="margin-top:26px">
-      <div class="card"><h3>Toi</h3><p class="note">Utilisé dans les invitations et les messages.</p>
-        <label style="font-size:12.5px;color:var(--gris)">Prénom</label><input class="inp" id="pf-name" value="${esc(state.user?.name || d.host)}">
-        <label style="font-size:12.5px;color:var(--gris);margin-top:12px;display:block">Devise</label>
-        <select class="inp" id="pf-cur"><option>FCFA (XOF)</option><option>EUR</option><option>USD</option></select></div>
-      <div class="card"><h3>Ce que l'IA a appris</h3><p class="note">Déduit de tes projets, modifiable à tout moment.</p>
-        <div class="kv"><span>Palette favorite</span><b>${PALETTES[d.palette].name}</b></div>
-        <div class="kv"><span>Ambiance</span><b>${d.vibe}</b></div>
-        <div class="kv"><span>Budget habituel</span><b>${fcfa(d.budget)}</b></div>
-        <div class="kv"><span>Taille d'événement</span><b>${d.guests} personnes</b></div></div></div>
+    <p class="sub">Ton espace créatif : plus AI Studio te connaît, plus ses propositions te ressemblent.</p>
+
+    <div class="card" style="margin-top:26px"><h3>Toi</h3><p class="note">Utilisé dans les invitations et les messages.</p>
+      <label style="font-size:12.5px;color:var(--gris)">Prénom</label><input class="inp" id="pf-name" value="${esc(state.user?.name || d.host)}">
+      <label style="font-size:12.5px;color:var(--gris);margin-top:12px;display:block">Devise</label>
+      <select class="inp" id="pf-cur"><option>FCFA (XOF)</option><option>EUR</option><option>USD</option></select></div>
+
+    <div class="grid2" style="margin-top:14px">
+      <div class="card"><h3>Ton Creative DNA</h3><p class="note">Ce qu'AI Studio propose par défaut à chaque nouveau projet, modifiable à chaque création.</p>
+        <label style="font-size:12.5px;color:var(--gris)">Couleurs que tu aimes</label>
+        <div class="pf-swatches">${Object.entries(PALETTES).map(([key, p]) => `
+          <button class="pf-sw ${d.palette === key ? "on" : ""}" data-draft-palette="${key}" title="${esc(p.name)}">${p.c.slice(0, 3).map(x => `<i style="background:${x}"></i>`).join("")}</button>`).join("")}</div>
+        <label style="font-size:12.5px;color:var(--gris);margin-top:16px;display:block">Ambiance</label>
+        <div class="chips">${VIBES.map(v => `<button class="chip ${d.vibe === v ? "on" : ""}" data-draft-vibe="${esc(v)}">${esc(v)}</button>`).join("")}</div>
+        <label style="font-size:12.5px;color:var(--gris);margin-top:16px;display:block">Style</label>
+        <div class="chips">${DNA_STYLES.map(s => `<button class="chip ${d.styleDNA === s ? "on" : ""}" data-draft-dna="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>
+
+      <div class="card visual-dna"><h3>Ton univers</h3>
+        <div class="dna-preview on" style="margin-top:10px">
+          <div class="dna-preview-visual">${scene("flowers", c)}</div>
+          <div class="dna-preview-meta"><b>${esc(PALETTES[d.palette].name)}</b>
+            <div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div>
+            <span>${esc(d.vibe)}${d.styleDNA ? ` · ${esc(d.styleDNA)}` : ""}</span></div></div></div>
+    </div>
+
+    <div class="card" style="margin-top:14px"><h3>Ce qu'AI Studio a compris de toi</h3><p class="note">Déduit de tes projets, modifiable à tout moment.</p>
+      <div class="kv"><span>Budget habituel</span><b>${fcfa(d.budget)}</b></div>
+      <div class="kv"><span>Taille d'événement</span><b>${d.guests} personnes</b></div></div>
+
     <button class="btn" style="margin-top:18px" id="pf-save">Enregistrer</button></main></div>`;
 }
