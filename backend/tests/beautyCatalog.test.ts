@@ -19,6 +19,15 @@ test("un budget très serré combiné à une peau rare n'assèche pas le catalog
   assert.ok(items.length >= 6, "le repli doit élargir plutôt que renvoyer presque rien");
 });
 
+test("le catalogue filtré garde toujours au moins un article cheveux, quel que soit le profil", () => {
+  for (const peau of SKIN_TYPES) {
+    const items = filterBeautyCatalog({ peau, budget: 3_000 });
+    assert.ok(items.some((i) => i.category === "cheveux"), `aucun article cheveux pour peau=${peau}, budget serré`);
+  }
+  const largeBudget = filterBeautyCatalog({ peau: "Mixte", budget: 100_000 });
+  assert.ok(largeBudget.some((i) => i.category === "cheveux"), "le module hair care doit pouvoir recommander un vrai produit même quand le reste du catalogue déborde");
+});
+
 test("resolveBeautyShopping additionne les vrais prix milieu de fourchette et ignore un id inconnu", () => {
   const catalog = [
     { id: "a", brand: "Marque A", product: "Produit A", category: "hydratant" as const, origin: "cotonou" as const, whereToFind: "test", priceMinFcfa: 1000, priceMaxFcfa: 2000, skinTypes: [], tags: [] },
@@ -33,6 +42,12 @@ test("filterBeautyAdvice n'est jamais vide et priorise les objectifs anti-tache"
   const items = filterBeautyAdvice({ peau: "Mixte", objectifs: ["Uniformiser le teint"] });
   assert.ok(items.length > 0);
   assert.ok(items.some((a) => a.topic === "tache"));
+});
+
+test("filterBeautyAdvice filtré par sujet ne renvoie que ce sujet, jamais vide", () => {
+  const items = filterBeautyAdvice({ peau: "Mixte", objectifs: [] }, { topics: ["cheveux"] });
+  assert.ok(items.length > 0, "aucun conseil cheveux disponible");
+  assert.ok(items.every((a) => a.topic === "cheveux"));
 });
 
 test("resolveAdviceIds ignore un id inconnu sans lever d'exception", () => {

@@ -6,6 +6,7 @@ import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadB
 import { runFx } from "./fx";
 import { submitAuth } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
+import { submitCreateBeauty } from "./views/createBeautyWizard";
 import { submitPublicRsvp } from "./views/public";
 import type { PaymentMethod, BoardNote } from "./types";
 import { PALETTES } from "./lib/palettes";
@@ -30,18 +31,48 @@ document.addEventListener("click", async e => {
 
   if ((n = el("[data-go]"))) { e.preventDefault(); return go(n.dataset.go!, n.dataset.go === "project" ? state.tab : undefined); }
   if ((n = el("[data-open]"))) { state.current = n.dataset.open!; return go("project", n.dataset.tab || "apercu"); }
-  if ((n = el("[data-studio]"))) { state.draft = { ...state.draft, studio: n.dataset.studio as any, type: null, text: "", title: "" }; return go("create"); }
+  if ((n = el("[data-studio]"))) {
+    const studio = n.dataset.studio as any;
+    state.draft = {
+      ...state.draft, studio, type: null, text: "", title: "",
+      beautyStep: 0, peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
+      tempsMatin: null, tempsSoir: null, tempsCheveux: null, beautyDelegated: [],
+      budget: studio === "beauty" ? 25000 : state.draft.budget,
+    };
+    return go("create");
+  }
   if ((n = el("[data-hero]"))) { state.hero = n.dataset.hero as any; state.heroLock = true; return renderFn(); }
   if ((n = el("[data-pm]"))) { state.checkout.method = n.dataset.pm as PaymentMethod; return renderFn(); }
   if ((n = el("[data-type]"))) { state.draft.type = n.dataset.type!; return renderFn(); }
   if ((n = el("[data-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.dna ? null : n.dataset.dna!; return renderFn(); }
+  if ((n = el("[data-wiz]"))) {
+    const field = n.dataset.wiz! as keyof typeof state.draft, val = n.dataset.wizValue!;
+    const delegatedFields = new Set(state.draft.beautyDelegated);
+    if (field === "budget") {
+      (state.draft as any).budget = Number(val);
+    } else if (val === "tu-decides") {
+      (state.draft as any)[field] = null;
+      delegatedFields.add(field as string);
+    } else {
+      (state.draft as any)[field] = val === "je-ne-sais-pas" ? null : val;
+      delegatedFields.delete(field as string);
+    }
+    state.draft.beautyDelegated = [...delegatedFields];
+    return renderFn();
+  }
+  if ((n = el("[data-wiz-multi]"))) {
+    const v = n.dataset.wizMulti!, cur = state.draft.objectifsChoisis ?? [];
+    state.draft.objectifsChoisis = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v];
+    state.draft.beautyDelegated = state.draft.beautyDelegated.filter(f => f !== "objectifsChoisis");
+    return renderFn();
+  }
   if ((n = el("[data-draft-palette]"))) { state.draft.palette = n.dataset.draftPalette as PaletteKey; return renderFn(); }
   if ((n = el("[data-draft-vibe]"))) { state.draft.vibe = n.dataset.draftVibe!; return renderFn(); }
   if ((n = el("[data-draft-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.draftDna ? null : n.dataset.draftDna!; return renderFn(); }
   if ((n = el("[data-add]"))) {
     const ta = $("#brief") as HTMLTextAreaElement; ta.value = (ta.value.trim() + " " + n.dataset.add).trim(); state.draft.text = ta.value; ta.focus(); return;
   }
-  if (el("#go-generate")) return submitCreate();
+  if (el("#go-generate")) return state.draft.studio === "beauty" ? submitCreateBeauty() : submitCreate();
   if (el("#mir-submit")) return submitIdea();
   if ((n = el("[data-mir-fill]"))) {
     const ta = $("#mir-input") as HTMLTextAreaElement | null;
@@ -128,6 +159,12 @@ document.addEventListener("click", async e => {
     if (a === "ai-send") return sendAI();
     if (a === "toggle-ask") { state.askOpen = !state.askOpen; renderFn(); if (state.askOpen) ($("#ai-in") as HTMLInputElement | null)?.focus(); return; }
     if (a === "back-studio") { state.draft = { ...state.draft, studio: null, type: null }; return renderFn(); }
+    if (a === "beauty-wizard-next") { state.draft.beautyStep = Math.min(7, state.draft.beautyStep + 1); return renderFn(); }
+    if (a === "beauty-wizard-back") {
+      if (state.draft.beautyStep === 0) { state.draft = { ...state.draft, studio: null, type: null }; return renderFn(); }
+      state.draft.beautyStep = Math.max(0, state.draft.beautyStep - 1);
+      return renderFn();
+    }
     if (a === "pick-name") {
       if (!p) return;
       try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setTitle", value: n.dataset.name }] } })); toast("Marque renommée : " + n.dataset.name); }
@@ -286,6 +323,7 @@ document.addEventListener("input", e => {
     return;
   }
   if ((target as HTMLElement).id === "brief") state.draft.text = (target as HTMLTextAreaElement).value;
+  if ((target as HTMLElement).id === "f-budget-custom") state.draft.budget = Number((target as HTMLInputElement).value) || 0;
 });
 
 /* ---------- CREATIVE BOARD : notes déplaçables ---------- */

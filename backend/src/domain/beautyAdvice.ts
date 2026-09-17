@@ -1,4 +1,4 @@
-import { BEAUTY_ADVICE, type BeautyAdviceEntry } from "./beautyAdviceData.js";
+import { BEAUTY_ADVICE, type BeautyAdviceEntry, type BeautyAdviceTopic } from "./beautyAdviceData.js";
 export type { BeautyAdviceEntry } from "./beautyAdviceData.js";
 
 export interface AdviceFilterInput {
@@ -12,9 +12,13 @@ const ACNE_OBJ = /imperfection|acn[ée]|bouton/i;
 /** Même politique de filtrage que filterBeautyCatalog : réduit la base à des candidats
     pertinents pour ce profil (type de peau, objectifs déduits du profil beauté) plutôt que
     d'envoyer toute la base au modèle, avec repli si le filtre laisse trop peu de candidats. */
-export function filterBeautyAdvice(input: AdviceFilterInput, opts?: { max?: number }): BeautyAdviceEntry[] {
+export function filterBeautyAdvice(input: AdviceFilterInput, opts?: { max?: number; topics?: BeautyAdviceTopic[] }): BeautyAdviceEntry[] {
   const max = opts?.max ?? 16;
   const objText = input.objectifs.join(" ");
+
+  // Filtre par sujet (ex. "cheveux") plutôt que par peau : utilisé pour le module Hair Care,
+  // qui n'a pas de notion de type de peau, jamais mélangé avec le filtre peau/objectifs.
+  if (opts?.topics) return BEAUTY_ADVICE.filter((a) => opts.topics!.includes(a.topic)).slice(0, max);
 
   const bySkin = (list: BeautyAdviceEntry[]) =>
     list.filter((a) => a.skinTypes.length === 0 || a.skinTypes.includes(input.peau));

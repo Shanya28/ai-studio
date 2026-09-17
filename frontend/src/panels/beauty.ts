@@ -1,4 +1,4 @@
-import type { Project, BeautyAdviceView, BeautyShoppingView, BeautyRoutineView, BeautyGetReadyView } from "../types";
+import type { Project, BeautyAdviceView, BeautyShoppingView, BeautyRoutineView, BeautyGetReadyView, BeautyHairCareView, BeautyRoutineStepView } from "../types";
 import { PALETTES, fcfa } from "../lib/palettes";
 import { nailSVG, productSVG } from "../lib/svg";
 import { state, esc } from "../state";
@@ -26,7 +26,8 @@ export function PanelBeauty(p: Project): string {
     ${H("Ton profil", "déduit de ce que tu as écrit")}
     <div class="grid2">
       <div class="card">${cardHead(profile ? `Peau ${esc(profile.peau.toLowerCase())}` : "Profil", "Conseil et organisation, pas de diagnostic médical.", ["beauty-style"])}
-        ${profile ? `<div class="kv"><span>Objectifs</span><b>${profile.objectifs.map(esc).join(", ")}</b></div>
+        ${profile ? `<div class="kv"><span>Cheveux</span><b>${esc(profile.cheveux)}</b></div>
+        <div class="kv"><span>Objectifs</span><b>${profile.objectifs.map(esc).join(", ")}</b></div>
         <div class="kv"><span>Style</span><b>${esc(profile.style)}</b></div>` : ""}
         <div class="kv"><span>Budget produits</span><b>${fcfa(p.budget)}</b></div></div>
       <div class="card"><h3>Teintes qui te vont</h3><p class="note">Utilisées pour les looks et les ongles.</p>
@@ -46,6 +47,18 @@ export function PanelBeauty(p: Project): string {
     <div class="card">${routine ? routine.soir.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("") : ""}</div>
     ${H("Cheveux", "idées adaptées à ton style")}
     <div class="grid2">${looks ? looks.hair.map((h: string) => `<div class="card"><h3 style="font-size:17px">${esc(h)}</h3></div>`).join("") : ""}</div>`;
+
+  if (z === "cheveux") {
+    const hairCare = p.modules.hairCare as BeautyHairCareView | undefined;
+    const section = (steps: BeautyRoutineStepView[] | undefined) => steps ? steps.map((s, ix) =>
+      `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`
+    ).join("") : `<p class="note">Indisponible.</p>`;
+    return `
+      ${H("Soin cheveux", hairCare ? `${hairCare.daily.length + hairCare.weekly.length + hairCare.washDay.length} gestes` : "")}
+      <div class="card">${cardHead("Chaque jour", "Gestes très courts, tous les jours.", ["beauty-hair"])}${section(hairCare?.daily)}</div>
+      <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Chaque semaine</h3><p class="note">Un moment un peu plus long.</p>${section(hairCare?.weekly)}</div>
+      <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Jour de lavage</h3><p class="note">L'enchaînement complet.</p>${section(hairCare?.washDay)}</div>`;
+  }
 
   if (z === "looks") return `
     ${H("Maquillage", "trois niveaux d'intensité")}

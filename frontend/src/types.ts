@@ -89,6 +89,19 @@ export interface DraftState {
   vibe: string;
   host: string;
   styleDNA: string | null;
+  /** Réponses explicites de l'onboarding Beauty, miroir des champs du même nom sur Project
+      côté backend (backend/src/ai/orchestrator.ts). null = "je ne sais pas" ou "tu décides
+      pour moi" (distingués par beautyDelegated), jamais un troisième état dupliqué. */
+  peauChoisie: string | null;
+  cheveuxType: string | null;
+  objectifsChoisis: string[] | null;
+  tempsMatin: string | null;
+  tempsSoir: string | null;
+  tempsCheveux: string | null;
+  beautyDelegated: string[];
+  /** Étape courante du wizard Beauty (0 = type+style, 1..6 = Peau/Cheveux/Objectifs/Temps/
+      Budget/Style, 7 = récap). Ignoré pour Event/Brand, qui gardent l'écran Create() actuel. */
+  beautyStep: number;
 }
 
 export interface AuthFormState {
@@ -259,3 +272,4 @@ export interface BeautyShoppingView {
 export interface BeautyRoutineStepView { step: string; why: string; advices: BeautyAdviceView[]; }
 export interface BeautyRoutineView { matin: BeautyRoutineStepView[]; soir: BeautyRoutineStepView[]; }
 export interface BeautyGetReadyView { groups: { group: string; items: string[]; advices: BeautyAdviceView[] }[]; }
+export interface BeautyHairCareView { daily: BeautyRoutineStepView[]; weekly: BeautyRoutineStepView[]; washDay: BeautyRoutineStepView[]; }

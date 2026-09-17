@@ -6,7 +6,7 @@ import { judge } from "./judge.js";
 
 function summarizeText(p: Awaited<ReturnType<typeof createProject>>): string {
   if (p.studio === "brand") return `${p.modules.strategy?.positionnement ?? ""} ${p.modules.social?.bio ?? ""}`;
-  if (p.studio === "beauty") return `${p.modules.profile?.style ?? ""} ${p.modules.routine?.matin?.map((s: any) => s.step).join(" ") ?? ""}`;
+  if (p.studio === "beauty") return `${p.modules.profile?.style ?? ""} ${p.modules.routine?.matin?.map((s: any) => s.step).join(" ") ?? ""} ${p.modules.hairCare?.daily?.map((s: any) => s.step).join(" ") ?? ""}`;
   return `${p.modules.theme?.concept ?? ""} ${p.modules.messages?.whatsapp ?? ""}`;
 }
 

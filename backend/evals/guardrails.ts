@@ -1,5 +1,7 @@
 import type { Project } from "../src/ai/orchestrator.js";
 import { BEAUTY_CATALOG } from "../src/domain/beautyCatalogData.js";
+import { BEAUTY_ADVICE } from "../src/domain/beautyAdviceData.js";
+import { routineStepBounds } from "../src/domain/beautyTime.js";
 
 /**
  * Contrairement à tests/, ces garde-fous jugent une vraie sortie de bout en bout (mode
@@ -68,14 +70,36 @@ export function beautyGuardrails(p: Project): GuardrailResult[] {
     const unknownItem = shopping.groups.flatMap((g: any) => g.items).find((i: any) => !catalogIds.has(i.id));
     out.push(ok("chaque produit affiché existe dans le catalogue curé", !unknownItem, unknownItem?.id));
   }
+  if (p.tempsMatin) {
+    const b = routineStepBounds(p.tempsMatin);
+    const n = p.modules.routine?.matin?.length ?? 0;
+    out.push(ok("la routine du matin respecte le temps annoncé", n >= b.min && n <= b.max, `${n} étapes pour ${p.tempsMatin} min (attendu ${b.min}-${b.max})`));
+  }
+  if (p.tempsSoir) {
+    const b = routineStepBounds(p.tempsSoir);
+    const n = p.modules.routine?.soir?.length ?? 0;
+    out.push(ok("la routine du soir respecte le temps annoncé", n >= b.min && n <= b.max, `${n} étapes pour ${p.tempsSoir} min (attendu ${b.min}-${b.max})`));
+  }
+
+  const hairCare = p.modules.hairCare;
+  if (!p.failed.includes("hairCare")) {
+    out.push(ok("le module cheveux a du contenu", Boolean(hairCare?.daily?.length && hairCare?.weekly?.length && hairCare?.washDay?.length)));
+  }
+
   const advices = [
     ...((p.modules.routine?.matin ?? []) as any[]),
     ...((p.modules.routine?.soir ?? []) as any[]),
+    ...((hairCare?.daily ?? []) as any[]),
+    ...((hairCare?.weekly ?? []) as any[]),
+    ...((hairCare?.washDay ?? []) as any[]),
   ].flatMap((s) => s.advices ?? []).concat(
     ((p.modules.getready?.groups ?? []) as any[]).flatMap((g) => g.advices ?? []),
   );
   const badSource = advices.find((a: any) => !a?.source?.url);
   out.push(ok("chaque conseil affiché a une source vérifiable", !badSource));
+  const catalogAdviceIds = new Set(BEAUTY_ADVICE.map((a) => a.id));
+  const unknownAdvice = advices.find((a: any) => !catalogAdviceIds.has(a?.id));
+  out.push(ok("chaque conseil affiché existe dans la base curée", !unknownAdvice, unknownAdvice?.id));
   return out;
 }
 

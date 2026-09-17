@@ -10,7 +10,12 @@ export const state: AppState = {
   projects: [], projectsLoaded: false, projectsLoading: false, current: null, rsvpDone: false, user: null, authNext: null, authTab: null,
   auth: { mode: "login", email: "", password: "", name: "", error: null, busy: false },
   genStatus: {}, briefReceived: false,
-  draft: { studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000, palette: "rose-or", vibe: "Élégant", host: "Shanya", styleDNA: null },
+  draft: {
+    studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000,
+    palette: "rose-or", vibe: "Élégant", host: "Shanya", styleDNA: null,
+    peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
+    beautyDelegated: [], beautyStep: 0,
+  },
   pricingConfig: null, pricingLoading: false,
   billing: null, billingLoading: false,
   payments: [], paymentsLoaded: false,

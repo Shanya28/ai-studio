@@ -59,6 +59,32 @@ export const BEAUTY_TYPES: TypeDef[] = [
   { id: "nails", emo: "💅", label: "Ongles & cheveux", hint: "idées et entretien" },
 ];
 
+/* ---------- Onboarding Beauty : peau, cheveux, objectifs, temps, budget ----------
+   Miroir des constantes backend (backend/src/domain/beautyCatalogData.ts SkinType,
+   backend/src/domain/beautyTime.ts HAIR_TYPES/SkinTimeBudget/HairTimeBudget) : les valeurs
+   choisies ici partent telles quelles en overrides, jamais reformulées côté serveur. */
+export const SKIN_TYPES: string[] = ["Sèche", "Mixte", "Mixte à grasse", "Grasse", "Sensible", "Normale"];
+export const HAIR_TYPES: string[] = ["Raides", "Ondulés", "Bouclés", "Crépus"];
+
+/** Libellés fermés, volontairement alignés sur les regex TACHE_OBJ/ACNE_OBJ de
+    backend/src/domain/beautyAdvice.ts pour que le boost de conseils continue de
+    fonctionner quand ces objectifs sont cochés explicitement. */
+export const BEAUTY_OBJECTIFS: string[] = [
+  "Uniformiser le teint", "Calmer les imperfections", "Hydrater en profondeur",
+  "Teint lumineux", "Peau nette et apaisée", "Routine simple",
+];
+
+export const SKIN_TIME_OPTIONS: { id: string; label: string }[] = [
+  { id: "5", label: "5 min" }, { id: "10", label: "10 min" }, { id: "15", label: "15 min" }, { id: "30plus", label: "30 min et plus" },
+];
+export const HAIR_TIME_OPTIONS: { id: string; label: string }[] = [
+  { id: "quotidien", label: "Quelques minutes par jour" },
+  { id: "15-30-semaine", label: "15 à 30 min par semaine" },
+  { id: "30-60-semaine", label: "30 à 60 min par semaine" },
+  { id: "1h-plus-semaine", label: "Plus d'une heure par semaine" },
+];
+export const BEAUTY_BUDGET_CHIPS: number[] = [10000, 20000, 35000, 60000];
+
 export interface StudioCopy { h: string; p: string; label: string; ph: string; chips: string[]; }
 export const STUDIO_COPY: Record<StudioId, StudioCopy> = {
   event: {
@@ -97,7 +123,7 @@ export const GEN_MODULES: Record<StudioId, [string, string, string][]> = {
     ["launch", "Lancement", "✓"], ["packagingImage", "Photo packaging", "🖼"],
   ],
   beauty: [
-    ["profile", "Profil", "✦"], ["routine", "Routine", "☾"], ["looks", "Looks", "◈"],
+    ["profile", "Profil", "✦"], ["routine", "Routine", "☾"], ["hairCare", "Cheveux", "🌿"], ["looks", "Looks", "◈"],
     ["shopping", "Shopping", "₣"], ["getready", "Get ready", "◷"],
   ],
 };

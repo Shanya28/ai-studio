@@ -25,7 +25,14 @@ export function filterBeautyCatalog(input: CatalogFilterInput, opts?: { max?: nu
   if (result.length < 6) result = bySkin(BEAUTY_CATALOG);
   if (result.length < 6) result = BEAUTY_CATALOG;
 
-  return result.slice(0, max);
+  // Les articles catégorie "cheveux" sont placés en fin de BEAUTY_CATALOG : sans ce correctif,
+  // un slice(0, max) sur un résultat filtré déjà plein de nettoyants/hydratants/sérums les
+  // tronque avant même d'atteindre la liste envoyée au modèle, alors que le module shopping
+  // doit pouvoir recommander un vrai produit cheveux dès qu'un profil capillaire existe.
+  const hair = result.filter((i) => i.category === "cheveux");
+  const others = result.filter((i) => i.category !== "cheveux");
+  const hairKeep = hair.slice(0, Math.min(hair.length, Math.max(4, Math.floor(max * 0.25))));
+  return [...others.slice(0, max - hairKeep.length), ...hairKeep].slice(0, max);
 }
 
 export interface ResolvedBeautyShoppingGroup {

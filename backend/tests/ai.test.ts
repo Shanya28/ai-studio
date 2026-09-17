@@ -9,8 +9,11 @@ import { generateImage, parseImageResponse } from "../src/ai/images.js";
 import { onUsage, type UsageRow } from "../src/ai/client.js";
 import { memoryStore } from "../src/store/memory.js";
 import { BEAUTY_CATALOG } from "../src/domain/beautyCatalogData.js";
+import { BEAUTY_ADVICE } from "../src/domain/beautyAdviceData.js";
 
 const FIXTURE_IDS = ["fixture-1", "fixture-2", "fixture-3"];
+const FIXTURE_BOUNDS = { matin: { min: 3, max: 6 }, soir: { min: 3, max: 6 } };
+const FIXTURE_HAIR_BOUNDS = { daily: { min: 1, max: 3 }, weekly: { min: 2, max: 4 }, washDay: { min: 3, max: 6 } };
 
 test("chaque schéma se convertit en JSON Schema exploitable par l'outil", () => {
   const js = toJsonSchema(S.BriefSchema);
@@ -28,8 +31,9 @@ test("le fournisseur factice respecte tous les schémas de modules", async () =>
     ["schedule", S.ScheduleSchema], ["messages", S.MessagesSchema], ["checklist", S.ChecklistSchema],
     ["strategy", S.BrandStrategySchema], ["names", S.BrandNamesSchema], ["visual", S.BrandVisualSchema],
     ["products", S.BrandProductsSchema], ["social", S.BrandSocialSchema],
-    ["profile", S.BeautyProfileSchema], ["routine", S.buildRoutineSchema(FIXTURE_IDS)], ["looks", S.LooksSchema],
+    ["profile", S.buildProfileSchema({})], ["routine", S.buildRoutineSchema(FIXTURE_IDS, FIXTURE_BOUNDS)], ["looks", S.LooksSchema],
     ["shopping", S.buildBeautyShoppingSchema(FIXTURE_IDS)], ["getready", S.buildGetReadySchema(FIXTURE_IDS)],
+    ["hairCare", S.buildHairCareSchema(FIXTURE_IDS, FIXTURE_HAIR_BOUNDS)],
   ];
   for (const [name, schema] of schemas) {
     const out = await mockGenerate(name, schema, "test");
@@ -136,4 +140,43 @@ test("les studios marque et beauté produisent leurs propres modules", async () 
   assert.ok(firstItem.brand.length > 0, "un vrai nom de marque, jamais un texte de maquette générique");
   const catalogIds = new Set(BEAUTY_CATALOG.map((c) => c.id));
   for (const g of beauty.modules.shopping.groups) for (const item of g.items) assert.ok(catalogIds.has(item.id), `${item.id} doit exister dans le catalogue curé`);
+});
+
+test("le temps disponible borne réellement le nombre d'étapes de la routine", async () => {
+  const p = await createProject("u1", "peau mixte, routine simple", { tempsMatin: "5", tempsSoir: "5" });
+  assert.ok(p.modules.routine.matin.length >= 2 && p.modules.routine.matin.length <= 3, `matin: ${p.modules.routine.matin.length}`);
+  assert.ok(p.modules.routine.soir.length >= 2 && p.modules.routine.soir.length <= 3, `soir: ${p.modules.routine.soir.length}`);
+});
+
+test("le module hair care a du contenu réel et sourcé", async () => {
+  const p = await createProject("u1", "peau mixte, cheveux bouclés, routine simple");
+  assert.equal(p.studio, "beauty");
+  assert.ok(p.modules.hairCare.daily.length > 0);
+  assert.ok(p.modules.hairCare.weekly.length > 0);
+  assert.ok(p.modules.hairCare.washDay.length > 0);
+  const hairAdviceIds = new Set(BEAUTY_ADVICE.filter((a) => a.topic === "cheveux").map((a) => a.id));
+  const allAdvices = [...p.modules.hairCare.daily, ...p.modules.hairCare.weekly, ...p.modules.hairCare.washDay].flatMap((s: any) => s.advices);
+  for (const a of allAdvices) assert.ok(hairAdviceIds.has(a.id), `${a.id} doit être un conseil cheveux réel`);
+});
+
+test("peau inconnue : le modèle déduit une valeur valide plutôt qu'un champ vide", async () => {
+  const p = await createProject("u1", "j'ai des rougeurs et ma peau tiraille souvent, je veux une routine douce");
+  const validSkin = ["Sèche", "Mixte", "Mixte à grasse", "Grasse", "Sensible", "Normale"];
+  assert.ok(validSkin.includes(p.modules.profile.peau));
+});
+
+test("peau choisie explicitement gagne contre un texte contradictoire", async () => {
+  const p = await createProject("u1", "ma peau est grasse et brille beaucoup toute la journée", { peauChoisie: "Sèche" });
+  assert.equal(p.modules.profile.peau, "Sèche", "le littéral forcé par le schéma l'emporte toujours sur le texte libre");
+});
+
+test("des objectifs cochés explicitement remplacent ceux du modèle, sans nouvel appel", async () => {
+  const p = await createProject("u1", "peau mixte, routine simple", { objectifsChoisis: ["Hydrater en profondeur", "Routine simple"] });
+  assert.deepEqual(p.modules.profile.objectifs, ["Hydrater en profondeur", "Routine simple"]);
+});
+
+test("\"tu décides pour moi\" ne casse rien", async () => {
+  const p = await createProject("u1", "je veux une routine, pas d'idée précise", { beautyDelegated: ["peauChoisie", "cheveuxType"] });
+  assert.equal(p.studio, "beauty");
+  assert.equal(p.failed.length, 0);
 });

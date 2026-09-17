@@ -1,4 +1,8 @@
 import { z } from "zod";
+import type { SkinType } from "../domain/beautyCatalogData.js";
+import { HAIR_TYPES, type HairType, type StepBounds, type HairCareBounds } from "../domain/beautyTime.js";
+
+const SKIN_TYPES: [SkinType, ...SkinType[]] = ["Sèche", "Mixte", "Mixte à grasse", "Grasse", "Sensible", "Normale"];
 
 /* =========================================================================
    Contrats de données. Toute sortie de modèle passe par ici avant d'exister.
@@ -122,11 +126,21 @@ export const BrandSocialSchema = z.object({
 export const BrandLaunchSchema = ChecklistSchema;
 
 /* ---------- 4. Modules Beauty ---------- */
-export const BeautyProfileSchema = z.object({
-  peau: z.enum(["Sèche", "Mixte", "Mixte à grasse", "Grasse", "Sensible", "Normale"]),
-  objectifs: z.array(z.string().max(60)).min(1).max(4),
-  style: z.string().max(40),
-});
+/** Si la peau ou le type de cheveux est déjà connu (choix explicite dans l'onboarding), le
+    champ devient un z.literal : techniquement impossible pour le modèle de produire une
+    autre valeur, quel que soit ce que le texte libre pourrait laisser penser. Sinon, un enum
+    ouvert classique (le modèle déduit). Un seul chemin d'appel dans tous les cas : la
+    différence vit entièrement dans le schéma et le prompt, jamais dans le flux. */
+export function buildProfileSchema(known: { peau?: SkinType | null; cheveux?: HairType | null }) {
+  const peauField = known.peau ? z.literal(known.peau) : z.enum(SKIN_TYPES);
+  const cheveuxField = known.cheveux ? z.literal(known.cheveux) : z.enum(HAIR_TYPES);
+  return z.object({
+    peau: peauField,
+    cheveux: cheveuxField,
+    objectifs: z.array(z.string().max(60)).min(1).max(4),
+    style: z.string().max(40),
+  });
+}
 export const LooksSchema = z.object({
   looks: z.array(z.object({
     name: z.string().max(30),
@@ -148,11 +162,31 @@ const nonEmptyEnum = (ids: string[]) => {
 
 /** .min(0).max(2) explicite (pas juste .max(2)) : fabricate() dans ai/mock.ts suppose un
     minimum de 3 éléments si minLength n'est pas défini, ce qui casserait un champ plafonné
-    à 2. Un tableau vide est une valeur valide : "aucun conseil pertinent pour cette étape". */
-export function buildRoutineSchema(adviceIds: string[]) {
+    à 2. Un tableau vide est une valeur valide : "aucun conseil pertinent pour cette étape".
+    `bounds` vient de domain/beautyTime.ts (routineStepBounds) : le temps disponible borne
+    réellement le nombre d'étapes, ce n'est jamais le modèle qui décide de s'arrêter à N. */
+export function buildRoutineSchema(adviceIds: string[], bounds: { matin: StepBounds; soir: StepBounds }) {
   const AdviceId = nonEmptyEnum(adviceIds);
   const step = z.object({ step: z.string().max(50), why: z.string().max(140), adviceIds: z.array(AdviceId).min(0).max(2) });
-  return z.object({ matin: z.array(step).min(3).max(6), soir: z.array(step).min(3).max(6) });
+  return z.object({
+    matin: z.array(step).min(bounds.matin.min).max(bounds.matin.max),
+    soir: z.array(step).min(bounds.soir.min).max(bounds.soir.max),
+  });
+}
+
+/** Même politique que buildRoutineSchema, pour le soin cheveux : trois volets bornés
+    indépendamment par le temps cheveux déclaré (domain/beautyTime.ts, hairCareStepBounds).
+    Pas de sélection de produits ici (contrairement à shopping) : le soin cheveux reste
+    centré sur des gestes + conseils sourcés, shopping reste le seul module qui recommande
+    des produits, cheveux compris, pour ne pas dupliquer cette responsabilité. */
+export function buildHairCareSchema(adviceIds: string[], bounds: HairCareBounds) {
+  const AdviceId = nonEmptyEnum(adviceIds);
+  const step = z.object({ step: z.string().max(50), why: z.string().max(140), adviceIds: z.array(AdviceId).min(0).max(2) });
+  return z.object({
+    daily: z.array(step).min(bounds.daily.min).max(bounds.daily.max),
+    weekly: z.array(step).min(bounds.weekly.min).max(bounds.weekly.max),
+    washDay: z.array(step).min(bounds.washDay.min).max(bounds.washDay.max),
+  });
 }
 
 /** Le modèle choisit UNIQUEMENT des id de produits déjà filtrés côté serveur (voir

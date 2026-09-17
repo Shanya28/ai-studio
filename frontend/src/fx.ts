@@ -65,6 +65,7 @@ export const FX: Record<string, FxDef> = {
   "beauty-nails": regenFx("Autres concepts", "looks", "Nouveaux looks et ongles."),
   "beauty-eco": regenFx("Version économique", "shopping", "Sélection produits renouvelée."),
   "beauty-getready": regenFx("Autre plan", "getready", "Plan de préparation renouvelé."),
+  "beauty-hair": regenFx("Autre plan cheveux", "hairCare", "Plan cheveux renouvelé."),
 };
 
 export async function runFx(p: Project | undefined, id: string): Promise<void> {

@@ -4,6 +4,7 @@ import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, GEN_MODUL
 import { scene } from "../lib/svg";
 import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn } from "../state";
 import { Side } from "./side";
+import { BeautyWizard } from "./createBeautyWizard";
 
 function wizProgress(phase: 1 | 2 | 3): string {
   const labels = ["Direction", "Creative DNA", "Projet"];
@@ -30,6 +31,7 @@ export function Create(): string {
       <button class="studio-card" data-studio="${x.id}"><span class="pill">Disponible</span>
         <h3>${x.name}</h3><p>${x.desc}</p><span class="tail">Commencer</span></button>`).join("")}</div>
   </div></main></div>`;
+  if (d.studio === "beauty") return BeautyWizard();
   const C = STUDIO_COPY[d.studio], types = d.studio === "event" ? EVENT_TYPES : d.studio === "brand" ? BRAND_TYPES : BEAUTY_TYPES;
   return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
     ${wizProgress(2)}
@@ -60,7 +62,7 @@ export function Create(): string {
       <p class="wiz-sec">03 · Projet</p>
       <div class="row2">
         <div><label for="f-title">${d.studio === "brand" ? "Nom de la marque" : "Nom du projet"} <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
-          <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="${d.studio === "brand" ? "Je peux en proposer trois" : d.studio === "beauty" ? "Je peux en choisir un" : "Je peux en choisir un"}"></div>
+          <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="${d.studio === "brand" ? "Je peux en proposer trois" : "Je peux en choisir un"}"></div>
         ${d.studio === "event" ? `<div><label for="f-place">Lieu</label><input class="inp" id="f-place" value="${esc(d.place)}" placeholder="Chez moi, Cotonou"></div>
         <div><label for="f-date">Date</label><input class="inp" id="f-date" type="date" value="${d.date}"></div>
         <div><label for="f-time">Heure</label><input class="inp" id="f-time" type="time" value="${d.time}"></div>` : ""}</div>
@@ -72,7 +74,7 @@ export function Create(): string {
 /** Commune à submitCreate() (studio choisi dans l'assistant) et submitIdea() (idée seule,
     "Make it real" : le studio n'est pas imposé, c'est le modèle qui le lit dans le texte,
     via BriefSchema côté backend, exactement comme en mode maquette avec des mots-clés). */
-async function runGeneration(text: string, overrides: Record<string, unknown>): Promise<void> {
+export async function runGeneration(text: string, overrides: Record<string, unknown>): Promise<void> {
   state.genStatus = {}; state.briefReceived = false;
   go("generating");
   const result: { project: Project | null } = { project: null };

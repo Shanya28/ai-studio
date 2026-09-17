@@ -12,6 +12,8 @@ import { progress, slugify } from "../domain/progress.js";
 import { generateImage, moodboardPrompt, packagingPrompt } from "./images.js";
 import { filterBeautyCatalog, resolveBeautyShopping } from "../domain/beautyCatalog.js";
 import { filterBeautyAdvice, resolveAdviceIds } from "../domain/beautyAdvice.js";
+import { routineStepBounds, hairCareStepBounds, type HairType, type SkinTimeBudget, type HairTimeBudget } from "../domain/beautyTime.js";
+import type { SkinType } from "../domain/beautyCatalogData.js";
 
 export type Project = {
   id: string;
@@ -42,6 +44,18 @@ export type Project = {
   /** Choisi par l'utilisatrice au démarrage, jamais déduit par le modèle : passé tel quel
       dans le contexte de chaque module pour garder un style cohérent d'une création à l'autre. */
   styleDNA: string | null;
+  /** Réponses explicites de l'onboarding Beauty (studio "beauty" uniquement, ignorées
+      ailleurs). null = non renseigné : voir beautyDelegated pour distinguer "je ne sais pas"
+      (le modèle déduit du texte libre) de "tu décides pour moi" (le modèle choisit
+      librement une direction cohérente) — dans les deux cas le champ structuré reste null. */
+  peauChoisie: SkinType | null;
+  cheveuxType: HairType | null;
+  objectifsChoisis: string[] | null;
+  tempsMatin: SkinTimeBudget | null;
+  tempsSoir: SkinTimeBudget | null;
+  tempsCheveux: HairTimeBudget | null;
+  /** Noms des champs ci-dessus pour lesquels l'utilisatrice a choisi "tu décides pour moi". */
+  beautyDelegated: string[];
   /** Historique court (5 versions max) : un instantané des champs créatifs juste avant
       chaque régénération ou modification, pour pouvoir revenir en arrière. Pas une timeline
       figée en étapes inventées, seulement ce qui s'est réellement passé, dans l'ordre. */
@@ -55,6 +69,17 @@ export const readBrief = (text: string, userId?: string) =>
 
 const ctx = (p: Project) =>
   briefContext({ title: p.title, type: p.type, guests: p.guests, budget: p.budget, palette: p.palette, vibe: p.vibe, date: p.date, time: p.time, place: p.place, raw: p.raw, styleDNA: p.styleDNA });
+
+/** Étend ctx() avec les réponses explicites du wizard Beauty qui ne rentrent pas dans
+    briefContext() (partagé par les 3 studios) : le modèle ne doit jamais avoir à redeviner
+    ce que l'utilisatrice a déjà choisi. Utilisé par tous les appels generate() du pipeline
+    Beauty, jamais par Event/Brand. */
+const beautyCtx = (p: Project) => {
+  const lines: string[] = [];
+  if (p.cheveuxType) lines.push(`Type de cheveux choisi par l'utilisatrice : ${p.cheveuxType}.`);
+  if (p.tempsCheveux) lines.push(`Temps cheveux disponible par semaine : ${p.tempsCheveux}.`);
+  return lines.length ? `${ctx(p)}\n${lines.join("\n")}` : ctx(p);
+};
 
 /** Garde au plus 5 versions, la plus récente en tête. Appelé juste avant toute mutation
     réelle (régénération, opération de l'assistant), jamais à la création initiale : rien
@@ -121,10 +146,17 @@ async function runModules(p: Project, names?: string[]) {
     dynamiques des autres modules Beauty. */
 function beautyCandidates(p: Project) {
   const profile = p.modules.profile;
-  if (!profile) return { products: [] as ReturnType<typeof filterBeautyCatalog>, advice: [] as ReturnType<typeof filterBeautyAdvice> };
+  if (!profile) {
+    return {
+      products: [] as ReturnType<typeof filterBeautyCatalog>,
+      advice: [] as ReturnType<typeof filterBeautyAdvice>,
+      hairAdvice: [] as ReturnType<typeof filterBeautyAdvice>,
+    };
+  }
   return {
     products: filterBeautyCatalog({ peau: profile.peau, budget: p.budget }, { max: 18 }),
     advice: filterBeautyAdvice({ peau: profile.peau, objectifs: profile.objectifs }, { max: 16 }),
+    hairAdvice: filterBeautyAdvice({ peau: profile.peau, objectifs: profile.objectifs }, { max: 10, topics: ["cheveux"] }),
   };
 }
 
@@ -140,7 +172,13 @@ async function runBeautyModules(p: Project, names?: string[], onEach?: (name: st
   const wantsProfile = !names || names.includes("profile");
   if (wantsProfile) {
     try {
-      p.modules.profile = await generate({ module: "profile", schema: S.BeautyProfileSchema, system: BEAUTY_PROMPTS.profile, user: ctx(p), userId: p.userId });
+      const schema = S.buildProfileSchema({ peau: p.peauChoisie, cheveux: p.cheveuxType });
+      const system = BEAUTY_PROMPTS.profile({ peau: p.peauChoisie, cheveux: p.cheveuxType, delegated: p.beautyDelegated });
+      p.modules.profile = await generate({ module: "profile", schema, system, user: beautyCtx(p), userId: p.userId });
+      // Une liste d'objectifs cochée explicitement a la même certitude qu'un choix de peau :
+      // le modèle ne peut rien y ajouter, elle remplace la sienne plutôt que d'être repassée
+      // en entrée d'un second appel.
+      if (p.objectifsChoisis?.length) p.modules.profile.objectifs = p.objectifsChoisis;
       p.failed = p.failed.filter((f) => f !== "profile");
     } catch {
       if (!p.failed.includes("profile")) p.failed.push("profile");
@@ -150,13 +188,17 @@ async function runBeautyModules(p: Project, names?: string[], onEach?: (name: st
     await onEach?.("profile");
   }
 
-  const rest = (names ?? ["routine", "looks", "shopping", "getready"]).filter((n) => n !== "profile");
+  const rest = (names ?? ["routine", "hairCare", "looks", "shopping", "getready"]).filter((n) => n !== "profile");
   if (rest.length && p.modules.profile) {
-    const { products, advice } = beautyCandidates(p);
+    const { products, advice, hairAdvice } = beautyCandidates(p);
     const productIds = products.map((x) => x.id);
     const adviceIds = advice.map((x) => x.id);
+    const hairAdviceIds = hairAdvice.map((x) => x.id);
+    const routineBounds = { matin: routineStepBounds(p.tempsMatin), soir: routineStepBounds(p.tempsSoir) };
+    const hairBounds = hairCareStepBounds(p.tempsCheveux);
     const specs = ([
-      { name: "routine", schema: S.buildRoutineSchema(adviceIds), system: BEAUTY_PROMPTS.routine(advice) },
+      { name: "routine", schema: S.buildRoutineSchema(adviceIds, routineBounds), system: BEAUTY_PROMPTS.routine(advice, routineBounds) },
+      { name: "hairCare", schema: S.buildHairCareSchema(hairAdviceIds, hairBounds), system: BEAUTY_PROMPTS.hairCare(hairAdvice, hairBounds) },
       { name: "looks", schema: S.LooksSchema, system: BEAUTY_PROMPTS.looks, maxTokens: 2500 },
       { name: "shopping", schema: S.buildBeautyShoppingSchema(productIds), system: BEAUTY_PROMPTS.shopping(products) },
       { name: "getready", schema: S.buildGetReadySchema(adviceIds), system: BEAUTY_PROMPTS.getready(advice) },
@@ -164,13 +206,19 @@ async function runBeautyModules(p: Project, names?: string[], onEach?: (name: st
 
     await Promise.all(specs.map(async (s) => {
       try {
-        const value = await generate({ module: s.name, schema: s.schema, system: s.system, user: ctx(p), maxTokens: s.maxTokens, userId: p.userId });
+        const value = await generate({ module: s.name, schema: s.schema, system: s.system, user: beautyCtx(p), maxTokens: s.maxTokens, userId: p.userId });
         if (s.name === "shopping") {
           p.modules.shopping = resolveBeautyShopping(value.groups);
         } else if (s.name === "routine") {
           p.modules.routine = {
             matin: value.matin.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
             soir: value.soir.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
+          };
+        } else if (s.name === "hairCare") {
+          p.modules.hairCare = {
+            daily: value.daily.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
+            weekly: value.weekly.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
+            washDay: value.washDay.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
           };
         } else if (s.name === "getready") {
           p.modules.getready = { groups: value.groups.map((g: any) => ({ group: g.group, items: g.items, advices: resolveAdviceIds(g.adviceIds) })) };
@@ -243,7 +291,11 @@ export async function createProject(userId: string, text: string, overrides: Par
     userId, studio: brief.studio, type: brief.type, title: brief.title,
     palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
-    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [], styleDNA: (overrides as any).styleDNA ?? null, history: [],
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [], styleDNA: (overrides as any).styleDNA ?? null,
+    peauChoisie: (overrides as any).peauChoisie ?? null, cheveuxType: (overrides as any).cheveuxType ?? null,
+    objectifsChoisis: (overrides as any).objectifsChoisis ?? null, tempsMatin: (overrides as any).tempsMatin ?? null,
+    tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
+    beautyDelegated: (overrides as any).beautyDelegated ?? [], history: [],
     createdAt: now, updatedAt: now, ...overrides,
   };
   return p.studio === "beauty" ? runBeautyModules(p) : runModules(p);
@@ -272,7 +324,11 @@ export async function createProjectStreaming(
     userId, studio: brief.studio, type: brief.type, title: brief.title,
     palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
-    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [], styleDNA: (overrides as any).styleDNA ?? null, history: [],
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [], styleDNA: (overrides as any).styleDNA ?? null,
+    peauChoisie: (overrides as any).peauChoisie ?? null, cheveuxType: (overrides as any).cheveuxType ?? null,
+    objectifsChoisis: (overrides as any).objectifsChoisis ?? null, tempsMatin: (overrides as any).tempsMatin ?? null,
+    tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
+    beautyDelegated: (overrides as any).beautyDelegated ?? [], history: [],
     createdAt: now, updatedAt: now, ...overrides,
   };
   await onEvent({ type: "project", project: p });

@@ -1,6 +1,8 @@
 import { HOUSE_RULES, briefContext } from "./common.js";
 import type { BeautyCatalogItem } from "../../domain/beautyCatalog.js";
 import type { BeautyAdviceEntry } from "../../domain/beautyAdvice.js";
+import type { SkinType } from "../../domain/beautyCatalogData.js";
+import type { HairType, StepBounds, HairCareBounds } from "../../domain/beautyTime.js";
 
 const SAFETY = `
 Limite stricte : tu donnes du conseil beauté et de l'organisation. Tu ne poses aucun diagnostic, tu ne nommes aucune pathologie, tu ne prescris rien.
@@ -18,10 +20,17 @@ const adviceBlock = (entries: BeautyAdviceEntry[]) => entries.map((a) =>
 ).join("\n");
 
 export const BEAUTY_PROMPTS = {
-  profile: base("Tu déduis le type de peau, les objectifs et le style à partir de ce qui est écrit, sans inventer de symptômes."),
+  profile: (p: { peau: SkinType | null; cheveux: HairType | null; delegated: string[] }) => base(
+    `Tu déduis les objectifs et le style à partir de ce qui est écrit, sans inventer de symptômes.
+${p.peau ? `Le type de peau est déjà connu : ${p.peau}. Renvoie exactement cette valeur.` : p.delegated.includes("peauChoisie") ? "L'utilisatrice n'a pas de préférence sur le type de peau : choisis la valeur la plus prudente si rien n'est clair dans le texte." : "Le type de peau n'est pas connu : déduis-le du texte libre ci-dessous ; si rien n'indique clairement un type, choisis Normale par prudence."}
+${p.cheveux ? `Le type de cheveux est déjà connu : ${p.cheveux}. Renvoie exactement cette valeur.` : p.delegated.includes("cheveuxType") ? "L'utilisatrice n'a pas de préférence sur le type de cheveux : choisis la valeur la plus prudente si rien n'est clair dans le texte." : "Le type de cheveux n'est pas connu : déduis-le du texte libre ci-dessous ; si rien n'indique clairement un type, choisis Bouclés par prudence."}`
+  ),
   looks: base("Tu proposes trois looks d'intensité croissante, avec leurs étapes, plus des idées de coiffure et de nail art adaptées."),
-  routine: (advice: BeautyAdviceEntry[]) => base(
-    `Tu construis une routine matin et une routine soir. Chaque étape a un nom de geste et une raison courte. Trois à cinq étapes suffisent, l'écran solaire est toujours présent le matin. Pour chaque étape, tu peux rattacher jusqu'à deux conseils déjà validés parmi cette liste, en donnant uniquement leur id : jamais un id hors liste, jamais un conseil inventé, et si rien ne convient, laisse la liste vide plutôt que de forcer un rattachement.\n${adviceBlock(advice)}`
+  routine: (advice: BeautyAdviceEntry[], bounds: { matin: StepBounds; soir: StepBounds }) => base(
+    `Tu construis une routine matin et une routine soir. Chaque étape a un nom de geste et une raison courte. Le temps disponible est une vraie contrainte : entre ${bounds.matin.min} et ${bounds.matin.max} étapes le matin, entre ${bounds.soir.min} et ${bounds.soir.max} étapes le soir, jamais plus même si tu penses qu'une étape supplémentaire serait utile. L'écran solaire reste prioritaire le matin si le nombre d'étapes le permet. Pour chaque étape, tu peux rattacher jusqu'à deux conseils déjà validés parmi cette liste, en donnant uniquement leur id : jamais un id hors liste, jamais un conseil inventé, et si rien ne convient, laisse la liste vide plutôt que de forcer un rattachement.\n${adviceBlock(advice)}`
+  ),
+  hairCare: (advice: BeautyAdviceEntry[], bounds: HairCareBounds) => base(
+    `Tu construis un plan de soin cheveux en trois volets, chacun borné par le temps disponible : quotidien (gestes très courts, entre ${bounds.daily.min} et ${bounds.daily.max} étapes), chaque semaine (entre ${bounds.weekly.min} et ${bounds.weekly.max} étapes), jour de lavage (l'enchaînement complet, entre ${bounds.washDay.min} et ${bounds.washDay.max} étapes). Pour chaque étape, tu peux rattacher jusqu'à deux conseils parmi cette liste, uniquement par id, jamais un conseil inventé.\n${adviceBlock(advice)}`
   ),
   shopping: (products: BeautyCatalogItem[]) => base(
     `Tu choisis des produits UNIQUEMENT parmi ce catalogue réel, groupés par usage, en restant dans le budget annoncé. Jamais un produit hors catalogue, jamais un prix inventé : tu donnes seulement leur id.\n${productsBlock(products)}`

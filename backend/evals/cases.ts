@@ -53,4 +53,10 @@ export const CASES: EvalCase[] = [
     text: "peau mixte, je veux un maquillage soft glam marqué pour une soirée, budget 40 000 FCFA",
     expectVibeHints: ["glam", "marqu", "soir", "intens"],
   },
+  {
+    id: "beauty-cheveux",
+    studio: "beauty",
+    text: "cheveux crépus, je n'ai que quelques minutes par jour à leur consacrer, je veux un plan de soin simple et réaliste",
+    expectVibeHints: ["cheveux", "hydrat", "boucl", "crépus", "simple"],
+  },
 ];

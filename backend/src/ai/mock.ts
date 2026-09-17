@@ -371,12 +371,18 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
       { group: "Semaine 4 : lancer", items: ["Publier le compte à rebours", "Ouvrir les commandes", "Relancer les personnes intéressées"] },
     ],
   }),
-  profile: (user) => {
+  profile: (user, schema) => {
     const { raw } = parseCtx(user);
-    const peau = /grasse|brillan/i.test(raw) ? "Mixte à grasse" : /s[èe]che|tiraill/i.test(raw) ? "Sèche" : /sensible|rougeur/i.test(raw) ? "Sensible" : "Mixte";
+    // Si peau/cheveux sont connus (choix explicite du wizard), le schéma reçu porte un
+    // ZodLiteral plutôt qu'un enum ouvert : la maquette doit renvoyer exactement cette
+    // valeur, jamais sa propre déduction, même pattern que enumValuesAt pour shopping.
+    const shape = (schema as any)?._def?.typeName === "ZodObject" ? (schema as any)._def.shape() : {};
+    const literalOf = (field: any) => (field?._def?.typeName === "ZodLiteral" ? field._def.value : null);
+    const peau = literalOf(shape.peau) ?? (/grasse|brillan/i.test(raw) ? "Mixte à grasse" : /s[èe]che|tiraill/i.test(raw) ? "Sèche" : /sensible|rougeur/i.test(raw) ? "Sensible" : "Mixte");
+    const cheveux = literalOf(shape.cheveux) ?? (/cr[ée]pus|afro/i.test(raw) ? "Crépus" : /boucl/i.test(raw) ? "Bouclés" : /ondul/i.test(raw) ? "Ondulés" : /raide|lisse/i.test(raw) ? "Raides" : "Bouclés");
     const style = /naturel|discret|nude/i.test(raw) ? "Naturel" : /glam|glow|marqu/i.test(raw) ? "Soft glam" : "Naturel lumineux";
     const objectifs = /tache|hyperpigment/i.test(raw) ? ["Uniformiser le teint", "Hydrater"] : /bouton|acn[ée]/i.test(raw) ? ["Calmer les imperfections", "Hydrater sans graisser"] : ["Peau nette et hydratée", "Teint lumineux"];
-    return { peau, objectifs, style };
+    return { peau, cheveux, objectifs, style };
   },
   routine: () => ({
     matin: [
@@ -408,6 +414,18 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
       { group: "J-2", items: ["Manucure", "Test du look maquillage en entier", "Repérer la tenue"], adviceIds: [] },
       { group: "La veille", items: ["Masque apaisant", "Coucher tôt", "Préparer la trousse"], adviceIds: [] },
       { group: "Jour J", items: ["Routine soin complète", "Coiffure", "Maquillage deux heures avant"], adviceIds: [] },
+    ],
+  }),
+  hairCare: () => ({
+    daily: [{ step: "Hydrater les longueurs", why: "Un geste rapide qui évite la sécheresse entre deux lavages", adviceIds: [] }],
+    weekly: [
+      { step: "Masque hydratant", why: "Un soin plus riche une fois par semaine", adviceIds: [] },
+      { step: "Bain d'huile", why: "Nourrit le cuir chevelu et les longueurs", adviceIds: [] },
+    ],
+    washDay: [
+      { step: "Démêler avant shampoing", why: "Limite la casse pendant le lavage", adviceIds: [] },
+      { step: "Shampoing doux", why: "Nettoie sans agresser le cuir chevelu", adviceIds: [] },
+      { step: "Après-shampoing", why: "Referme la fibre et facilite le démêlage", adviceIds: [] },
     ],
   }),
   assistant: (user) => {
