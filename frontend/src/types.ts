@@ -244,6 +244,7 @@ export interface BeautyCatalogItemView {
   priceMinFcfa: number;
   priceMaxFcfa: number;
   tags: string[];
+  url?: string;
 }
 export interface BeautyAdviceView {
   id: string;

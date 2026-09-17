@@ -415,6 +415,7 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 .pin-body .note{margin:0 0 6px;font-size:12.5px}
 .advice-pin{border-top:1px dashed var(--trait);margin-top:8px;padding-top:8px;font-size:13px;color:var(--gris)}
 .advice-pin a{color:var(--bois);text-decoration:underline}
+.product-link{display:block;border-top:1px dashed var(--trait);margin-top:8px;padding-top:8px;font-size:13px;color:var(--bois);text-decoration:underline}
 
 /* ACTIONS IA DE MODULE, ASSISTANT, COUVERTURE PROJET */
 .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}

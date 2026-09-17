@@ -49,6 +49,7 @@ test("qualité des données réelles : catalogue", () => {
     assert.ok(item.priceMinFcfa > 0 && item.priceMinFcfa <= item.priceMaxFcfa, `fourchette de prix invalide pour ${item.id}`);
     assert.ok(item.whereToFind.length > 0, `whereToFind vide pour ${item.id}`);
     assert.ok(item.brand.length > 0 && item.product.length > 0, `marque ou produit vide pour ${item.id}`);
+    if (item.url !== undefined) assert.ok(item.url.startsWith("http"), `URL de fiche produit invalide pour ${item.id}`);
   }
   assert.ok(BEAUTY_CATALOG.length >= 20, "catalogue trop petit pour un MVP crédible");
 });

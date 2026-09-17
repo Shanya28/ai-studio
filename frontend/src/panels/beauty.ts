@@ -74,6 +74,7 @@ export function PanelBeauty(p: Project): string {
             <span><h4 style="display:inline">${esc(item.brand)}</h4></span></label>
           <p class="note" style="margin-bottom:4px">${esc(item.product)}</p>
           <div class="kv" style="border:none;padding:0"><span>${esc(item.whereToFind)}</span><b>${fcfa(Math.round((item.priceMinFcfa + item.priceMaxFcfa) / 2))}</b></div>
+          ${item.url ? `<a href="${esc(item.url)}" target="_blank" rel="noopener" class="product-link">Voir la fiche produit →</a>` : ""}
         </div>
       </div>`)).join("")}</div>
       <p class="note" style="margin:14px 0 0">Total estimé : ${fcfa(shopping.total)}</p>` : `<p class="note">Indisponible.</p>`}`;
