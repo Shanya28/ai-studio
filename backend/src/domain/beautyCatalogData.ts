@@ -6,17 +6,20 @@
  *   ou marque de parapharmacie standard largement distribuée dans le réseau des pharmacies
  *   d'Afrique de l'Ouest (La Roche-Posay, Bioderma, Avène, Eucerin, Cetaphil, Nivea).
  * - "internationale" : marque réelle et notoire, sans confirmation d'un point de vente
- *   physique à Cotonou au moment de la curation ; achat réaliste via Jumia Bénin (jumia.bj,
- *   qui livre à Cotonou) ou une boutique de cosmétiques importés, jamais présentée comme
- *   trouvable en pharmacie locale.
- * Les prix sont des fourchettes RÉALISTES pour le marché ouest-africain (estimations, pas
- * une capture de caisse), à revalider périodiquement : ce sont des ordres de grandeur pour
- * calculer un budget total plausible, pas des prix affichés en boutique au FCFA près.
+ *   physique à Cotonou au moment de la curation ; achat réaliste via une boutique de
+ *   cosmétiques importés (Akpakpa, Ganhi) ou une commande en ligne livrée à Cotonou, jamais
+ *   présentée comme trouvable en pharmacie locale. Note corrigée après vérification :
+ *   jumia.bj redirige vers la page corporate de Jumia Group, ce n'est pas une vraie boutique
+ *   active au Bénin — ne jamais l'utiliser comme point de vente dans whereToFind.
+ * Les prix sont des fourchettes RÉALISTES pour le marché ouest-africain (estimations, PAS
+ * vérifiées contre un vrai prix affiché en boutique à Cotonou), à revalider périodiquement :
+ * ce sont des ordres de grandeur pour calculer un budget total plausible, pas des prix exacts.
  *
- * `url`, quand renseigné, pointe vers une vraie page trouvée par recherche (fiche produit
- * officielle si trouvée, sinon la catégorie ou la marque elle-même) : jamais une URL devinée
- * de mémoire. Absent plutôt qu'inventé pour les articles purement locaux (marché, boutique
- * sans site) — pas de lien vaut mieux qu'un lien qui n'existe pas.
+ * `url`, quand renseigné, pointe vers une vraie page dont le code HTTP a été vérifié (curl +
+ * navigateur réel, certains sites renvoient un faux 403 à curl via anti-bot mais chargent
+ * bien en navigateur) : fiche produit officielle si trouvée, sinon la catégorie ou la marque
+ * elle-même. Jamais une URL devinée de mémoire. Absent plutôt qu'inventé pour les articles
+ * purement locaux (marché, boutique sans site) — pas de lien vaut mieux qu'un lien qui n'existe pas.
  */
 
 export type BeautyCategory = "nettoyant" | "hydratant" | "serum" | "spf" | "traitement" | "maquillage" | "cheveux" | "ongles";
@@ -44,7 +47,7 @@ export const BEAUTY_CATALOG: BeautyCatalogItem[] = [
   { id: "cerave-nettoyant-hydratant", brand: "CeraVe", product: "Nettoyant Hydratant", category: "nettoyant", origin: "cotonou", whereToFind: "Labotê Cosmétiques, Ménontin, Cotonou", priceMinFcfa: 6000, priceMaxFcfa: 9000, skinTypes: ["Sèche", "Sensible", "Normale"], tags: ["doux", "sans savon"], url: "https://www.cerave.fr/nos-produits/nettoyants/nettoyants-visage" },
   { id: "cerave-gel-moussant", brand: "CeraVe", product: "Gel Moussant Nettoyant", category: "nettoyant", origin: "cotonou", whereToFind: "Labotê Cosmétiques, Ménontin, Cotonou", priceMinFcfa: 6500, priceMaxFcfa: 9500, skinTypes: ["Mixte", "Mixte à grasse", "Grasse"], tags: ["purifiant"], url: "https://www.cerave.fr/nos-produits/nettoyants/nettoyants-visage" },
   { id: "lrp-effaclar-gel-moussant", brand: "La Roche-Posay", product: "Effaclar Gel Moussant Purifiant", category: "nettoyant", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 7000, priceMaxFcfa: 11000, skinTypes: ["Mixte à grasse", "Grasse"], tags: ["anti-imperfections"], url: "https://www.laroche-posay.fr/gammes/visage/effaclar" },
-  { id: "bioderma-sensibio-h2o", brand: "Bioderma", product: "Sensibio H2O, eau micellaire", category: "nettoyant", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 6500, priceMaxFcfa: 10000, skinTypes: ["Sensible", "Sèche", "Normale"], tags: ["démaquillant", "sans rinçage"], url: "https://www.bioderma.fr/c/tous-les-produits" },
+  { id: "bioderma-sensibio-h2o", brand: "Bioderma", product: "Sensibio H2O, eau micellaire", category: "nettoyant", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 6500, priceMaxFcfa: 10000, skinTypes: ["Sensible", "Sèche", "Normale"], tags: ["démaquillant", "sans rinçage"], url: "https://www.bioderma.fr/c/tous-les-produits/soin-visage" },
   { id: "bioderma-sebium-moussant", brand: "Bioderma", product: "Sébium Gel Moussant", category: "nettoyant", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 7000, priceMaxFcfa: 10500, skinTypes: ["Mixte à grasse", "Grasse"], tags: ["régulateur de sébum"], url: "https://www.bioderma.fr/c/tous-les-produits/sebium" },
   { id: "cetaphil-lotion-nettoyante", brand: "Cetaphil", product: "Lotion Nettoyante Douce", category: "nettoyant", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 5500, priceMaxFcfa: 8500, skinTypes: ALL_SKIN, tags: ["budget accessible", "sans parfum"], url: "https://www.cetaphil.fr/cat%C3%A9gorie-de-produit/nettoyants-visage%E2%80%8B/lotion-nettoyante/3499320014236_FR.html" },
 
@@ -65,7 +68,7 @@ export const BEAUTY_CATALOG: BeautyCatalogItem[] = [
   // --- Soin visage : SPF ---
   { id: "cerave-spf50", brand: "CeraVe", product: "Crème Hydratante SPF50", category: "spf", origin: "cotonou", whereToFind: "Labotê Cosmétiques, Ménontin, Cotonou", priceMinFcfa: 9000, priceMaxFcfa: 13500, skinTypes: ALL_SKIN, tags: ["écran solaire", "quotidien"], url: "https://www.cerave.fr/nos-produits/soins-solaires" },
   { id: "lrp-anthelios-spf50", brand: "La Roche-Posay", product: "Anthelios Fluide SPF50+", category: "spf", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 10000, priceMaxFcfa: 15000, skinTypes: ALL_SKIN, tags: ["écran solaire", "haute protection"], url: "https://www.laroche-posay.fr" },
-  { id: "bioderma-photoderm-spf50", brand: "Bioderma", product: "Photoderm Max SPF50+", category: "spf", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 9500, priceMaxFcfa: 14000, skinTypes: ALL_SKIN, tags: ["écran solaire"], url: "https://www.bioderma.fr/c/tous-les-produits" },
+  { id: "bioderma-photoderm-spf50", brand: "Bioderma", product: "Photoderm Max SPF50+", category: "spf", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 9500, priceMaxFcfa: 14000, skinTypes: ALL_SKIN, tags: ["écran solaire"], url: "https://www.bioderma.fr/c/tous-les-produits/soin-visage" },
   { id: "eucerin-oil-control-spf30", brand: "Eucerin", product: "Oil Control Gel-Crème SPF30", category: "spf", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 9000, priceMaxFcfa: 13000, skinTypes: ["Mixte à grasse", "Grasse"], tags: ["écran solaire", "non gras"], url: "https://www.eucerin.fr/nos-produits" },
 
   // --- Soin visage : traitements ciblés ---
@@ -74,12 +77,12 @@ export const BEAUTY_CATALOG: BeautyCatalogItem[] = [
   { id: "avene-eau-thermale", brand: "Avène", product: "Eau Thermale Spray", category: "traitement", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 5000, priceMaxFcfa: 8000, skinTypes: ["Sensible"], tags: ["apaisant"], url: "https://www.eau-thermale-avene.fr/" },
 
   // --- Maquillage ---
-  { id: "maybelline-fit-me-fdt", brand: "Maybelline", product: "Fit Me, fond de teint", category: "maquillage", origin: "internationale", whereToFind: "Jumia Bénin (jumia.bj), livraison Cotonou", priceMinFcfa: 6000, priceMaxFcfa: 10000, skinTypes: ALL_SKIN, tags: ["quotidien", "budget accessible"], url: "https://www.jumia.com.ng/maybelline/" },
-  { id: "maybelline-colossal-mascara", brand: "Maybelline", product: "Colossal, mascara", category: "maquillage", origin: "internationale", whereToFind: "Jumia Bénin (jumia.bj), livraison Cotonou", priceMinFcfa: 4000, priceMaxFcfa: 6500, skinTypes: ALL_SKIN, tags: ["quotidien"], url: "https://www.maybelline.com/eye-makeup/mascara/volum-express-the-colossal-washable-mascara" },
-  { id: "nyx-soft-matte-lip-cream", brand: "NYX Professional Makeup", product: "Soft Matte Lip Cream", category: "maquillage", origin: "internationale", whereToFind: "Jumia Bénin (jumia.bj), livraison Cotonou", priceMinFcfa: 5000, priceMaxFcfa: 8000, skinTypes: ALL_SKIN, tags: ["couleur marquée"], url: "https://www.nyxcosmetics.com/lip/lipstick/soft-matte-lip-cream/NYX_007.html" },
+  { id: "maybelline-fit-me-fdt", brand: "Maybelline", product: "Fit Me, fond de teint", category: "maquillage", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 6000, priceMaxFcfa: 10000, skinTypes: ALL_SKIN, tags: ["quotidien", "budget accessible"], url: "https://www.maybelline.com/face-makeup/foundation-makeup/fit-me-matte-poreless-foundation" },
+  { id: "maybelline-colossal-mascara", brand: "Maybelline", product: "Colossal, mascara", category: "maquillage", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 4000, priceMaxFcfa: 6500, skinTypes: ALL_SKIN, tags: ["quotidien"], url: "https://www.maybelline.com/eye-makeup/mascara/volum-express-the-colossal-washable-mascara" },
+  { id: "nyx-soft-matte-lip-cream", brand: "NYX Professional Makeup", product: "Soft Matte Lip Cream", category: "maquillage", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 5000, priceMaxFcfa: 8000, skinTypes: ALL_SKIN, tags: ["couleur marquée"], url: "https://www.nyxcosmetics.com/lip/lipstick/soft-matte-lip-cream/NYX_007.html" },
   { id: "fenty-pro-filtr-fdt", brand: "Fenty Beauty", product: "Pro Filt'r, fond de teint", category: "maquillage", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 18000, priceMaxFcfa: 28000, skinTypes: ALL_SKIN, tags: ["large gamme de teintes", "peaux foncées"], url: "https://fentybeauty.com/products/pro-filtr-soft-matte-longwear-foundation-240" },
   { id: "mac-studio-fix-poudre", brand: "MAC Cosmetics", product: "Studio Fix, poudre compacte", category: "maquillage", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 20000, priceMaxFcfa: 30000, skinTypes: ALL_SKIN, tags: ["longue tenue", "soirée"], url: "https://www.maccosmetics.com/" },
-  { id: "loreal-infaillible-fdt", brand: "L'Oréal Paris", product: "Infaillible, fond de teint", category: "maquillage", origin: "internationale", whereToFind: "Jumia Bénin (jumia.bj), livraison Cotonou", priceMinFcfa: 8000, priceMaxFcfa: 13000, skinTypes: ALL_SKIN, tags: ["longue tenue"], url: "https://www.loreal-paris.fr/maquillage/teint/fond-de-teint/infaillible-32h-fond-de-teint-fluide/OAP6866.html" },
+  { id: "loreal-infaillible-fdt", brand: "L'Oréal Paris", product: "Infaillible, fond de teint", category: "maquillage", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 8000, priceMaxFcfa: 13000, skinTypes: ALL_SKIN, tags: ["longue tenue"], url: "https://www.loreal-paris.fr/maquillage/teint/fond-de-teint/infaillible-32h-fond-de-teint-fluide/OAP6866.html" },
 
   // --- Cheveux ---
   { id: "sheamoisture-masque-karite", brand: "Shea Moisture", product: "Masque Karité & Figue de Barbarie", category: "cheveux", origin: "internationale", whereToFind: "boutiques de cosmétiques importés (Akpakpa, Ganhi) ou JomionStore", priceMinFcfa: 8000, priceMaxFcfa: 13000, skinTypes: ALL_SKIN, tags: ["cheveux texturés", "hydratation profonde"], url: "https://www.sheamoisture.com/us/en/hair-products/hair-masque.html" },
@@ -90,7 +93,7 @@ export const BEAUTY_CATALOG: BeautyCatalogItem[] = [
   { id: "beurre-karite-brut-local", brand: "Marché local", product: "Beurre de karité brut", category: "cheveux", origin: "cotonou", whereToFind: "marché Dantokpa ou boutiques de produits naturels, Cotonou", priceMinFcfa: 1500, priceMaxFcfa: 3000, skinTypes: ALL_SKIN, tags: ["naturel", "budget serré"] },
 
   // --- Ongles ---
-  { id: "opi-vernis", brand: "OPI", product: "Vernis à ongles", category: "ongles", origin: "internationale", whereToFind: "Jumia Bénin (jumia.bj) ou boutiques de cosmétiques importés", priceMinFcfa: 6000, priceMaxFcfa: 10000, skinTypes: ALL_SKIN, tags: ["longue tenue"], url: "https://www.opi.com/" },
-  { id: "essie-vernis", brand: "Essie", product: "Vernis à ongles", category: "ongles", origin: "internationale", whereToFind: "Jumia Bénin (jumia.bj) ou boutiques de cosmétiques importés", priceMinFcfa: 5500, priceMaxFcfa: 9000, skinTypes: ALL_SKIN, tags: ["large choix de teintes"], url: "https://www.essie.com/nail-polish" },
+  { id: "opi-vernis", brand: "OPI", product: "Vernis à ongles", category: "ongles", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 6000, priceMaxFcfa: 10000, skinTypes: ALL_SKIN, tags: ["longue tenue"], url: "https://www.opi.com/" },
+  { id: "essie-vernis", brand: "Essie", product: "Vernis à ongles", category: "ongles", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 5500, priceMaxFcfa: 9000, skinTypes: ALL_SKIN, tags: ["large choix de teintes"], url: "https://www.essie.com/nail-polish" },
   { id: "creme-cuticules-generique", brand: "Parapharmacie locale", product: "Crème pour cuticules", category: "ongles", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 2500, priceMaxFcfa: 5000, skinTypes: ALL_SKIN, tags: ["entretien", "budget accessible"] },
 ];
