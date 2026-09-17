@@ -1,7 +1,11 @@
 /* ============================================================
    COUCHE API : le frontend appelle le backend, ne génère plus rien lui-même
    ============================================================ */
-const API_BASE = "http://localhost:3000";
+/** En développement, .env n'existe pas et Vite retombe sur le backend local.
+    En production, VITE_API_BASE doit pointer vers le backend réellement déployé :
+    voir frontend/.env.example. Sans ça, l'app compilée continuerait d'appeler
+    localhost:3000, injoignable pour qui que ce soit d'autre que la machine de dev. */
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:3000";
 
 export function authToken(): string | null {
   try { return localStorage.getItem("aistudio_token"); } catch { return null; }
