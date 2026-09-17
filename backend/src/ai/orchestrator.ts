@@ -10,6 +10,8 @@ import { buildBudget, budgetTotals, perHead, tierOf, type BudgetLine } from "../
 import { buildShopping, buildSchedule } from "../domain/quantities.js";
 import { progress, slugify } from "../domain/progress.js";
 import { generateImage, moodboardPrompt, packagingPrompt } from "./images.js";
+import { filterBeautyCatalog, resolveBeautyShopping } from "../domain/beautyCatalog.js";
+import { filterBeautyAdvice, resolveAdviceIds } from "../domain/beautyAdvice.js";
 
 export type Project = {
   id: string;
@@ -79,13 +81,6 @@ function specsFor(p: Project): ModuleSpec[] {
     { name: "social", schema: S.BrandSocialSchema, system: BRAND_PROMPTS.social, maxTokens: 2500 },
     { name: "launch", schema: S.BrandLaunchSchema, system: BRAND_PROMPTS.launch },
   ];
-  if (p.studio === "beauty") return [
-    { name: "profile", schema: S.BeautyProfileSchema, system: BEAUTY_PROMPTS.profile },
-    { name: "routine", schema: S.RoutineSchema, system: BEAUTY_PROMPTS.routine },
-    { name: "looks", schema: S.LooksSchema, system: BEAUTY_PROMPTS.looks, maxTokens: 2500 },
-    { name: "shopping", schema: S.BeautyShoppingSchema, system: BEAUTY_PROMPTS.shopping },
-    { name: "getready", schema: S.GetReadySchema, system: BEAUTY_PROMPTS.getready },
-  ];
   return [
     { name: "theme", schema: S.ThemeSchema, system: EVENT_PROMPTS.theme },
     { name: "mood", schema: S.MoodSchema, system: EVENT_PROMPTS.mood },
@@ -121,6 +116,79 @@ async function runModules(p: Project, names?: string[]) {
   return p;
 }
 
+/** Candidats catalogue/conseils filtrés à partir du profil déjà généré : jamais envoyés en
+    entier au modèle, toujours calculés côté serveur avant de construire les schémas/prompts
+    dynamiques des autres modules Beauty. */
+function beautyCandidates(p: Project) {
+  const profile = p.modules.profile;
+  if (!profile) return { products: [] as ReturnType<typeof filterBeautyCatalog>, advice: [] as ReturnType<typeof filterBeautyAdvice> };
+  return {
+    products: filterBeautyCatalog({ peau: profile.peau, budget: p.budget }, { max: 18 }),
+    advice: filterBeautyAdvice({ peau: profile.peau, objectifs: profile.objectifs }, { max: 16 }),
+  };
+}
+
+/**
+ * Pipeline Beauty dédié, séparé de runModules() (Event/Brand, schémas statiques). Le profil
+ * doit être connu AVANT tout filtrage catalogue, donc il est généré seul en premier ; les
+ * autres modules repartent ensuite en parallèle avec des schémas construits sur les
+ * candidats réels filtrés (voir domain/beautyCatalog.ts, domain/beautyAdvice.ts). Coût :
+ * un aller-retour modèle de plus qu'avant (le profil), nécessaire pour ne jamais laisser le
+ * modèle inventer un nom de marque, un prix ou une source.
+ */
+async function runBeautyModules(p: Project, names?: string[], onEach?: (name: string) => Promise<void>) {
+  const wantsProfile = !names || names.includes("profile");
+  if (wantsProfile) {
+    try {
+      p.modules.profile = await generate({ module: "profile", schema: S.BeautyProfileSchema, system: BEAUTY_PROMPTS.profile, user: ctx(p), userId: p.userId });
+      p.failed = p.failed.filter((f) => f !== "profile");
+    } catch {
+      if (!p.failed.includes("profile")) p.failed.push("profile");
+    }
+    derive(p);
+    p.updatedAt = new Date().toISOString();
+    await onEach?.("profile");
+  }
+
+  const rest = (names ?? ["routine", "looks", "shopping", "getready"]).filter((n) => n !== "profile");
+  if (rest.length && p.modules.profile) {
+    const { products, advice } = beautyCandidates(p);
+    const productIds = products.map((x) => x.id);
+    const adviceIds = advice.map((x) => x.id);
+    const specs = ([
+      { name: "routine", schema: S.buildRoutineSchema(adviceIds), system: BEAUTY_PROMPTS.routine(advice) },
+      { name: "looks", schema: S.LooksSchema, system: BEAUTY_PROMPTS.looks, maxTokens: 2500 },
+      { name: "shopping", schema: S.buildBeautyShoppingSchema(productIds), system: BEAUTY_PROMPTS.shopping(products) },
+      { name: "getready", schema: S.buildGetReadySchema(adviceIds), system: BEAUTY_PROMPTS.getready(advice) },
+    ] as ModuleSpec[]).filter((s) => rest.includes(s.name));
+
+    await Promise.all(specs.map(async (s) => {
+      try {
+        const value = await generate({ module: s.name, schema: s.schema, system: s.system, user: ctx(p), maxTokens: s.maxTokens, userId: p.userId });
+        if (s.name === "shopping") {
+          p.modules.shopping = resolveBeautyShopping(value.groups);
+        } else if (s.name === "routine") {
+          p.modules.routine = {
+            matin: value.matin.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
+            soir: value.soir.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
+          };
+        } else if (s.name === "getready") {
+          p.modules.getready = { groups: value.groups.map((g: any) => ({ group: g.group, items: g.items, advices: resolveAdviceIds(g.adviceIds) })) };
+        } else {
+          p.modules.looks = value;
+        }
+        p.failed = p.failed.filter((f) => f !== s.name);
+      } catch {
+        if (!p.failed.includes(s.name)) p.failed.push(s.name);
+      }
+      derive(p);
+      p.updatedAt = new Date().toISOString();
+      await onEach?.(s.name);
+    }));
+  }
+  return p;
+}
+
 /** Tout ce qui est chiffré, daté ou compté est recalculé ici, jamais renvoyé par le modèle. */
 export function derive(p: Project) {
   const m = p.modules;
@@ -147,7 +215,7 @@ export function derive(p: Project) {
     p.checkTotal =
       (m.getready?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
       (m.shopping?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0);
-    if (m.shopping?.groups) m.shoppingTotal = m.shopping.groups.reduce((s: number, g: any) => s + g.items.reduce((t: number, i: any) => t + i.price, 0), 0);
+    if (m.shopping) m.shoppingTotal = m.shopping.total;
   }
   p.progress = progress(p.checked, p.checkTotal, p.guestList.length > 0);
   return p;
@@ -178,7 +246,7 @@ export async function createProject(userId: string, text: string, overrides: Par
     link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [], styleDNA: (overrides as any).styleDNA ?? null, history: [],
     createdAt: now, updatedAt: now, ...overrides,
   };
-  return runModules(p);
+  return p.studio === "beauty" ? runBeautyModules(p) : runModules(p);
 }
 
 export type StreamEvent =
@@ -209,19 +277,23 @@ export async function createProjectStreaming(
   };
   await onEvent({ type: "project", project: p });
 
-  const specs = specsFor(p);
-  await Promise.all(specs.map(async (s) => {
-    try {
-      const value = await generate({ module: s.name, schema: s.schema, system: s.system, user: ctx(p), maxTokens: s.maxTokens, userId: p.userId });
-      p.modules[s.name] = value;
-      p.failed = p.failed.filter((f) => f !== s.name);
-    } catch {
-      if (!p.failed.includes(s.name)) p.failed.push(s.name);
-    }
-    derive(p);
-    p.updatedAt = new Date().toISOString();
-    await onEvent({ type: "module", name: s.name, project: p });
-  }));
+  if (p.studio === "beauty") {
+    await runBeautyModules(p, undefined, async (name) => { await onEvent({ type: "module", name, project: p }); });
+  } else {
+    const specs = specsFor(p);
+    await Promise.all(specs.map(async (s) => {
+      try {
+        const value = await generate({ module: s.name, schema: s.schema, system: s.system, user: ctx(p), maxTokens: s.maxTokens, userId: p.userId });
+        p.modules[s.name] = value;
+        p.failed = p.failed.filter((f) => f !== s.name);
+      } catch {
+        if (!p.failed.includes(s.name)) p.failed.push(s.name);
+      }
+      derive(p);
+      p.updatedAt = new Date().toISOString();
+      await onEvent({ type: "module", name: s.name, project: p });
+    }));
+  }
 
   await attachImages(p);
   const imageName = p.studio === "event" ? "moodboardImage" : p.studio === "brand" ? "packagingImage" : null;
@@ -233,7 +305,7 @@ export async function createProjectStreaming(
 
 export const regenerate = (p: Project, moduleName: string) => {
   snapshot(p, `Avant régénération : ${moduleName}`);
-  return runModules(p, [moduleName]);
+  return p.studio === "beauty" ? runBeautyModules(p, [moduleName]) : runModules(p, [moduleName]);
 };
 
 /** Reprend l'état d'une version conservée dans l'historique. Ne restaure pas la version
@@ -300,7 +372,7 @@ export async function applyOps(p: Project, ops: S.PatchOp[]) {
           p.modules.routine.soir = p.modules.routine.soir.slice(0, op.value);
         }
         break;
-      case "regenerate": await runModules(p, [op.module]); break;
+      case "regenerate": await (p.studio === "beauty" ? runBeautyModules(p, [op.module]) : runModules(p, [op.module])); break;
     }
   }
   derive(p);

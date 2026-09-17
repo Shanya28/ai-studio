@@ -127,10 +127,6 @@ export const BeautyProfileSchema = z.object({
   objectifs: z.array(z.string().max(60)).min(1).max(4),
   style: z.string().max(40),
 });
-export const RoutineSchema = z.object({
-  matin: z.array(z.object({ step: z.string().max(50), why: z.string().max(140) })).min(3).max(6),
-  soir: z.array(z.object({ step: z.string().max(50), why: z.string().max(140) })).min(3).max(6),
-});
 export const LooksSchema = z.object({
   looks: z.array(z.object({
     name: z.string().max(30),
@@ -140,13 +136,44 @@ export const LooksSchema = z.object({
   hair: z.array(z.string().max(80)).min(3).max(5),
   nails: z.array(z.object({ style: z.enum(["french", "dots", "fleur", "diag"]), name: z.string().max(30) })).min(3).max(4),
 });
-export const BeautyShoppingSchema = z.object({
-  groups: z.array(z.object({
-    group: z.string().max(30),
-    items: z.array(z.object({ label: z.string().max(60), price: z.number().int().min(200).max(500000) })).min(2).max(8),
-  })).min(2).max(4),
-});
-export const GetReadySchema = ChecklistSchema;
+
+/** Un id hors de la liste fournie est structurellement impossible à produire : le schéma
+    le rejette avant même d'atteindre le domaine. Voir CLAUDE.md, "le modèle décide, le
+    serveur calcule" : ici, le modèle décide QUELS produits/conseils réels conviennent,
+    jamais un nom, un prix ou une source qu'il inventerait. */
+const nonEmptyEnum = (ids: string[]) => {
+  if (ids.length === 0) throw new Error("Aucun identifiant candidat pour construire ce schéma");
+  return z.enum(ids as [string, ...string[]]);
+};
+
+/** .min(0).max(2) explicite (pas juste .max(2)) : fabricate() dans ai/mock.ts suppose un
+    minimum de 3 éléments si minLength n'est pas défini, ce qui casserait un champ plafonné
+    à 2. Un tableau vide est une valeur valide : "aucun conseil pertinent pour cette étape". */
+export function buildRoutineSchema(adviceIds: string[]) {
+  const AdviceId = nonEmptyEnum(adviceIds);
+  const step = z.object({ step: z.string().max(50), why: z.string().max(140), adviceIds: z.array(AdviceId).min(0).max(2) });
+  return z.object({ matin: z.array(step).min(3).max(6), soir: z.array(step).min(3).max(6) });
+}
+
+/** Le modèle choisit UNIQUEMENT des id de produits déjà filtrés côté serveur (voir
+    domain/beautyCatalog.ts) : jamais un nom de marque ni un prix inventés. */
+export function buildBeautyShoppingSchema(productIds: string[]) {
+  const ItemId = nonEmptyEnum(productIds);
+  return z.object({
+    groups: z.array(z.object({ group: z.string().max(30), itemIds: z.array(ItemId).min(2).max(6) })).min(2).max(4),
+  });
+}
+
+export function buildGetReadySchema(adviceIds: string[]) {
+  const AdviceId = nonEmptyEnum(adviceIds);
+  return z.object({
+    groups: z.array(z.object({
+      group: z.string().max(40),
+      items: z.array(z.string().max(80)).min(2).max(8),
+      adviceIds: z.array(AdviceId).min(0).max(2),
+    })).min(3).max(5),
+  });
+}
 
 /* ---------- 5. Assistant : le modèle renvoie des opérations, pas du texte ---------- */
 export const PatchOpSchema = z.discriminatedUnion("op", [

@@ -35,7 +35,12 @@ function fabricate(schema: z.ZodTypeAny, key = "", depth = 0): any {
     }
     case "ZodArray": {
       const min = def.minLength?.value ?? def.exactLength?.value ?? 3;
-      const n = Math.max(min, def.exactLength?.value ?? min);
+      const max = def.maxLength?.value ?? def.exactLength?.value ?? Infinity;
+      // Plafonné par maxLength : un champ déclaré seulement .max(n) avec n < 3 (ex. adviceIds
+      // limité à 2 conseils) ne doit jamais recevoir plus d'éléments que sa borne haute,
+      // sinon schema.parse(fabricate(schema)) lève une exception au lieu de renvoyer une
+      // maquette valide.
+      const n = Math.min(Math.max(min, def.exactLength?.value ?? min), max);
       return Array.from({ length: n }, (_, i) => fabricate(def.type, `${key}${i + 1}`, depth + 1));
     }
     case "ZodString": {
@@ -169,6 +174,20 @@ const BEAUTY_LOOKS = [
   { name: "Soirée marquée", desc: "Ce qui tient sur les photos et jusqu'à minuit.", steps: ["Primer tenue longue", "Fond de teint moyen fixé à la poudre", "Paupière métallique", "Faux cils", "Lèvres mates", "Spray fixateur"] },
 ];
 
+/** Retrouve les valeurs d'un enum Zod dynamique (construit par requête, voir
+    ai/schemas.ts) à un chemin donné, ex. ["groups","itemIds"] pour lire l'enum d'id de
+    produits dans buildBeautyShoppingSchema. Jamais de valeur codée en dur ici : le mock
+    doit toujours choisir parmi les id RÉELLEMENT valides pour ce schéma précis. */
+function enumValuesAt(schema: z.ZodTypeAny, path: string[]): string[] {
+  let cur: any = schema;
+  for (const key of path) {
+    while (cur?._def?.typeName === "ZodArray") cur = cur._def.type;
+    if (cur?._def?.typeName === "ZodObject") cur = cur._def.shape()[key];
+  }
+  while (cur?._def?.typeName === "ZodArray") cur = cur._def.type;
+  return cur?._def?.typeName === "ZodEnum" ? cur._def.values : [];
+}
+
 /** Contenu lisible pour les modules qu'on montre en démonstration.
     Le studio Event et le studio Beauty ont chacun un module "shopping", avec des schémas
     différents : l'entrée reçoit donc aussi le schéma, pour renvoyer la forme qui convient. */
@@ -263,18 +282,20 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
       ],
     };
     if (schema.safeParse(eventShape).success) return eventShape;
-    // Sinon, forme du studio Beauty : des prix, pas des quantités par invitée.
+    // Sinon, forme du studio Beauty : des itemIds choisis dans l'enum réel du schéma reçu
+    // (jamais des id codés en dur, qui deviendraient invalides dès que le catalogue change).
+    // Volontairement modeste (2-3 id par groupe, pas jusqu'au maximum autorisé) : la maquette
+    // n'a aucune notion de budget, un choix trop généreux ferait dépasser le garde-fou
+    // "total ≤ 3x budget" (evals/guardrails.ts) sans que ce soit un vrai signal de régression.
+    const ids = enumValuesAt(schema, ["groups", "itemIds"]);
+    if (ids.length < 2) return null; // laisse fabricate() générique prendre le relais
+    const groupA = ids.slice(0, Math.min(3, Math.max(2, Math.floor(ids.length / 2))));
+    const rest = ids.slice(groupA.length);
+    const groupB = rest.length >= 2 ? rest.slice(0, 3) : groupA;
     return {
       groups: [
-        { group: "Soin", items: [
-          { label: "nettoyant doux", price: 4500 },
-          { label: "sérum hydratant", price: 8500 },
-          { label: "crème de jour SPF", price: 7000 },
-        ] },
-        { group: "Maquillage", items: [
-          { label: "fond de teint léger", price: 7000 },
-          { label: "mascara", price: 3500 },
-        ] },
+        { group: "Soin", itemIds: groupA },
+        { group: "Maquillage", itemIds: groupB },
       ],
     };
   },
@@ -359,16 +380,16 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
   },
   routine: () => ({
     matin: [
-      { step: "Nettoyant doux", why: "Sans savon, pour ne pas décaper la peau au réveil" },
-      { step: "Sérum vitamine C", why: "Éclat et uniformité du teint, à appliquer sur peau sèche" },
-      { step: "Hydratant léger", why: "Gel-crème pour une peau mixte, crème riche si tiraillements" },
-      { step: "Écran solaire SPF 50", why: "L'étape la plus importante, y compris à l'intérieur" },
+      { step: "Nettoyant doux", why: "Sans savon, pour ne pas décaper la peau au réveil", adviceIds: [] },
+      { step: "Sérum vitamine C", why: "Éclat et uniformité du teint, à appliquer sur peau sèche", adviceIds: [] },
+      { step: "Hydratant léger", why: "Gel-crème pour une peau mixte, crème riche si tiraillements", adviceIds: [] },
+      { step: "Écran solaire SPF 50", why: "L'étape la plus importante, y compris à l'intérieur", adviceIds: [] },
     ],
     soir: [
-      { step: "Démaquillage à l'huile", why: "Fait fondre maquillage et écran solaire" },
-      { step: "Nettoyant doux", why: "Deuxième nettoyage, court" },
-      { step: "Traitement ciblé", why: "Un actif à la fois, deux à trois soirs par semaine au début" },
-      { step: "Hydratant", why: "Plus riche que le matin" },
+      { step: "Démaquillage à l'huile", why: "Fait fondre maquillage et écran solaire", adviceIds: [] },
+      { step: "Nettoyant doux", why: "Deuxième nettoyage, court", adviceIds: [] },
+      { step: "Traitement ciblé", why: "Un actif à la fois, deux à trois soirs par semaine au début", adviceIds: [] },
+      { step: "Hydratant", why: "Plus riche que le matin", adviceIds: [] },
     ],
   }),
   looks: (user) => {
@@ -383,10 +404,10 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
   },
   getready: () => ({
     groups: [
-      { group: "J-7", items: ["Masque hydratant", "Épilation ou rasage", "Soin profond cheveux"] },
-      { group: "J-2", items: ["Manucure", "Test du look maquillage en entier", "Repérer la tenue"] },
-      { group: "La veille", items: ["Masque apaisant", "Coucher tôt", "Préparer la trousse"] },
-      { group: "Jour J", items: ["Routine soin complète", "Coiffure", "Maquillage deux heures avant"] },
+      { group: "J-7", items: ["Masque hydratant", "Épilation ou rasage", "Soin profond cheveux"], adviceIds: [] },
+      { group: "J-2", items: ["Manucure", "Test du look maquillage en entier", "Repérer la tenue"], adviceIds: [] },
+      { group: "La veille", items: ["Masque apaisant", "Coucher tôt", "Préparer la trousse"], adviceIds: [] },
+      { group: "Jour J", items: ["Routine soin complète", "Coiffure", "Maquillage deux heures avant"], adviceIds: [] },
     ],
   }),
   assistant: (user) => {

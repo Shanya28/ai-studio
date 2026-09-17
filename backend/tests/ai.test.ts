@@ -8,6 +8,9 @@ import { createProject, ask, applyOps, derive } from "../src/ai/orchestrator.js"
 import { generateImage, parseImageResponse } from "../src/ai/images.js";
 import { onUsage, type UsageRow } from "../src/ai/client.js";
 import { memoryStore } from "../src/store/memory.js";
+import { BEAUTY_CATALOG } from "../src/domain/beautyCatalogData.js";
+
+const FIXTURE_IDS = ["fixture-1", "fixture-2", "fixture-3"];
 
 test("chaque schéma se convertit en JSON Schema exploitable par l'outil", () => {
   const js = toJsonSchema(S.BriefSchema);
@@ -25,8 +28,8 @@ test("le fournisseur factice respecte tous les schémas de modules", async () =>
     ["schedule", S.ScheduleSchema], ["messages", S.MessagesSchema], ["checklist", S.ChecklistSchema],
     ["strategy", S.BrandStrategySchema], ["names", S.BrandNamesSchema], ["visual", S.BrandVisualSchema],
     ["products", S.BrandProductsSchema], ["social", S.BrandSocialSchema],
-    ["profile", S.BeautyProfileSchema], ["routine", S.RoutineSchema], ["looks", S.LooksSchema],
-    ["shopping", S.BeautyShoppingSchema], ["getready", S.GetReadySchema],
+    ["profile", S.BeautyProfileSchema], ["routine", S.buildRoutineSchema(FIXTURE_IDS)], ["looks", S.LooksSchema],
+    ["shopping", S.buildBeautyShoppingSchema(FIXTURE_IDS)], ["getready", S.buildGetReadySchema(FIXTURE_IDS)],
   ];
   for (const [name, schema] of schemas) {
     const out = await mockGenerate(name, schema, "test");
@@ -127,4 +130,10 @@ test("les studios marque et beauté produisent leurs propres modules", async () 
   const beauty = await createProject("u1", "ma peau est mixte à grasse, je veux une routine simple et un maquillage naturel");
   assert.equal(beauty.studio, "beauty");
   assert.ok(beauty.modules.routine.matin.length >= 3);
+  assert.ok(Array.isArray(beauty.modules.routine.matin[0].advices), "chaque étape porte un tableau de conseils, même vide");
+  assert.equal(typeof beauty.modules.shopping.total, "number");
+  const firstItem = beauty.modules.shopping.groups[0].items[0];
+  assert.ok(firstItem.brand.length > 0, "un vrai nom de marque, jamais un texte de maquette générique");
+  const catalogIds = new Set(BEAUTY_CATALOG.map((c) => c.id));
+  for (const g of beauty.modules.shopping.groups) for (const item of g.items) assert.ok(catalogIds.has(item.id), `${item.id} doit exister dans le catalogue curé`);
 });

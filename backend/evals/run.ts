@@ -1,7 +1,7 @@
 import { createProject } from "../src/ai/orchestrator.js";
 import { aiMode } from "../src/env.js";
 import { CASES } from "./cases.js";
-import { budgetGuardrails, brandGuardrails, beautyGuardrails, quantityScalingGuardrail, toneHints, type GuardrailResult } from "./guardrails.js";
+import { budgetGuardrails, brandGuardrails, beautyGuardrails, beautyCatalogGuardrails, quantityScalingGuardrail, toneHints, type GuardrailResult } from "./guardrails.js";
 import { judge } from "./judge.js";
 
 function summarizeText(p: Awaited<ReturnType<typeof createProject>>): string {
@@ -18,6 +18,10 @@ function report(results: GuardrailResult[]): number {
 async function main() {
   console.log(`Mode IA : ${aiMode}${aiMode === "mock" ? " — les notes de pertinence (coherence/tone) sont ignorées, seuls les garde-fous déterministes tournent" : ""}\n`);
   let failures = 0;
+
+  console.log("=== catalogue Beauty : qualité des données curées ===");
+  failures += report(beautyCatalogGuardrails());
+  console.log("");
 
   for (const c of CASES) {
     console.log(`=== ${c.id} : "${c.text}" ===`);

@@ -244,6 +244,42 @@ export function studioIcon(id: string): string {
   return `<svg viewBox="0 0 24 24" width="15" height="15" xmlns="http://www.w3.org/2000/svg">${body[id] || body.event}</svg>`;
 }
 
+/* ---------- PRODUITS BEAUTY : icône trait fin par catégorie ----------
+   Jamais une vraie photo de marque tierce (aucun droit d'usage, et ça romprait la règle
+   "pas d'images de banque figées") : une forme dessinée dans la palette du projet, sur le
+   même principe que nailSVG ci-dessous. */
+export function productSVG(category: string, c: string[], w = 160): string {
+  const h = w * .72; void (_iid++);
+  const cx = w / 2, cy = h / 2;
+  const bottle = (bw: number, bh: number, neck = true) => `
+    <rect x="${cx - bw / 2}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="${bw * .16}" fill="${c[1]}"/>
+    ${neck ? `<rect x="${cx - bw * .18}" y="${cy - bh / 2 - bh * .16}" width="${bw * .36}" height="${bh * .18}" rx="${bw * .06}" fill="${c[2]}"/>` : ""}`;
+  const body: Record<string, string> = {
+    nettoyant: `${bottle(w * .34, h * .58)}
+      <rect x="${cx - w * .05}" y="${cy - h * .54}" width="${w * .1}" height="${h * .16}" fill="${c[3]}"/>
+      <path d="M${cx - w * .09} ${cy - h * .56} h${w * .18} v${h * .06} h-${w * .18} Z" fill="${c[2]}"/>`,
+    hydratant: `<ellipse cx="${cx}" cy="${cy + h * .06}" rx="${w * .24}" ry="${h * .26}" fill="${c[1]}"/>
+      <ellipse cx="${cx}" cy="${cy - h * .2}" rx="${w * .24}" ry="${h * .08}" fill="${c[2]}"/>`,
+    serum: `${bottle(w * .22, h * .5)}
+      <rect x="${cx - w * .04}" y="${cy - h * .5}" width="${w * .08}" height="${h * .18}" fill="${c[3]}"/>
+      <circle cx="${cx}" cy="${cy - h * .56}" r="${w * .05}" fill="${c[2]}"/>`,
+    spf: `${bottle(w * .3, h * .52)}
+      <circle cx="${cx + w * .26}" cy="${cy - h * .3}" r="${w * .09}" fill="${c[3]}"/>
+      ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="${(cx + w * .26 + Math.cos(a * Math.PI / 180) * w * .12).toFixed(1)}" y1="${(cy - h * .3 + Math.sin(a * Math.PI / 180) * w * .12).toFixed(1)}" x2="${(cx + w * .26 + Math.cos(a * Math.PI / 180) * w * .17).toFixed(1)}" y2="${(cy - h * .3 + Math.sin(a * Math.PI / 180) * w * .17).toFixed(1)}" stroke="${c[3]}" stroke-width="1.4"/>`).join("")}`,
+    traitement: `${bottle(w * .16, h * .44)}
+      <rect x="${cx - w * .03}" y="${cy - h * .44}" width="${w * .06}" height="${h * .12}" fill="${c[3]}"/>`,
+    maquillage: `<rect x="${cx - w * .26}" y="${cy - h * .22}" width="${w * .52}" height="${h * .44}" rx="${w * .04}" fill="${c[1]}"/>
+      <circle cx="${cx}" cy="${cy}" r="${h * .14}" fill="${c[2]}"/>
+      <circle cx="${cx}" cy="${cy}" r="${h * .06}" fill="${c[3]}"/>`,
+    cheveux: `${bottle(w * .3, h * .56)}
+      ${[0, 1, 2, 3, 4].map((i) => `<line x1="${(cx + w * .22).toFixed(1)}" y1="${(cy - h * .18 + i * h * .09).toFixed(1)}" x2="${(cx + w * .34).toFixed(1)}" y2="${(cy - h * .18 + i * h * .09).toFixed(1)}" stroke="${c[2]}" stroke-width="1.6"/>`).join("")}`,
+    ongles: `${bottle(w * .2, h * .42)}
+      <path d="M${cx - w * .05} ${cy - h * .21} h${w * .1} v${h * .1} l-${w * .05} ${h * .06} l-${w * .05} -${h * .06} Z" fill="${c[2]}"/>`,
+  };
+  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
+    <rect width="${w}" height="${h}" fill="${c[0]}"/>${body[category] || body.hydratant}</svg>`;
+}
+
 /* ---------- NAIL ART ---------- */
 export function nailSVG(style: string, c: string[], w = 170): string {
   const h = w * .62; void (_iid++);

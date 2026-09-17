@@ -1,6 +1,6 @@
-import type { Project } from "../types";
+import type { Project, BeautyAdviceView, BeautyShoppingView, BeautyRoutineView, BeautyGetReadyView } from "../types";
 import { PALETTES, fcfa } from "../lib/palettes";
-import { nailSVG } from "../lib/svg";
+import { nailSVG, productSVG } from "../lib/svg";
 import { state, esc } from "../state";
 import { cardHead } from "../fx";
 
@@ -8,9 +8,19 @@ function H(t: string, s: string): string {
   return `<div class="zone-h"><h2>${t}</h2><span>${s}</span></div>`;
 }
 
+/** Petite carte "pin" sous une étape/un groupe : texte paraphrasé + source réelle
+    cliquable, jamais une affirmation du modèle sans origine vérifiable. */
+function advicePins(advices: BeautyAdviceView[] | undefined): string {
+  if (!advices || !advices.length) return "";
+  return advices.map((a) => `<div class="advice-pin">${esc(a.text)}<br><a href="${esc(a.source.url)}" target="_blank" rel="noopener">${esc(a.source.name)}</a></div>`).join("");
+}
+
 export function PanelBeauty(p: Project): string {
   const z = state.tab, P = PALETTES[p.palette];
-  const profile = p.modules.profile, routine = p.modules.routine, looks = p.modules.looks, shopping = p.modules.shopping, getready = p.modules.getready;
+  const profile = p.modules.profile, looks = p.modules.looks;
+  const routine = p.modules.routine as BeautyRoutineView | undefined;
+  const shopping = p.modules.shopping as BeautyShoppingView | undefined;
+  const getready = p.modules.getready as BeautyGetReadyView | undefined;
 
   if (z === "profil") return `
     ${H("Ton profil", "déduit de ce que tu as écrit")}
@@ -24,15 +34,16 @@ export function PanelBeauty(p: Project): string {
         <div class="styles" style="margin-top:16px">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[1]},${v.c[3]})"></button>`).join("")}</div></div></div>
     ${H("Plan de préparation", "si tu prépares un événement")}
     <div class="card">${cardHead("Avant le jour J", getready ? `${getready.groups.length} étapes` : "", ["beauty-getready"])}
-      ${getready ? getready.groups.map((g: any) => `<div class="list-group"><h4>${esc(g.group)}</h4>
-      ${g.items.map((it: string, ix: number) => `<label class="check ${p.checked[`g:${g.group}:${ix}`] ? "done" : ""}"><input type="checkbox" data-check="g:${esc(g.group)}:${ix}" ${p.checked[`g:${g.group}:${ix}`] ? "checked" : ""}><span>${esc(it)}</span></label>`).join("")}</div>`).join("") : `<p class="note">Indisponible.</p>`}</div>`;
+      ${getready ? getready.groups.map((g) => `<div class="list-group"><h4>${esc(g.group)}</h4>
+      ${g.items.map((it, ix) => `<label class="check ${p.checked[`g:${g.group}:${ix}`] ? "done" : ""}"><input type="checkbox" data-check="g:${esc(g.group)}:${ix}" ${p.checked[`g:${g.group}:${ix}`] ? "checked" : ""}><span>${esc(it)}</span></label>`).join("")}
+      ${advicePins(g.advices)}</div>`).join("") : `<p class="note">Indisponible.</p>`}</div>`;
 
   if (z === "routines") return `
     ${H("Matin", routine ? `${routine.matin.length} étapes` : "")}
     <div class="card">${cardHead("Routine du matin", "Le matin, l'écran solaire est l'étape non négociable.", ["beauty-short", "beauty-full"])}
-      ${routine ? routine.matin.map((s: any, ix: number) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>`).join("") : `<p class="note">Indisponible.</p>`}</div>
+      ${routine ? routine.matin.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("") : `<p class="note">Indisponible.</p>`}</div>
     ${H("Soir", routine ? `${routine.soir.length} étapes` : "")}
-    <div class="card">${routine ? routine.soir.map((s: any, ix: number) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>`).join("") : ""}</div>
+    <div class="card">${routine ? routine.soir.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("") : ""}</div>
     ${H("Cheveux", "idées adaptées à ton style")}
     <div class="grid2">${looks ? looks.hair.map((h: string) => `<div class="card"><h3 style="font-size:17px">${esc(h)}</h3></div>`).join("") : ""}</div>`;
 
@@ -49,11 +60,21 @@ export function PanelBeauty(p: Project): string {
       <div class="card" style="padding:0;overflow:hidden">${nailSVG(n.style, P.c)}
         <div style="padding:12px 16px;font-size:14.5px">${esc(n.name)}</div></div>`).join("")}</div>` : `<p class="note">Indisponible.</p>`}`;
 
-  const total = shopping ? shopping.groups.reduce((s: number, g: any) => s + g.items.reduce((t: number, i: any) => t + i.price, 0), 0) : 0;
+  // Zone "shopping" (défaut) : le board façon Pinterest, une carte réelle par produit.
   return `
     ${H("Liste de produits", `budget indicatif ${fcfa(p.budget)}`)}
-    <div class="card">${cardHead("Produits", `Total estimé ${fcfa(total)}`, ["beauty-eco"])}
-      ${shopping ? shopping.groups.map((g: any) => `<div class="list-group"><h4>${esc(g.group)}</h4>
-      ${g.items.map((it: any, ix: number) => `<label class="check ${p.checked[`b:${g.group}:${ix}`] ? "done" : ""}"><input type="checkbox" data-check="b:${g.group}:${ix}" ${p.checked[`b:${g.group}:${ix}`] ? "checked" : ""}><span>${esc(it.label)}</span><em style="margin-left:auto;font-style:normal;color:var(--gris);font-size:13px">${fcfa(it.price)}</em></label>`).join("")}</div>`).join("") : `<p class="note">Indisponible.</p>`}
-      <p class="note" style="margin:10px 0 0">Total estimé : ${fcfa(total)}</p></div>`;
+    <div class="card-head" style="margin-bottom:10px">${cardHead("Produits", shopping ? `Total estimé ${fcfa(shopping.total)}, des marques réelles trouvables à Cotonou ou en ligne.` : "", ["beauty-eco"])}</div>
+    ${shopping ? `<div class="masonry">${shopping.groups.flatMap((g) => g.items.map((item, ix) => `
+      <div class="card pin">
+        <div class="pin-media">${productSVG(item.category, P.c)}
+          <span class="tag ${item.origin === "cotonou" ? "local" : "intl"} pin-origin">${item.origin === "cotonou" ? "Trouvable à Cotonou" : "Marque internationale"}</span></div>
+        <div class="pin-body">
+          <label class="check ${p.checked[`b:${g.group}:${ix}`] ? "done" : ""}" style="border:none;padding:0 0 6px">
+            <input type="checkbox" data-check="b:${esc(g.group)}:${ix}" ${p.checked[`b:${g.group}:${ix}`] ? "checked" : ""}>
+            <span><h4 style="display:inline">${esc(item.brand)}</h4></span></label>
+          <p class="note" style="margin-bottom:4px">${esc(item.product)}</p>
+          <div class="kv" style="border:none;padding:0"><span>${esc(item.whereToFind)}</span><b>${fcfa(Math.round((item.priceMinFcfa + item.priceMaxFcfa) / 2))}</b></div>
+        </div>
+      </div>`)).join("")}</div>
+      <p class="note" style="margin:14px 0 0">Total estimé : ${fcfa(shopping.total)}</p>` : `<p class="note">Indisponible.</p>`}`;
 }

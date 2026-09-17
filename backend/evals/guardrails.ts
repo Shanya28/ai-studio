@@ -1,4 +1,5 @@
 import type { Project } from "../src/ai/orchestrator.js";
+import { BEAUTY_CATALOG } from "../src/domain/beautyCatalogData.js";
 
 /**
  * Contrairement à tests/, ces garde-fous jugent une vraie sortie de bout en bout (mode
@@ -62,10 +63,37 @@ export function beautyGuardrails(p: Project): GuardrailResult[] {
   const out: GuardrailResult[] = [];
   const shopping = p.modules.shopping;
   if (shopping && p.budget) {
-    const total = shopping.groups.reduce((s: number, g: any) => s + g.items.reduce((t: number, i: any) => t + i.price, 0), 0);
-    out.push(ok("le total de la liste de produits reste un ordre de grandeur du budget annoncé", total <= p.budget * 3, `${total} FCFA pour un budget de ${p.budget} FCFA`));
+    out.push(ok("le total de la liste de produits reste un ordre de grandeur du budget annoncé", shopping.total <= p.budget * 3, `${shopping.total} FCFA pour un budget de ${p.budget} FCFA`));
+    const catalogIds = new Set(BEAUTY_CATALOG.map((c) => c.id));
+    const unknownItem = shopping.groups.flatMap((g: any) => g.items).find((i: any) => !catalogIds.has(i.id));
+    out.push(ok("chaque produit affiché existe dans le catalogue curé", !unknownItem, unknownItem?.id));
   }
+  const advices = [
+    ...((p.modules.routine?.matin ?? []) as any[]),
+    ...((p.modules.routine?.soir ?? []) as any[]),
+  ].flatMap((s) => s.advices ?? []).concat(
+    ((p.modules.getready?.groups ?? []) as any[]).flatMap((g) => g.advices ?? []),
+  );
+  const badSource = advices.find((a: any) => !a?.source?.url);
+  out.push(ok("chaque conseil affiché a une source vérifiable", !badSource));
   return out;
+}
+
+/** Contrôle de qualité des données curées elles-mêmes, indépendant d'une génération réelle :
+    tourne une seule fois par lancement de npm run eval, pas par cas de test. */
+export function beautyCatalogGuardrails(): GuardrailResult[] {
+  const ids = new Set<string>();
+  let dup = false, badPrice = false;
+  for (const item of BEAUTY_CATALOG) {
+    if (ids.has(item.id)) dup = true;
+    ids.add(item.id);
+    if (!(item.priceMinFcfa > 0 && item.priceMinFcfa <= item.priceMaxFcfa)) badPrice = true;
+  }
+  return [
+    ok("aucun id dupliqué dans le catalogue Beauty", !dup),
+    ok("chaque fourchette de prix Beauty est positive et cohérente", !badPrice),
+    ok("le catalogue Beauty compte au moins 20 entrées", BEAUTY_CATALOG.length >= 20, `${BEAUTY_CATALOG.length} entrées`),
+  ];
 }
 
 /** Signal faible, jamais bloquant : l'absence d'un mot-clé ne veut pas dire que le ton est

@@ -228,3 +228,33 @@ export interface StudioDef {
   name: string;
   desc: string;
 }
+
+/** Miroir de la forme résolue côté serveur (backend/src/domain/beautyCatalog.ts,
+    beautyAdvice.ts) : contrairement au reste de Project.modules, cette forme est stable
+    et prévisible (le modèle choisit des id réels, le serveur les résout), ce qui justifie
+    des types dédiés plutôt que le Record<string, any> général de modules. */
+export type BeautyOrigin = "cotonou" | "internationale";
+export interface BeautyCatalogItemView {
+  id: string;
+  brand: string;
+  product: string;
+  category: string;
+  origin: BeautyOrigin;
+  whereToFind: string;
+  priceMinFcfa: number;
+  priceMaxFcfa: number;
+  tags: string[];
+}
+export interface BeautyAdviceView {
+  id: string;
+  text: string;
+  source: { name: string; url: string; credential: string };
+  topic: string;
+}
+export interface BeautyShoppingView {
+  groups: { group: string; items: BeautyCatalogItemView[] }[];
+  total: number;
+}
+export interface BeautyRoutineStepView { step: string; why: string; advices: BeautyAdviceView[]; }
+export interface BeautyRoutineView { matin: BeautyRoutineStepView[]; soir: BeautyRoutineStepView[]; }
+export interface BeautyGetReadyView { groups: { group: string; items: string[]; advices: BeautyAdviceView[] }[]; }
