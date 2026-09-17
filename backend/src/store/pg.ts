@@ -1,7 +1,34 @@
 import pg from "pg";
+import { readFileSync } from "fs";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
 import type { Store, User, PaymentRow, CreditLedgerEntry, SubscriptionRow, PaymentStatus, PaymentProviderId } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
 import { creditBalance } from "../domain/billing.js";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * schema.sql n'est que des "create table/index if not exists", donc sans risque à rejouer
+ * à chaque démarrage : pas de framework de migration dans ce projet (voir CLAUDE.md), et
+ * certains hébergeurs sur plan gratuit (ex. Render) n'offrent pas de shell pour lancer un
+ * script manuellement. Appelée une fois via top-level await dans store/index.ts, avant que
+ * le store ne serve la moindre requête : pas de course entre la création des tables et le
+ * premier appel. Lue depuis src/ (pas dist/) : tsc ne copie pas les fichiers .sql, mais le
+ * code source reste présent à côté de dist/ dans un déploiement Node standard.
+ */
+export async function migrate(connectionString: string): Promise<void> {
+  const client = new pg.Client({ connectionString });
+  await client.connect();
+  try {
+    const sql = readFileSync(join(__dirname, "../../../src/store/schema.sql"), "utf8");
+    for (const stmt of sql.split(/;\s*\n/).map((s) => s.trim()).filter(Boolean)) {
+      await client.query(stmt);
+    }
+  } finally {
+    await client.end();
+  }
+}
 
 export function pgStore(connectionString: string): Store {
   const pool = new pg.Pool({ connectionString, max: 10 });

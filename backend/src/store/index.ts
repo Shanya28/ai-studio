@@ -1,7 +1,7 @@
 import type { Project } from "../ai/orchestrator.js";
 import { env, storeMode } from "../env.js";
 import { memoryStore } from "./memory.js";
-import { pgStore } from "./pg.js";
+import { pgStore, migrate } from "./pg.js";
 
 export type User = { id: string; email: string; passwordHash: string; name: string; prefs: Record<string, unknown>; createdAt: string };
 
@@ -95,4 +95,7 @@ export interface Store {
   claimWebhookEvent(provider: PaymentProviderId, eventId: string, paymentId: string): Promise<boolean>;
 }
 
+// Bloque tout ce qui importe { store } (donc le démarrage du serveur, voir index.ts) tant que
+// les tables ne sont pas créées : rien ne peut servir une requête avant que ce soit prêt.
+if (storeMode === "postgres") await migrate(env.databaseUrl);
 export const store: Store = storeMode === "postgres" ? pgStore(env.databaseUrl) : memoryStore();
