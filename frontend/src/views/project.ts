@@ -1,5 +1,5 @@
 import type { Project as ProjectType } from "../types";
-import { PALETTES, fcfa, BRAND_TYPES, GEN_MODULES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
+import { PALETTES, BEAUTY_INK, fcfa, BRAND_TYPES, GEN_MODULES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
 import { scene, photoOr, invSVG, logoSVG, nailSVG } from "../lib/svg";
 import { invitationView } from "../lib/invitation";
 import { state, esc, cur, studioOf, zonesOf, progress } from "../state";
@@ -44,10 +44,13 @@ export function Cover(p: ProjectType): string {
     <button class="cv ced-detail txt" data-tab="identite">${names.length ? `<span>Noms proposés</span>${names.slice(0, 3).map((n: any) => `<div class="pv-tl"><u>·</u>${esc(n.name)}</div>`).join("")}` : `<span>Positionnement</span><p>${esc((p.modules.strategy?.positionnement || "").slice(0, 140))}</p>`}</button></div>`;
   }
   if (p.studio === "beauty") {
+    // Beauty ne suit plus la palette du projet pour ses illustrations (voir BEAUTY_INK,
+    // lib/palettes.ts) : c est remplacé par un jeu de couleurs fixe pour toute la branche.
+    const c = BEAUTY_INK;
     // "Teintes"/nail art n'ont de sens que si "ongles" fait partie du focus (seul focus qui
-    // génère le module looks et consomme réellement la palette, voir panels/beauty.ts) :
-    // pour tout autre focus (dents, corps...), ces tuiles étaient toujours affichées alors
-    // qu'elles ne représentent jamais ce que le projet contient vraiment.
+    // génère le module looks, voir panels/beauty.ts) : pour tout autre focus (dents, corps...),
+    // ces tuiles étaient toujours affichées alors qu'elles ne représentent jamais ce que le
+    // projet contient vraiment.
     if (p.beautyFocus.includes("ongles") && p.modules.looks) {
       const nails = p.modules.looks.nails || [], look = p.modules.looks.looks?.[0];
       return `<div class="cover-ed">

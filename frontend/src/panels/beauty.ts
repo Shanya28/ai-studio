@@ -1,5 +1,5 @@
 import type { Project, BeautyAdviceView, BeautyShoppingView, BeautyRoutineView, BeautyGetReadyView, BeautyHairCareView, BeautyRoutineStepView, BeautyLipsCareView, BeautyOralCareView, BeautyBodyCareView, BeautyBodyStepView, BeautyEveryDayView, BeautyDayPlan, BeautyPlanTask, BeautySelfCareView } from "../types";
-import { PALETTES, fcfa } from "../lib/palettes";
+import { BEAUTY_INK, fcfa } from "../lib/palettes";
 import { nailSVG, productSVG } from "../lib/svg";
 import { state, esc } from "../state";
 import { cardHead } from "../fx";
@@ -24,7 +24,7 @@ function planTask(t: BeautyPlanTask): string {
 }
 
 export function PanelBeauty(p: Project): string {
-  const z = state.tab, P = PALETTES[p.palette];
+  const z = state.tab;
   const profile = p.modules.profile, looks = p.modules.looks;
   const routine = p.modules.routine as BeautyRoutineView | undefined;
   const shopping = p.modules.shopping as BeautyShoppingView | undefined;
@@ -138,7 +138,7 @@ export function PanelBeauty(p: Project): string {
     ${H("Ongles", "quatre concepts")}
     <div class="card" style="margin-bottom:14px">${cardHead("Nail art", "Dessinés avec tes couleurs.", ["beauty-nails"])}</div>
     <div class="grid2">${looks.nails.map((n: any) => `
-      <div class="card" style="padding:0;overflow:hidden">${nailSVG(n.style, P.c)}
+      <div class="card" style="padding:0;overflow:hidden">${nailSVG(n.style, BEAUTY_INK)}
         <div style="padding:12px 16px;font-size:14.5px">${esc(n.name)}</div></div>`).join("")}</div>` : `<p class="note">Indisponible.</p>`}`;
 
   // Zone "shopping" (défaut) : le board façon Pinterest, une carte réelle par produit.
@@ -147,7 +147,7 @@ export function PanelBeauty(p: Project): string {
     <div class="card-head" style="margin-bottom:10px">${cardHead("Produits", shopping ? `Total estimé ${fcfa(shopping.total)}, des marques réelles trouvables à Cotonou ou en ligne.` : "", ["beauty-eco"])}</div>
     ${shopping ? `<div class="masonry">${shopping.groups.flatMap((g) => g.items.map((item, ix) => `
       <div class="card pin">
-        <div class="pin-media">${productSVG(item.category, P.c)}
+        <div class="pin-media">${productSVG(item.category, BEAUTY_INK)}
           <span class="tag ${item.origin === "cotonou" ? "local" : "intl"} pin-origin">${item.origin === "cotonou" ? "Trouvable à Cotonou" : "Marque internationale"}</span></div>
         <div class="pin-body">
           <label class="check ${p.checked[`b:${g.group}:${ix}`] ? "done" : ""}" style="border:none;padding:0 0 6px">

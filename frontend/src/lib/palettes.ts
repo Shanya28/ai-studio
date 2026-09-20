@@ -38,6 +38,12 @@ export const DNA_PALETTE: Record<string, PaletteKey> = {
   Éditorial: "sauge", Coloré: "lavande",
 };
 
+/** Beauty ne suit plus la palette choisie par le projet pour ses illustrations (retiré à
+    la demande, la fonctionnalité "palette" jugée sans utilité dans ce studio) : ses SVG
+    (nail art, produits, scènes) utilisent toujours ce jeu de couleurs fixe plutôt que
+    PALETTES[p.palette]. Event et Brand ne sont pas concernés. */
+export const BEAUTY_INK = PALETTES["rose-or"].c;
+
 export const STUDIOS: StudioDef[] = [
   { id: "event", emo: "🎉", name: "Event Studio", desc: "Organiser un événement de A à Z." },
   { id: "brand", emo: "🎀", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },

@@ -1,5 +1,5 @@
 import type { Project as ProjectType, BoardNote } from "../types";
-import { PALETTES } from "../lib/palettes";
+import { PALETTES, BEAUTY_INK } from "../lib/palettes";
 import { scene, photoOr, invSVG, logoSVG, nailSVG } from "../lib/svg";
 import { invitationView } from "../lib/invitation";
 import { esc } from "../state";
@@ -23,7 +23,7 @@ function creationTiles(p: ProjectType): string {
     ].filter(Boolean).join("");
   }
   if (p.studio === "beauty") {
-    const m = p.modules, nails = m.looks?.nails || [];
+    const m = p.modules, nails = m.looks?.nails || [], c = BEAUTY_INK;
     return [
       m.looks?.description ? `<div class="tile big txt"><b class="tile-lab">Look</b><p>${esc(m.looks.description)}</p></div>` : "",
       nails[0] ? `<div class="tile" style="background:${c[0]}">${nailSVG(nails[0].style, c)}<b>${esc(nails[0].name || "Ongles")}</b></div>` : "",

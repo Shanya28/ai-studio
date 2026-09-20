@@ -1,5 +1,5 @@
 import type { Project, StudioId } from "../types";
-import { PALETTES, STUDIOS, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
+import { PALETTES, BEAUTY_INK, STUDIOS, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
 import { scene, logoSVG, nailSVG, invSVG } from "../lib/svg";
 import { invitationView } from "../lib/invitation";
 import { state, esc, studioOf, progress, skelRows, relativeTime, loadBillingState } from "../state";
@@ -18,6 +18,7 @@ export function assetsOf(p: Project): AssetTile[] {
     ];
   }
   if (p.studio === "beauty") {
+    const c = BEAUTY_INK;
     // Les tuiles ongles/teintes n'ont de sens que si "ongles" fait partie du focus
     // (seul focus qui génère modules.looks, voir backend/src/ai/orchestrator.ts) : sinon
     // ces vignettes vernis s'affichaient sur un projet "dents" ou "corps" uniquement,
