@@ -37,18 +37,13 @@ export function PanelBeauty(p: Project): string {
     // "juste les dents" laisse croire qu'on lui parle de sa peau, alors que non.
     const hasPeau = p.beautyFocus.includes("peau");
     const hasCheveux = p.beautyFocus.includes("cheveux");
-    const hasLooksOrOngles = p.beautyFocus.includes("ongles");
     return `
     ${H("Ton profil", "déduit de ce que tu as écrit")}
-    <div class="grid2">
-      <div class="card">${cardHead(profile && hasPeau ? `Peau ${esc(profile.peau.toLowerCase())}` : "Profil", "Conseil et organisation, pas de diagnostic médical.", ["beauty-style"])}
-        ${profile ? `${hasCheveux ? `<div class="kv"><span>Cheveux</span><b>${esc(profile.cheveux)}</b></div>` : ""}
-        <div class="kv"><span>Objectifs</span><b>${profile.objectifs.map(esc).join(", ")}</b></div>
-        <div class="kv"><span>Style</span><b>${esc(profile.style)}</b></div>` : ""}
-        <div class="kv"><span>Budget produits</span><b>${fcfa(p.budget)}</b></div></div>
-      <div class="card"><h3>${hasLooksOrOngles ? "Teintes qui te vont" : "Palette du projet"}</h3><p class="note">${hasLooksOrOngles ? "Utilisées pour les looks et les ongles." : "Une base couleur pour l'identité visuelle du projet, sans lien avec les dents/cheveux/corps eux-mêmes."}</p>
-        <div class="swatches">${P.c.map(c => `<div class="sw"><i style="background:${c}"></i><small>${c}</small></div>`).join("")}</div>
-        <div class="styles" style="margin-top:16px">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[1]},${v.c[3]})"></button>`).join("")}</div></div></div>
+    <div class="card">${cardHead(profile && hasPeau ? `Peau ${esc(profile.peau.toLowerCase())}` : "Profil", "Conseil et organisation, pas de diagnostic médical.", ["beauty-style"])}
+      ${profile ? `${hasCheveux ? `<div class="kv"><span>Cheveux</span><b>${esc(profile.cheveux)}</b></div>` : ""}
+      <div class="kv"><span>Objectifs</span><b>${profile.objectifs.map(esc).join(", ")}</b></div>
+      <div class="kv"><span>Style</span><b>${esc(profile.style)}</b></div>` : ""}
+      <div class="kv"><span>Budget produits</span><b>${fcfa(p.budget)}</b></div></div>
     ${H("Plan de préparation", "si tu prépares un événement")}
     <div class="card">${cardHead("Avant le jour J", getready ? `${getready.groups.length} étapes` : "", ["beauty-getready"])}
       ${getready ? getready.groups.map((g) => `<div class="list-group"><h4>${esc(g.group)}</h4>
