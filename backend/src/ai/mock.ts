@@ -504,18 +504,32 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
       { step: "Après-shampoing", why: "Referme la fibre et facilite le démêlage", adviceIds: [] },
     ],
   }),
+  // lipsCare.daily et oralCare.matin/soir sont bornés par routineStepBounds(tempsMatin/Soir)
+  // (voir orchestrator.ts), dont le plancher par défaut ("je ne sais pas", le choix le plus
+  // fréquent) est de 3 étapes : en dessous, schema.safeParse() rejette cette maquette figée et
+  // mockGenerate() retombe sur fabricate() (texte "(maquette)" générique) plutôt que sur ce
+  // contenu écrit à la main. 3 étapes couvre ce cas par défaut ainsi que "10 min"/"15 min" ;
+  // seul un choix explicite "5 min" (max 3, borne encore plus stricte) ou "30 min et plus"
+  // (min 4) peut encore retomber sur fabricate(), ce qu'aucun compte fixe ne peut éviter pour
+  // toutes les durées à la fois (voir routineStepBounds : les bornes se recoupent).
   lipsCare: () => ({
-    daily: [{ step: "Baume hydratant", why: "Répété plusieurs fois par jour, surtout par temps sec", adviceIds: [] }],
+    daily: [
+      { step: "Baume hydratant le matin", why: "Répété plusieurs fois par jour, surtout par temps sec", adviceIds: [] },
+      { step: "Baume avant le coucher", why: "Un geste plus riche pour la nuit", adviceIds: [] },
+      { step: "Hydratation dès que ça tiraille", why: "Ne pas attendre que les lèvres soient déjà sèches", adviceIds: [] },
+    ],
     weekly: [{ step: "Gommage doux aux lèvres", why: "Élimine les peaux mortes sans agresser", adviceIds: [] }],
   }),
   oralCare: () => ({
     matin: [
       { step: "Brossage deux minutes", why: "La base d'une bonne hygiène bucco-dentaire", adviceIds: [] },
       { step: "Fil dentaire", why: "Retire ce que la brosse ne touche pas", adviceIds: [] },
+      { step: "Bain de bouche", why: "Complète le brossage sur les zones difficiles d'accès", adviceIds: [] },
     ],
     soir: [
       { step: "Brossage deux minutes", why: "Indispensable avant le coucher", adviceIds: [] },
       { step: "Fil dentaire", why: "Complète le brossage du soir", adviceIds: [] },
+      { step: "Nettoyage de la langue", why: "Réduit les bactéries responsables de la mauvaise haleine", adviceIds: [] },
     ],
   }),
   bodyCare: (_user, schema) => {
