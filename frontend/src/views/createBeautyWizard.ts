@@ -1,9 +1,8 @@
 import type { DraftState } from "../types";
 import {
-  BEAUTY_TYPES, DNA_STYLES, DNA_PALETTE, PALETTES, beautyModulesFor,
+  BEAUTY_TYPES, beautyModulesFor,
   SKIN_TYPES, HAIR_TYPES, BEAUTY_OBJECTIFS, BEAUTY_FOCUS_OPTIONS, SKIN_TIME_OPTIONS, HAIR_TIME_OPTIONS, BEAUTY_BUDGET_CHIPS, fcfa,
 } from "../lib/palettes";
-import { scene } from "../lib/svg";
 import { state, esc, $ } from "../state";
 import { Side } from "./side";
 import { runGeneration } from "./create";
@@ -22,7 +21,7 @@ import { runGeneration } from "./create";
  */
 const STEP_TITLES: Record<string, string> = {
   direction: "Direction", focus: "Focus", peau: "Peau", cheveux: "Cheveux",
-  objectifs: "Objectifs", temps: "Temps", budget: "Budget", style: "Style", recap: "Récap",
+  objectifs: "Objectifs", temps: "Temps", budget: "Budget", recap: "Récap",
 };
 
 export function stepsFor(focus: string[]): string[] {
@@ -34,7 +33,7 @@ export function stepsFor(focus: string[]): string[] {
   // pas coché "Peau" au Focus, donc l'étape ne s'affiche que dans ce cas. Les autres
   // catégories (dents, corps...) passent par la suggestion de texte libre du récap.
   if (focus.includes("peau")) s.push("objectifs");
-  s.push("temps", "budget", "style", "recap");
+  s.push("temps", "budget", "recap");
   return s;
 }
 
@@ -126,13 +125,6 @@ export function BeautyWizard(): string {
       <input class="inp" id="f-budget-custom" type="number" min="0" step="500" value="${d.budget}"></div>
     ${nav(true)}`);
 
-  if (key === "style") return shell(steps, index, `
-    <h1 class="hi">Qu'est-ce qui te ressemble ?</h1><p class="sub">Facultatif : influence la palette et le ton de tout ton univers créatif.</p>
-    <div class="chips" style="margin-top:20px">${DNA_STYLES.map(s => `<button class="chip ${d.styleDNA === s ? "on" : ""}" data-dna="${s}">${s}</button>`).join("")}</div>
-    ${dnaPreview(d.styleDNA)}
-    <p class="sub" style="margin-top:10px;font-size:13px">${d.styleDNA ? "" : "Aucun style choisi : je choisirai une direction cohérente avec le reste de ton profil."}</p>
-    ${nav(true)}`);
-
   // recap
   const suggestChips: string[] = [];
   // Peau/cheveux ont déjà leur étape dédiée quand ils sont dans le focus (voir stepsFor) ;
@@ -158,16 +150,6 @@ export function BeautyWizard(): string {
       <button class="chip" data-act="beauty-wizard-back">‹ Retour</button>
       <button class="btn" id="go-generate">✨ Rendre ça réel</button>
     </div>`);
-}
-
-function dnaPreview(styleDNA: string | null): string {
-  if (!styleDNA) return `<div class="dna-preview"><p class="note">Choisis un style ci-dessus pour voir un aperçu.</p></div>`;
-  const pal = PALETTES[DNA_PALETTE[styleDNA]!];
-  return `<div class="dna-preview on">
-    <div class="dna-preview-visual">${scene("jewels", pal.c)}</div>
-    <div class="dna-preview-meta"><b>${esc(styleDNA)}</b>
-      <div class="pv-sw">${pal.c.map(x => `<i style="background:${x}"></i>`).join("")}</div>
-      <span>${esc(pal.name)}</span></div></div>`;
 }
 
 function shell(steps: string[], index: number, body: string): string {

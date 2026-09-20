@@ -134,9 +134,8 @@ export function PanelBeauty(p: Project): string {
     <div class="card" style="margin-bottom:14px">${cardHead("Intensité", profile ? esc(profile.style) : "", ["beauty-style"])}</div>
     ${looks ? `<div class="grid3">${looks.looks.map((l: any) => `
       <div class="card"><h3 style="font-size:18px">${esc(l.name)}</h3><p class="note" style="margin:6px 0 12px">${esc(l.desc)}</p>
-        <div class="swatches" style="margin-bottom:12px">${P.c.slice(0, 4).map(x => `<div class="sw" style="width:38px"><i style="height:38px;background:${x}"></i></div>`).join("")}</div>
         ${l.steps.map((s: string, ix: number) => `<div class="kv"><span>${ix + 1}. ${esc(s)}</span></div>`).join("")}</div>`).join("")}</div>
-    ${H("Ongles", "quatre concepts dans ta palette")}
+    ${H("Ongles", "quatre concepts")}
     <div class="card" style="margin-bottom:14px">${cardHead("Nail art", "Dessinés avec tes couleurs.", ["beauty-nails"])}</div>
     <div class="grid2">${looks.nails.map((n: any) => `
       <div class="card" style="padding:0;overflow:hidden">${nailSVG(n.style, P.c)}

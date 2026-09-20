@@ -26,7 +26,6 @@ export function assetsOf(p: Project): AssetTile[] {
       const nails = p.modules.looks?.nails || [];
       return [
         { n: "Ongles", s: nails[0]?.name || "", v: nails[0] ? nailSVG(nails[0].style, c) : "", id: p.id, tab: "looks" },
-        { n: "Teintes", s: PALETTES[p.palette].name, v: scene("jewels", c), id: p.id, tab: "profil" },
         { n: nails[2]?.name || "Ongles", s: "Nail art", v: nails[2] ? nailSVG(nails[2].style, c) : "", id: p.id, tab: "looks" },
       ];
     }
@@ -34,7 +33,6 @@ export function assetsOf(p: Project): AssetTile[] {
     const getready = p.modules.getready;
     return [
       { n: focusLabel || "Profil", s: p.modules.profile?.style || "", v: scene("jewels", c), id: p.id, tab: "profil" },
-      { n: "Palette", s: PALETTES[p.palette].name, v: scene("jewels", c), id: p.id, tab: "profil" },
       { n: getready?.groups.length ? `${getready.groups.length} étapes` : "Plan", s: "Avant le jour J", v: scene("lights", c), id: p.id, tab: "profil" },
     ];
   }

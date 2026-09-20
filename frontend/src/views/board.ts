@@ -29,7 +29,6 @@ function creationTiles(p: ProjectType): string {
       nails[0] ? `<div class="tile" style="background:${c[0]}">${nailSVG(nails[0].style, c)}<b>${esc(nails[0].name || "Ongles")}</b></div>` : "",
       nails[1] ? `<div class="tile" style="background:${c[0]}">${nailSVG(nails[1].style, c)}<b>${esc(nails[1].name || "Ongles")}</b></div>` : "",
       m.routine ? `<div class="tile txt"><b class="tile-lab">Routine matin</b>${(m.routine.matin || []).slice(0, 3).map((s: any) => `<div class="pv-tl"><u>·</u>${esc(typeof s === "string" ? s : s.step)}</div>`).join("")}</div>` : "",
-      swatchTile("Teintes"),
     ].filter(Boolean).join("");
   }
   const m = p.modules, mood = m.mood?.tiles || [];
