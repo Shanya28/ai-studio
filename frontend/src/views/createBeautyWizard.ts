@@ -29,7 +29,12 @@ export function stepsFor(focus: string[]): string[] {
   const s = ["direction", "focus"];
   if (focus.includes("peau")) s.push("peau");
   if (focus.includes("cheveux")) s.push("cheveux");
-  s.push("objectifs", "temps", "budget", "style", "recap");
+  // BEAUTY_OBJECTIFS est une liste fermée de teint/peau (alignée sur les regex
+  // TACHE_OBJ/ACNE_OBJ côté backend) : elle n'a rien à proposer à une utilisatrice qui n'a
+  // pas coché "Peau" au Focus, donc l'étape ne s'affiche que dans ce cas. Les autres
+  // catégories (dents, corps...) passent par la suggestion de texte libre du récap.
+  if (focus.includes("peau")) s.push("objectifs");
+  s.push("temps", "budget", "style", "recap");
   return s;
 }
 
@@ -132,6 +137,14 @@ export function BeautyWizard(): string {
   const suggestChips: string[] = [];
   if (!d.beautyFocus.includes("peau")) suggestChips.push("décris ta peau en quelques mots");
   if (!d.beautyFocus.includes("cheveux")) suggestChips.push("décris tes cheveux en quelques mots");
+  // Lèvres/dents/corps/ongles/bien-être n'ont pas d'étape structurée dédiée (contrairement à
+  // peau/cheveux) : si l'une d'elles est choisie au Focus, on invite explicitement à préciser
+  // en texte libre, sinon le modèle n'a que le focus et invente des objectifs génériques
+  // (souvent peau, par habitude) au lieu de rester sur la catégorie réellement choisie.
+  for (const o of BEAUTY_FOCUS_OPTIONS) {
+    if (o.id === "peau" || o.id === "cheveux") continue;
+    if (d.beautyFocus.includes(o.id)) suggestChips.push(`décris ce que tu veux pour ${o.label.toLowerCase()}`);
+  }
   return shell(steps, index, `
     <h1 class="hi">Presque prêt</h1><p class="sub">Un mot de plus si tu veux préciser quelque chose, sinon on y va.</p>
     <div class="field"><label for="f-title">Nom du projet <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>

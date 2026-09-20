@@ -76,15 +76,27 @@ export const readBrief = (text: string, userId?: string) =>
 const ctx = (p: Project) =>
   briefContext({ title: p.title, type: p.type, guests: p.guests, budget: p.budget, palette: p.palette, vibe: p.vibe, date: p.date, time: p.time, place: p.place, raw: p.raw, styleDNA: p.styleDNA });
 
+/** Miroir de frontend/src/lib/palettes.ts BEAUTY_FOCUS_OPTIONS, pour formuler p.beautyFocus
+    en français dans le contexte modèle (voir beautyCtx() ci-dessous). */
+const FOCUS_LABEL: Record<string, string> = {
+  peau: "peau", cheveux: "cheveux", levres: "lèvres", dents: "dents",
+  corps: "corps", ongles: "ongles et maquillage", "bien-etre": "bien-être",
+};
+
 /** Étend ctx() avec les réponses explicites du wizard Beauty qui ne rentrent pas dans
     briefContext() (partagé par les 3 studios) : le modèle ne doit jamais avoir à redeviner
     ce que l'utilisatrice a déjà choisi. Utilisé par tous les appels generate() du pipeline
     Beauty, jamais par Event/Brand. */
 const beautyCtx = (p: Project) => {
   const lines: string[] = [];
+  // Sans cette ligne, le modèle n'a aucune idée des catégories cochées au Focus (ni
+  // buildProfileSchema ni briefContext() ne la transportent) et retombe par habitude sur des
+  // objectifs de peau même pour un focus "dents" ou "corps" uniquement.
+  const focusLabels = p.beautyFocus.map((f) => FOCUS_LABEL[f] ?? f).join(", ");
+  lines.push(`Catégories choisies par l'utilisatrice pour ce projet (étape "Focus" du wizard) : ${focusLabels}. Les objectifs, conseils et routines doivent porter sur ces catégories, jamais sur la peau par défaut si "peau" n'en fait pas partie.`);
   if (p.cheveuxType) lines.push(`Type de cheveux choisi par l'utilisatrice : ${p.cheveuxType}.`);
   if (p.tempsCheveux) lines.push(`Temps cheveux disponible par semaine : ${p.tempsCheveux}.`);
-  return lines.length ? `${ctx(p)}\n${lines.join("\n")}` : ctx(p);
+  return `${ctx(p)}\n${lines.join("\n")}`;
 };
 
 /** Garde au plus 5 versions, la plus récente en tête. Appelé juste avant toute mutation
