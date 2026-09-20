@@ -39,6 +39,9 @@ export interface Project {
   notes: BoardNote[];
   /** Choisi par l'utilisatrice au démarrage, jamais déduit par le modèle. */
   styleDNA: string | null;
+  /** Catégories choisies à l'étape Focus du wizard Beauty (studio "beauty" uniquement,
+      ["peau"] par défaut ailleurs) : voir backend/src/ai/orchestrator.ts, Project.beautyFocus. */
+  beautyFocus: string[];
   /** 5 dernières versions, la plus récente en tête. Voir backend/src/ai/orchestrator.ts. */
   history: ProjectVersion[];
   createdAt: string;

@@ -30,15 +30,23 @@ export function PanelBeauty(p: Project): string {
   const shopping = p.modules.shopping as BeautyShoppingView | undefined;
   const getready = p.modules.getready as BeautyGetReadyView | undefined;
 
-  if (z === "profil") return `
+  if (z === "profil") {
+    // Peau/cheveux existent toujours dans profile (buildProfileSchema côté serveur, servent
+    // de base à la palette/au style même hors focus), mais ne s'affichent que si
+    // l'utilisatrice les a réellement choisis au Focus : sinon "Peau mixte" sur un projet
+    // "juste les dents" laisse croire qu'on lui parle de sa peau, alors que non.
+    const hasPeau = p.beautyFocus.includes("peau");
+    const hasCheveux = p.beautyFocus.includes("cheveux");
+    const hasLooksOrOngles = p.beautyFocus.includes("ongles");
+    return `
     ${H("Ton profil", "déduit de ce que tu as écrit")}
     <div class="grid2">
-      <div class="card">${cardHead(profile ? `Peau ${esc(profile.peau.toLowerCase())}` : "Profil", "Conseil et organisation, pas de diagnostic médical.", ["beauty-style"])}
-        ${profile ? `<div class="kv"><span>Cheveux</span><b>${esc(profile.cheveux)}</b></div>
+      <div class="card">${cardHead(profile && hasPeau ? `Peau ${esc(profile.peau.toLowerCase())}` : "Profil", "Conseil et organisation, pas de diagnostic médical.", ["beauty-style"])}
+        ${profile ? `${hasCheveux ? `<div class="kv"><span>Cheveux</span><b>${esc(profile.cheveux)}</b></div>` : ""}
         <div class="kv"><span>Objectifs</span><b>${profile.objectifs.map(esc).join(", ")}</b></div>
         <div class="kv"><span>Style</span><b>${esc(profile.style)}</b></div>` : ""}
         <div class="kv"><span>Budget produits</span><b>${fcfa(p.budget)}</b></div></div>
-      <div class="card"><h3>Teintes qui te vont</h3><p class="note">Utilisées pour les looks et les ongles.</p>
+      <div class="card"><h3>Teintes qui te vont</h3><p class="note">${hasLooksOrOngles ? "Utilisées pour les looks et les ongles." : "Ta base couleur pour ce projet."}</p>
         <div class="swatches">${P.c.map(c => `<div class="sw"><i style="background:${c}"></i><small>${c}</small></div>`).join("")}</div>
         <div class="styles" style="margin-top:16px">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[1]},${v.c[3]})"></button>`).join("")}</div></div></div>
     ${H("Plan de préparation", "si tu prépares un événement")}
@@ -46,6 +54,7 @@ export function PanelBeauty(p: Project): string {
       ${getready ? getready.groups.map((g) => `<div class="list-group"><h4>${esc(g.group)}</h4>
       ${g.items.map((it, ix) => `<label class="check ${p.checked[`g:${g.group}:${ix}`] ? "done" : ""}"><input type="checkbox" data-check="g:${esc(g.group)}:${ix}" ${p.checked[`g:${g.group}:${ix}`] ? "checked" : ""}><span>${esc(it)}</span></label>`).join("")}
       ${advicePins(g.advices)}</div>`).join("") : `<p class="note">Indisponible.</p>`}</div>`;
+  }
 
   if (z === "planning") {
     const everyDay = p.modules.everyDay as BeautyEveryDayView | undefined;

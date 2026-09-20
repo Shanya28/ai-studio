@@ -167,17 +167,58 @@ const BRAND_PRODUCTS: Record<string, [string, number][]> = {
   digital: [["Pack contenu mensuel", 75000], ["Audit de compte", 25000], ["Séance photo produit", 60000], ["Formation express", 15000]],
 };
 
+/** Lit la ligne "Catégories choisies par l'utilisatrice..." ajoutée par ai/orchestrator.ts
+    (beautyCtx()) et renvoie juste la liste brute des catégories, sur sa propre ligne pour ne
+    jamais capturer la consigne qui la suit (celle-ci mentionne "peau" dans "jamais sur la
+    peau par défaut", ce qui fausserait un test naïf sur toute la ligne). */
+function focusListOf(user: string): string {
+  return user.match(/Catégories choisies par l'utilisatrice[^:]*:\s*([^.\n]+)\./)?.[1] ?? "";
+}
+
+/** Une regex par catégorie de focus (hors peau), utilisée pour retrouver quelles catégories
+    la ligne "Catégories choisies..." du contexte contient réellement. Source unique pour
+    FOCUS_OBJECTIFS et FOCUS_GETREADY ci-dessous, pour ne jamais les faire diverger. */
+const FOCUS_ID_REGEX: Record<string, RegExp> = {
+  dents: /dents/i, levres: /l[èe]vres/i, corps: /\bcorps\b/i, ongles: /ongles/i,
+  "bien-etre": /bien-[êe]tre/i, cheveux: /cheveux/i,
+};
+
+/** Catégories du focus (hors peau) présentes dans la ligne "Catégories choisies..." du
+    contexte (voir ai/orchestrator.ts, beautyCtx()). */
+function focusIdsOf(focusList: string): string[] {
+  return Object.entries(FOCUS_ID_REGEX).filter(([, re]) => re.test(focusList)).map(([id]) => id);
+}
+
 /** Objectifs de maquette par catégorie de focus (hors peau, qui garde sa propre logique
     basée sur le texte libre). Utilisé par OVERRIDES.profile quand "peau" n'est pas dans le
     focus choisi, pour que les objectifs par défaut parlent de la bonne catégorie. */
-const FOCUS_OBJECTIFS: [string, RegExp, string[]][] = [
-  ["dents", /dents/i, ["Dents plus blanches", "Meilleure hygiène bucco-dentaire"]],
-  ["levres", /l[èe]vres/i, ["Lèvres hydratées", "Contour plus net"]],
-  ["corps", /\bcorps\b/i, ["Peau du corps plus douce", "Routine corps simple"]],
-  ["ongles", /ongles/i, ["Ongles mieux entretenus", "Manucure régulière"]],
-  ["bien-etre", /bien-[êe]tre/i, ["Plus de moments pour moi", "Réduire le stress au quotidien"]],
-  ["cheveux", /cheveux/i, ["Cheveux plus forts", "Moins de casse"]],
-];
+const FOCUS_OBJECTIFS: Record<string, string[]> = {
+  dents: ["Dents plus blanches", "Meilleure hygiène bucco-dentaire"],
+  levres: ["Lèvres hydratées", "Contour plus net"],
+  corps: ["Peau du corps plus douce", "Routine corps simple"],
+  ongles: ["Ongles mieux entretenus", "Manucure régulière"],
+  "bien-etre": ["Plus de moments pour moi", "Réduire le stress au quotidien"],
+  cheveux: ["Cheveux plus forts", "Moins de casse"],
+};
+
+/** Plan de préparation de maquette par catégorie de focus, groupé par jour. Contrairement
+    aux autres modules, "getready" ne s'arrête jamais à une seule catégorie (voir
+    orchestrator.ts, defaultBeautyModules : shopping/getready restent transverses), mais son
+    contenu doit rester dans les catégories réellement choisies : une utilisatrice focus
+    "dents" ne doit jamais voir "Manucure" ou "Épilation" apparaître par défaut. Chaque
+    catégorie couvre à elle seule au moins 3 jours différents avec 2 items chacun, pour
+    respecter buildGetReadySchema (3 à 5 groupes, 2 à 8 items par groupe) même si elle est
+    choisie seule. */
+const FOCUS_GETREADY: Record<string, [string, string[]][]> = {
+  peau: [["J-7", ["Masque hydratant", "Repérer un soin adapté"]], ["La veille", ["Masque apaisant", "Préparer la trousse de soin"]], ["Jour J", ["Routine soin complète", "Écran solaire avant de sortir"]]],
+  cheveux: [["J-7", ["Soin profond cheveux", "Démêlage en douceur"]], ["J-2", ["Brushing ou coiffure d'essai", "Repérer la coiffure du jour"]], ["Jour J", ["Coiffure", "Retouches de dernière minute"]]],
+  levres: [["J-2", ["Gommage lèvres", "Repérer la teinte du jour"]], ["La veille", ["Baume nourrissant", "Préparer le nécessaire lèvres"]], ["Jour J", ["Baume avant le maquillage", "Contour des lèvres soigné"]]],
+  dents: [["J-7", ["Contrôle ou détartrage si besoin", "Renouveler le stock de fil dentaire"]], ["La veille", ["Brossage et fil dentaire soigné", "Éviter les aliments qui tachent"]], ["Jour J", ["Brossage juste avant de sortir", "Chewing-gum sans sucre ou bain de bouche"]]],
+  corps: [["J-7", ["Épilation ou rasage", "Gommage corps"]], ["J-2", ["Hydratation renforcée", "Repérer la tenue adaptée"]], ["Jour J", ["Hydratation corps", "Parfum ou brume corporelle"]]],
+  ongles: [["J-7", ["Repérer un modèle de manucure", "Limer et préparer les ongles"]], ["J-2", ["Manucure", "Séchage et finitions"]], ["Jour J", ["Retouches si besoin", "Vérifier le vernis"]]],
+  "bien-etre": [["J-7", ["Bloquer un moment pour soi dans l'agenda", "Prévoir une activité relaxante"]], ["La veille", ["Coucher tôt", "Moment sans écran"]], ["Jour J", ["Moment calme avant de sortir", "Respiration ou étirements"]]],
+};
+const GETREADY_DAY_ORDER = ["J-7", "J-2", "La veille", "Jour J"];
 
 /** Ordonne les trois looks pour que celui qui correspond au style détecté arrive en premier. */
 const BEAUTY_LOOKS = [
@@ -299,6 +340,12 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     // Volontairement modeste (2-3 id par groupe, pas jusqu'au maximum autorisé) : la maquette
     // n'a aucune notion de budget, un choix trop généreux ferait dépasser le garde-fou
     // "total ≤ 3x budget" (evals/guardrails.ts) sans que ce soit un vrai signal de régression.
+    // Les id reçus sont déjà filtrés côté serveur sur les seules catégories choisies au
+    // Focus (voir orchestrator.ts, beautyCandidates()) : pour un focus "dents" seul, ce sont
+    // uniquement des produits dentaires. Des noms de groupe comme "Soin"/"Maquillage" ne
+    // seraient donc pas juste décoratifs mais activement trompeurs (une brosse à dents
+    // rangée sous "Maquillage"), d'où des intitulés neutres ici plutôt que liés à une
+    // catégorie beauté précise.
     const ids = enumValuesAt(schema, ["groups", "itemIds"]);
     if (ids.length < 2) return null; // laisse fabricate() générique prendre le relais
     const groupA = ids.slice(0, Math.min(3, Math.max(2, Math.floor(ids.length / 2))));
@@ -306,8 +353,8 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     const groupB = rest.length >= 2 ? rest.slice(0, 3) : groupA;
     return {
       groups: [
-        { group: "Soin", itemIds: groupA },
-        { group: "Maquillage", itemIds: groupB },
+        { group: "Essentiels", itemIds: groupA },
+        { group: "Compléments", itemIds: groupB },
       ],
     };
   },
@@ -397,13 +444,13 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     // réel choisi au wizard. Si "peau" n'en fait pas partie, les objectifs par défaut ne
     // doivent pas parler de teint : ce serait exactement le bug qu'on corrige (un focus
     // "dents" ne doit jamais produire des objectifs de peau par défaut).
-    const focusList = user.match(/Catégories choisies par l'utilisatrice[^:]*:\s*([^.\n]+)\./)?.[1] ?? "";
+    const focusList = focusListOf(user);
     const hasPeauFocus = !focusList || /\bpeau\b/i.test(focusList);
     let objectifs: string[];
     if (hasPeauFocus) {
       objectifs = /tache|hyperpigment/i.test(raw) ? ["Uniformiser le teint", "Hydrater"] : /bouton|acn[ée]/i.test(raw) ? ["Calmer les imperfections", "Hydrater sans graisser"] : ["Peau nette et hydratée", "Teint lumineux"];
     } else {
-      const picked = FOCUS_OBJECTIFS.filter(([, re]) => re.test(focusList)).flatMap(([, , objs]) => objs);
+      const picked = focusIdsOf(focusList).flatMap((id) => FOCUS_OBJECTIFS[id]!);
       objectifs = picked.length ? picked.slice(0, 4) : ["Routine simple", "Prendre soin de moi"];
     }
     return { peau, cheveux, objectifs, style };
@@ -432,14 +479,19 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
       nails: [{ style: "french", name: "French rosée" }, { style: "dots", name: "Perles" }, { style: "fleur", name: "Petite fleur" }, { style: "diag", name: "Diagonale" }],
     };
   },
-  getready: () => ({
-    groups: [
-      { group: "J-7", items: ["Masque hydratant", "Épilation ou rasage", "Soin profond cheveux"], adviceIds: [] },
-      { group: "J-2", items: ["Manucure", "Test du look maquillage en entier", "Repérer la tenue"], adviceIds: [] },
-      { group: "La veille", items: ["Masque apaisant", "Coucher tôt", "Préparer la trousse"], adviceIds: [] },
-      { group: "Jour J", items: ["Routine soin complète", "Coiffure", "Maquillage deux heures avant"], adviceIds: [] },
-    ],
-  }),
+  getready: (user) => {
+    const focusList = focusListOf(user);
+    const ids = focusIdsOf(focusList);
+    if (!focusList || /\bpeau\b/i.test(focusList)) ids.push("peau");
+    const byDay: Record<string, string[]> = {};
+    for (const id of ids.length ? ids : ["peau"]) {
+      for (const [day, items] of FOCUS_GETREADY[id]!) (byDay[day] ??= []).push(...items);
+    }
+    // items.max(8) dans buildGetReadySchema : un focus qui combine beaucoup de catégories
+    // peut dépasser 8 sur un même jour, d'où le plafond explicite.
+    const groups = GETREADY_DAY_ORDER.filter((d) => byDay[d]?.length).map((group) => ({ group, items: byDay[group]!.slice(0, 8), adviceIds: [] as string[] }));
+    return { groups };
+  },
   hairCare: () => ({
     daily: [{ step: "Hydrater les longueurs", why: "Un geste rapide qui évite la sécheresse entre deux lavages", adviceIds: [] }],
     weekly: [

@@ -105,7 +105,11 @@ export function subtitleOf(p: Project): string {
   }
   if (p.studio === "beauty") {
     const pf = p.modules.profile;
-    return pf ? `${pf.style} · peau ${pf.peau.toLowerCase()}` : "Génération en cours";
+    if (!pf) return "Génération en cours";
+    // "peau X" n'a rien à faire dans le sous-titre d'un projet qui ne travaille pas la peau
+    // (ex. focus "dents" seul) : le champ existe toujours en interne (voir buildProfileSchema)
+    // mais ne doit s'afficher que si l'utilisatrice l'a réellement choisi au Focus.
+    return p.beautyFocus.includes("peau") ? `${pf.style} · peau ${pf.peau.toLowerCase()}` : pf.style;
   }
   const yes = p.guestList.filter(g => g.status === "Vient").length;
   return `${p.modules.theme ? p.modules.theme.name : p.title} · ${yes}/${p.guests ?? "?"} confirmées · ${fcfa(p.budget)}`;

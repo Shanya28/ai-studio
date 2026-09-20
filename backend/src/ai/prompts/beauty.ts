@@ -46,10 +46,10 @@ Le champ peau et le champ cheveux existent toujours, même quand ce ne sont pas 
     `Tu proposes deux à trois rituels de bien-être hebdomadaires simples et réalistes (pas des to-do listes de soin, de vrais moments : bain, lecture, moment sans écran...). Tu peux citer un conseil sur le parfum ou le rasage/épilation parmi cette liste si c'est pertinent pour l'utilisatrice, uniquement par id, jamais une marque de parfum ou un conseil inventé.\n${adviceBlock(advice)}`
   ),
   shopping: (products: BeautyCatalogItem[]) => base(
-    `Tu choisis des produits UNIQUEMENT parmi ce catalogue réel, groupés par usage, en restant dans le budget annoncé. Jamais un produit hors catalogue, jamais un prix inventé : tu donnes seulement leur id.\n${productsBlock(products)}`
+    `Tu choisis des produits UNIQUEMENT parmi ce catalogue réel, groupés par usage, en restant dans le budget annoncé. Jamais un produit hors catalogue, jamais un prix inventé : tu donnes seulement leur id. Les groupes que tu nommes doivent rester neutres sur la catégorie (ex. "Essentiels", "Compléments") plutôt que d'utiliser un mot comme "Soin" ou "Maquillage" qui suggérerait une catégorie non choisie par l'utilisatrice.\n${productsBlock(products)}`
   ),
   getready: (advice: BeautyAdviceEntry[]) => base(
-    `Tu construis un plan de préparation avant un événement, de sept jours avant jusqu'au jour même. Pour chaque étape du plan, tu peux rattacher jusqu'à deux conseils parmi cette liste, uniquement par id.\n${adviceBlock(advice)}`
+    `Tu construis un plan de préparation avant un événement, de sept jours avant jusqu'au jour même. Ce plan reste transverse (toujours généré, même pour un focus étroit), mais son CONTENU doit rester dans les catégories choisies par l'utilisatrice (voir le contexte ci-dessus) : pour un focus "dents" seul par exemple, chaque étape parle de dents, jamais de manucure, d'épilation ou de coiffure. Pour chaque étape du plan, tu peux rattacher jusqu'à deux conseils parmi cette liste, uniquement par id.\n${adviceBlock(advice)}`
   ),
 } as const;
 

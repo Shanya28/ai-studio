@@ -31,7 +31,15 @@ export function filterBeautyCatalog(input: CatalogFilterInput, opts?: { max?: nu
   let result = byBudget(bySkin(byCategory(BEAUTY_CATALOG)));
   if (result.length < 6) result = bySkin(byCategory(BEAUTY_CATALOG));
   if (result.length < 6) result = byCategory(BEAUTY_CATALOG);
-  if (result.length < 6) result = BEAUTY_CATALOG;
+  // Le repli s'arrête ici : au-delà, la seule contrainte qui reste est la catégorie, et elle
+  // ne doit JAMAIS sauter pour atteindre un seuil arbitraire de 6 (voir le docstring
+  // ci-dessus, "on élargit en retirant d'abord la contrainte de budget puis... celle de
+  // peau", la catégorie n'en a jamais fait partie). Un focus "dents" avec seulement 3
+  // produits dentaires au catalogue doit renvoyer ces 3 produits, jamais tout le catalogue
+  // peau/cheveux en plus. `=== 0` reste un vrai filet de sécurité : chaque catégorie connue
+  // (FOCUS_CATEGORIES côté orchestrator) a toujours au moins un article réel, mais un id de
+  // catégorie invalide ne doit pas faire planter le module faute de candidat.
+  if (result.length === 0) result = BEAUTY_CATALOG;
 
   // Répartition équilibrée entre catégories représentées : sans ça, une catégorie avec
   // beaucoup d'entrées (ex. soin visage) écraserait les autres (ex. cheveux, corps) dans les

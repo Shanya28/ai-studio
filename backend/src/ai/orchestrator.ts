@@ -98,7 +98,7 @@ const beautyCtx = (p: Project) => {
   // en français ajoutée sur la même ligne finirait par mentionner "peau" elle-même
   // (ex. "jamais sur la peau par défaut") et fausserait cette lecture.
   lines.push(`Catégories choisies par l'utilisatrice pour ce projet (étape "Focus" du wizard) : ${focusLabels}.`);
-  lines.push(`Les objectifs, conseils et routines doivent porter sur ces catégories ; si "peau" n'en fait pas partie, ne pars jamais sur des objectifs de peau par défaut.`);
+  lines.push(`Tout ce que tu génères (objectifs, conseils, routines, plan de préparation, achats) doit rester strictement dans ces catégories, jamais mélangé avec une autre : par exemple un focus "dents" seul ne doit jamais faire apparaître de manucure, d'épilation ou de conseils de peau, même à titre d'exemple ou par habitude.`);
   if (p.cheveuxType) lines.push(`Type de cheveux choisi par l'utilisatrice : ${p.cheveuxType}.`);
   if (p.tempsCheveux) lines.push(`Temps cheveux disponible par semaine : ${p.tempsCheveux}.`);
   return `${ctx(p)}\n${lines.join("\n")}`;
