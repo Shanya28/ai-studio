@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../env.js";
+import { store } from "../store/index.js";
 import { AiError } from "../ai/client.js";
 import { InsufficientCreditsError } from "../billing/index.js";
 
@@ -19,6 +20,16 @@ export function auth(req: AuthedRequest, res: Response, next: NextFunction) {
   } catch {
     res.status(401).json({ error: "Session expirée" });
   }
+}
+
+/** À monter après auth() : ADMIN_EMAILS (voir env.ts) plutôt qu'un rôle en base, cohérent avec
+    un service à une seule opératrice pour l'instant. Coûte une lecture en base par requête,
+    négligeable vu le volume de la file d'attente de confirmation manuelle. */
+export async function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  const user = await store.findUserById(req.userId!);
+  if (!user || !env.adminEmails.includes(user.email.toLowerCase()))
+    return res.status(403).json({ error: "Accès réservé" });
+  next();
 }
 
 /** Limite simple en mémoire. Les appels modèle coûtent de l'argent, ils sont limités à part. */

@@ -1,14 +1,14 @@
-import type { AppState, Project, PricingConfig, BillingState, PaymentSummary, PublicInvite } from "./types";
+import type { AppState, Project, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment } from "./types";
 import { api, authToken } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, fcfa } from "./lib/palettes";
 import { ZONES, ZONES_BRAND, ZONES_BEAUTY } from "./lib/zones";
 
-const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription"]);
+const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin-paiements"]);
 
 export const state: AppState = {
   view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, askOpen: false, flash: null, fxBusy: null,
   projects: [], projectsLoaded: false, projectsLoading: false, current: null, rsvpDone: false, user: null, authNext: null, authTab: null,
-  auth: { mode: "login", email: "", password: "", name: "", legalAccepted: false, error: null, busy: false },
+  auth: { mode: "login", email: "", password: "", name: "", legalAccepted: false, forgotSent: false, error: null, busy: false },
   genStatus: {}, briefReceived: false,
   draft: {
     studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000,
@@ -19,12 +19,15 @@ export const state: AppState = {
   pricingConfig: null, pricingLoading: false,
   billing: null, billingLoading: false,
   payments: [], paymentsLoaded: false,
+  adminPending: [], adminPendingLoaded: false, adminPendingLoading: false,
   checkout: {
     kind: null, planCode: null, period: "monthly", packId: null, method: null,
-    paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, busy: false, error: null,
+    paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, status: null, busy: false, error: null,
   },
   creditGate: null,
   publicInvite: null, publicInviteSlug: null, publicInviteError: null, publicRsvpDone: false,
+  resetPassword: { token: null, password: "", busy: false, error: null, done: false },
+  accountDelete: { password: "", confirming: false, busy: false, error: null },
 };
 
 export const $ = (s: string): HTMLElement | null => document.querySelector(s);
@@ -97,6 +100,7 @@ export function go(v: string, tab?: string): void {
   if (["dashboard", "projects", "assets"].includes(v)) loadProjects();
   if (v === "pricing") loadPricingConfig();
   if (v === "subscription") { loadBillingState(); loadPayments(); }
+  if (v === "admin-paiements") loadAdminPending();
 }
 
 /** Reconstruit l'état depuis le hash courant (chargement initial et retour/avance
@@ -106,7 +110,12 @@ export function go(v: string, tab?: string): void {
     même de savoir si une session existe. */
 export function restoreFromHash(): boolean {
   const h = location.hash;
-  let m = h.match(/^#\/project\/([^/]+)\/([^/]+)$/);
+  // Géré ici et pas seulement dans main.ts (comme #/i/:slug) : sinon un clic sur le lien de
+  // réinitialisation pendant que l'appli tourne déjà dans cet onglet ne change que le hash
+  // (navigation dans le document, pas un vrai rechargement) et popstate ne le reconnaît pas.
+  let m = h.match(/^#\/reset-password\?token=([^&]+)$/);
+  if (m) { openResetPassword(m[1]!); return true; }
+  m = h.match(/^#\/project\/([^/]+)\/([^/]+)$/);
   if (m) {
     if (!authToken()) { state.authNext = "project"; state.authTab = m[2]!; state.view = "auth"; return true; }
     state.current = m[1]!; state.view = "project"; state.tab = m[2]!;
@@ -118,7 +127,13 @@ export function restoreFromHash(): boolean {
     const v = m[1]!;
     if (PROTECTED.has(v) && !authToken()) { state.authNext = v; state.view = "auth"; return true; }
     state.view = v;
+    // Mêmes chargements que go() : sinon un chargement direct sur #/pricing (lien partagé,
+    // rechargement de page, retour navigateur) affiche une page sans données, jamais rattrapée
+    // puisque rien d'autre ne les redemande (constaté en testant #/pricing après rechargement).
     if (["dashboard", "projects", "assets"].includes(v) && !state.projectsLoaded) loadProjects();
+    if (v === "pricing") loadPricingConfig();
+    if (v === "subscription") { loadBillingState(); loadPayments(); }
+    if (v === "admin-paiements") loadAdminPending();
     return true;
   }
   return false;
@@ -129,6 +144,13 @@ export async function loadPublicInvite(slug: string): Promise<void> {
   try { state.publicInvite = await api<PublicInvite>(`/public/i/${slug}`); }
   catch { state.publicInviteError = "Invitation introuvable, le lien a peut-être expiré."; }
   renderFn();
+}
+
+/** Rien à charger ici (contrairement à loadPublicInvite) : le jeton lui-même n'est vérifié
+    qu'à la soumission, POST /auth/reset-password (voir views/reset-password.ts). */
+export function openResetPassword(token: string): void {
+  state.view = "reset-password";
+  state.resetPassword = { token, password: "", busy: false, error: null, done: false };
 }
 
 export const progress = (p: Project): number => p.progress;
@@ -209,4 +231,14 @@ export async function loadPayments(): Promise<void> {
   if (!authToken()) return;
   try { state.payments = await api<PaymentSummary[]>("/billing/payments"); state.paymentsLoaded = true; renderFn(); }
   catch (err: any) { toast(err.message); }
+}
+
+/** 403 pour qui n'est pas dans ADMIN_EMAILS : géré comme une liste simplement vide plutôt
+    qu'une page d'erreur, l'essentiel de la garde étant déjà côté serveur. */
+export async function loadAdminPending(): Promise<void> {
+  if (!authToken()) return;
+  state.adminPendingLoading = true; renderFn();
+  try { state.adminPending = await api<AdminPendingPayment[]>("/admin/paiements"); state.adminPendingLoaded = true; }
+  catch (err: any) { toast(err.message); }
+  state.adminPendingLoading = false; renderFn();
 }

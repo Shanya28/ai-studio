@@ -37,5 +37,18 @@ export function Profile(): string {
       <div class="kv"><span>Budget habituel</span><b>${fcfa(d.budget)}</b></div>
       <div class="kv"><span>Taille d'événement</span><b>${d.guests} personnes</b></div></div>
 
-    <button class="btn" style="margin-top:18px" id="pf-save">Enregistrer</button></main></div>`;
+    <button class="btn" style="margin-top:18px" id="pf-save">Enregistrer</button>
+
+    <div class="card" style="margin-top:34px;border-color:#E7B9B9"><h3 style="color:#A6555E">Zone dangereuse</h3>
+      ${!state.accountDelete.confirming ? `
+      <p class="note">Supprime ton compte et tout ce qu'il contient : projets, invitations, historique. Irréversible.</p>
+      <button class="btn ghost sm" style="margin-top:10px;color:#A6555E;border-color:#E7B9B9" data-act="account-delete-start">Supprimer mon compte</button>` : `
+      <p class="note">Cette action est <strong>irréversible</strong>. Entre ton mot de passe pour confirmer.</p>
+      <input class="inp" id="ad-pass" type="password" placeholder="Mot de passe" style="margin-top:10px;max-width:280px">
+      ${state.accountDelete.error ? `<p style="color:#A6555E;font-size:13.5px;margin-top:10px">${esc(state.accountDelete.error)}</p>` : ""}
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn sm" style="background:#A6555E" data-act="account-delete-confirm" ${state.accountDelete.busy ? "disabled" : ""}>${state.accountDelete.busy ? "…" : "Confirmer la suppression"}</button>
+        <button class="btn ghost sm" data-act="account-delete-cancel">Annuler</button>
+      </div>`}
+    </div></main></div>`;
 }

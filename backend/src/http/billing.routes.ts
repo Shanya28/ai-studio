@@ -15,12 +15,15 @@ export const billingRoutes = Router();
 const billingReadLimit = rateLimit(60, 60 * 1000);
 const writeLimit = rateLimit(120, 60 * 1000);
 
-/** Public : la section Tarifs doit s'afficher déconnectée. */
+/** Public : la section Tarifs doit s'afficher déconnectée. paymentProvider permet au frontend
+    de n'afficher que les moyens de paiement réellement câblés (voir checkout.ts : en mode
+    momo_manual, seul MTN MoMo est proposé, pas Moov Money ni carte). */
 billingRoutes.get("/config", asyncRoute(async (_req, res) => {
   const { plans, creditPacks } = getPricingConfig();
   res.json({
     plans: plans.map((p) => ({ ...p, yearlySavingsFcfa: yearlySavingsFcfa(p), yearlySavingsPercent: yearlySavingsPercent(p) })),
     creditPacks,
+    paymentProvider,
   });
 }));
 
@@ -52,6 +55,11 @@ const CheckoutBody = z.discriminatedUnion("kind", [
 /** Le montant est toujours recalculé ici à partir de la table de prix, jamais reçu du client. */
 billingRoutes.post("/checkout", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
   const body = CheckoutBody.parse(req.body);
+  // Tant qu'aucun agrégateur n'est branché, seul MTN MoMo a une confirmation manuelle
+  // possible (voir momo-manual-provider.ts) : Moov Money et carte resteraient bloqués en
+  // "pending" pour toujours si on laissait passer la commande.
+  if (paymentProvider === "momo_manual" && body.method !== "mtn_momo")
+    return res.status(400).json({ error: "Seul MTN MoMo est disponible pour le moment." });
   let amountFcfa: number;
   let planCode: "creator" | null = null;
   let period: "monthly" | "yearly" | null = null;
@@ -87,6 +95,23 @@ billingRoutes.post("/checkout", writeLimit, asyncRoute(async (req: AuthedRequest
 
 billingRoutes.get("/payments", billingReadLimit, asyncRoute(async (req: AuthedRequest, res) => {
   res.json(await store.listPayments(req.userId!));
+}));
+
+/** La cliente déclare avoir envoyé le MoMo : passe le paiement en "processing" (file d'attente
+    visible depuis /admin/paiements) mais n'octroie jamais rien elle-même, contrairement à
+    /_dev/resolve qui, lui, est réservé au bac à sable. reference est ce qu'elle a pu relever
+    (nom, numéro, référence de transaction) pour aider l'opératrice à recouper avec son appli. */
+billingRoutes.post("/momo/mark-sent", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  if (paymentProvider !== "momo_manual") return res.status(404).json({ error: "Introuvable" });
+  const { paymentId, reference } = z.object({
+    paymentId: z.string().min(1),
+    reference: z.string().max(140).optional(),
+  }).parse(req.body);
+  const payment = await store.getPayment(paymentId);
+  if (!payment || payment.userId !== req.userId) return res.status(404).json({ error: "Paiement introuvable" });
+  if (payment.status !== "pending") return res.json({ ok: true, status: payment.status });
+  await store.updatePaymentStatus(paymentId, "processing", reference || undefined);
+  res.json({ ok: true, status: "processing" });
 }));
 
 /** Déclencheur de développement : résout un paiement bac à sable pour tester le parcours

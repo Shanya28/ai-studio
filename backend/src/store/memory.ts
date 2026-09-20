@@ -10,6 +10,7 @@ export function memoryStore(): Store {
   const payments = new Map<string, PaymentRow>();
   const ledger = new Map<string, CreditLedgerEntry[]>();
   const processedWebhooks = new Set<string>();
+  const passwordResets = new Map<string, { userId: string; expiresAt: string }>();
   const id = () => Math.random().toString(36).slice(2, 12);
   return {
     async createUser(u) {
@@ -22,6 +23,24 @@ export function memoryStore(): Store {
     },
     async findUserById(uid) { return users.get(uid) ?? null; },
     async updatePrefs(uid, prefs) { const u = users.get(uid); if (u) u.prefs = prefs; },
+    async updatePassword(uid, passwordHash) { const u = users.get(uid); if (u) u.passwordHash = passwordHash; },
+    async deleteUser(uid) {
+      users.delete(uid);
+      for (const [pid, p] of projects) if (p.userId === uid) projects.delete(pid);
+      subscriptions.delete(uid);
+      for (const [payId, pay] of payments) if (pay.userId === uid) payments.delete(payId);
+      ledger.delete(uid);
+      for (const [t, r] of passwordResets) if (r.userId === uid) passwordResets.delete(t);
+    },
+
+    async createPasswordReset(userId, tokenHash, expiresAt) { passwordResets.set(tokenHash, { userId, expiresAt }); },
+    async consumePasswordReset(tokenHash) {
+      const r = passwordResets.get(tokenHash);
+      passwordResets.delete(tokenHash); // à usage unique même si expiré ou déjà utilisé
+      if (!r || r.expiresAt < new Date().toISOString()) return null;
+      return { userId: r.userId };
+    },
+
     async saveProject(p) { projects.set(p.id, p); return p; },
     async listProjects(userId) {
       return [...projects.values()].filter((p) => p.userId === userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -91,6 +110,11 @@ export function memoryStore(): Store {
       if (processedWebhooks.has(key)) return false;
       processedWebhooks.add(key); // synchrone : pas de fenêtre de course en mode mémoire
       return true;
+    },
+
+    async listPaymentsByStatus(status, provider) {
+      return [...payments.values()].filter((p) => p.status === status && p.provider === provider)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     },
   };
 }

@@ -21,7 +21,7 @@ export type BillingPeriod = "monthly" | "yearly";
 export type PaymentStatus = "pending" | "processing" | "successful" | "failed" | "cancelled" | "refunded";
 export type PaymentKind = "subscription" | "credit_pack";
 export type PaymentMethod = "mtn_momo" | "moov_money" | "card";
-export type PaymentProviderId = "sandbox" | "kkiapay";
+export type PaymentProviderId = "sandbox" | "kkiapay" | "momo_manual";
 
 export type PaymentRow = {
   id: string;
@@ -63,6 +63,16 @@ export interface Store {
   findUserByEmail(email: string): Promise<User | null>;
   findUserById(id: string): Promise<User | null>;
   updatePrefs(id: string, prefs: Record<string, unknown>): Promise<void>;
+  updatePassword(id: string, passwordHash: string): Promise<void>;
+  /** Cascade sur projects/subscriptions/payments/credit_ledger : voir schema.sql (on delete
+      cascade) pour Postgres. memory.ts la reproduit à la main, rien n'y étant contraint par FK. */
+  deleteUser(id: string): Promise<void>;
+
+  /** Jeton à usage unique, jamais stocké en clair (voir domain/passwordReset.ts pour le hachage) :
+      une fuite de la base ne suffit pas à réinitialiser un compte à la place de sa propriétaire. */
+  createPasswordReset(userId: string, tokenHash: string, expiresAt: string): Promise<void>;
+  consumePasswordReset(tokenHash: string): Promise<{ userId: string } | null>;
+
   saveProject(p: Project): Promise<Project>;
   listProjects(userId: string): Promise<Project[]>;
   getProject(id: string, userId?: string): Promise<Project | null>;
@@ -93,6 +103,10 @@ export interface Store {
       (le traitement peut continuer), false si déjà revendiqué (doublon à ignorer). Utilisé
       comme verrou, pas comme simple journal : appelé avant tout effet de bord, jamais après. */
   claimWebhookEvent(provider: PaymentProviderId, eventId: string, paymentId: string): Promise<boolean>;
+
+  /** File d'attente des paiements MoMo manuels que la cliente dit avoir envoyés, à vérifier
+      et confirmer à la main (voir http/admin.routes.ts) : jamais un succès automatique. */
+  listPaymentsByStatus(status: PaymentStatus, provider: PaymentProviderId): Promise<PaymentRow[]>;
 }
 
 // Bloque tout ce qui importe { store } (donc le démarrage du serveur, voir index.ts) tant que

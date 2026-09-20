@@ -1,9 +1,10 @@
 import express from "express";
-import { env, aiMode, storeMode, imageMode, paymentMode } from "./env.js";
+import { env, aiMode, storeMode, imageMode, paymentMode, emailMode } from "./env.js";
 import { authRoutes } from "./http/auth.routes.js";
 import { projectRoutes } from "./http/projects.routes.js";
 import { publicRoutes } from "./http/public.routes.js";
 import { billingRoutes, billingWebhookHandler } from "./http/billing.routes.js";
+import { adminRoutes } from "./http/admin.routes.js";
 import { errorHandler } from "./http/middleware.js";
 
 export function createApp() {
@@ -21,11 +22,12 @@ export function createApp() {
   });
   app.options("*", (_req, res) => res.sendStatus(204));
 
-  app.get("/health", (_req, res) => res.json({ ok: true, ai: aiMode, store: storeMode, images: imageMode, payments: paymentMode }));
+  app.get("/health", (_req, res) => res.json({ ok: true, ai: aiMode, store: storeMode, images: imageMode, payments: paymentMode, email: emailMode }));
   app.use("/auth", authRoutes);
   app.use("/projects", projectRoutes);
   app.use("/public", publicRoutes);
   app.use("/billing", billingRoutes);
+  app.use("/admin", adminRoutes);
   app.use(errorHandler);
   return app;
 }

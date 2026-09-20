@@ -60,6 +60,30 @@ export function pgStore(connectionString: string): Store {
     async updatePrefs(id, prefs) {
       await pool.query(`update users set prefs=$2 where id=$1`, [id, prefs]);
     },
+    async updatePassword(id, passwordHash) {
+      await pool.query(`update users set password_hash=$2 where id=$1`, [id, passwordHash]);
+    },
+    async deleteUser(id) {
+      // Les autres tables ont "on delete cascade"/"on delete set null" vers users(id) : une
+      // seule suppression ici nettoie projects, subscriptions, payments, credit_ledger,
+      // password_resets, et anonymise ai_calls (voir schema.sql).
+      await pool.query(`delete from users where id=$1`, [id]);
+    },
+    async createPasswordReset(userId, tokenHash, expiresAt) {
+      await pool.query(`insert into password_resets (token_hash, user_id, expires_at) values ($1,$2,$3)`, [tokenHash, userId, expiresAt]);
+    },
+    async consumePasswordReset(tokenHash) {
+      // "delete ... returning" en une seule requête : à usage unique même sous concurrence,
+      // pas de fenêtre entre une lecture et une suppression séparées. Supprimé qu'il soit
+      // expiré ou non (jamais réutilisable), mais un jeton expiré ne renvoie personne.
+      const { rows } = await pool.query(
+        `delete from password_resets where token_hash=$1 returning user_id, expires_at`,
+        [tokenHash]
+      );
+      const r = rows[0];
+      if (!r || new Date(r.expires_at).toISOString() < new Date().toISOString()) return null;
+      return { userId: r.user_id };
+    },
     async saveProject(p) {
       await pool.query(
         `insert into projects (id, user_id, studio, title, link, data, updated_at)
@@ -182,6 +206,14 @@ export function pgStore(connectionString: string): Store {
         [provider, eventId, paymentId]
       );
       return rows.length > 0;
+    },
+
+    async listPaymentsByStatus(status, provider) {
+      const { rows } = await pool.query(
+        `select * from payments where status=$1 and provider=$2 order by created_at asc`,
+        [status, provider]
+      );
+      return rows.map(toPayment);
     },
   };
 }

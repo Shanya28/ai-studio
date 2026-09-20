@@ -19,6 +19,8 @@ import { Terms } from "./views/legal-terms";
 import { Privacy } from "./views/legal-privacy";
 import { Cookies } from "./views/legal-cookies";
 import { Refund } from "./views/legal-refund";
+import { ResetPassword } from "./views/reset-password";
+import { AdminPayments } from "./views/admin-payments";
 
 /* ---------- RENDER ---------- */
 export function render(): void {
@@ -32,7 +34,8 @@ export function render(): void {
             v === "checkout-success" ? CheckoutSuccess() : v === "checkout-failure" ? CheckoutFailure() :
               v === "subscription" ? Subscription() :
                 v === "cgu" ? Terms() : v === "confidentialite" ? Privacy() : v === "cookies" ? Cookies() : v === "remboursement" ? Refund() :
-                  Project();
+                  v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? AdminPayments() :
+                    Project();
   if (v === "landing" && !state.heroLock) state.heroTimer = setInterval(() => {
     const o = STUDIOS.map(x => x.id); state.hero = o[(o.indexOf(state.hero || "event") + 1) % o.length]!; render();
   }, 5200);

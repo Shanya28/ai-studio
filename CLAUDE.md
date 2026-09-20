@@ -100,11 +100,17 @@ evals/                       jeu d'évaluations de pertinence (npm run eval), di
 
 La feuille de route initiale (câbler le frontend, l'extraire en projet Vite, diffuser en flux, brancher les images, journaliser les appels, évaluer la pertinence) est terminée. Les priorités suivantes se décident à l'usage plutôt que d'en fabriquer d'avance ; voir « Limites connues côté frontend » ci-dessous pour les manques déjà identifiés.
 
+## Authentification, paiement et emails
+
+- **Mot de passe oublié.** `POST /auth/forgot-password` / `POST /auth/reset-password` (backend/src/http/auth.routes.ts), jeton à usage unique haché en base (`backend/src/domain/passwordReset.ts`, table `password_resets`), jamais stocké en clair. L'email part via `backend/src/email/index.ts` (API Resend, `RESEND_API_KEY`) ; sans clé, le lien est journalisé côté serveur au lieu d'être envoyé (mode maquette, même esprit que l'IA et les images).
+- **Suppression de compte.** `DELETE /auth/me` (mot de passe requis en plus du jeton de session), `store.deleteUser()` : cascade Postgres (`on delete cascade`/`set null`, voir schema.sql) reproduite à la main dans `memory.ts`. Bouton dans Profil, sous « Zone dangereuse ».
+- **Paiement.** Trois modes dérivés de la présence de variables d'environnement (`backend/src/env.ts`, `paymentMode`) : `kkiapay` (`KKIAPAY_SECRET`, non implémenté, lève volontairement), `momo_manual` (`MOMO_MANUAL_NUMBER`, la cliente paie à la main sur ce numéro puis confirme, `POST /billing/momo/mark-sent`), sinon `sandbox`. La confirmation manuelle des paiements `momo_manual` se fait depuis `#/admin-paiements` (`backend/src/http/admin.routes.ts`, réservé à `ADMIN_EMAILS`), qui appelle `settlePayment()` exactement comme un webhook réel le ferait.
+- **Espace admin.** `requireAdmin` (backend/src/http/middleware.ts) : une liste d'emails (`ADMIN_EMAILS`), pas un rôle en base, cohérent avec un service à une seule opératrice pour l'instant.
+
 ## Limites connues côté frontend
 
 - Pas d'historique serveur : les actions IA de module (`/regenerate`) n'ont pas de bouton « Annuler ».
-- La date et le lieu d'un événement ne sont pas modifiables après création (`PATCH /projects/:id` ne les expose pas).
-- La page publique d'invitation (`Public()`) est un aperçu dans l'application, pas une URL publique indépendante : le vrai routage attend un outil dédié (React Router ou équivalent) plutôt que le routeur maison actuel.
+- La confirmation des paiements MoMo manuels est humaine, pas automatique : pas de webhook, l'opératrice vérifie dans son appli MoMo avant de confirmer depuis `#/admin-paiements`.
 
 ## À ne pas faire
 

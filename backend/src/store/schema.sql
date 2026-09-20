@@ -85,3 +85,12 @@ create table if not exists webhook_events (
   processed_at timestamptz not null default now(),
   primary key (provider, event_id)
 );
+
+-- Jetons de réinitialisation de mot de passe : jamais le jeton en clair (voir
+-- domain/passwordReset.ts), à usage unique, courte durée de vie.
+create table if not exists password_resets (
+  token_hash text primary key,
+  user_id    uuid not null references users(id) on delete cascade,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);

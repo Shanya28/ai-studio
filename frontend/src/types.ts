@@ -112,13 +112,16 @@ export interface DraftState {
 }
 
 export interface AuthFormState {
-  mode: "login" | "register";
+  mode: "login" | "register" | "forgot";
   email: string;
   password: string;
   name: string;
   /** Case à cocher active, jamais une phrase passive sous le bouton : preuve d'un
       consentement explicite aux CGU/confidentialité, opposable en cas de contrôle. */
   legalAccepted: boolean;
+  /** Vrai une fois la demande de lien envoyée (mode "forgot") : remplace le formulaire par
+      le message de confirmation, jamais une nouvelle page. */
+  forgotSent: boolean;
   error: string | null;
   busy: boolean;
 }
@@ -147,7 +150,12 @@ export interface PlanDef {
 
 export interface CreditPackDef { id: string; credits: number; priceFcfa: number; label: string; }
 
-export interface PricingConfig { plans: PlanDef[]; creditPacks: CreditPackDef[]; }
+export interface PricingConfig {
+  plans: PlanDef[];
+  creditPacks: CreditPackDef[];
+  /** "momo_manual" restreint le choix de moyen de paiement à MTN MoMo, voir views/checkout.ts. */
+  paymentProvider: "sandbox" | "kkiapay" | "momo_manual";
+}
 
 export interface BillingState {
   plan: PlanCode;
@@ -170,6 +178,13 @@ export interface PaymentSummary {
   createdAt: string;
 }
 
+/** Réponse de GET /admin/paiements (backend/src/http/admin.routes.ts), réservée à ADMIN_EMAILS :
+    un PaymentSummary de plus, avec l'email de la cliente pour recouper avec l'appli MoMo. */
+export interface AdminPendingPayment extends PaymentSummary {
+  userEmail: string;
+  providerRef: string | null;
+}
+
 export interface CheckoutFormState {
   kind: "subscription" | "credit_pack" | null;
   planCode: "creator" | null;
@@ -180,6 +195,9 @@ export interface CheckoutFormState {
   amountFcfa: number | null;
   redirectUrl: string | null;
   instructions: string | null;
+  /** "pending" (instructions affichées) vs "processing" (déjà marqué "j'ai payé", en attente
+      de confirmation manuelle) : voir views/checkout.ts, mode momo_manual. */
+  status: string | null;
   busy: boolean;
   error: string | null;
 }
@@ -217,6 +235,11 @@ export interface AppState {
   billingLoading: boolean;
   payments: PaymentSummary[];
   paymentsLoaded: boolean;
+  /** Voir views/admin-payments.ts : n'importe qui peut ouvrir #/admin-paiements, seule
+      ADMIN_EMAILS y voit vraiment quelque chose, la garde réelle est côté serveur. */
+  adminPending: AdminPendingPayment[];
+  adminPendingLoaded: boolean;
+  adminPendingLoading: boolean;
   checkout: CheckoutFormState;
   /** Bannière affichée sur un 402 crédits insuffisants, jamais un blocage muet. */
   creditGate: CreditGateState | null;
@@ -227,6 +250,21 @@ export interface AppState {
   publicInviteSlug: string | null;
   publicInviteError: string | null;
   publicRsvpDone: boolean;
+
+  /** Écran ouvert via le lien reçu par email (#/reset-password?token=...), sans compte
+      chargé : voir views/reset-password.ts et loadResetPassword() dans state.ts. */
+  resetPassword: ResetPasswordState;
+
+  /** Zone dangereuse du profil (suppression de compte) : voir views/profile.ts. */
+  accountDelete: { password: string; confirming: boolean; busy: boolean; error: string | null };
+}
+
+export interface ResetPasswordState {
+  token: string | null;
+  password: string;
+  busy: boolean;
+  error: string | null;
+  done: boolean;
 }
 
 /** Réponse de GET /public/i/:slug (backend/src/http/public.routes.ts) : accessible sans

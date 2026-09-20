@@ -2,13 +2,14 @@ import { api, ApiError, setAuthToken } from "./lib/api";
 import type { GuestStatus, PaletteKey, Project } from "./types";
 import { invSVG } from "./lib/svg";
 import { invitationView } from "./lib/invitation";
-import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadBillingState } from "./state";
+import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadBillingState, loadAdminPending } from "./state";
 import { runFx } from "./fx";
-import { submitAuth } from "./views/auth";
+import { submitAuth, submitForgotPassword } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
 import { submitCreateBeauty, stepsFor } from "./views/createBeautyWizard";
 import { submitPublicRsvp } from "./views/public";
 import { submitInviteRsvp } from "./views/invite";
+import { submitResetPassword } from "./views/reset-password";
 import type { PaymentMethod, BoardNote } from "./types";
 import { PALETTES } from "./lib/palettes";
 
@@ -86,7 +87,13 @@ document.addEventListener("click", async e => {
     return;
   }
   if (el("#au-submit")) return submitAuth();
-  if (el("#au-switch")) { state.auth = { ...state.auth, mode: state.auth.mode === "login" ? "register" : "login", error: null }; return renderFn(); }
+  if (el("#au-forgot-submit")) return submitForgotPassword();
+  if (el("#rp-submit")) return submitResetPassword();
+  if (el("#au-mode-switch")) { state.auth = { ...state.auth, mode: state.auth.mode === "login" ? "register" : "login", error: null }; return renderFn(); }
+  if ((n = el("#au-switch"))) {
+    state.auth = { ...state.auth, mode: n.dataset.mode as any, error: null, forgotSent: false };
+    return renderFn();
+  }
   if (el("#au-pass-toggle")) {
     const inp = $("#au-pass") as HTMLInputElement;
     inp.type = inp.type === "password" ? "text" : "password";
@@ -168,6 +175,13 @@ document.addEventListener("click", async e => {
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
+  if ((n = el("[data-admin-confirm]"))) {
+    try {
+      await api(`/admin/paiements/${n.dataset.adminConfirm}/confirmer`, { method: "POST", body: { outcome: n.dataset.outcome } });
+      await loadAdminPending();
+    } catch (err: any) { toast(err.message); }
+    return;
+  }
   if ((n = el("[data-act]"))) {
     const a = n.dataset.act;
     if (a === "logout") {
@@ -175,6 +189,24 @@ document.addEventListener("click", async e => {
       setAuthToken(null);
       state.user = null; state.projects = []; state.projectsLoaded = false; state.current = null;
       return go("landing");
+    }
+    if (a === "account-delete-start") { state.accountDelete = { password: "", confirming: true, busy: false, error: null }; return renderFn(); }
+    if (a === "account-delete-cancel") { state.accountDelete = { password: "", confirming: false, busy: false, error: null }; return renderFn(); }
+    if (a === "account-delete-confirm") {
+      const password = ($("#ad-pass") as HTMLInputElement).value;
+      if (!password) { state.accountDelete.error = "Entre ton mot de passe."; return renderFn(); }
+      state.accountDelete.busy = true; state.accountDelete.error = null; renderFn();
+      try {
+        await api("/auth/me", { method: "DELETE", body: { password } });
+        setAuthToken(null);
+        state.user = null; state.projects = []; state.projectsLoaded = false; state.current = null;
+        state.accountDelete = { password: "", confirming: false, busy: false, error: null };
+        toast("Compte supprimé");
+        return go("landing");
+      } catch (err: any) {
+        state.accountDelete.busy = false; state.accountDelete.error = err.message || "Une erreur est survenue";
+        return renderFn();
+      }
     }
     if (a === "ai-send") return sendAI();
     if (a === "toggle-ask") { state.askOpen = !state.askOpen; renderFn(); if (state.askOpen) ($("#ai-in") as HTMLInputElement | null)?.focus(); return; }
@@ -240,7 +272,7 @@ document.addEventListener("click", async e => {
         planCode: n.dataset.pack ? null : "creator",
         period: n.dataset.pack ? null : (n.dataset.period as any) || state.checkout.period,
         packId: n.dataset.pack || null,
-        method: null, paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null,
+        method: null, paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, status: null,
         busy: false, error: null,
       };
       return go("checkout");
@@ -260,6 +292,15 @@ document.addEventListener("click", async e => {
         if (out.redirectUrl) window.location.href = out.redirectUrl; else renderFn();
       } catch (err: any) { state.checkout.busy = false; toast(err.message); renderFn(); }
       return;
+    }
+    if (a === "momo-mark-sent") {
+      const reference = ($("#momo-ref") as HTMLInputElement | null)?.value.trim() || undefined;
+      state.checkout.busy = true; renderFn();
+      try {
+        await api("/billing/momo/mark-sent", { method: "POST", body: { paymentId: state.checkout.paymentId, reference } });
+        state.checkout.status = "processing"; state.checkout.busy = false;
+      } catch (err: any) { state.checkout.busy = false; toast(err.message); }
+      return renderFn();
     }
     if (a === "dev-resolve") {
       try {
@@ -391,5 +432,9 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && target.id === "g-name") { e.preventDefault(); (document.querySelector('[data-act="add-guest"]') as HTMLElement | null)?.click(); }
   if (e.key === "Enter" && target.id === "rsvp-name") { e.preventDefault(); (document.querySelector('[data-rsvp-answer="Vient"]') as HTMLElement | null)?.click(); }
   if (e.key === "Enter" && target.id === "pub-rsvp-name") { e.preventDefault(); (document.querySelector('[data-pub-rsvp="Vient"]') as HTMLElement | null)?.click(); }
-  if (e.key === "Enter" && ["au-email", "au-pass", "au-name"].includes(target.id)) { e.preventDefault(); (document.getElementById("au-submit") as HTMLElement | null)?.click(); }
+  if (e.key === "Enter" && ["au-email", "au-pass", "au-name"].includes(target.id)) {
+    e.preventDefault();
+    (document.getElementById("au-submit") ?? document.getElementById("au-forgot-submit") as HTMLElement | null)?.click();
+  }
+  if (e.key === "Enter" && target.id === "rp-pass") { e.preventDefault(); (document.getElementById("rp-submit") as HTMLElement | null)?.click(); }
 });

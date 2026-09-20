@@ -23,9 +23,28 @@ function authVisual(): string {
   </div>`;
 }
 
+function forgotPanel(): string {
+  const a = state.auth;
+  if (a.forgotSent) return `<div class="field"><p class="sub" style="margin:0">Si un compte existe avec cet email, un lien de réinitialisation vient d'être envoyé. Vérifie aussi tes spams.</p>
+    <button class="chip" id="au-switch" data-mode="login" style="margin-top:16px">← Retour à la connexion</button></div>`;
+  return `<div class="field">
+    <label for="au-email">Email</label><input class="inp" id="au-email" type="email" value="${esc(a.email)}" style="margin-bottom:12px">
+    ${a.error ? `<p style="color:#A6555E;font-size:13.5px;margin-top:0">${esc(a.error)}</p>` : ""}
+    <button class="btn" id="au-forgot-submit" ${a.busy ? "disabled" : ""}>${a.busy ? "…" : "Envoyer le lien"}</button>
+    <br><button class="chip" id="au-switch" data-mode="login" style="margin-top:14px">← Retour à la connexion</button>
+  </div>`;
+}
+
 /* ---------- AUTHENTIFICATION ---------- */
 export function Auth(): string {
   const a = state.auth;
+  if (a.mode === "forgot") return `<div class="auth-wrap"><main class="auth-form">
+    <div class="logo" style="margin-bottom:26px"><b>AI Studio</b><span>for Girls</span></div>
+    <h1 class="hi">Mot de passe oublié</h1>
+    <p class="sub">On t'envoie un lien pour en choisir un nouveau.</p>
+    ${forgotPanel()}
+  </main>${authVisual()}</div>`;
+
   return `<div class="auth-wrap"><main class="auth-form">
     <div class="logo" style="margin-bottom:26px"><b>AI Studio</b><span>for Girls</span></div>
     <h1 class="hi">${a.mode === "login" ? "Content de te revoir" : "Créer ton compte"}</h1>
@@ -43,7 +62,7 @@ export function Auth(): string {
         <input class="inp" id="au-pass" type="password" value="${esc(a.password)}" placeholder="Huit caractères minimum">
         <button type="button" class="auth-pass-toggle" id="au-pass-toggle" aria-label="Afficher le mot de passe">👁</button>
       </div>
-      ${a.mode === "login" ? `<button type="button" class="auth-forgot" disabled title="Bientôt disponible">Mot de passe oublié ?</button>` : ""}
+      ${a.mode === "login" ? `<button type="button" class="auth-forgot" id="au-switch" data-mode="forgot">Mot de passe oublié ?</button>` : ""}
       ${
         // target="_blank" et un vrai href, jamais data-go : un clic pendant l'inscription
         // ne doit pas faire quitter la page et perdre l'email/mot de passe déjà tapés.
@@ -51,7 +70,7 @@ export function Auth(): string {
         <span>J'accepte les <a href="#/cgu" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="#/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>` : ""}
       ${a.error ? `<p style="color:#A6555E;font-size:13.5px;margin-top:12px">${esc(a.error)}</p>` : ""}
       <button class="btn" id="au-submit" style="margin-top:18px" ${a.busy ? "disabled" : ""}>${a.busy ? "…" : a.mode === "login" ? "Se connecter" : "Créer mon compte →"}</button>
-      <br><button class="chip" id="au-switch" style="margin-top:14px">${a.mode === "login" ? "Pas encore de compte ? En créer un" : "Déjà un compte ? Se connecter"}</button>
+      <br><button class="chip" id="au-mode-switch" style="margin-top:14px">${a.mode === "login" ? "Pas encore de compte ? En créer un" : "Déjà un compte ? Se connecter"}</button>
     </div>
   </main>
   ${authVisual()}</div>`;
@@ -78,5 +97,16 @@ export async function submitAuth(): Promise<void> {
     const next = state.authNext || "dashboard", tab = state.authTab ?? undefined;
     state.authNext = null; state.authTab = null;
     go(next, tab);
+  } catch (err: any) { a.busy = false; a.error = err.message || "Une erreur est survenue"; renderFn(); }
+}
+
+export async function submitForgotPassword(): Promise<void> {
+  const a = state.auth;
+  a.email = ($("#au-email") as HTMLInputElement).value.trim();
+  if (!a.email) { a.error = "Écris ton email d'abord."; return renderFn(); }
+  a.error = null; a.busy = true; renderFn();
+  try {
+    await api("/auth/forgot-password", { method: "POST", body: { email: a.email } });
+    a.busy = false; a.forgotSent = true; renderFn();
   } catch (err: any) { a.busy = false; a.error = err.message || "Une erreur est survenue"; renderFn(); }
 }
