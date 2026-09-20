@@ -217,6 +217,27 @@ export interface AppState {
   checkout: CheckoutFormState;
   /** Bannière affichée sur un 402 crédits insuffisants, jamais un blocage muet. */
   creditGate: CreditGateState | null;
+  /** Invitation publique ouverte via une vraie URL (#/i/:slug), sans compte : voir
+      views/invite.ts. Distinct de rsvpDone/Public(), l'aperçu réservé à la propriétaire
+      du projet une fois connectée. */
+  publicInvite: PublicInvite | null;
+  publicInviteSlug: string | null;
+  publicInviteError: string | null;
+  publicRsvpDone: boolean;
+}
+
+/** Réponse de GET /public/i/:slug (backend/src/http/public.routes.ts) : accessible sans
+    compte, volontairement plus étroite qu'un Project complet. */
+export interface PublicInvite {
+  title: string;
+  date: string | null;
+  time: string | null;
+  place: string | null;
+  palette: PaletteKey;
+  invitation: Record<string, string> | null;
+  theme: { name: string; dress: string } | null;
+  host: string | null;
+  responded: number;
 }
 
 /** Vue reconstituée pour dessiner la carte d'invitation : mélange de texte généré par le

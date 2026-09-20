@@ -1,4 +1,4 @@
-import { api, ApiError } from "./lib/api";
+import { api, ApiError, setAuthToken } from "./lib/api";
 import type { GuestStatus, PaletteKey, Project } from "./types";
 import { invSVG } from "./lib/svg";
 import { invitationView } from "./lib/invitation";
@@ -8,6 +8,7 @@ import { submitAuth } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
 import { submitCreateBeauty, stepsFor } from "./views/createBeautyWizard";
 import { submitPublicRsvp } from "./views/public";
+import { submitInviteRsvp } from "./views/invite";
 import type { PaymentMethod, BoardNote } from "./types";
 import { PALETTES } from "./lib/palettes";
 
@@ -130,6 +131,14 @@ document.addEventListener("click", async e => {
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
+  if ((n = el("[data-pub-rsvp]"))) {
+    const slug = state.publicInviteSlug; if (!slug) return;
+    const nm = ($("#pub-rsvp-name") as HTMLInputElement).value.trim();
+    if (!nm) return toast("Écris ton prénom d'abord");
+    try { await submitInviteRsvp(slug, nm, n.dataset.pubRsvp as GuestStatus); state.publicRsvpDone = true; }
+    catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
   if ((n = el("[data-copy]"))) {
     navigator.clipboard?.writeText(document.getElementById(n.dataset.copy!)!.textContent || "");
     return toast("Copié, colle-le dans WhatsApp");
@@ -161,6 +170,12 @@ document.addEventListener("click", async e => {
   }
   if ((n = el("[data-act]"))) {
     const a = n.dataset.act;
+    if (a === "logout") {
+      e.preventDefault();
+      setAuthToken(null);
+      state.user = null; state.projects = []; state.projectsLoaded = false; state.current = null;
+      return go("landing");
+    }
     if (a === "ai-send") return sendAI();
     if (a === "toggle-ask") { state.askOpen = !state.askOpen; renderFn(); if (state.askOpen) ($("#ai-in") as HTMLInputElement | null)?.focus(); return; }
     if (a === "back-studio") { state.draft = { ...state.draft, studio: null, type: null }; return renderFn(); }
@@ -183,7 +198,11 @@ document.addEventListener("click", async e => {
       return renderFn();
     }
     if (a === "preview") { state.rsvpDone = false; return go("public"); }
-    if (a === "copy-link") { navigator.clipboard?.writeText("https://aistudio.app/" + p!.link); return toast("Lien copié, envoie-le sur WhatsApp"); }
+    if (a === "copy-link") {
+      const slug = (p!.link || "").replace(/^i\//, "");
+      navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/i/${slug}`);
+      return toast("Lien copié, envoie-le sur WhatsApp");
+    }
     if (a === "simulate") {
       if (!p) return;
       const names = ["Awa", "Grâce", "Ines", "Mariam", "Laure"].filter(x => !p.guestList.some(g => g.name === x)).slice(0, 3);
@@ -298,6 +317,12 @@ document.addEventListener("change", async e => {
     catch (err: any) { toast(err.message); }
     return;
   }
+  const fld = target.closest("[data-field]") as HTMLInputElement | null;
+  if (fld && p) {
+    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { [fld.dataset.field!]: fld.value } })); renderFn(); toast("Enregistré"); }
+    catch (err: any) { toast(err.message); renderFn(); }
+    return;
+  }
   const inv = target.closest("[data-inv]") as HTMLInputElement | null;
   if (inv && p) {
     const field = inv.dataset.inv!, val = inv.value;
@@ -365,5 +390,6 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && target.id === "ai-in") { e.preventDefault(); sendAI(); }
   if (e.key === "Enter" && target.id === "g-name") { e.preventDefault(); (document.querySelector('[data-act="add-guest"]') as HTMLElement | null)?.click(); }
   if (e.key === "Enter" && target.id === "rsvp-name") { e.preventDefault(); (document.querySelector('[data-rsvp-answer="Vient"]') as HTMLElement | null)?.click(); }
+  if (e.key === "Enter" && target.id === "pub-rsvp-name") { e.preventDefault(); (document.querySelector('[data-pub-rsvp="Vient"]') as HTMLElement | null)?.click(); }
   if (e.key === "Enter" && ["au-email", "au-pass", "au-name"].includes(target.id)) { e.preventDefault(); (document.getElementById("au-submit") as HTMLElement | null)?.click(); }
 });

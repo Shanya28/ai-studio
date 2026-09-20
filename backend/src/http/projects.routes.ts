@@ -87,6 +87,12 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     checked: z.record(z.boolean()).optional(),
     spent: z.record(z.number().min(0)).optional(),
     title: z.string().min(2).max(60).optional(),
+    /** Non exposées à la création par le modèle (raw text uniquement, voir orchestrator.ts
+        briefSchema) : modifiables seulement ici, à la main. buildSchedule (domain/quantities.ts)
+        recalcule le planning à partir de la nouvelle heure via derive() plus bas. */
+    date: z.string().max(40).optional(),
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide (HH:MM)").optional(),
+    place: z.string().max(120).optional(),
     invitation: z.record(z.string().max(120)).optional(),
     guestList: z.array(z.object({
       name: z.string().min(1).max(40),
@@ -107,6 +113,9 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
   if (body.checked) Object.assign(p.checked, body.checked);
   if (body.title) p.title = body.title;
+  if (body.date !== undefined) p.date = body.date || null;
+  if (body.time) p.time = body.time;
+  if (body.place !== undefined) p.place = body.place || null;
   if (body.invitation) p.modules.invitation = { ...(p.modules.invitation ?? {}), ...body.invitation };
   if (body.guestList) p.guestList = body.guestList;
   if (body.notes) p.notes = body.notes;

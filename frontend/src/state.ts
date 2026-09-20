@@ -1,4 +1,4 @@
-import type { AppState, Project, PricingConfig, BillingState, PaymentSummary } from "./types";
+import type { AppState, Project, PricingConfig, BillingState, PaymentSummary, PublicInvite } from "./types";
 import { api, authToken } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, fcfa } from "./lib/palettes";
 import { ZONES, ZONES_BRAND, ZONES_BEAUTY } from "./lib/zones";
@@ -24,6 +24,7 @@ export const state: AppState = {
     paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, busy: false, error: null,
   },
   creditGate: null,
+  publicInvite: null, publicInviteSlug: null, publicInviteError: null, publicRsvpDone: false,
 };
 
 export const $ = (s: string): HTMLElement | null => document.querySelector(s);
@@ -65,16 +66,59 @@ export function toast(m: string): void {
 export let renderFn: () => void = () => {};
 export function setRenderFn(fn: () => void): void { renderFn = fn; }
 
+/** Ancre de l'URL correspondant à une vue, pour que le bouton "précédent" du navigateur
+    fonctionne (voir go()/popstate ci-dessous) et qu'un lien d'invitation (#/i/:slug) soit
+    une vraie adresse partageable. Reste du hash-routing plutôt qu'un vrai chemin : aucune
+    réécriture serveur à prévoir chez qui héberge le build statique. */
+function hashFor(v: string, tab: string): string {
+  return v === "project" && state.current ? `#/project/${state.current}/${tab}` : `#/${v}`;
+}
+
 export function go(v: string, tab?: string): void {
   if (PROTECTED.has(v) && !authToken()) {
     state.authNext = v; state.authTab = tab ?? null; state.view = "auth";
     window.scrollTo(0, 0); return renderFn();
   }
   state.view = v; if (tab) state.tab = tab;
-  window.scrollTo(0, 0); renderFn();
+  window.scrollTo(0, 0);
+  const h = hashFor(v, state.tab);
+  if (location.hash !== h) history.pushState(null, "", h);
+  renderFn();
   if (["dashboard", "projects", "assets"].includes(v)) loadProjects();
   if (v === "pricing") loadPricingConfig();
   if (v === "subscription") { loadBillingState(); loadPayments(); }
+}
+
+/** Reconstruit l'état depuis le hash courant (chargement initial et retour/avance
+    navigateur, voir main.ts) : jamais appelé depuis go() lui-même, qui vient de pousser ce
+    même hash, pour ne pas se re-déclencher en boucle. Ne gère pas #/i/:slug (invitation
+    publique, sans compte) : voir loadPublicInvite(), appelé séparément par main.ts avant
+    même de savoir si une session existe. */
+export function restoreFromHash(): boolean {
+  const h = location.hash;
+  let m = h.match(/^#\/project\/([^/]+)\/([^/]+)$/);
+  if (m) {
+    if (!authToken()) { state.authNext = "project"; state.authTab = m[2]!; state.view = "auth"; return true; }
+    state.current = m[1]!; state.view = "project"; state.tab = m[2]!;
+    if (!state.projectsLoaded) loadProjects();
+    return true;
+  }
+  m = h.match(/^#\/([a-z-]+)$/);
+  if (m) {
+    const v = m[1]!;
+    if (PROTECTED.has(v) && !authToken()) { state.authNext = v; state.view = "auth"; return true; }
+    state.view = v;
+    if (["dashboard", "projects", "assets"].includes(v) && !state.projectsLoaded) loadProjects();
+    return true;
+  }
+  return false;
+}
+
+export async function loadPublicInvite(slug: string): Promise<void> {
+  state.view = "invite"; state.publicInviteSlug = slug; renderFn();
+  try { state.publicInvite = await api<PublicInvite>(`/public/i/${slug}`); }
+  catch { state.publicInviteError = "Invitation introuvable, le lien a peut-être expiré."; }
+  renderFn();
 }
 
 export const progress = (p: Project): number => p.progress;

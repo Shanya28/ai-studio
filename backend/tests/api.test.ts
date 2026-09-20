@@ -74,6 +74,25 @@ test("parcours complet : compte, projet, RSVP public, assistant", async (t) => {
   assert.equal(patched.body.title, "Mes 20 ans 🎂");
   assert.ok(patched.body.progress > 35);
 
+  // date, heure et lieu : non exposés à la création par le modèle, modifiables seulement ici
+  const toMin = (t: string) => { const [h, mn] = t.split(":").map(Number); return h! * 60 + mn!; };
+  const before: { time: string }[] = created.body.modules.timeline;
+  const rescheduled = await call(`/projects/${id}`, {
+    method: "PATCH", headers: auth,
+    body: JSON.stringify({ date: "2026-12-24", time: "20:00", place: "Nouvelle salle" }),
+  });
+  assert.equal(rescheduled.body.date, "2026-12-24");
+  assert.equal(rescheduled.body.time, "20:00");
+  assert.equal(rescheduled.body.place, "Nouvelle salle");
+  const after: { time: string }[] = rescheduled.body.modules.timeline;
+  assert.equal(after.length, before.length);
+  const diff = ((toMin(after[0]!.time) - toMin(before[0]!.time)) + 1440) % 1440;
+  for (let i = 0; i < after.length; i++)
+    assert.equal(((toMin(after[i]!.time) - toMin(before[i]!.time)) + 1440) % 1440, diff, "chaque étape du planning se décale du même écart quand l'heure de début change");
+
+  const badTime = await call(`/projects/${id}`, { method: "PATCH", headers: auth, body: JSON.stringify({ time: "25:99" }) });
+  assert.equal(badTime.status, 400);
+
   // assistant
   const asked = await call(`/projects/${id}/ask`, { method: "POST", headers: auth, body: JSON.stringify({ message: "je n'ai que 100 000 FCFA" }) });
   assert.equal(asked.status, 200);

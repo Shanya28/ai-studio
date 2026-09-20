@@ -9,6 +9,7 @@ import { Projects } from "./views/projects";
 import { Assets } from "./views/assets";
 import { Profile } from "./views/profile";
 import { Public } from "./views/public";
+import { Invite } from "./views/invite";
 import { Project } from "./views/project";
 import { Pricing } from "./views/pricing";
 import { Checkout } from "./views/checkout";
@@ -22,7 +23,7 @@ export function render(): void {
   root().innerHTML =
     v === "landing" ? Landing() : v === "auth" ? Auth() : v === "dashboard" ? Dashboard() : v === "create" ? Create() :
       v === "generating" ? Generating() : v === "projects" ? Projects() : v === "assets" ? Assets() :
-        v === "profile" ? Profile() : v === "public" ? Public() :
+        v === "profile" ? Profile() : v === "public" ? Public() : v === "invite" ? Invite() :
           v === "pricing" ? Pricing() : v === "checkout" ? Checkout() :
             v === "checkout-success" ? CheckoutSuccess() : v === "checkout-failure" ? CheckoutFailure() :
               v === "subscription" ? Subscription() : Project();

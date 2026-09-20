@@ -1,16 +1,23 @@
 import "./styles.css";
 import { api, authToken, setAuthToken } from "./lib/api";
 import type { User } from "./types";
-import { state } from "./state";
+import { state, restoreFromHash, loadPublicInvite, renderFn } from "./state";
 import { render } from "./render";
 import "./events";
 
+window.addEventListener("popstate", () => { if (restoreFromHash()) renderFn(); });
+
 (async function init() {
+  // Lien d'invitation (#/i/:slug) : jamais de compte requis, on court-circuite l'auth.
+  const invite = location.hash.match(/^#\/i\/([^/]+)$/);
+  if (invite) return loadPublicInvite(invite[1]!);
+
   if (authToken()) {
     try {
       state.user = await api<User>("/auth/me");
       if (state.user.prefs) state.draft = { ...state.draft, ...(state.user.prefs as any) };
     } catch { setAuthToken(null); }
   }
+  restoreFromHash();
   render();
 })();

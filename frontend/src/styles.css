@@ -188,6 +188,7 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois);font
 .side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--gris);font-size:14.5px;text-decoration:none;white-space:nowrap}
 .side a:hover{background:var(--porcelaine);color:var(--encre)}
 .side a.on{background:var(--blush);color:var(--prune);font-weight:500}
+.side a[data-act="logout"]{margin-top:12px;padding-top:15px;border-top:1px solid var(--trait)}
 .side-foot{margin-top:auto;background:linear-gradient(150deg,#FBEFEA,#F1DED7);border-radius:14px;padding:14px;font-size:13px;color:var(--prune)}
 .main{padding:clamp(20px,3.4vw,40px) clamp(18px,3.4vw,44px) 70px;max-width:1180px}
 .topline{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
@@ -351,6 +352,9 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 .pf-sw.on{border-color:var(--bois)}
 .kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--trait);font-size:14px;align-items:center}
 .kv:last-child{border-bottom:0} .kv span{color:var(--gris)}
+.kv input.kv-edit{border:none;background:transparent;text-align:right;font:inherit;font-weight:600;color:var(--encre);padding:3px 6px;border-radius:6px;max-width:150px}
+.kv input.kv-edit:hover{background:var(--porcelaine)}
+.kv input.kv-edit:focus{background:var(--porcelaine);outline:2px solid var(--bois)}
 .mood{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:120px;gap:10px}
 @media(max-width:860px){.mood{grid-template-columns:repeat(2,1fr)}}
 .tile{border-radius:14px;position:relative;overflow:hidden}

@@ -135,7 +135,8 @@ export function Project(): string {
       <h1 class="p-title">${esc(p.title)}</h1>
       ${desc ? `<p class="p-desc">${esc(desc)}</p>` : ""}
       <div class="p-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div></div>
-      <div style="display:flex;gap:8px;align-items:center"><span class="pct">${progress(p)}%</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="text-align:center" title="Avancement de la checklist et des réponses reçues, différent de la progression de création plus bas"><span class="pct">${progress(p)}%</span><small style="display:block;font-size:10px;color:var(--gris);margin-top:-3px">Checklist</small></span>
         ${p.studio === "event" ? `<button class="btn sm" data-act="copy-link">Partager le lien</button>` : `<button class="btn ghost sm" data-act="export">Exporter</button>`}
         <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Demander un changement en une phrase">✦</button></div></div>
     ${Cover(p)}

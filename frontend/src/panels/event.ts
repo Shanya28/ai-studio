@@ -25,8 +25,8 @@ export function Panel(p: Project): string {
       <div class="card">${cardHead("Où tu en es", budget ? `Budget ${budget.tier} · ${fcfa(budget.perHead)} par personne` : "")}
         <div class="kv"><span>Réponses reçues</span><b>${yes} oui · ${wait} en attente</b></div>
         <div class="kv"><span>Dépensé</span><b>${fcfa(budget ? budget.spent : 0)} sur ${fcfa(p.budget)}</b></div>
-        <div class="kv"><span>Date</span><b>${p.date ? new Date(p.date).toLocaleDateString("fr-FR") : "à confirmer"} · ${p.time || "18:00"}</b></div>
-        <div class="kv"><span>Lieu</span><b>${esc(p.place || "à définir")}</b></div>
+        <div class="kv"><span>Date</span><b style="display:flex;gap:6px"><input type="date" class="kv-edit" data-field="date" value="${esc(p.date || "")}"><input type="time" class="kv-edit" data-field="time" value="${esc(p.time || "18:00")}" style="max-width:84px"></b></div>
+        <div class="kv"><span>Lieu</span><b><input type="text" class="kv-edit" data-field="place" placeholder="à définir" value="${esc(p.place || "")}"></b></div>
         <div class="bar" style="max-width:none;margin-top:16px"><i style="width:${progress(p)}%"></i></div></div>
       <div class="card" style="grid-column:1/-1">${cardHead("Prochaines actions", "Les trois choses qui débloquent le reste.")}
         <div class="kv"><span>Envoyer le lien d'invitation</span><button class="btn rose sm" data-act="copy-link">Copier le lien</button></div>
@@ -77,7 +77,7 @@ export function Panel(p: Project): string {
             <button class="btn ghost sm" data-act="copy-link">Copier le lien</button></div></div></div></div>
       ${H("Lien d'invitation", "une page web, pas un fichier à envoyer")}
       <div class="card">${cardHead("Ta page d'invitation", "Tes invitées répondent sans installer quoi que ce soit.")}
-        <div class="linkbox"><code>${p.link}</code><button class="btn sm" data-act="copy-link" style="margin-left:auto;flex:none">Copier</button></div>
+        <div class="linkbox"><code>${location.origin}${location.pathname}#/i/${(p.link || "").replace(/^i\//, "")}</code><button class="btn sm" data-act="copy-link" style="margin-left:auto;flex:none">Copier</button></div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost sm" data-act="preview">Voir la page</button>
           <button class="btn ghost sm" data-act="simulate">Simuler 3 réponses</button></div></div>
