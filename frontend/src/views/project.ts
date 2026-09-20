@@ -53,16 +53,14 @@ export function Cover(p: ProjectType): string {
       return `<div class="cover-ed">
       <button class="cv ced-mood" data-tab="looks">${nails[0] ? nailSVG(nails[0].style, c, 420) : ""}<b>${esc(nails[0]?.name || "")}</b></button>
       <button class="cv ced-inv" data-tab="profil">${scene("jewels", c)}<b>Teintes</b></button>
-      <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
-      <button class="cv ced-detail txt" data-tab="looks"><span>${esc(look?.name || "Look")}</span><p>${esc((look?.desc || "").slice(0, 140))}</p></button></div>`;
+      <button class="cv ced-detail full txt" data-tab="looks"><span>${esc(look?.name || "Look")}</span><p>${esc((look?.desc || "").slice(0, 140))}</p></button></div>`;
     }
     const profile = p.modules.profile, getready = p.modules.getready;
     const focusLabel = p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(" · ");
     return `<div class="cover-ed">
     <button class="cv ced-mood" data-tab="profil">${scene("jewels", c)}<b>${esc(focusLabel)}</b></button>
     <button class="cv ced-inv" data-tab="profil">${scene("lights", c)}<b>${getready?.groups.length ? `${getready.groups.length} étapes` : "Plan"}</b></button>
-    <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
-    <button class="cv ced-detail txt" data-tab="profil"><span>Objectifs</span><p>${esc((profile?.objectifs || []).join(", "))}</p></button></div>`;
+    <button class="cv ced-detail full txt" data-tab="profil"><span>Objectifs</span><p>${esc((profile?.objectifs || []).join(", "))}</p></button></div>`;
   }
   const mood = p.modules.mood?.tiles || [], theme = p.modules.theme;
   return `<div class="cover-ed">
@@ -75,8 +73,10 @@ export function Cover(p: ProjectType): string {
 /** Ton univers visuel : que des champs réels (style choisi, ambiance, personnalité de marque
     ou objectifs beauté déjà générés). Rien n'est inventé pour cette carte, en particulier pas
     de typographie : l'app n'en propose qu'une seule, partout.
-    Pas de pastilles de palette ici : Cover() (juste au-dessus sur la page projet) en affiche
-    déjà une, dans les trois studios, sans rien apporter de plus à les répéter.
+    Pas de pastilles de palette ici : en Event et Brand, Cover() (juste au-dessus sur la page
+    projet) en affiche déjà une, sans rien apporter de plus à la répéter. En Beauty, Cover()
+    n'en montre plus du tout (tuile jugée peu utile, ne montrait que des couleurs déjà visibles
+    partout ailleurs sur la page), donc rien à dédoublonner ici non plus.
     Pas de chips non plus pour Beauty hors focus "ongles" : Cover() y affiche déjà les mêmes
     objectifs en toutes lettres (voir son détail "Objectifs"), donc les rechips ici ferait
     doublon ; pour les autres cas (marque, Beauty focus "ongles", ...) Cover() montre autre
