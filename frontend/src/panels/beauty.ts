@@ -46,7 +46,7 @@ export function PanelBeauty(p: Project): string {
         <div class="kv"><span>Objectifs</span><b>${profile.objectifs.map(esc).join(", ")}</b></div>
         <div class="kv"><span>Style</span><b>${esc(profile.style)}</b></div>` : ""}
         <div class="kv"><span>Budget produits</span><b>${fcfa(p.budget)}</b></div></div>
-      <div class="card"><h3>Teintes qui te vont</h3><p class="note">${hasLooksOrOngles ? "Utilisées pour les looks et les ongles." : "Ta base couleur pour ce projet."}</p>
+      <div class="card"><h3>${hasLooksOrOngles ? "Teintes qui te vont" : "Palette du projet"}</h3><p class="note">${hasLooksOrOngles ? "Utilisées pour les looks et les ongles." : "Une base couleur pour l'identité visuelle du projet, sans lien avec les dents/cheveux/corps eux-mêmes."}</p>
         <div class="swatches">${P.c.map(c => `<div class="sw"><i style="background:${c}"></i><small>${c}</small></div>`).join("")}</div>
         <div class="styles" style="margin-top:16px">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[1]},${v.c[3]})"></button>`).join("")}</div></div></div>
     ${H("Plan de préparation", "si tu prépares un événement")}

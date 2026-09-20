@@ -1,5 +1,5 @@
 import type { Project, StudioId } from "../types";
-import { PALETTES, STUDIOS } from "../lib/palettes";
+import { PALETTES, STUDIOS, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
 import { scene, logoSVG, nailSVG, invSVG } from "../lib/svg";
 import { invitationView } from "../lib/invitation";
 import { state, esc, studioOf, progress, skelRows, relativeTime, loadBillingState } from "../state";
@@ -18,11 +18,24 @@ export function assetsOf(p: Project): AssetTile[] {
     ];
   }
   if (p.studio === "beauty") {
-    const nails = p.modules.looks?.nails || [];
+    // Les tuiles ongles/teintes n'ont de sens que si "ongles" fait partie du focus
+    // (seul focus qui génère modules.looks, voir backend/src/ai/orchestrator.ts) : sinon
+    // ces vignettes vernis s'affichaient sur un projet "dents" ou "corps" uniquement,
+    // même défaut déjà corrigé dans project.ts::Cover().
+    if (p.beautyFocus.includes("ongles")) {
+      const nails = p.modules.looks?.nails || [];
+      return [
+        { n: "Ongles", s: nails[0]?.name || "", v: nails[0] ? nailSVG(nails[0].style, c) : "", id: p.id, tab: "looks" },
+        { n: "Teintes", s: PALETTES[p.palette].name, v: scene("jewels", c), id: p.id, tab: "profil" },
+        { n: nails[2]?.name || "Ongles", s: "Nail art", v: nails[2] ? nailSVG(nails[2].style, c) : "", id: p.id, tab: "looks" },
+      ];
+    }
+    const focusLabel = p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(" · ");
+    const getready = p.modules.getready;
     return [
-      { n: "Ongles", s: nails[0]?.name || "", v: nails[0] ? nailSVG(nails[0].style, c) : "", id: p.id, tab: "looks" },
-      { n: "Teintes", s: PALETTES[p.palette].name, v: scene("jewels", c), id: p.id, tab: "profil" },
-      { n: nails[2]?.name || "Ongles", s: "Nail art", v: nails[2] ? nailSVG(nails[2].style, c) : "", id: p.id, tab: "looks" },
+      { n: focusLabel || "Profil", s: p.modules.profile?.style || "", v: scene("jewels", c), id: p.id, tab: "profil" },
+      { n: "Palette", s: PALETTES[p.palette].name, v: scene("jewels", c), id: p.id, tab: "profil" },
+      { n: getready?.groups.length ? `${getready.groups.length} étapes` : "Plan", s: "Avant le jour J", v: scene("lights", c), id: p.id, tab: "profil" },
     ];
   }
   return [

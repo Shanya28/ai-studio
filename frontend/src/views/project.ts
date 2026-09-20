@@ -44,12 +44,25 @@ export function Cover(p: ProjectType): string {
     <button class="cv ced-detail txt" data-tab="identite">${names.length ? `<span>Noms proposés</span>${names.slice(0, 3).map((n: any) => `<div class="pv-tl"><u>·</u>${esc(n.name)}</div>`).join("")}` : `<span>Positionnement</span><p>${esc((p.modules.strategy?.positionnement || "").slice(0, 140))}</p>`}</button></div>`;
   }
   if (p.studio === "beauty") {
-    const nails = p.modules.looks?.nails || [], look = p.modules.looks?.looks?.[0];
+    // "Teintes"/nail art n'ont de sens que si "ongles" fait partie du focus (seul focus qui
+    // génère le module looks et consomme réellement la palette, voir panels/beauty.ts) :
+    // pour tout autre focus (dents, corps...), ces tuiles étaient toujours affichées alors
+    // qu'elles ne représentent jamais ce que le projet contient vraiment.
+    if (p.beautyFocus.includes("ongles") && p.modules.looks) {
+      const nails = p.modules.looks.nails || [], look = p.modules.looks.looks?.[0];
+      return `<div class="cover-ed">
+      <button class="cv ced-mood" data-tab="looks">${nails[0] ? nailSVG(nails[0].style, c, 420) : ""}<b>${esc(nails[0]?.name || "")}</b></button>
+      <button class="cv ced-inv" data-tab="profil">${scene("jewels", c)}<b>Teintes</b></button>
+      <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
+      <button class="cv ced-detail txt" data-tab="looks"><span>${esc(look?.name || "Look")}</span><p>${esc((look?.desc || "").slice(0, 140))}</p></button></div>`;
+    }
+    const profile = p.modules.profile, getready = p.modules.getready;
+    const focusLabel = p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(" · ");
     return `<div class="cover-ed">
-    <button class="cv ced-mood" data-tab="looks">${nails[0] ? nailSVG(nails[0].style, c, 420) : ""}<b>${esc(nails[0]?.name || "")}</b></button>
-    <button class="cv ced-inv" data-tab="profil">${scene("jewels", c)}<b>Teintes</b></button>
+    <button class="cv ced-mood" data-tab="profil">${scene("jewels", c)}<b>${esc(focusLabel)}</b></button>
+    <button class="cv ced-inv" data-tab="profil">${scene("lights", c)}<b>${getready?.groups.length ? `${getready.groups.length} étapes` : "Plan"}</b></button>
     <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
-    <button class="cv ced-detail txt" data-tab="looks"><span>${esc(look?.name || "Look")}</span><p>${esc((look?.desc || "").slice(0, 140))}</p></button></div>`;
+    <button class="cv ced-detail txt" data-tab="profil"><span>Objectifs</span><p>${esc((profile?.objectifs || []).join(", "))}</p></button></div>`;
   }
   const mood = p.modules.mood?.tiles || [], theme = p.modules.theme;
   return `<div class="cover-ed">
