@@ -127,7 +127,7 @@ export function BeautyWizard(): string {
     ${nav(true)}`);
 
   if (key === "style") return shell(steps, index, `
-    <h1 class="hi">Qu'est-ce qui te ressemble ?</h1><p class="sub">Facultatif : sert à personnaliser looks, ongles, coiffure et palette.</p>
+    <h1 class="hi">Qu'est-ce qui te ressemble ?</h1><p class="sub">Facultatif : influence la palette et le ton de tout ton univers créatif.</p>
     <div class="chips" style="margin-top:20px">${DNA_STYLES.map(s => `<button class="chip ${d.styleDNA === s ? "on" : ""}" data-dna="${s}">${s}</button>`).join("")}</div>
     ${dnaPreview(d.styleDNA)}
     <p class="sub" style="margin-top:10px;font-size:13px">${d.styleDNA ? "" : "Aucun style choisi : je choisirai une direction cohérente avec le reste de ton profil."}</p>
