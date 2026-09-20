@@ -72,17 +72,23 @@ export function Cover(p: ProjectType): string {
     <button class="cv ced-detail" data-tab="vision">${mood[1] ? scene(mood[1].kind, c) : ""}<b>${esc(mood[1]?.label || "Ambiance")}</b></button></div>`;
 }
 
-/** Ton univers visuel : que des champs réels (style choisi, palette, ambiance, personnalité
-    de marque ou objectifs beauté déjà générés). Rien n'est inventé pour cette carte,
-    en particulier pas de typographie : l'app n'en propose qu'une seule, partout. */
+/** Ton univers visuel : que des champs réels (style choisi, ambiance, personnalité de marque
+    ou objectifs beauté déjà générés). Rien n'est inventé pour cette carte, en particulier pas
+    de typographie : l'app n'en propose qu'une seule, partout.
+    Pas de pastilles de palette ici : Cover() (juste au-dessus sur la page projet) en affiche
+    déjà une, dans les trois studios, sans rien apporter de plus à les répéter.
+    Pas de chips non plus pour Beauty hors focus "ongles" : Cover() y affiche déjà les mêmes
+    objectifs en toutes lettres (voir son détail "Objectifs"), donc les rechips ici ferait
+    doublon ; pour les autres cas (marque, Beauty focus "ongles", ...) Cover() montre autre
+    chose (noms/positionnement, nom du look...) et les chips restent la seule vue sur cette
+    donnée, donc utiles. */
 function visualDNACard(p: ProjectType): string {
-  const c = PALETTES[p.palette].c, { mood } = heroSummary(p);
+  const { mood } = heroSummary(p);
+  const dupObjectifs = p.studio === "beauty" && !p.beautyFocus.includes("ongles");
   return `<div class="card visual-dna"><h3>Ton univers visuel</h3>
     <div class="kv"><span>Style</span><b>${p.styleDNA ? esc(p.styleDNA) : "Laissé libre au modèle"}</b></div>
     <div class="kv"><span>Ambiance</span><b>${esc(p.vibe)}</b></div>
-    <div class="swatches">${c.map(x => `<div class="sw"><i style="background:${x}"></i></div>`).join("")}</div>
-    <small style="color:var(--gris)">${esc(PALETTES[p.palette].name)}</small>
-    ${mood.length ? `<div class="chips" style="margin-top:12px">${mood.map((m: string) => `<span class="chip">${esc(m)}</span>`).join("")}</div>` : ""}</div>`;
+    ${mood.length && !dupObjectifs ? `<div class="chips" style="margin-top:12px">${mood.map((m: string) => `<span class="chip">${esc(m)}</span>`).join("")}</div>` : ""}</div>`;
 }
 
 /** Prochaine étape : calculée depuis les vrais modules du studio (GEN_MODULES) comparés à
