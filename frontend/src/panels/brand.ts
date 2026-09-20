@@ -63,7 +63,7 @@ export function PanelBrand(p: Project): string {
       </tbody></table>
       <p class="note" style="margin:14px 0 0">Panier moyen estimé : ${fcfa(avg)}</p>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
     ${H("Packaging", "ce que la cliente ouvre")}
-    ${packaging ? `<div class="tile" style="height:180px;margin-bottom:14px">${photoOr(p.modules.packagingImage?.url, "drape", P.c)}<b>Packaging</b></div>` : ""}
+    ${packaging ? `<div class="tile" style="height:180px;margin-bottom:14px">${photoOr(p.modules.packagingImage?.url, "drape", P.c, `Packaging généré pour ${p.title}`)}<b>Packaging</b></div>` : ""}
     <div class="grid2">
       <div class="card">${packaging ? packaging.items.map((it: any) => `<div class="kv"><span>${esc(it.name)}</span><b style="max-width:62%;text-align:right">${esc(it.detail)}</b></div>`).join("") : `<p class="note">Indisponible.</p>`}</div>
       <div class="card"><h3 style="font-size:17px">Unboxing</h3><p class="note">L'ordre dans lequel elle découvre.</p>

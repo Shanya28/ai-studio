@@ -17,7 +17,7 @@ function creationTiles(p: ProjectType): string {
     return [
       m.strategy ? `<div class="tile big txt"><b class="tile-lab">Positionnement</b><p>${esc(m.strategy.positioning || m.strategy.pitch || "")}</p></div>` : "",
       `<div class="tile" style="background:#fff;display:grid;place-items:center">${logoSVG(p.title, c, logo, 260)}</div>`,
-      photoOr(m.packagingImage?.url, "drape", c) ? `<div class="tile">${photoOr(m.packagingImage?.url, "drape", c)}<b>Packaging</b></div>` : "",
+      photoOr(m.packagingImage?.url, "drape", c, "") ? `<div class="tile">${photoOr(m.packagingImage?.url, "drape", c, `Packaging généré pour ${p.title}`)}<b>Packaging</b></div>` : "",
       m.names?.names?.length ? `<div class="tile txt"><b class="tile-lab">Noms proposés</b>${m.names.names.slice(0, 3).map((n: any) => `<div class="pv-tl"><u>·</u>${esc(n.name)}</div>`).join("")}</div>` : "",
       swatchTile("Palette"),
     ].filter(Boolean).join("");
@@ -33,7 +33,7 @@ function creationTiles(p: ProjectType): string {
   }
   const m = p.modules, mood = m.mood?.tiles || [];
   return [
-    mood[0] ? `<div class="tile big">${photoOr(m.moodboardImage?.url, mood[0].kind, c)}<b>${esc(mood[0].label || "Moodboard")}</b></div>` : "",
+    mood[0] ? `<div class="tile big">${photoOr(m.moodboardImage?.url, mood[0].kind, c, `Moodboard généré pour ${p.title}, ambiance ${mood[0].label || ""}`)}<b>${esc(mood[0].label || "Moodboard")}</b></div>` : "",
     mood[1] ? `<div class="tile">${scene(mood[1].kind, c)}<b>${esc(mood[1].label || "")}</b></div>` : "",
     `<div class="tile inv-tile">${invSVG({ invitation: invitationView(p) }, 150)}</div>`,
     m.theme ? `<div class="tile txt"><b class="tile-lab">${esc(m.theme.name)}</b><p>${esc(m.theme.concept || "")}</p></div>` : "",

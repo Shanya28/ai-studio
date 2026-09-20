@@ -116,6 +116,9 @@ export interface AuthFormState {
   email: string;
   password: string;
   name: string;
+  /** Case à cocher active, jamais une phrase passive sous le bouton : preuve d'un
+      consentement explicite aux CGU/confidentialité, opposable en cas de contrôle. */
+  legalAccepted: boolean;
   error: string | null;
   busy: boolean;
 }

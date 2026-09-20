@@ -2,6 +2,7 @@ import { PALETTES, STUDIOS } from "../lib/palettes";
 import { scene, invSVG, logoSVG, nailSVG, studioIcon } from "../lib/svg";
 import type { InvitationView, StudioId } from "../types";
 import { state } from "../state";
+import { Footer } from "./legal";
 
 /* ---------- LANDING ---------- */
 function heroPreview(studio: StudioId): string {
@@ -95,5 +96,6 @@ export function Landing(): string {
       <button class="studio-card" data-studio="beauty"><span class="pill">Disponible</span><h3>Beauty Studio</h3>
         <p>Profil, routines matin et soir, looks, ongles, liste de produits et plan de préparation.</p><span class="tail">Créer mon look</span></button>
     </div></section>
-  <div style="padding:0 clamp(18px,5vw,64px) 60px;color:var(--gris);font-size:13px">Connecté à l'API : les générations viennent du modèle, avec un fournisseur de secours si la clé API est absente.</div>`;
+  <div style="padding:0 clamp(18px,5vw,64px) 60px;color:var(--gris);font-size:13px">Connecté à l'API : les générations viennent du modèle, avec un fournisseur de secours si la clé API est absente.</div>
+  ${Footer()}`;
 }

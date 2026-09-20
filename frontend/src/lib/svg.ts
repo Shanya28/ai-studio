@@ -7,10 +7,13 @@ import type { InvitationView } from "../types";
    ============================================================ */
 
 /** Vraie photo si un fournisseur d'images est branché côté serveur et l'a produite,
-    sinon la scène SVG de secours (jamais une image de banque figée, voir CLAUDE.md). */
-export function photoOr(url: string | null | undefined, kind: string, c: string[]): string {
+    sinon la scène SVG de secours (jamais une image de banque figée, voir CLAUDE.md).
+    alt décrit ce que l'image montre : une photo générée est un contenu à part entière
+    (une légende générique comme "Moodboard" ne dit rien de ce qu'elle représente
+    vraiment), contrairement à la scène SVG de secours, décorative par nature. */
+export function photoOr(url: string | null | undefined, kind: string, c: string[], alt: string): string {
   if (!url) return scene(kind, c);
-  return `<img src="${String(url).replace(/"/g, "&quot;")}" alt="" class="scene" loading="lazy">`;
+  return `<img src="${String(url).replace(/"/g, "&quot;")}" alt="${String(alt).replace(/"/g, "&quot;")}" class="scene" loading="lazy">`;
 }
 
 let _gid = 0;

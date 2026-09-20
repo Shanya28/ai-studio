@@ -1,6 +1,7 @@
 import { state, esc } from "../state";
 import { priceFcfa } from "../lib/palettes";
 import type { PlanDef, CreditPackDef, BillingPeriod } from "../types";
+import { Footer } from "./legal";
 
 function planCard(plan: PlanDef, period: BillingPeriod): string {
   const price = plan.code === "free" ? 0 : period === "monthly" ? plan.priceMonthlyFcfa : plan.priceYearlyFcfa;
@@ -45,5 +46,6 @@ export function Pricing(): string {
     <div class="sec-h"><h2>Packs de crédits</h2><span class="note">Pour un coup de pouce ponctuel, sans changer d'offre.</span></div>
     <div class="studios-grid credit-packs-grid">${cfg.creditPacks.map(packCard).join("")}</div>
     ` : `<p class="sub" style="text-align:center;margin-top:30px">${state.pricingLoading ? "Chargement des offres…" : "Les offres n'ont pas pu être chargées."}</p>`}
-  </section>`;
+  </section>
+  ${Footer()}`;
 }

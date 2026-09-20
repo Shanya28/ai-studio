@@ -8,7 +8,7 @@ const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile
 export const state: AppState = {
   view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, askOpen: false, flash: null, fxBusy: null,
   projects: [], projectsLoaded: false, projectsLoading: false, current: null, rsvpDone: false, user: null, authNext: null, authTab: null,
-  auth: { mode: "login", email: "", password: "", name: "", error: null, busy: false },
+  auth: { mode: "login", email: "", password: "", name: "", legalAccepted: false, error: null, busy: false },
   genStatus: {}, briefReceived: false,
   draft: {
     studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000,
@@ -72,6 +72,16 @@ export function setRenderFn(fn: () => void): void { renderFn = fn; }
     réécriture serveur à prévoir chez qui héberge le build statique. */
 function hashFor(v: string, tab: string): string {
   return v === "project" && state.current ? `#/project/${state.current}/${tab}` : `#/${v}`;
+}
+
+/** À appeler une fois au chargement, après avoir fixé state.view (restoreFromHash() ou la
+    valeur par défaut) : remplace l'entrée d'historique initiale par un hash qui correspond
+    vraiment à l'état affiché. Sans ça, un chargement sur "/" (aucun hash) laissait la toute
+    première entrée sans hash ; restoreFromHash() ne la reconnaît pas au popstate, donc "précédent"
+    ne faisait rien sur cette entrée puis quittait carrément le site au clic suivant. */
+export function syncInitialHash(): void {
+  const h = hashFor(state.view, state.tab);
+  if (location.hash !== h) history.replaceState(null, "", h);
 }
 
 export function go(v: string, tab?: string): void {

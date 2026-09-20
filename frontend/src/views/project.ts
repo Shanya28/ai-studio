@@ -39,7 +39,7 @@ export function Cover(p: ProjectType): string {
     const names = p.modules.names?.names || [];
     return `<div class="cover-ed">
     <button class="cv ced-mood" data-tab="visuel" style="background:#fff">${logoSVG(p.title, c, logo, 420)}</button>
-    <button class="cv ced-inv" data-tab="produits">${photoOr(p.modules.packagingImage?.url, "jewels", c)}<b>${p.modules.packagingImage?.url ? "Packaging" : "Collection"}</b></button>
+    <button class="cv ced-inv" data-tab="produits">${photoOr(p.modules.packagingImage?.url, "jewels", c, `Packaging généré pour ${p.title}`)}<b>${p.modules.packagingImage?.url ? "Packaging" : "Collection"}</b></button>
     <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
     <button class="cv ced-detail txt" data-tab="identite">${names.length ? `<span>Noms proposés</span>${names.slice(0, 3).map((n: any) => `<div class="pv-tl"><u>·</u>${esc(n.name)}</div>`).join("")}` : `<span>Positionnement</span><p>${esc((p.modules.strategy?.positionnement || "").slice(0, 140))}</p>`}</button></div>`;
   }
@@ -67,7 +67,7 @@ export function Cover(p: ProjectType): string {
   }
   const mood = p.modules.mood?.tiles || [], theme = p.modules.theme;
   return `<div class="cover-ed">
-    <button class="cv ced-mood" data-tab="vision">${mood[0] ? photoOr(p.modules.moodboardImage?.url, mood[0].kind, c) : ""}<b>${esc(theme?.name || p.title)}</b></button>
+    <button class="cv ced-mood" data-tab="vision">${mood[0] ? photoOr(p.modules.moodboardImage?.url, mood[0].kind, c, `Moodboard généré pour ${theme?.name || p.title}`) : ""}<b>${esc(theme?.name || p.title)}</b></button>
     <button class="cv ced-inv" data-tab="invitees" style="background:linear-gradient(150deg,${c[0]},${c[2]})">${invSVG({ invitation: invitationView(p) }, 92)}<b>Invitation</b></button>
     <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
     <button class="cv ced-detail" data-tab="vision">${mood[1] ? scene(mood[1].kind, c) : ""}<b>${esc(mood[1]?.label || "Ambiance")}</b></button></div>`;

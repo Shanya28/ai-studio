@@ -1,0 +1,42 @@
+import { LegalShell } from "./legal";
+
+export function Terms(): string {
+  return LegalShell("cgu", "Conditions générales d'utilisation", `
+  <h2>1. Qui édite ce site</h2>
+  <p>AI Studio for Girls est édité à titre individuel par <strong>Shanya Oniloude</strong>, basée à Cotonou, Bénin. Il ne s'agit pas encore d'une société enregistrée : c'est une personne physique qui exploite le service.
+  Contact : <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. Le site est hébergé par Vercel Inc.</p>
+
+  <h2>2. Ce que fait le service</h2>
+  <p>AI Studio for Girls aide à transformer une idée écrite en langage courant en un projet concret, dans trois studios : Event (événements), Brand (marques), Beauty (routines et looks beauté). Le contenu créatif (textes, structure, visuels) est produit par des modèles d'intelligence artificielle tiers (Anthropic Claude pour le texte, OpenAI gpt-image-1 pour les images) à partir de ce que tu écris ; les calculs (budgets, quantités, plannings) sont eux toujours effectués par un code déterministe, jamais devinés par le modèle.</p>
+  <p><strong>Beauty Studio donne des conseils d'organisation et d'inspiration, pas un diagnostic médical ou dermatologique.</strong> Pour toute question de peau, de santé ou d'allergie, consulte une professionnelle de santé.</p>
+
+  <h2>3. Compte et âge minimum</h2>
+  <ul>
+    <li>Créer un compte nécessite un email valide et un mot de passe d'au moins huit caractères. Le service est réservé aux personnes d'au moins 16 ans.</li>
+    <li>Tu es responsable de la confidentialité de ton mot de passe et de toute activité effectuée depuis ton compte.</li>
+    <li>Les informations que tu fournis (email, prénom) doivent être exactes.</li>
+  </ul>
+
+  <h2>4. Contenu généré et son exactitude</h2>
+  <p>Les suggestions produites (idées de noms, textes d'invitation, conseils, répartitions de budget, plannings) sont des propositions, pas des garanties. Vérifie toujours les informations importantes (montants, horaires, allergies, engagements pris avec des prestataires) avant de t'en servir concrètement.</p>
+
+  <h2>5. Propriété du contenu</h2>
+  <p>Ce que tu écris (le texte de ton idée, ta liste d'invitées, tes notes) reste à toi. AI Studio for Girls ne revendique aucun droit de propriété sur le contenu de tes projets et ne le vend ni ne le partage à des fins commerciales avec des tiers, en dehors des fournisseurs strictement nécessaires au fonctionnement du service décrits dans la <a href="#/confidentialite" data-go="confidentialite">politique de confidentialité</a>.
+  Selon les conditions actuellement en vigueur chez Anthropic et OpenAI pour leurs API (distinctes de leurs produits grand public), le contenu envoyé n'est pas utilisé pour entraîner leurs modèles ; ces conditions peuvent évoluer, et il revient à ces fournisseurs de les tenir à jour.</p>
+
+  <h2>6. Crédits, abonnements et paiement</h2>
+  <p>Certaines actions consomment des crédits, offerts à l'inscription ou achetés séparément ; un abonnement peut aussi en fournir régulièrement. <strong>À la date de cette page, aucun moyen de paiement réel n'est activé sur le site</strong> : le système de paiement tourne en mode test, aucune somme n'est prélevée. Cette section sera mise à jour dès qu'un prestataire de paiement réel sera branché. Voir aussi la <a href="#/remboursement" data-go="remboursement">politique de remboursement</a>.</p>
+
+  <h2>7. Suspension et résiliation</h2>
+  <p>Tu peux supprimer tes projets à tout moment depuis l'application. La suppression complète du compte n'a pas encore de bouton dédié : écris à <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a> et elle sera faite manuellement. AI Studio for Girls se réserve le droit de suspendre un compte en cas d'usage frauduleux, abusif, ou de contenu manifestement illégal.</p>
+
+  <h2>8. Disponibilité et responsabilité</h2>
+  <p>Le service est fourni « en l'état », sans garantie de disponibilité continue : c'est un service édité par une seule personne, pas une entreprise avec astreinte 24/7. Dans la limite de ce que permet la loi, la responsabilité de l'éditrice ne peut être engagée pour les décisions prises sur la base du contenu généré, ni pour une indisponibilité temporaire du service.</p>
+
+  <h2>9. Droit applicable</h2>
+  <p>Ces conditions sont soumises au droit béninois. Si tu résides dans l'Union européenne ou dans un pays qui te garantit des droits impératifs de protection des consommatrices ou des données personnelles, ces droits s'appliquent en plus, quelle que soit cette clause.</p>
+
+  <h2>10. Modifications</h2>
+  <p>Cette page peut évoluer avec le service. La date en haut indique la dernière mise à jour ; en cas de changement important, un message te sera adressé par email.</p>
+  `);
+}

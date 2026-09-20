@@ -15,6 +15,10 @@ import { Pricing } from "./views/pricing";
 import { Checkout } from "./views/checkout";
 import { CheckoutSuccess, CheckoutFailure } from "./views/checkout-result";
 import { Subscription } from "./views/subscription";
+import { Terms } from "./views/legal-terms";
+import { Privacy } from "./views/legal-privacy";
+import { Cookies } from "./views/legal-cookies";
+import { Refund } from "./views/legal-refund";
 
 /* ---------- RENDER ---------- */
 export function render(): void {
@@ -26,7 +30,9 @@ export function render(): void {
         v === "profile" ? Profile() : v === "public" ? Public() : v === "invite" ? Invite() :
           v === "pricing" ? Pricing() : v === "checkout" ? Checkout() :
             v === "checkout-success" ? CheckoutSuccess() : v === "checkout-failure" ? CheckoutFailure() :
-              v === "subscription" ? Subscription() : Project();
+              v === "subscription" ? Subscription() :
+                v === "cgu" ? Terms() : v === "confidentialite" ? Privacy() : v === "cookies" ? Cookies() : v === "remboursement" ? Refund() :
+                  Project();
   if (v === "landing" && !state.heroLock) state.heroTimer = setInterval(() => {
     const o = STUDIOS.map(x => x.id); state.hero = o[(o.indexOf(state.hero || "event") + 1) % o.length]!; render();
   }, 5200);

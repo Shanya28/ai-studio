@@ -13,7 +13,7 @@ function authVisual(): string {
       line4: "Rooftop, Cotonou", line5: "", rsvp: "", bg: c[0]!, ink: c[4]!, accent: c[2]!, palette: c,
     },
   };
-  return `<div class="auth-visual">
+  return `<div class="auth-visual" aria-hidden="true">
     <p class="auth-tagline">Une idée en tête ?<br><em>Rends-la réelle.</em></p>
     <div class="auth-cards">
       <div class="auth-card ac-1">${invSVG(demo, 92)}<b>Event</b></div>
@@ -44,9 +44,13 @@ export function Auth(): string {
         <button type="button" class="auth-pass-toggle" id="au-pass-toggle" aria-label="Afficher le mot de passe">👁</button>
       </div>
       ${a.mode === "login" ? `<button type="button" class="auth-forgot" disabled title="Bientôt disponible">Mot de passe oublié ?</button>` : ""}
+      ${
+        // target="_blank" et un vrai href, jamais data-go : un clic pendant l'inscription
+        // ne doit pas faire quitter la page et perdre l'email/mot de passe déjà tapés.
+        a.mode === "register" ? `<label class="auth-consent"><input type="checkbox" id="au-legal" ${a.legalAccepted ? "checked" : ""}>
+        <span>J'accepte les <a href="#/cgu" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="#/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>` : ""}
       ${a.error ? `<p style="color:#A6555E;font-size:13.5px;margin-top:12px">${esc(a.error)}</p>` : ""}
       <button class="btn" id="au-submit" style="margin-top:18px" ${a.busy ? "disabled" : ""}>${a.busy ? "…" : a.mode === "login" ? "Se connecter" : "Créer mon compte →"}</button>
-      ${a.mode === "register" ? `<p class="auth-legal">En créant ton compte, tu acceptes nos conditions d'utilisation et notre politique de confidentialité.</p>` : ""}
       <br><button class="chip" id="au-switch" style="margin-top:14px">${a.mode === "login" ? "Pas encore de compte ? En créer un" : "Déjà un compte ? Se connecter"}</button>
     </div>
   </main>
@@ -57,8 +61,12 @@ export async function submitAuth(): Promise<void> {
   const a = state.auth;
   a.email = ($("#au-email") as HTMLInputElement).value.trim();
   a.password = ($("#au-pass") as HTMLInputElement).value;
-  if (a.mode === "register") a.name = ($("#au-name") as HTMLInputElement).value.trim();
+  if (a.mode === "register") {
+    a.name = ($("#au-name") as HTMLInputElement).value.trim();
+    a.legalAccepted = ($("#au-legal") as HTMLInputElement).checked;
+  }
   if (!a.email || a.password.length < 8) { a.error = "Email valide et mot de passe de huit caractères minimum."; return renderFn(); }
+  if (a.mode === "register" && !a.legalAccepted) { a.error = "Tu dois accepter les conditions d'utilisation et la politique de confidentialité pour créer un compte."; return renderFn(); }
   a.error = null; a.busy = true; renderFn();
   try {
     const path = a.mode === "login" ? "/auth/login" : "/auth/register";

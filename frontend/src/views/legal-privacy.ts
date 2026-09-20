@@ -1,0 +1,53 @@
+import { LegalShell } from "./legal";
+
+export function Privacy(): string {
+  return LegalShell("confidentialite", "Politique de confidentialité", `
+  <p>Cette page décrit précisément quelles données AI Studio for Girls traite, pourquoi, et avec qui elles sont partagées. Elle correspond à ce que le code fait réellement, pas à un modèle générique.</p>
+
+  <h2>1. Qui est responsable de tes données</h2>
+  <p><strong>Shanya Oniloude</strong>, à titre individuel, Cotonou, Bénin — <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. C'est la personne à contacter pour toute question sur tes données ou pour exercer tes droits.</p>
+
+  <h2>2. Données collectées et pourquoi</h2>
+  <table>
+    <thead><tr><th>Donnée</th><th>Pourquoi</th></tr></thead>
+    <tbody>
+      <tr><td>Email, mot de passe</td><td>Créer et sécuriser ton compte. Le mot de passe est haché (bcrypt) : personne, pas même l'éditrice, ne peut voir le mot de passe en clair.</td></tr>
+      <tr><td>Prénom (optionnel)</td><td>Personnaliser l'interface et les invitations générées.</td></tr>
+      <tr><td>Texte libre décrivant ton projet, préférences (style, peau, cheveux, objectifs, temps disponible)</td><td>Générer le contenu de ton projet. Ce texte est envoyé au modèle Anthropic (Claude) pour produire les modules de ton projet.</td></tr>
+      <tr><td>Date, heure, lieu d'un événement</td><td>Calculer le planning et générer l'invitation. Transmis à Anthropic pour la génération de contenu lié à l'événement.</td></tr>
+      <tr><td>Liste d'invitées (nom, statut de réponse)</td><td>Gérer les réponses à ton événement. <strong>Jamais transmise à Anthropic ni à OpenAI</strong> : elle reste sur nos serveurs.</td></tr>
+      <tr><td>Notes du tableau créatif</td><td>Fonctionnalité de notes libres dans un projet.</td></tr>
+      <tr><td>Métadonnées d'usage IA (durée, nombre de jetons, coût par appel)</td><td>Suivi technique et facturation des crédits. Ne contient pas le contenu de tes prompts.</td></tr>
+      <tr><td>Montant, méthode de paiement (catégorie : carte, MTN MoMo, Moov Money), référence du paiement</td><td>Facturer crédits et abonnements. <strong>Jamais ton numéro de carte ou de compte Mobile Money</strong> : ces numéros ne transitent pas par nos serveurs, ils sont saisis directement chez le prestataire de paiement au moment où il sera activé.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. À qui ces données sont transmises</h2>
+  <ul>
+    <li><strong>Anthropic</strong> (modèle Claude, États-Unis) : reçoit le texte libre de ton projet, tes préférences de style/beauté, la date/heure/lieu d'un événement, pour générer le contenu de tes modules.</li>
+    <li><strong>OpenAI</strong> (modèle gpt-image-1, États-Unis) : reçoit un prompt dérivé du thème et de la palette de ton projet pour générer une image (moodboard, packaging). Ne reçoit pas ton texte brut ni tes données de compte.</li>
+    <li><strong>Vercel Inc.</strong> (États-Unis) : héberge l'application. Une base de données peut être utilisée pour stocker tes projets de façon durable, selon la configuration en place ; dans ce cas, l'hébergeur de cette base n'est pas nommé plus précisément ici.</li>
+    <li>Aucune vente de données, aucun partage à des fins publicitaires, aucun tiers d'analyse ou de tracking.</li>
+  </ul>
+  <p>Anthropic et OpenAI sont des sociétés américaines : ces transferts hors du Bénin et de l'Union européenne s'appuient sur les garanties contractuelles proposées par ces fournisseurs pour leurs API, pas sur un accord spécifique négocié par AI Studio for Girls.</p>
+
+  <h2>4. Cookies et stockage local</h2>
+  <p>Le site n'utilise aucun cookie. Le seul stockage sur ton appareil est ton jeton de connexion, gardé dans le stockage local de ton navigateur pour rester connectée. Détails sur <a href="#/cookies" data-go="cookies">la page cookies</a>.</p>
+
+  <h2>5. Durée de conservation</h2>
+  <p>Tes données sont conservées tant que ton compte existe. Tu peux supprimer un projet à tout moment. La suppression complète d'un compte n'a pas encore de bouton dédié dans l'interface : écris à <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a> pour qu'elle soit faite manuellement, dans un délai raisonnable.</p>
+
+  <h2>6. Tes droits</h2>
+  <p>Selon ta situation, tu disposes d'un droit d'accès, de rectification, d'effacement, de portabilité, de limitation et d'opposition sur tes données. Pour les exercer, écris à <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a> ; réponse sous 30 jours.
+  Si tu résides au Bénin, tu peux aussi saisir l'Autorité de Protection des Données Personnelles (APDP). Si tu résides dans l'Union européenne, tu peux saisir l'autorité de protection des données de ton pays de résidence.</p>
+
+  <h2>7. Sécurité</h2>
+  <p>Les mots de passe sont hachés, jamais stockés en clair. Les échanges entre ton navigateur et le serveur passent par une connexion chiffrée (HTTPS). Aucun système n'est infaillible : en cas d'incident de sécurité affectant tes données, tu seras prévenue dans les meilleurs délais.</p>
+
+  <h2>8. Âge minimum</h2>
+  <p>Le service est réservé aux personnes d'au moins 16 ans, en cohérence avec les <a href="#/cgu" data-go="cgu">conditions d'utilisation</a>.</p>
+
+  <h2>9. Modifications</h2>
+  <p>Cette politique peut évoluer, notamment quand un prestataire de paiement réel sera activé. La date en haut de page indique la dernière mise à jour.</p>
+  `);
+}

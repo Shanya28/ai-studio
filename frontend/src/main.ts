@@ -1,7 +1,8 @@
+import "./fonts.css";
 import "./styles.css";
 import { api, authToken, setAuthToken } from "./lib/api";
 import type { User } from "./types";
-import { state, restoreFromHash, loadPublicInvite, renderFn } from "./state";
+import { state, restoreFromHash, syncInitialHash, loadPublicInvite, renderFn } from "./state";
 import { render } from "./render";
 import "./events";
 
@@ -25,5 +26,6 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
     } catch { setAuthToken(null); }
   }
   restoreFromHash();
+  syncInitialHash();
   render();
 })();

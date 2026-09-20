@@ -39,7 +39,7 @@ export function Panel(p: Project): string {
     return `
     ${H("Moodboard", "la direction visuelle, régénérable à volonté")}
     <div class="card">${cardHead("Direction visuelle", P.name, ["mood-shuffle"])}
-      ${mood ? `<div class="mood">${mood.tiles.map((t: any, i: number) => `<div class="tile ${i === 0 ? "big" : ""}">${i === 0 ? photoOr(p.modules.moodboardImage?.url, t.kind, P.c) : scene(t.kind, P.c)}<b>${esc(t.label)}</b></div>`).join("")}</div>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
+      ${mood ? `<div class="mood">${mood.tiles.map((t: any, i: number) => `<div class="tile ${i === 0 ? "big" : ""}">${i === 0 ? photoOr(p.modules.moodboardImage?.url, t.kind, P.c, `Moodboard généré pour ${p.title}, ambiance ${t.label || ""}`) : scene(t.kind, P.c)}<b>${esc(t.label)}</b></div>`).join("")}</div>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
     ${H("Concept", "thème, ambiance, dress code")}
     <div class="grid2">
       <div class="card">${cardHead(theme ? esc(theme.name) : "Thème", theme ? "Généré à partir de ta demande." : "Indisponible.", ["theme-shift"])}
