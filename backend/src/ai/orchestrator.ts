@@ -173,6 +173,12 @@ const FOCUS_CATEGORIES: Record<string, BeautyCategory[]> = {
   dents: ["dents"],
   corps: ["corps"],
   ongles: ["ongles", "maquillage"],
+  // "bien-être" n'a pas sa propre catégorie catalogue (ce sont des rituels, pas des produits
+  // à shopper, voir BEAUTY_PROMPTS.selfCare) : sans entrée ici, shoppingCategories tombait à
+  // vide et filterBeautyCatalog() retombait sur le catalogue ENTIER (peau, maquillage...) pour
+  // un focus "bien-être" seul. "corps" est la catégorie la plus proche des rituels bien-être
+  // qu'elle cite déjà (bain, parfum, rasage/épilation) : lait corps, savon, crème mains, parfum.
+  "bien-etre": ["corps"],
 };
 
 /** Candidats catalogue/conseils filtrés à partir du profil déjà généré : jamais envoyés en
