@@ -83,8 +83,8 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois);font
 .pv-tile.pad{padding:9px 10px}
 .pv-tile span{font-size:10px;color:var(--bois-fonce);letter-spacing:.06em;text-transform:uppercase}
 .pv-tile em{display:block;font-style:normal;font-size:10.5px;color:var(--gris);margin-top:5px}
-.pv-sw{display:flex;gap:3px;margin-top:6px}
-.pv-sw i{width:100%;height:16px;border-radius:4px}
+.pv-sw{display:flex;gap:6px;margin-top:6px}
+.pv-sw i{width:100%;height:26px;border-radius:8px;border:1px solid rgba(0,0,0,.06);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .pv-bar{margin-top:5px;font-size:10px;color:var(--gris)}
 .pv-bar u{text-decoration:none;display:block}
 .pv-bar i{display:block;height:3px;border-radius:99px;background:var(--bois);margin-top:2px}
