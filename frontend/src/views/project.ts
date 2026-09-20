@@ -71,24 +71,18 @@ export function Cover(p: ProjectType): string {
 }
 
 /** Ton univers visuel : que des champs réels (style choisi, ambiance, personnalité de marque
-    ou objectifs beauté déjà générés). Rien n'est inventé pour cette carte, en particulier pas
-    de typographie : l'app n'en propose qu'une seule, partout.
-    Pas de pastilles de palette ici : en Event et Brand, Cover() (juste au-dessus sur la page
-    projet) en affiche déjà une, sans rien apporter de plus à la répéter. En Beauty, Cover()
-    n'en montre plus du tout (tuile jugée peu utile, ne montrait que des couleurs déjà visibles
-    partout ailleurs sur la page), donc rien à dédoublonner ici non plus.
-    Pas de chips non plus pour Beauty hors focus "ongles" : Cover() y affiche déjà les mêmes
-    objectifs en toutes lettres (voir son détail "Objectifs"), donc les rechips ici ferait
-    doublon ; pour les autres cas (marque, Beauty focus "ongles", ...) Cover() montre autre
-    chose (noms/positionnement, nom du look...) et les chips restent la seule vue sur cette
-    donnée, donc utiles. */
+    déjà générée). Rien n'est inventé pour cette carte, en particulier pas de typographie :
+    l'app n'en propose qu'une seule, partout.
+    Pas de pastilles de palette ici : Cover() (juste au-dessus sur la page projet) en affiche
+    déjà une, sans rien apporter de plus à la répéter.
+    N'existe pas en Beauty (voir l'appel conditionnel plus bas) : jugée sans utilité propre
+    pour ce studio, Style/Ambiance/objectifs y sont déjà visibles ailleurs sur la page. */
 function visualDNACard(p: ProjectType): string {
   const { mood } = heroSummary(p);
-  const dupObjectifs = p.studio === "beauty" && !p.beautyFocus.includes("ongles");
   return `<div class="card visual-dna"><h3>Ton univers visuel</h3>
     <div class="kv"><span>Style</span><b>${p.styleDNA ? esc(p.styleDNA) : "Laissé libre au modèle"}</b></div>
     <div class="kv"><span>Ambiance</span><b>${esc(p.vibe)}</b></div>
-    ${mood.length && !dupObjectifs ? `<div class="chips" style="margin-top:12px">${mood.map((m: string) => `<span class="chip">${esc(m)}</span>`).join("")}</div>` : ""}</div>`;
+    ${mood.length ? `<div class="chips" style="margin-top:12px">${mood.map((m: string) => `<span class="chip">${esc(m)}</span>`).join("")}</div>` : ""}</div>`;
 }
 
 /** Prochaine étape : calculée depuis les vrais modules du studio (GEN_MODULES) comparés à
@@ -152,7 +146,7 @@ export function Project(): string {
         <button class="btn" data-go="pricing">Passer à Creator</button>
         <button class="btn ghost" data-act="buy-credits">Acheter des crédits</button>
       </div></div>` : ""}
-    <div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>
+    ${p.studio === "beauty" ? `<div class="next-grid">${nextStepPanel(p)}</div>` : `<div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>`}
     <div class="tabs">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>
     ${panelOf(p)}</main></div>`;
 }
