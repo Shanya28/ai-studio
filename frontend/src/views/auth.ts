@@ -9,12 +9,12 @@ function authVisual(): string {
   const c = PALETTES["rose-or"].c;
   const demo: { invitation: InvitationView } = {
     invitation: {
-      template: "arche", line1: "Tu es invitée", line2: "My 20th Birthday", line3: "samedi 18 octobre",
+      template: "arche", line1: "Tu es invitée", line2: "Mes 20 ans", line3: "samedi 18 octobre",
       line4: "Rooftop, Cotonou", line5: "", rsvp: "", bg: c[0]!, ink: c[4]!, accent: c[2]!, palette: c,
     },
   };
   return `<div class="auth-visual">
-    <p class="auth-tagline">Have an idea ?<br><em>Make it real.</em></p>
+    <p class="auth-tagline">Une idée en tête ?<br><em>Rends-la réelle.</em></p>
     <div class="auth-cards">
       <div class="auth-card ac-1">${invSVG(demo, 92)}<b>Event</b></div>
       <div class="auth-card ac-2">${logoSVG("Lunora", c, "wordmark", 150)}<b>Brand</b></div>

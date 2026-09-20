@@ -348,6 +348,10 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     // catégorie beauté précise.
     const ids = enumValuesAt(schema, ["groups", "itemIds"]);
     if (ids.length < 2) return null; // laisse fabricate() générique prendre le relais
+    // En dessous de 4 candidats, buildBeautyShoppingSchema n'accepte plus qu'un seul groupe
+    // (voir son commentaire) : deux groupes obligeraient à répéter un article, ce qui donnait
+    // visuellement deux fois "Essentiels" et "Compléments" identiques sur un focus étroit.
+    if (ids.length < 4) return { groups: [{ group: "Essentiels", itemIds: ids.slice(0, Math.min(6, ids.length)) }] };
     const groupA = ids.slice(0, Math.min(3, Math.max(2, Math.floor(ids.length / 2))));
     const rest = ids.slice(groupA.length);
     const groupB = rest.length >= 2 ? rest.slice(0, 3) : groupA;

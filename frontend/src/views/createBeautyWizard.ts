@@ -79,19 +79,19 @@ export function BeautyWizard(): string {
 
   if (key === "focus") {
     return shell(steps, index, `
-      <h1 class="hi">What do you want to take care of?</h1><p class="sub">Choisis une ou plusieurs catégories : seules celles-ci seront construites.</p>
+      <h1 class="hi">Plus précisément, sur quoi ?</h1><p class="sub">Choisis une ou plusieurs catégories : seules celles-ci seront construites.</p>
       <div class="chips" style="margin-top:20px">${BEAUTY_FOCUS_OPTIONS.map(o => `<button class="chip ${d.beautyFocus.includes(o.id) ? "on" : ""}" data-wiz-multi-field="beautyFocus" data-wiz-multi-value="${o.id}">${esc(o.label)}</button>`).join("")}</div>
       ${nav(d.beautyFocus.length > 0)}`);
   }
 
   if (key === "peau") return shell(steps, index, `
-    <h1 class="hi">Let's understand your skin</h1><p class="sub">Quel est ton type de peau ?</p>
+    <h1 class="hi">Parlons de ta peau</h1><p class="sub">Quel est ton type de peau ?</p>
     ${choiceField("peauChoisie", SKIN_TYPES.map(s => ({ id: s, label: s })))}
     <p class="sub" style="margin-top:14px;font-size:13px">Beauty Studio fournit des recommandations générales de soins et ne remplace pas l'avis d'un professionnel.</p>
     ${nav(true)}`);
 
   if (key === "cheveux") return shell(steps, index, `
-    <h1 class="hi">Let's understand your hair</h1><p class="sub">Quel est ton type de cheveux ?</p>
+    <h1 class="hi">Parlons de tes cheveux</h1><p class="sub">Quel est ton type de cheveux ?</p>
     ${choiceField("cheveuxType", HAIR_TYPES.map(s => ({ id: s, label: s })))}
     ${nav(true)}`);
 
@@ -99,7 +99,7 @@ export function BeautyWizard(): string {
     const cur = d.objectifsChoisis ?? [];
     const delegated = d.beautyDelegated.includes("objectifsChoisis");
     return shell(steps, index, `
-      <h1 class="hi">What do you want to improve?</h1><p class="sub">Choisis un ou plusieurs objectifs, ou laisse-moi décider.</p>
+      <h1 class="hi">Qu'est-ce que tu veux améliorer ?</h1><p class="sub">Choisis un ou plusieurs objectifs, ou laisse-moi décider.</p>
       <div class="chips" style="margin-top:20px">
         ${BEAUTY_OBJECTIFS.map(o => `<button class="chip ${cur.includes(o) ? "on" : ""}" data-wiz-multi-field="objectifsChoisis" data-wiz-multi-value="${esc(o)}">${esc(o)}</button>`).join("")}
       </div>
@@ -111,14 +111,14 @@ export function BeautyWizard(): string {
   }
 
   if (key === "temps") return shell(steps, index, `
-    <h1 class="hi">How much time do you realistically have?</h1><p class="sub">La routine s'adapte vraiment à ce temps, ce n'est pas juste indicatif.</p>
+    <h1 class="hi">Combien de temps as-tu réellement ?</h1><p class="sub">La routine s'adapte vraiment à ce temps, ce n'est pas juste indicatif.</p>
     <div class="field"><label>Le matin</label>${choiceField("tempsMatin", SKIN_TIME_OPTIONS)}</div>
     <div class="field"><label>Le soir</label>${choiceField("tempsSoir", SKIN_TIME_OPTIONS)}</div>
-    <div class="field"><label>Pour tes cheveux, par semaine</label>${choiceField("tempsCheveux", HAIR_TIME_OPTIONS)}</div>
+    ${d.beautyFocus.includes("cheveux") ? `<div class="field"><label>Pour tes cheveux, par semaine</label>${choiceField("tempsCheveux", HAIR_TIME_OPTIONS)}</div>` : ""}
     ${nav(true)}`);
 
   if (key === "budget") return shell(steps, index, `
-    <h1 class="hi">How much do you want to spend?</h1><p class="sub">Le catalogue réel s'ajuste à ce budget, le modèle n'invente jamais de prix.</p>
+    <h1 class="hi">Quel budget veux-tu y consacrer ?</h1><p class="sub">Le catalogue réel s'ajuste à ce budget, le modèle n'invente jamais de prix.</p>
     <div class="types" style="margin-top:20px">
       ${BEAUTY_BUDGET_CHIPS.map(v => `<button class="type ${d.budget === v ? "on" : ""}" data-wiz="budget" data-wiz-value="${v}">${fcfa(v)}</button>`).join("")}
     </div>
@@ -127,7 +127,7 @@ export function BeautyWizard(): string {
     ${nav(true)}`);
 
   if (key === "style") return shell(steps, index, `
-    <h1 class="hi">What feels like you?</h1><p class="sub">Facultatif : sert à personnaliser looks, ongles, coiffure et palette.</p>
+    <h1 class="hi">Qu'est-ce qui te ressemble ?</h1><p class="sub">Facultatif : sert à personnaliser looks, ongles, coiffure et palette.</p>
     <div class="chips" style="margin-top:20px">${DNA_STYLES.map(s => `<button class="chip ${d.styleDNA === s ? "on" : ""}" data-dna="${s}">${s}</button>`).join("")}</div>
     ${dnaPreview(d.styleDNA)}
     <p class="sub" style="margin-top:10px;font-size:13px">${d.styleDNA ? "" : "Aucun style choisi : je choisirai une direction cohérente avec le reste de ton profil."}</p>
@@ -135,8 +135,10 @@ export function BeautyWizard(): string {
 
   // recap
   const suggestChips: string[] = [];
-  if (!d.beautyFocus.includes("peau")) suggestChips.push("décris ta peau en quelques mots");
-  if (!d.beautyFocus.includes("cheveux")) suggestChips.push("décris tes cheveux en quelques mots");
+  // Peau/cheveux ont déjà leur étape dédiée quand ils sont dans le focus (voir stepsFor) ;
+  // hors focus, profile.peau/cheveux restent nécessaires en interne (buildProfileSchema) mais
+  // ne s'affichent jamais à l'utilisatrice (voir subtitleOf, panels/beauty.ts, project.ts) :
+  // les lui suggérer ici recréerait le mélange catégories déjà corrigé ailleurs.
   // Lèvres/dents/corps/ongles/bien-être n'ont pas d'étape structurée dédiée (contrairement à
   // peau/cheveux) : si l'une d'elles est choisie au Focus, on invite explicitement à préciser
   // en texte libre, sinon le modèle n'a que le focus et invente des objectifs génériques

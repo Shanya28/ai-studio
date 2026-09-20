@@ -237,9 +237,18 @@ export function buildSelfCareSchema(adviceIds: string[], max = 3) {
 }
 
 /** Le modèle choisit UNIQUEMENT des id de produits déjà filtrés côté serveur (voir
-    domain/beautyCatalog.ts) : jamais un nom de marque ni un prix inventés. */
+    domain/beautyCatalog.ts) : jamais un nom de marque ni un prix inventés.
+    2 groupes de 2 articles minimum, c'est 4 créneaux : un focus étroit dont le catalogue
+    filtré tombe sous 4 (ex. "dents" seul, 3 produits réels) rendrait ce plancher impossible
+    à remplir sans répéter un article d'un groupe à l'autre. En dessous de 4 candidats, un
+    seul groupe évite cette duplication forcée. */
 export function buildBeautyShoppingSchema(productIds: string[]) {
   const ItemId = nonEmptyEnum(productIds);
+  if (productIds.length < 4) {
+    return z.object({
+      groups: z.array(z.object({ group: z.string().max(30), itemIds: z.array(ItemId).min(1).max(productIds.length) })).length(1),
+    });
+  }
   return z.object({
     groups: z.array(z.object({ group: z.string().max(30), itemIds: z.array(ItemId).min(2).max(6) })).min(2).max(4),
   });
