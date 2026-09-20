@@ -1,5 +1,5 @@
 import type { Project as ProjectType } from "../types";
-import { PALETTES, fcfa, BRAND_TYPES, GEN_MODULES } from "../lib/palettes";
+import { PALETTES, fcfa, BRAND_TYPES, GEN_MODULES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
 import { scene, photoOr, invSVG, logoSVG, nailSVG } from "../lib/svg";
 import { invitationView } from "../lib/invitation";
 import { state, esc, cur, studioOf, zonesOf, progress } from "../state";
@@ -103,7 +103,13 @@ export function Project(): string {
     ? [p.modules.theme?.name || p.title, `${p.guestList.filter(g => g.status === "Vient").length}/${p.guests ?? "?"} confirmées`, fcfa(p.budget), p.date ? new Date(p.date).toLocaleDateString("fr-FR") : "date à confirmer"]
     : p.studio === "brand"
       ? [(BRAND_TYPES.find(t => t.id === p.type) || { label: "" }).label, `${p.modules.products?.products?.length || 0} pièces`, PALETTES[p.palette].name]
-      : [p.modules.profile?.style || p.vibe, `Peau ${(p.modules.profile?.peau || "").toLowerCase()}`, fcfa(p.budget)];
+      // "Peau X" n'a rien à faire ici si "peau" n'est pas dans le focus choisi (voir
+      // state.ts, subtitleOf, et panels/beauty.ts, l'onglet Profil : même règle) : le champ
+      // peau existe toujours dans profile mais ne doit s'afficher que si l'utilisatrice l'a
+      // réellement demandé. Sinon on affiche les catégories réellement choisies.
+      : [p.modules.profile?.style || p.vibe,
+        p.beautyFocus.includes("peau") ? `Peau ${(p.modules.profile?.peau || "").toLowerCase()}` : p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(", "),
+        fcfa(p.budget)];
   const sugg = p.studio === "brand" ? ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"]
     : p.studio === "beauty" ? ["Routine plus courte", "Look plus naturel", "Budget 15 000 FCFA"]
       : ["Je n'ai que 100 000 FCFA", "Ajoute 5 invitées", "Passe la palette en sauge"];
