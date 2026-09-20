@@ -93,7 +93,12 @@ const beautyCtx = (p: Project) => {
   // buildProfileSchema ni briefContext() ne la transportent) et retombe par habitude sur des
   // objectifs de peau même pour un focus "dents" ou "corps" uniquement.
   const focusLabels = p.beautyFocus.map((f) => FOCUS_LABEL[f] ?? f).join(", ");
-  lines.push(`Catégories choisies par l'utilisatrice pour ce projet (étape "Focus" du wizard) : ${focusLabels}. Les objectifs, conseils et routines doivent porter sur ces catégories, jamais sur la peau par défaut si "peau" n'en fait pas partie.`);
+  // Sur sa propre ligne, sans autre texte : ai/mock.ts (mockGenerate, override "profile")
+  // relit cette ligne telle quelle pour savoir si "peau" fait partie du focus. Une consigne
+  // en français ajoutée sur la même ligne finirait par mentionner "peau" elle-même
+  // (ex. "jamais sur la peau par défaut") et fausserait cette lecture.
+  lines.push(`Catégories choisies par l'utilisatrice pour ce projet (étape "Focus" du wizard) : ${focusLabels}.`);
+  lines.push(`Les objectifs, conseils et routines doivent porter sur ces catégories ; si "peau" n'en fait pas partie, ne pars jamais sur des objectifs de peau par défaut.`);
   if (p.cheveuxType) lines.push(`Type de cheveux choisi par l'utilisatrice : ${p.cheveuxType}.`);
   if (p.tempsCheveux) lines.push(`Temps cheveux disponible par semaine : ${p.tempsCheveux}.`);
   return `${ctx(p)}\n${lines.join("\n")}`;

@@ -167,6 +167,18 @@ const BRAND_PRODUCTS: Record<string, [string, number][]> = {
   digital: [["Pack contenu mensuel", 75000], ["Audit de compte", 25000], ["Séance photo produit", 60000], ["Formation express", 15000]],
 };
 
+/** Objectifs de maquette par catégorie de focus (hors peau, qui garde sa propre logique
+    basée sur le texte libre). Utilisé par OVERRIDES.profile quand "peau" n'est pas dans le
+    focus choisi, pour que les objectifs par défaut parlent de la bonne catégorie. */
+const FOCUS_OBJECTIFS: [string, RegExp, string[]][] = [
+  ["dents", /dents/i, ["Dents plus blanches", "Meilleure hygiène bucco-dentaire"]],
+  ["levres", /l[èe]vres/i, ["Lèvres hydratées", "Contour plus net"]],
+  ["corps", /\bcorps\b/i, ["Peau du corps plus douce", "Routine corps simple"]],
+  ["ongles", /ongles/i, ["Ongles mieux entretenus", "Manucure régulière"]],
+  ["bien-etre", /bien-[êe]tre/i, ["Plus de moments pour moi", "Réduire le stress au quotidien"]],
+  ["cheveux", /cheveux/i, ["Cheveux plus forts", "Moins de casse"]],
+];
+
 /** Ordonne les trois looks pour que celui qui correspond au style détecté arrive en premier. */
 const BEAUTY_LOOKS = [
   { name: "Everyday", desc: "Teint unifié, sourcils peignés, gloss transparent. Dix minutes montre en main.", steps: ["Base hydratante", "Correcteur sous les yeux uniquement", "Blush crème sur les pommettes", "Mascara une couche", "Gloss"] },
@@ -381,7 +393,19 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     const peau = literalOf(shape.peau) ?? (/grasse|brillan/i.test(raw) ? "Mixte à grasse" : /s[èe]che|tiraill/i.test(raw) ? "Sèche" : /sensible|rougeur/i.test(raw) ? "Sensible" : "Mixte");
     const cheveux = literalOf(shape.cheveux) ?? (/cr[ée]pus|afro/i.test(raw) ? "Crépus" : /boucl/i.test(raw) ? "Bouclés" : /ondul/i.test(raw) ? "Ondulés" : /raide|lisse/i.test(raw) ? "Raides" : "Bouclés");
     const style = /naturel|discret|nude/i.test(raw) ? "Naturel" : /glam|glow|marqu/i.test(raw) ? "Soft glam" : "Naturel lumineux";
-    const objectifs = /tache|hyperpigment/i.test(raw) ? ["Uniformiser le teint", "Hydrater"] : /bouton|acn[ée]/i.test(raw) ? ["Calmer les imperfections", "Hydrater sans graisser"] : ["Peau nette et hydratée", "Teint lumineux"];
+    // La ligne "Catégories choisies..." (voir orchestrator.ts, beautyCtx()) porte le focus
+    // réel choisi au wizard. Si "peau" n'en fait pas partie, les objectifs par défaut ne
+    // doivent pas parler de teint : ce serait exactement le bug qu'on corrige (un focus
+    // "dents" ne doit jamais produire des objectifs de peau par défaut).
+    const focusList = user.match(/Catégories choisies par l'utilisatrice[^:]*:\s*([^.\n]+)\./)?.[1] ?? "";
+    const hasPeauFocus = !focusList || /\bpeau\b/i.test(focusList);
+    let objectifs: string[];
+    if (hasPeauFocus) {
+      objectifs = /tache|hyperpigment/i.test(raw) ? ["Uniformiser le teint", "Hydrater"] : /bouton|acn[ée]/i.test(raw) ? ["Calmer les imperfections", "Hydrater sans graisser"] : ["Peau nette et hydratée", "Teint lumineux"];
+    } else {
+      const picked = FOCUS_OBJECTIFS.filter(([, re]) => re.test(focusList)).flatMap(([, , objs]) => objs);
+      objectifs = picked.length ? picked.slice(0, 4) : ["Routine simple", "Prendre soin de moi"];
+    }
     return { peau, cheveux, objectifs, style };
   },
   routine: () => ({
