@@ -37,7 +37,12 @@ export type Project = {
   checked: Record<string, boolean>;
   checkTotal: number;
   progress: number;
-  guestList: { name: string; status: "Vient" | "Peut-être" | "Ne vient pas"; via: "lien" | "manuel" }[];
+  guestList: { name: string; status: "Vient" | "Peut-être" | "Ne vient pas"; via: "lien" | "manuel"; email?: string | null }[];
+  /** Rappel par email programmé (Event uniquement) : envoyé une seule fois, à toutes les
+      invitées de guestList qui ont un email renseigné, voir email/reminders.ts et le
+      minuteur dans index.ts. reminderSentAt reste null tant que rien n'est parti. */
+  reminderScheduledAt: string | null;
+  reminderSentAt: string | null;
   /** Notes libres du Creative Board : jamais générées par le modèle, seulement écrites
       et déplacées par l'utilisatrice. Position en pourcentage du board, pas en pixels,
       pour rester correcte quelle que soit la taille d'écran. */
@@ -393,7 +398,7 @@ export async function createProject(userId: string, text: string, overrides: Par
     userId, studio: brief.studio, type: brief.type, title: brief.title,
     palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
-    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [], styleDNA: (overrides as any).styleDNA ?? null,
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], reminderScheduledAt: null, reminderSentAt: null, notes: [], styleDNA: (overrides as any).styleDNA ?? null,
     peauChoisie: (overrides as any).peauChoisie ?? null, cheveuxType: (overrides as any).cheveuxType ?? null,
     objectifsChoisis: (overrides as any).objectifsChoisis ?? null, tempsMatin: (overrides as any).tempsMatin ?? null,
     tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
@@ -426,7 +431,7 @@ export async function createProjectStreaming(
     userId, studio: brief.studio, type: brief.type, title: brief.title,
     palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
-    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], notes: [], styleDNA: (overrides as any).styleDNA ?? null,
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], reminderScheduledAt: null, reminderSentAt: null, notes: [], styleDNA: (overrides as any).styleDNA ?? null,
     peauChoisie: (overrides as any).peauChoisie ?? null, cheveuxType: (overrides as any).cheveuxType ?? null,
     objectifsChoisis: (overrides as any).objectifsChoisis ?? null, tempsMatin: (overrides as any).tempsMatin ?? null,
     tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,

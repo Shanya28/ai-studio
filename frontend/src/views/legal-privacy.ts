@@ -15,7 +15,7 @@ export function Privacy(): string {
       <tr><td>Prénom (optionnel)</td><td>Personnaliser l'interface et les invitations générées.</td></tr>
       <tr><td>Texte libre décrivant ton projet, préférences (style, peau, cheveux, objectifs, temps disponible)</td><td>Générer le contenu de ton projet. Ce texte est envoyé au modèle Anthropic (Claude) pour produire les modules de ton projet.</td></tr>
       <tr><td>Date, heure, lieu d'un événement</td><td>Calculer le planning et générer l'invitation. Transmis à Anthropic pour la génération de contenu lié à l'événement.</td></tr>
-      <tr><td>Liste d'invitées (nom, statut de réponse)</td><td>Gérer les réponses à ton événement. <strong>Jamais transmise à Anthropic ni à OpenAI</strong> : elle reste sur nos serveurs.</td></tr>
+      <tr><td>Liste d'invitées (nom, statut de réponse, email si renseigné)</td><td>Gérer les réponses à ton événement et, si tu programmes un rappel, l'envoyer par email aux invitées qui ont laissé le leur (elles peuvent aussi le laisser elles-mêmes en répondant à l'invitation). <strong>Jamais transmise à Anthropic ni à OpenAI</strong> : elle reste sur nos serveurs, l'email des invitées ne part que vers Resend au moment de l'envoi du rappel.</td></tr>
       <tr><td>Notes du tableau créatif</td><td>Fonctionnalité de notes libres dans un projet.</td></tr>
       <tr><td>Métadonnées d'usage IA (durée, nombre de jetons, coût par appel)</td><td>Suivi technique et facturation des crédits. Ne contient pas le contenu de tes prompts.</td></tr>
       <tr><td>Montant, méthode de paiement (catégorie : carte, MTN MoMo, Moov Money), référence du paiement</td><td>Facturer crédits et abonnements. <strong>Jamais ton numéro de carte ou de compte Mobile Money</strong> : ces numéros ne transitent pas par nos serveurs, ils sont saisis directement chez le prestataire de paiement au moment où il sera activé.</td></tr>
@@ -26,16 +26,17 @@ export function Privacy(): string {
   <ul>
     <li><strong>Anthropic</strong> (modèle Claude, États-Unis) : reçoit le texte libre de ton projet, tes préférences de style/beauté, la date/heure/lieu d'un événement, pour générer le contenu de tes modules.</li>
     <li><strong>OpenAI</strong> (modèle gpt-image-1, États-Unis) : reçoit un prompt dérivé du thème et de la palette de ton projet pour générer une image (moodboard, packaging). Ne reçoit pas ton texte brut ni tes données de compte.</li>
+    <li><strong>Resend</strong> (États-Unis) : envoie les emails transactionnels (réinitialisation de mot de passe, rappels d'événement programmés). Reçoit uniquement l'adresse email destinataire et le texte du message, jamais ton mot de passe.</li>
     <li><strong>Vercel Inc.</strong> (États-Unis) : héberge l'application. Une base de données peut être utilisée pour stocker tes projets de façon durable, selon la configuration en place ; dans ce cas, l'hébergeur de cette base n'est pas nommé plus précisément ici.</li>
     <li>Aucune vente de données, aucun partage à des fins publicitaires, aucun tiers d'analyse ou de tracking.</li>
   </ul>
-  <p>Anthropic et OpenAI sont des sociétés américaines : ces transferts hors du Bénin et de l'Union européenne s'appuient sur les garanties contractuelles proposées par ces fournisseurs pour leurs API, pas sur un accord spécifique négocié par AI Studio for Girls.</p>
+  <p>Anthropic, OpenAI et Resend sont des sociétés américaines : ces transferts hors du Bénin et de l'Union européenne s'appuient sur les garanties contractuelles proposées par ces fournisseurs, pas sur un accord spécifique négocié par AI Studio for Girls.</p>
 
   <h2>4. Cookies et stockage local</h2>
   <p>Le site n'utilise aucun cookie. Le seul stockage sur ton appareil est ton jeton de connexion, gardé dans le stockage local de ton navigateur pour rester connectée. Détails sur <a href="#/cookies" data-go="cookies">la page cookies</a>.</p>
 
   <h2>5. Durée de conservation</h2>
-  <p>Tes données sont conservées tant que ton compte existe. Tu peux supprimer un projet à tout moment. La suppression complète d'un compte n'a pas encore de bouton dédié dans l'interface : écris à <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a> pour qu'elle soit faite manuellement, dans un délai raisonnable.</p>
+  <p>Tes données sont conservées tant que ton compte existe. Tu peux supprimer un projet à tout moment, et supprimer ton compte entier toi-même depuis Profil (« Zone dangereuse ») : tout ce qui t'est lié est effacé immédiatement.</p>
 
   <h2>6. Tes droits</h2>
   <p>Selon ta situation, tu disposes d'un droit d'accès, de rectification, d'effacement, de portabilité, de limitation et d'opposition sur tes données. Pour les exercer, écris à <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a> ; réponse sous 30 jours.

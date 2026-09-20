@@ -98,7 +98,11 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       name: z.string().min(1).max(40),
       status: z.enum(["Vient", "Peut-être", "Ne vient pas"]),
       via: z.enum(["lien", "manuel"]),
+      email: z.string().email().max(120).nullable().optional(),
     })).optional(),
+    /** Rappel par email programmé : une date ISO future, ou null pour annuler. Reprogrammer
+        (même déjà envoyé) relance un envoi à la nouvelle date, voir plus bas. */
+    reminderScheduledAt: z.string().datetime().nullable().optional(),
     /** Notes du Creative Board : jamais générées par le modèle, l'utilisatrice écrit et
         déplace elle-même, le client renvoie le tableau complet (même motif que guestList). */
     notes: z.array(z.object({
@@ -118,6 +122,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
   if (body.place !== undefined) p.place = body.place || null;
   if (body.invitation) p.modules.invitation = { ...(p.modules.invitation ?? {}), ...body.invitation };
   if (body.guestList) p.guestList = body.guestList;
+  if (body.reminderScheduledAt !== undefined) { p.reminderScheduledAt = body.reminderScheduledAt; p.reminderSentAt = null; }
   if (body.notes) p.notes = body.notes;
   if (body.spent && p.modules.budget?.lines)
     for (const line of p.modules.budget.lines) if (body.spent[line.cat] != null) line.real = body.spent[line.cat]!;

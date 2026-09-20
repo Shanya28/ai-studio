@@ -134,7 +134,8 @@ document.addEventListener("click", async e => {
     if (!p) return;
     const nm = ($("#rsvp-name") as HTMLInputElement).value.trim();
     if (!nm) return toast("Écris ton prénom d'abord");
-    try { await submitPublicRsvp(p, nm, n.dataset.rsvpAnswer as GuestStatus); state.rsvpDone = true; }
+    const email = ($("#rsvp-email") as HTMLInputElement | null)?.value.trim();
+    try { await submitPublicRsvp(p, nm, n.dataset.rsvpAnswer as GuestStatus, email); state.rsvpDone = true; }
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
@@ -142,7 +143,8 @@ document.addEventListener("click", async e => {
     const slug = state.publicInviteSlug; if (!slug) return;
     const nm = ($("#pub-rsvp-name") as HTMLInputElement).value.trim();
     if (!nm) return toast("Écris ton prénom d'abord");
-    try { await submitInviteRsvp(slug, nm, n.dataset.pubRsvp as GuestStatus); state.publicRsvpDone = true; }
+    const email = ($("#pub-rsvp-email") as HTMLInputElement | null)?.value.trim();
+    try { await submitInviteRsvp(slug, nm, n.dataset.pubRsvp as GuestStatus, email); state.publicRsvpDone = true; }
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
@@ -247,8 +249,22 @@ document.addEventListener("click", async e => {
     if (a === "add-guest") {
       if (!p) return;
       const v = ($("#g-name") as HTMLInputElement).value.trim(); if (!v) return;
-      const guestList = [...p.guestList, { name: v, status: "Peut-être" as GuestStatus, via: "manuel" as const }];
+      const email = ($("#g-email") as HTMLInputElement | null)?.value.trim() || null;
+      const guestList = [...p.guestList, { name: v, status: "Peut-être" as GuestStatus, via: "manuel" as const, email }];
       try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { guestList } })); }
+      catch (err: any) { toast(err.message); }
+      return renderFn();
+    }
+    if (a === "schedule-reminder") {
+      if (!p) return;
+      const v = ($("#reminder-at") as HTMLInputElement).value; if (!v) return toast("Choisis une date d'abord");
+      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { reminderScheduledAt: new Date(v).toISOString() } })); toast("Rappel programmé"); }
+      catch (err: any) { toast(err.message); }
+      return renderFn();
+    }
+    if (a === "cancel-reminder") {
+      if (!p) return;
+      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { reminderScheduledAt: null } })); toast("Rappel annulé"); }
       catch (err: any) { toast(err.message); }
       return renderFn();
     }
@@ -379,6 +395,14 @@ document.addEventListener("change", async e => {
     const notes = p.notes.map(x => x.id === id ? { ...x, text: note.value } : x);
     try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes } })); }
     catch (err: any) { toast(err.message); }
+    return;
+  }
+  const ge = target.closest("[data-guest-email]") as HTMLInputElement | null;
+  if (ge && p) {
+    const ix = Number(ge.dataset.guestEmail);
+    const guestList = p.guestList.map((g, i) => i === ix ? { ...g, email: ge.value.trim() || null } : g);
+    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { guestList } })); renderFn(); }
+    catch (err: any) { toast(err.message); renderFn(); }
   }
 });
 

@@ -23,15 +23,18 @@ publicRoutes.get("/i/:slug", asyncRoute(async (req, res) => {
 }));
 
 publicRoutes.post("/i/:slug/rsvp", rsvpLimit, asyncRoute(async (req, res) => {
-  const { name, status } = z.object({
+  const { name, status, email } = z.object({
     name: z.string().min(1).max(40),
     status: z.enum(["Vient", "Peut-être", "Ne vient pas"]),
+    // Optionnel : si l'invitée le laisse, elle reçoit directement le rappel programmé par
+    // l'organisatrice sans que celle-ci ait à ressaisir chaque adresse à la main.
+    email: z.string().email().max(120).optional(),
   }).parse(req.body);
   const p = await store.getProjectByLink(`i/${req.params.slug}`);
   if (!p) return res.status(404).json({ error: "Invitation introuvable" });
   const existing = p.guestList.find((g) => g.name.toLowerCase() === name.toLowerCase());
-  if (existing) existing.status = status;
-  else p.guestList.push({ name, status, via: "lien" });
+  if (existing) { existing.status = status; if (email) existing.email = email; }
+  else p.guestList.push({ name, status, via: "lien", email: email ?? null });
   derive(p);
   await store.saveProject(p);
   res.status(201).json({ ok: true, message: "C'est noté" });

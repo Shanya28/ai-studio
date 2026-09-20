@@ -28,7 +28,7 @@ export function Terms(): string {
   <p>Certaines actions consomment des crédits, offerts à l'inscription ou achetés séparément ; un abonnement peut aussi en fournir régulièrement. <strong>À la date de cette page, aucun moyen de paiement réel n'est activé sur le site</strong> : le système de paiement tourne en mode test, aucune somme n'est prélevée. Cette section sera mise à jour dès qu'un prestataire de paiement réel sera branché. Voir aussi la <a href="#/remboursement" data-go="remboursement">politique de remboursement</a>.</p>
 
   <h2>7. Suspension et résiliation</h2>
-  <p>Tu peux supprimer tes projets à tout moment depuis l'application. La suppression complète du compte n'a pas encore de bouton dédié : écris à <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a> et elle sera faite manuellement. AI Studio for Girls se réserve le droit de suspendre un compte en cas d'usage frauduleux, abusif, ou de contenu manifestement illégal.</p>
+  <p>Tu peux supprimer tes projets, et ton compte entier, à tout moment depuis l'application (Profil → Zone dangereuse). AI Studio for Girls se réserve le droit de suspendre un compte en cas d'usage frauduleux, abusif, ou de contenu manifestement illégal.</p>
 
   <h2>8. Disponibilité et responsabilité</h2>
   <p>Le service est fourni « en l'état », sans garantie de disponibilité continue : c'est un service édité par une seule personne, pas une entreprise avec astreinte 24/7. Dans la limite de ce que permet la loi, la responsabilité de l'éditrice ne peut être engagée pour les décisions prises sur la base du contenu généré, ni pour une indisponibilité temporaire du service.</p>

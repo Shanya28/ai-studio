@@ -57,6 +57,10 @@ export function memoryStore(): Store {
       projects.delete(pid);
       return true;
     },
+    async listDueReminders(nowIso) {
+      return [...projects.values()].filter((p) =>
+        p.reminderScheduledAt && !p.reminderSentAt && p.reminderScheduledAt <= nowIso);
+    },
     // Rien à persister ici : en mode mémoire, ai/client.ts garde déjà les derniers appels
     // pour GET /projects/_usage/recent, et il n'y a de toute façon rien entre les redémarrages.
     async recordAiCall() {},

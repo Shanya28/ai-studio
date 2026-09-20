@@ -106,11 +106,14 @@ La feuille de route initiale (câbler le frontend, l'extraire en projet Vite, di
 - **Suppression de compte.** `DELETE /auth/me` (mot de passe requis en plus du jeton de session), `store.deleteUser()` : cascade Postgres (`on delete cascade`/`set null`, voir schema.sql) reproduite à la main dans `memory.ts`. Bouton dans Profil, sous « Zone dangereuse ».
 - **Paiement.** Trois modes dérivés de la présence de variables d'environnement (`backend/src/env.ts`, `paymentMode`) : `kkiapay` (`KKIAPAY_SECRET`, non implémenté, lève volontairement), `momo_manual` (`MOMO_MANUAL_NUMBER`, la cliente paie à la main sur ce numéro puis confirme, `POST /billing/momo/mark-sent`), sinon `sandbox`. La confirmation manuelle des paiements `momo_manual` se fait depuis `#/admin-paiements` (`backend/src/http/admin.routes.ts`, réservé à `ADMIN_EMAILS`), qui appelle `settlePayment()` exactement comme un webhook réel le ferait.
 - **Espace admin.** `requireAdmin` (backend/src/http/middleware.ts) : une liste d'emails (`ADMIN_EMAILS`), pas un rôle en base, cohérent avec un service à une seule opératrice pour l'instant.
+- **Rappel programmé (Event Studio).** `Project.reminderScheduledAt`/`reminderSentAt`, réglable via `PATCH /projects/:id`. Un minuteur en mémoire de processus (`backend/src/email/reminders.ts`, `setInterval` dans `index.ts`, jamais dans `createApp()` : les tests l'appellent des dizaines de fois) vérifie chaque minute et envoie par email (Resend) le message « Rappel (J-2) » du module Messages à chaque invitée de `guestList` qui a un email renseigné (ajouté par l'organisatrice ou laissé par l'invitée elle-même via le lien public). Volontairement email et pas WhatsApp/Instagram/Snapchat : ces réseaux n'offrent pas d'API ouverte permettant d'envoyer à la place de l'organisatrice sans compte professionnel vérifié (WhatsApp) ou sans que l'invitée ait déjà écrit en premier (Instagram) ; Snapchat n'a pas d'API de ce type du tout.
 
 ## Limites connues côté frontend
 
 - Pas d'historique serveur : les actions IA de module (`/regenerate`) n'ont pas de bouton « Annuler ».
 - La confirmation des paiements MoMo manuels est humaine, pas automatique : pas de webhook, l'opératrice vérifie dans son appli MoMo avant de confirmer depuis `#/admin-paiements`.
+- Le minuteur de rappels ne survit pas à une mise en veille du serveur (plan gratuit Render par exemple) : suffisant pour un service à faible volume, un déclencheur externe (cron HTTP) serait plus robuste si ça devient un problème réel.
+- Un onglet déjà ouvert ne voit pas un changement survenu côté serveur (ex. un rappel envoyé par le minuteur) tant que la page n'est pas rechargée ou renavigée : aucun sondage ni websocket, cohérent avec le reste de l'appli.
 
 ## À ne pas faire
 

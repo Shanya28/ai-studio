@@ -389,6 +389,8 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 .table th{text-align:left;font-weight:500;color:var(--gris);font-size:12.5px;padding:0 0 10px}
 .table td{padding:11px 0;border-top:1px solid var(--trait)}
 .table td:last-child,.table th:last-child{text-align:right}
+.guest-email{border:none;background:transparent;font-size:12.5px;color:var(--gris);margin-left:10px;padding:3px 6px;border-radius:6px;width:180px}
+.guest-email:hover,.guest-email:focus{background:var(--porcelaine);outline:none}
 .money{font-family:"Fraunces",serif;font-size:15px}
 .total{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:18px}
 .total div b{display:block;font-family:"Fraunces",serif;font-size:26px;font-weight:400}

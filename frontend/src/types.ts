@@ -11,6 +11,9 @@ export interface GuestEntry {
   name: string;
   status: GuestStatus;
   via: "lien" | "manuel";
+  /** Optionnel : saisi par l'organisatrice ou laissé par l'invitée elle-même via le lien
+      public. Sert uniquement au rappel programmé (voir reminderScheduledAt). */
+  email?: string | null;
 }
 
 /** Miroir du type Project du backend (backend/src/ai/orchestrator.ts).
@@ -36,6 +39,11 @@ export interface Project {
   checkTotal: number;
   progress: number;
   guestList: GuestEntry[];
+  /** Rappel par email programmé (Event Studio, module Messages) : voir backend
+      email/reminders.ts. reminderSentAt reste null tant que rien n'est parti ; reprogrammer
+      (même déjà envoyé) le remet à null pour relancer un envoi à la nouvelle date. */
+  reminderScheduledAt: string | null;
+  reminderSentAt: string | null;
   notes: BoardNote[];
   /** Choisi par l'utilisatrice au démarrage, jamais déduit par le modèle. */
   styleDNA: string | null;

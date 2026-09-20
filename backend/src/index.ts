@@ -6,6 +6,7 @@ import { publicRoutes } from "./http/public.routes.js";
 import { billingRoutes, billingWebhookHandler } from "./http/billing.routes.js";
 import { adminRoutes } from "./http/admin.routes.js";
 import { errorHandler } from "./http/middleware.js";
+import { checkAndSendDueReminders } from "./email/reminders.js";
 
 export function createApp() {
   const app = express();
@@ -38,4 +39,7 @@ if (isMain) {
     console.log(`AI Studio API sur http://localhost:${env.port}`);
     console.log(`Modèle : ${aiMode === "anthropic" ? env.model : "maquette (pas de clé API)"} | Stockage : ${storeMode} | Images : ${imageMode === "openai" ? "OpenAI (gpt-image-1)" : "maquette (repli SVG)"} | Paiements : ${paymentMode}`);
   });
+  // Jamais dans createApp() : un minuteur créé à chaque appel (les tests appellent createApp()
+  // des dizaines de fois) fuirait d'une exécution à l'autre sans jamais être arrêté.
+  setInterval(() => { checkAndSendDueReminders().catch((err) => console.error("Envoi des rappels échoué :", err)); }, 60_000);
 }

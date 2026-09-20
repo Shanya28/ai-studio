@@ -78,6 +78,10 @@ export interface Store {
   getProject(id: string, userId?: string): Promise<Project | null>;
   getProjectByLink(link: string): Promise<Project | null>;
   deleteProject(id: string, userId: string): Promise<boolean>;
+  /** Rappels email programmés dont l'heure est passée et jamais encore envoyés (voir
+      email/reminders.ts et le minuteur dans index.ts). Traverse tous les projets, pas
+      seulement ceux d'une utilisatrice : le minuteur tourne pour tout le monde à la fois. */
+  listDueReminders(nowIso: string): Promise<Project[]>;
   /** Journal des appels modèle (table ai_calls). Sert au suivi de coût, pas au chemin critique :
       un échec d'écriture ne doit jamais faire échouer la génération elle-même. */
   recordAiCall(row: AiCallRow): Promise<void>;

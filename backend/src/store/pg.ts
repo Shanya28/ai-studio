@@ -112,6 +112,18 @@ export function pgStore(connectionString: string): Store {
       const { rowCount } = await pool.query(`delete from projects where id=$1 and user_id=$2`, [id, userId]);
       return (rowCount ?? 0) > 0;
     },
+    async listDueReminders(nowIso) {
+      // ->> lit une clé JSONB comme texte : les dates ISO se comparent correctement en tant
+      // que chaînes (format à largeur fixe), pas besoin de caster en timestamp ici.
+      const { rows } = await pool.query(
+        `select data from projects
+         where data->>'reminderScheduledAt' is not null
+           and data->>'reminderSentAt' is null
+           and data->>'reminderScheduledAt' <= $1`,
+        [nowIso]
+      );
+      return rows.map((r) => r.data as Project);
+    },
     async recordAiCall(c) {
       await pool.query(
         `insert into ai_calls (user_id, module, ms, input_tokens, output_tokens, cost_usd, repaired)

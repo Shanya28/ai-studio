@@ -22,6 +22,7 @@ export function Invite(): string {
       <p style="margin:6px 0 0">Ta réponse est enregistrée. Un rappel arrive avant le jour J.</p></div>`
       : `<div class="rsvp"><h3>Tu viens ?</h3><p>Réponds en deux secondes, sans créer de compte.</p>
       <input id="pub-rsvp-name" placeholder="Ton prénom">
+      <input id="pub-rsvp-email" type="email" placeholder="Email (optionnel, pour recevoir le rappel)" style="margin-top:8px">
       <div class="rsvp-btns"><button class="y" data-pub-rsvp="Vient">Je viens</button>
         <button data-pub-rsvp="Peut-être">Peut-être</button>
         <button data-pub-rsvp="Ne vient pas">Je ne peux pas</button></div></div>`}
@@ -29,6 +30,6 @@ export function Invite(): string {
   </div></div>`;
 }
 
-export async function submitInviteRsvp(slug: string, name: string, status: GuestStatus): Promise<void> {
-  await api(`/public/i/${slug}/rsvp`, { method: "POST", body: { name, status } });
+export async function submitInviteRsvp(slug: string, name: string, status: GuestStatus, email?: string): Promise<void> {
+  await api(`/public/i/${slug}/rsvp`, { method: "POST", body: { name, status, email: email || undefined } });
 }
