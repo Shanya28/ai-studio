@@ -14,6 +14,7 @@ import { BEAUTY_ADVICE } from "../src/domain/beautyAdviceData.js";
 const FIXTURE_IDS = ["fixture-1", "fixture-2", "fixture-3"];
 const FIXTURE_BOUNDS = { matin: { min: 3, max: 6 }, soir: { min: 3, max: 6 } };
 const FIXTURE_HAIR_BOUNDS = { daily: { min: 1, max: 3 }, weekly: { min: 2, max: 4 }, washDay: { min: 3, max: 6 } };
+const FIXTURE_SIMPLE_BOUNDS = { daily: { min: 1, max: 3 }, weekly: { min: 1, max: 3 } };
 
 test("chaque schéma se convertit en JSON Schema exploitable par l'outil", () => {
   const js = toJsonSchema(S.BriefSchema);
@@ -34,6 +35,10 @@ test("le fournisseur factice respecte tous les schémas de modules", async () =>
     ["profile", S.buildProfileSchema({})], ["routine", S.buildRoutineSchema(FIXTURE_IDS, FIXTURE_BOUNDS)], ["looks", S.LooksSchema],
     ["shopping", S.buildBeautyShoppingSchema(FIXTURE_IDS)], ["getready", S.buildGetReadySchema(FIXTURE_IDS)],
     ["hairCare", S.buildHairCareSchema(FIXTURE_IDS, FIXTURE_HAIR_BOUNDS)],
+    ["lipsCare", S.buildLipsCareSchema(FIXTURE_IDS, FIXTURE_SIMPLE_BOUNDS)],
+    ["oralCare", S.buildOralCareSchema(FIXTURE_IDS, FIXTURE_BOUNDS)],
+    ["bodyCare", S.buildBodyCareSchema(FIXTURE_IDS, FIXTURE_IDS, FIXTURE_SIMPLE_BOUNDS)],
+    ["selfCare", S.buildSelfCareSchema(FIXTURE_IDS)],
   ];
   for (const [name, schema] of schemas) {
     const out = await mockGenerate(name, schema, "test");
@@ -149,7 +154,7 @@ test("le temps disponible borne réellement le nombre d'étapes de la routine", 
 });
 
 test("le module hair care a du contenu réel et sourcé", async () => {
-  const p = await createProject("u1", "peau mixte, cheveux bouclés, routine simple");
+  const p = await createProject("u1", "peau mixte, cheveux bouclés, routine simple", { beautyFocus: ["peau", "cheveux"] });
   assert.equal(p.studio, "beauty");
   assert.ok(p.modules.hairCare.daily.length > 0);
   assert.ok(p.modules.hairCare.weekly.length > 0);
@@ -179,4 +184,32 @@ test("\"tu décides pour moi\" ne casse rien", async () => {
   const p = await createProject("u1", "je veux une routine, pas d'idée précise", { beautyDelegated: ["peauChoisie", "cheveuxType"] });
   assert.equal(p.studio, "beauty");
   assert.equal(p.failed.length, 0);
+});
+
+test("le focus choisi détermine exactement les modules générés, pas les dix systématiquement", async () => {
+  const p = await createProject("u1", "je ne veux que prendre soin de mes lèvres", { studio: "beauty", beautyFocus: ["levres"] });
+  assert.equal(p.studio, "beauty");
+  assert.ok(p.modules.lipsCare, "lipsCare doit être généré");
+  assert.equal(p.modules.routine, undefined, "routine ne doit pas être généré hors focus");
+  assert.equal(p.modules.hairCare, undefined, "hairCare ne doit pas être généré hors focus");
+  assert.equal(p.modules.oralCare, undefined, "oralCare ne doit pas être généré hors focus");
+  assert.equal(p.modules.bodyCare, undefined, "bodyCare ne doit pas être généré hors focus");
+  assert.ok(p.modules.shopping, "shopping reste généré même avec un focus étroit");
+});
+
+test("\"Every Day\"/\"This Week\" sont calculés par le serveur, jamais par le modèle", async () => {
+  const p = await createProject("u1", "peau mixte, cheveux bouclés, routine simple", { beautyFocus: ["peau", "cheveux"] });
+  assert.ok(p.modules.everyDay.matin.length > 0);
+  assert.ok(p.modules.everyDay.matin.every((t: any) => typeof t.minutes === "number" && t.minutes > 0));
+  assert.equal(p.modules.thisWeek.length, 7);
+  const samedi = p.modules.thisWeek.find((d: any) => d.day === "Samedi");
+  assert.ok(samedi.tasks.length > 0, "le wash day cheveux doit apparaître le samedi");
+});
+
+test("un lien vidéo affiché appartient toujours à la base curée, jamais un id inventé", async () => {
+  const p = await createProject("u1", "cheveux bouclés, je veux un plan simple", { beautyFocus: ["cheveux"], tempsCheveux: "15-30-semaine" });
+  const allAdvices = [...p.modules.hairCare.daily, ...p.modules.hairCare.weekly, ...p.modules.hairCare.washDay].flatMap((s: any) => s.advices);
+  const withVideo = allAdvices.filter((a: any) => a.videoUrl);
+  const realVideoUrls = new Set(BEAUTY_ADVICE.filter((a) => a.videoUrl).map((a) => a.videoUrl));
+  for (const a of withVideo) assert.ok(realVideoUrls.has(a.videoUrl), `${a.videoUrl} doit être une vraie vidéo de la base curée`);
 });

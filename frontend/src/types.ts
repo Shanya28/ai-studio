@@ -99,6 +99,10 @@ export interface DraftState {
   tempsSoir: string | null;
   tempsCheveux: string | null;
   beautyDelegated: string[];
+  /** Catégories choisies à l'étape "Sur quoi veux-tu travailler ?" (sous-ensemble de
+      "peau"/"cheveux"/"levres"/"dents"/"corps"/"ongles"/"bien-etre"). Jamais vide
+      (["peau"] par défaut) : seuls les modules correspondants sont générés côté serveur. */
+  beautyFocus: string[];
   /** Étape courante du wizard Beauty (0 = type+style, 1..6 = Peau/Cheveux/Objectifs/Temps/
       Budget/Style, 7 = récap). Ignoré pour Event/Brand, qui gardent l'écran Create() actuel. */
   beautyStep: number;
@@ -264,6 +268,7 @@ export interface BeautyAdviceView {
   text: string;
   source: { name: string; url: string; credential: string };
   topic: string;
+  videoUrl?: string;
 }
 export interface BeautyShoppingView {
   groups: { group: string; items: BeautyCatalogItemView[] }[];
@@ -273,3 +278,11 @@ export interface BeautyRoutineStepView { step: string; why: string; advices: Bea
 export interface BeautyRoutineView { matin: BeautyRoutineStepView[]; soir: BeautyRoutineStepView[]; }
 export interface BeautyGetReadyView { groups: { group: string; items: string[]; advices: BeautyAdviceView[] }[]; }
 export interface BeautyHairCareView { daily: BeautyRoutineStepView[]; weekly: BeautyRoutineStepView[]; washDay: BeautyRoutineStepView[]; }
+export interface BeautyLipsCareView { daily: BeautyRoutineStepView[]; weekly: BeautyRoutineStepView[]; }
+export interface BeautyOralCareView { matin: BeautyRoutineStepView[]; soir: BeautyRoutineStepView[]; }
+export interface BeautyBodyStepView { step: string; why: string; advices: BeautyAdviceView[]; product: BeautyCatalogItemView | null; }
+export interface BeautyBodyCareView { daily: BeautyBodyStepView[]; weekly: BeautyBodyStepView[]; }
+export interface BeautySelfCareView { rituals: BeautyRoutineStepView[]; }
+export interface BeautyPlanTask { category: string; label: string; minutes: number; }
+export interface BeautyDayPlan { day: string; tasks: BeautyPlanTask[]; }
+export interface BeautyEveryDayView { matin: BeautyPlanTask[]; soir: BeautyPlanTask[]; }

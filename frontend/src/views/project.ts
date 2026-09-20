@@ -76,7 +76,11 @@ function visualDNACard(p: ProjectType): string {
     ce qui est réellement dans p.modules, jamais une suite d'étapes inventée. Les modules
     image sont exclus : ils ne se régénèrent pas via un simple clic (voir orchestrator.ts). */
 function nextStepPanel(p: ProjectType): string {
-  const modules = GEN_MODULES[p.studio].filter(([k]) => !k.toLowerCase().endsWith("image"));
+  // Pour Beauty, un module hors du focus choisi n'apparaît jamais dans p.modules ni
+  // p.failed (jamais tenté) : il ne doit pas compter comme "à faire", sinon la progression
+  // resterait bloquée sous 100% pour un focus étroit qui a pourtant tout généré avec succès.
+  const relevant = ([k]: [string, string, string]) => p.studio !== "beauty" || p.modules[k] !== undefined || p.failed.includes(k);
+  const modules = GEN_MODULES[p.studio].filter(([k]) => !k.toLowerCase().endsWith("image")).filter(relevant);
   const isDone = (k: string) => p.modules[k] != null && !p.failed.includes(k);
   const done = modules.filter(([k]) => isDone(k));
   const next = modules.find(([k]) => !isDone(k));

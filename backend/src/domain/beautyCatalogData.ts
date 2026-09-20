@@ -20,9 +20,18 @@
  * bien en navigateur) : fiche produit officielle si trouvée, sinon la catégorie ou la marque
  * elle-même. Jamais une URL devinée de mémoire. Absent plutôt qu'inventé pour les articles
  * purement locaux (marché, boutique sans site) — pas de lien vaut mieux qu'un lien qui n'existe pas.
+ *
+ * Catégories "levres"/"dents"/"corps" ajoutées lors d'une deuxième curation : certains
+ * `whereToFind` pointent vers de vraies boutiques de Cotonou trouvées via des comptes TikTok
+ * actifs (Munira Cosmetics, Scents Imperio, Tatavernis 229, Keyla Beauty) plutôt qu'un site
+ * web classique — moins stables qu'un site de marque officielle (coordonnées susceptibles de
+ * changer), mais réelles, vérifiées au moment de la curation, pas inventées. Une boutique
+ * trouvée pendant cette recherche et vendant des laits éclaircissants a été volontairement
+ * écartée : Beauty Studio ne recommande pas de produits éclaircissants (voir CLAUDE.md,
+ * conseil et organisation uniquement, jamais un sujet dermatologiquement sensible non maîtrisé).
  */
 
-export type BeautyCategory = "nettoyant" | "hydratant" | "serum" | "spf" | "traitement" | "maquillage" | "cheveux" | "ongles";
+export type BeautyCategory = "nettoyant" | "hydratant" | "serum" | "spf" | "traitement" | "maquillage" | "cheveux" | "ongles" | "levres" | "dents" | "corps";
 export type BeautyOrigin = "cotonou" | "internationale";
 export type SkinType = "Sèche" | "Mixte" | "Mixte à grasse" | "Grasse" | "Sensible" | "Normale";
 
@@ -91,9 +100,27 @@ export const BEAUTY_CATALOG: BeautyCatalogItem[] = [
   { id: "darkandlovely-apres-shampoing", brand: "Dark and Lovely", product: "Après-Shampoing Nourrissant", category: "cheveux", origin: "internationale", whereToFind: "boutiques de cosmétiques importés (Akpakpa, Ganhi) ou JomionStore", priceMinFcfa: 4000, priceMaxFcfa: 7000, skinTypes: ALL_SKIN, tags: ["cheveux texturés", "budget accessible"], url: "https://africa.darkandlovely.com/" },
   { id: "huile-coco-vierge-locale", brand: "Marché local", product: "Huile de coco vierge", category: "cheveux", origin: "cotonou", whereToFind: "marché Dantokpa ou boutiques de produits naturels, Cotonou", priceMinFcfa: 1500, priceMaxFcfa: 3500, skinTypes: ALL_SKIN, tags: ["naturel", "budget serré"] },
   { id: "beurre-karite-brut-local", brand: "Marché local", product: "Beurre de karité brut", category: "cheveux", origin: "cotonou", whereToFind: "marché Dantokpa ou boutiques de produits naturels, Cotonou", priceMinFcfa: 1500, priceMaxFcfa: 3000, skinTypes: ALL_SKIN, tags: ["naturel", "budget serré"] },
+  { id: "mizani-keylabeauty-cotonou", brand: "Mizani", product: "Soin capillaire (gamme professionnelle)", category: "cheveux", origin: "cotonou", whereToFind: "Keyla Beauty, Cotonou (repéré via TikTok, boutique active)", priceMinFcfa: 7000, priceMaxFcfa: 13000, skinTypes: ALL_SKIN, tags: ["cheveux texturés", "gamme salon"] },
 
   // --- Ongles ---
   { id: "opi-vernis", brand: "OPI", product: "Vernis à ongles", category: "ongles", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 6000, priceMaxFcfa: 10000, skinTypes: ALL_SKIN, tags: ["longue tenue"], url: "https://www.opi.com/" },
   { id: "essie-vernis", brand: "Essie", product: "Vernis à ongles", category: "ongles", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 5500, priceMaxFcfa: 9000, skinTypes: ALL_SKIN, tags: ["large choix de teintes"], url: "https://www.essie.com/nail-polish" },
   { id: "creme-cuticules-generique", brand: "Parapharmacie locale", product: "Crème pour cuticules", category: "ongles", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 2500, priceMaxFcfa: 5000, skinTypes: ALL_SKIN, tags: ["entretien", "budget accessible"] },
+
+  // --- Lèvres ---
+  { id: "lrp-cicaplast-levres", brand: "La Roche-Posay", product: "Cicaplast Lèvres Barrier Baume Réparateur", category: "levres", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 6000, priceMaxFcfa: 9500, skinTypes: ALL_SKIN, tags: ["lèvres gercées", "réparateur"], url: "https://www.laroche-posay.fr/produits/visage/contours-yeux-et-soin-levres" },
+  { id: "avene-soin-levres", brand: "Avène", product: "Soin à Lèvres", category: "levres", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 5000, priceMaxFcfa: 8000, skinTypes: ["Sensible"], tags: ["apaisant"], url: "https://www.eau-thermale-avene.fr/toutes-les-familles/soins-visage/soins-levres" },
+  { id: "carmex-baume-levres", brand: "Carmex", product: "Baume à Lèvres Hydratant", category: "levres", origin: "internationale", whereToFind: "boutiques de cosmétiques importés à Cotonou ou commande en ligne", priceMinFcfa: 3000, priceMaxFcfa: 5000, skinTypes: ALL_SKIN, tags: ["budget accessible", "classique"], url: "https://www.pharmaciedesdrakkars.com/carmex-classic-baume-levres-hydratant" },
+  { id: "vaseline-baume-levres", brand: "Vaseline", product: "Baume à Lèvres", category: "levres", origin: "cotonou", whereToFind: "pharmacies et supermarchés de Cotonou", priceMinFcfa: 1500, priceMaxFcfa: 3000, skinTypes: ALL_SKIN, tags: ["budget serré", "grand classique"] },
+
+  // --- Dents ---
+  { id: "sensodyne-dents-sensibles", brand: "Sensodyne", product: "Dentifrice Sensibilité & Gencives", category: "dents", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 3000, priceMaxFcfa: 5500, skinTypes: ALL_SKIN, tags: ["dents sensibles", "recommandé par les dentistes"], url: "https://www.sensodyne.fr/produits/dentifrices/traitement-sensibilite.html" },
+  { id: "colgate-protection-caries", brand: "Colgate", product: "Dentifrice Protection Caries", category: "dents", origin: "cotonou", whereToFind: "pharmacies et supermarchés de Cotonou", priceMinFcfa: 1500, priceMaxFcfa: 3000, skinTypes: ALL_SKIN, tags: ["budget accessible", "fluor"], url: "https://colgate.com/en-us/products/cavity-prevention-toothpaste" },
+  { id: "fil-dentaire-generique", brand: "Parapharmacie locale", product: "Fil dentaire", category: "dents", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 1000, priceMaxFcfa: 2500, skinTypes: ALL_SKIN, tags: ["budget accessible", "quotidien"] },
+
+  // --- Corps ---
+  { id: "nivea-lait-corps-douche", brand: "Nivea", product: "Lait Corps Sous la Douche, Peaux Très Sèches", category: "corps", origin: "cotonou", whereToFind: "pharmacies et supermarchés de Cotonou", priceMinFcfa: 3000, priceMaxFcfa: 5500, skinTypes: ["Sèche", "Normale"], tags: ["budget accessible", "gain de temps"], url: "https://www.nivea.fr/produits/lait-corps-sous-la-douche-nourrissant-peaux-tres-s%C3%A8ches-40058087520580040.html" },
+  { id: "dove-savon-corps", brand: "Dove", product: "Savon Hydratant", category: "corps", origin: "cotonou", whereToFind: "pharmacies et supermarchés de Cotonou", priceMinFcfa: 1500, priceMaxFcfa: 3000, skinTypes: ALL_SKIN, tags: ["budget accessible", "quotidien"] },
+  { id: "creme-mains-generique", brand: "Parapharmacie locale", product: "Crème Mains Réparatrice", category: "corps", origin: "cotonou", whereToFind: "pharmacies et parapharmacies de Cotonou", priceMinFcfa: 2000, priceMaxFcfa: 4000, skinTypes: ALL_SKIN, tags: ["mains sèches", "budget accessible"] },
+  { id: "scentsimperio-parfum-cotonou", brand: "Scents Imperio", product: "Huile de parfum ou brume corps", category: "corps", origin: "cotonou", whereToFind: "Scents Imperio, quartier Agla, Cotonou (WhatsApp +229 51 60 03 33, repéré via TikTok, boutique active)", priceMinFcfa: 3000, priceMaxFcfa: 8000, skinTypes: ALL_SKIN, tags: ["parfum", "budget accessible"] },
 ];

@@ -1,4 +1,4 @@
-import type { Project, BeautyAdviceView, BeautyShoppingView, BeautyRoutineView, BeautyGetReadyView, BeautyHairCareView, BeautyRoutineStepView } from "../types";
+import type { Project, BeautyAdviceView, BeautyShoppingView, BeautyRoutineView, BeautyGetReadyView, BeautyHairCareView, BeautyRoutineStepView, BeautyLipsCareView, BeautyOralCareView, BeautyBodyCareView, BeautyBodyStepView, BeautyEveryDayView, BeautyDayPlan, BeautyPlanTask, BeautySelfCareView } from "../types";
 import { PALETTES, fcfa } from "../lib/palettes";
 import { nailSVG, productSVG } from "../lib/svg";
 import { state, esc } from "../state";
@@ -9,10 +9,18 @@ function H(t: string, s: string): string {
 }
 
 /** Petite carte "pin" sous une étape/un groupe : texte paraphrasé + source réelle
-    cliquable, jamais une affirmation du modèle sans origine vérifiable. */
+    cliquable, jamais une affirmation du modèle sans origine vérifiable. Un second lien
+    vers une vidéo n'apparaît que si `videoUrl` a été vérifiée à la source (voir
+    backend/src/domain/beautyAdviceData.ts), jamais un lecteur intégré. */
 function advicePins(advices: BeautyAdviceView[] | undefined): string {
   if (!advices || !advices.length) return "";
-  return advices.map((a) => `<div class="advice-pin">${esc(a.text)}<br><a href="${esc(a.source.url)}" target="_blank" rel="noopener">${esc(a.source.name)}</a></div>`).join("");
+  return advices.map((a) => `<div class="advice-pin">${esc(a.text)}<br><a href="${esc(a.source.url)}" target="_blank" rel="noopener">${esc(a.source.name)}</a>${a.videoUrl ? ` · <a href="${esc(a.videoUrl)}" target="_blank" rel="noopener">▶ Voir la vidéo</a>` : ""}</div>`).join("");
+}
+
+const PLAN_ICON: Record<string, string> = { visage: "✦", cheveux: "💇", levres: "💋", dents: "🦷", corps: "🧖", ongles: "💅", "self-care": "✨" };
+
+function planTask(t: BeautyPlanTask): string {
+  return `<div class="kv"><span>${PLAN_ICON[t.category] || "•"} ${esc(t.label)}</span><b>${Math.round(t.minutes)} min</b></div>`;
 }
 
 export function PanelBeauty(p: Project): string {
@@ -39,6 +47,27 @@ export function PanelBeauty(p: Project): string {
       ${g.items.map((it, ix) => `<label class="check ${p.checked[`g:${g.group}:${ix}`] ? "done" : ""}"><input type="checkbox" data-check="g:${esc(g.group)}:${ix}" ${p.checked[`g:${g.group}:${ix}`] ? "checked" : ""}><span>${esc(it)}</span></label>`).join("")}
       ${advicePins(g.advices)}</div>`).join("") : `<p class="note">Indisponible.</p>`}</div>`;
 
+  if (z === "planning") {
+    const everyDay = p.modules.everyDay as BeautyEveryDayView | undefined;
+    const thisWeek = p.modules.thisWeek as BeautyDayPlan[] | undefined;
+    const selfCare = p.modules.selfCare as BeautySelfCareView | undefined;
+    const daysWithTasks = (thisWeek ?? []).filter((d) => d.tasks.length > 0);
+    return `
+      ${H("Chaque jour", "les gestes quotidiens de tous tes modules, réunis")}
+      <div class="grid2">
+        <div class="card"><h3>Matin</h3>
+          ${everyDay?.matin.length ? everyDay.matin.map(planTask).join("") : `<p class="note">Rien de prévu le matin.</p>`}</div>
+        <div class="card"><h3>Soir</h3>
+          ${everyDay?.soir.length ? everyDay.soir.map(planTask).join("") : `<p class="note">Rien de prévu le soir.</p>`}</div>
+      </div>
+      ${H("Cette semaine", "les gestes hebdomadaires, répartis sur la semaine")}
+      <div class="card">
+        ${daysWithTasks.length ? daysWithTasks.map((d) => `<div class="list-group"><h4>${esc(d.day)}</h4>${d.tasks.map(planTask).join("")}</div>`).join("") : `<p class="note">Rien de prévu cette semaine.</p>`}</div>
+      ${selfCare ? `${H("Rituels bien-être", "un moment pour toi, chaque semaine")}
+      <div class="card">${cardHead("Rituels", "", ["beauty-selfcare"])}
+        ${selfCare.rituals.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("")}</div>` : ""}`;
+  }
+
   if (z === "routines") return `
     ${H("Matin", routine ? `${routine.matin.length} étapes` : "")}
     <div class="card">${cardHead("Routine du matin", "Le matin, l'écran solaire est l'étape non négociable.", ["beauty-short", "beauty-full"])}
@@ -58,6 +87,42 @@ export function PanelBeauty(p: Project): string {
       <div class="card">${cardHead("Chaque jour", "Gestes très courts, tous les jours.", ["beauty-hair"])}${section(hairCare?.daily)}</div>
       <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Chaque semaine</h3><p class="note">Un moment un peu plus long.</p>${section(hairCare?.weekly)}</div>
       <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Jour de lavage</h3><p class="note">L'enchaînement complet.</p>${section(hairCare?.washDay)}</div>`;
+  }
+
+  if (z === "levres") {
+    const lipsCare = p.modules.lipsCare as BeautyLipsCareView | undefined;
+    const section = (steps: BeautyRoutineStepView[] | undefined) => steps ? steps.map((s, ix) =>
+      `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`
+    ).join("") : `<p class="note">Indisponible.</p>`;
+    return `
+      ${H("Soin des lèvres", lipsCare ? `${lipsCare.daily.length + lipsCare.weekly.length} gestes` : "")}
+      <div class="card">${cardHead("Chaque jour", "Un baume adapté, répété plusieurs fois par jour.", ["beauty-lips"])}${section(lipsCare?.daily)}</div>
+      <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Chaque semaine</h3><p class="note">Un geste un peu plus riche.</p>${section(lipsCare?.weekly)}</div>`;
+  }
+
+  if (z === "dents") {
+    const oralCare = p.modules.oralCare as BeautyOralCareView | undefined;
+    const section = (steps: BeautyRoutineStepView[] | undefined) => steps ? steps.map((s, ix) =>
+      `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`
+    ).join("") : `<p class="note">Indisponible.</p>`;
+    return `
+      ${H("Matin", oralCare ? `${oralCare.matin.length} étapes` : "")}
+      <div class="card">${cardHead("Routine du matin", "Le brossage biquotidien reste la base.", ["beauty-oral"])}${section(oralCare?.matin)}</div>
+      ${H("Soir", oralCare ? `${oralCare.soir.length} étapes` : "")}
+      <div class="card">${section(oralCare?.soir)}</div>`;
+  }
+
+  if (z === "corps") {
+    const bodyCare = p.modules.bodyCare as BeautyBodyCareView | undefined;
+    const section = (steps: BeautyBodyStepView[] | undefined) => steps ? steps.map((s, ix) => `
+      <div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>
+      ${s.product ? `<div class="kv" style="border:none;padding:2px 0 0"><span>${esc(s.product.brand)} · ${esc(s.product.product)}</span>${s.product.url ? `<a href="${esc(s.product.url)}" target="_blank" rel="noopener" class="product-link">Voir la fiche produit →</a>` : ""}</div>` : ""}
+      ${advicePins(s.advices)}`
+    ).join("") : `<p class="note">Indisponible.</p>`;
+    return `
+      ${H("Soin du corps", bodyCare ? `${bodyCare.daily.length + bodyCare.weekly.length} gestes` : "")}
+      <div class="card">${cardHead("Chaque jour", "Douche et hydratation, juste après.", ["beauty-body"])}${section(bodyCare?.daily)}</div>
+      <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Chaque semaine</h3><p class="note">Un moment dédié, une fois par semaine.</p>${section(bodyCare?.weekly)}</div>`;
   }
 
   if (z === "looks") return `

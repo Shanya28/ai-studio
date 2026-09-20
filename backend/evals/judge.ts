@@ -29,8 +29,12 @@ function summarize(p: Project): string {
     return `Positionnement : ${s?.positionnement ?? "(absent)"}\nBio Instagram : ${social?.bio ?? "(absent)"}`;
   }
   if (p.studio === "beauty") {
-    const prof = p.modules.profile, routine = p.modules.routine;
-    return `Style retenu : ${prof?.style ?? "(absent)"}\nPremière étape du matin : ${routine?.matin?.[0]?.step ?? "(absent)"}`;
+    const prof = p.modules.profile;
+    const firstStepOf = (mod: any, key: string) => mod?.[key]?.[0]?.step;
+    const highlight = firstStepOf(p.modules.routine, "matin") ?? firstStepOf(p.modules.lipsCare, "daily")
+      ?? firstStepOf(p.modules.oralCare, "matin") ?? firstStepOf(p.modules.bodyCare, "daily")
+      ?? p.modules.selfCare?.rituals?.[0]?.step ?? "(absent)";
+    return `Style retenu : ${prof?.style ?? "(absent)"}\nPremière étape générée : ${highlight}`;
   }
   const theme = p.modules.theme, messages = p.modules.messages;
   return `Concept : ${theme?.concept ?? "(absent)"}\nMessage d'invitation : ${messages?.whatsapp ?? "(absent)"}`;

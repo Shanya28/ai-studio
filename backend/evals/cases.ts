@@ -9,6 +9,10 @@ export interface EvalCase {
       juste signalée pour qu'une personne y jette un œil. Le vrai jugement de ton
       vient du modèle (voir judge.ts), quand une clé Anthropic est disponible. */
   expectVibeHints: string[];
+  /** Overrides passés tels quels à createProject (ex. beautyFocus, tempsMatin) : sans ça,
+      un cas Beauty tourne avec le focus par défaut (["peau"] uniquement) et n'exerce jamais
+      les modules cheveux/lèvres/dents/corps/bien-être. */
+  overrides?: Record<string, unknown>;
 }
 
 /**
@@ -58,5 +62,20 @@ export const CASES: EvalCase[] = [
     studio: "beauty",
     text: "cheveux crépus, je n'ai que quelques minutes par jour à leur consacrer, je veux un plan de soin simple et réaliste",
     expectVibeHints: ["cheveux", "hydrat", "boucl", "crépus", "simple"],
+    overrides: { beautyFocus: ["cheveux"], cheveuxType: "Crépus", tempsCheveux: "quotidien" },
+  },
+  {
+    id: "beauty-levres-dents",
+    studio: "beauty",
+    text: "j'ai les lèvres très sèches et je veux une meilleure hygiène dentaire, rien de compliqué",
+    expectVibeHints: ["lèvres", "sèches", "dents", "simple"],
+    overrides: { studio: "beauty", beautyFocus: ["levres", "dents"] },
+  },
+  {
+    id: "beauty-corps-bienetre",
+    studio: "beauty",
+    text: "je veux prendre soin de mon corps et me construire un vrai rituel bien-être chaque semaine",
+    expectVibeHints: ["corps", "hydrat", "rituel", "bien-être"],
+    overrides: { studio: "beauty", beautyFocus: ["corps", "bien-etre"] },
   },
 ];

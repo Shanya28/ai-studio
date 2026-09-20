@@ -6,7 +6,7 @@ import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadB
 import { runFx } from "./fx";
 import { submitAuth } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
-import { submitCreateBeauty } from "./views/createBeautyWizard";
+import { submitCreateBeauty, stepsFor } from "./views/createBeautyWizard";
 import { submitPublicRsvp } from "./views/public";
 import type { PaymentMethod, BoardNote } from "./types";
 import { PALETTES } from "./lib/palettes";
@@ -35,7 +35,7 @@ document.addEventListener("click", async e => {
     const studio = n.dataset.studio as any;
     state.draft = {
       ...state.draft, studio, type: null, text: "", title: "",
-      beautyStep: 0, peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
+      beautyStep: 0, beautyFocus: ["peau"], peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
       tempsMatin: null, tempsSoir: null, tempsCheveux: null, beautyDelegated: [],
       budget: studio === "beauty" ? 25000 : state.draft.budget,
     };
@@ -60,10 +60,15 @@ document.addEventListener("click", async e => {
     state.draft.beautyDelegated = [...delegatedFields];
     return renderFn();
   }
-  if ((n = el("[data-wiz-multi]"))) {
-    const v = n.dataset.wizMulti!, cur = state.draft.objectifsChoisis ?? [];
-    state.draft.objectifsChoisis = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v];
-    state.draft.beautyDelegated = state.draft.beautyDelegated.filter(f => f !== "objectifsChoisis");
+  if ((n = el("[data-wiz-multi-field]"))) {
+    const field = n.dataset.wizMultiField! as "objectifsChoisis" | "beautyFocus", v = n.dataset.wizMultiValue!;
+    const cur = (state.draft[field] ?? []) as string[];
+    const next = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v];
+    // beautyFocus ne doit jamais rester vide, sinon aucun module ne serait généré : si tout
+    // est décoché, on retombe sur "peau" plutôt que de bloquer le clic (moins déroutant
+    // qu'une case qui refuse de se décocher).
+    (state.draft as any)[field] = field === "beautyFocus" && next.length === 0 ? ["peau"] : next;
+    if (field === "objectifsChoisis") state.draft.beautyDelegated = state.draft.beautyDelegated.filter(f => f !== "objectifsChoisis");
     return renderFn();
   }
   if ((n = el("[data-draft-palette]"))) { state.draft.palette = n.dataset.draftPalette as PaletteKey; return renderFn(); }
@@ -159,7 +164,7 @@ document.addEventListener("click", async e => {
     if (a === "ai-send") return sendAI();
     if (a === "toggle-ask") { state.askOpen = !state.askOpen; renderFn(); if (state.askOpen) ($("#ai-in") as HTMLInputElement | null)?.focus(); return; }
     if (a === "back-studio") { state.draft = { ...state.draft, studio: null, type: null }; return renderFn(); }
-    if (a === "beauty-wizard-next") { state.draft.beautyStep = Math.min(7, state.draft.beautyStep + 1); return renderFn(); }
+    if (a === "beauty-wizard-next") { state.draft.beautyStep = Math.min(stepsFor(state.draft.beautyFocus).length - 1, state.draft.beautyStep + 1); return renderFn(); }
     if (a === "beauty-wizard-back") {
       if (state.draft.beautyStep === 0) { state.draft = { ...state.draft, studio: null, type: null }; return renderFn(); }
       state.draft.beautyStep = Math.max(0, state.draft.beautyStep - 1);

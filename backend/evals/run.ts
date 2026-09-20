@@ -6,7 +6,15 @@ import { judge } from "./judge.js";
 
 function summarizeText(p: Awaited<ReturnType<typeof createProject>>): string {
   if (p.studio === "brand") return `${p.modules.strategy?.positionnement ?? ""} ${p.modules.social?.bio ?? ""}`;
-  if (p.studio === "beauty") return `${p.modules.profile?.style ?? ""} ${p.modules.routine?.matin?.map((s: any) => s.step).join(" ") ?? ""} ${p.modules.hairCare?.daily?.map((s: any) => s.step).join(" ") ?? ""}`;
+  if (p.studio === "beauty") return [
+    p.modules.profile?.style, p.modules.profile?.peau,
+    p.modules.routine?.matin?.map((s: any) => s.step).join(" "),
+    p.modules.hairCare?.daily?.map((s: any) => s.step).join(" "),
+    p.modules.lipsCare?.daily?.map((s: any) => s.step).join(" "),
+    p.modules.oralCare?.matin?.map((s: any) => s.step).join(" "),
+    p.modules.bodyCare?.daily?.map((s: any) => s.step).join(" "),
+    p.modules.selfCare?.rituals?.map((s: any) => s.step).join(" "),
+  ].filter(Boolean).join(" ");
   return `${p.modules.theme?.concept ?? ""} ${p.modules.messages?.whatsapp ?? ""}`;
 }
 
@@ -25,7 +33,7 @@ async function main() {
 
   for (const c of CASES) {
     console.log(`=== ${c.id} : "${c.text}" ===`);
-    const p = await createProject("eval", c.text);
+    const p = await createProject("eval", c.text, c.overrides);
 
     const results = c.studio === "brand" ? brandGuardrails(p) : c.studio === "beauty" ? beautyGuardrails(p) : budgetGuardrails(p);
     if (c.studio === "event") {

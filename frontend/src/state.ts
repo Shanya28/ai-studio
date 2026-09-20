@@ -14,7 +14,7 @@ export const state: AppState = {
     studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000,
     palette: "rose-or", vibe: "Élégant", host: "Shanya", styleDNA: null,
     peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
-    beautyDelegated: [], beautyStep: 0,
+    beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],
   },
   pricingConfig: null, pricingLoading: false,
   billing: null, billingLoading: false,
@@ -79,7 +79,23 @@ export function go(v: string, tab?: string): void {
 
 export const progress = (p: Project): number => p.progress;
 export const studioOf = (p: Project) => STUDIOS.find(s => s.id === (p.studio || "event"))!;
-export const zonesOf = (p: Project) => (p.studio === "brand" ? ZONES_BRAND : p.studio === "beauty" ? ZONES_BEAUTY : ZONES);
+/** Zone → module correspondant, pour Beauty uniquement. null = toujours affichée (pas liée
+    à un focus). Une utilisatrice qui n'a choisi qu'une catégorie ne doit pas voir dix
+    onglets dont sept vides : on affiche seulement les zones dont le module existe vraiment,
+    plus celles qui ne dépendent d'aucun focus (profil, planning, board). */
+const BEAUTY_ZONE_MODULE: Record<string, string | null> = {
+  profil: null, planning: null, routines: "routine", cheveux: "hairCare", levres: "lipsCare",
+  dents: "oralCare", corps: "bodyCare", looks: "looks", shopping: "shopping", board: null,
+};
+
+export const zonesOf = (p: Project) => {
+  if (p.studio === "brand") return ZONES_BRAND;
+  if (p.studio !== "beauty") return ZONES;
+  return ZONES_BEAUTY.filter(([id]) => {
+    const mod = BEAUTY_ZONE_MODULE[id];
+    return !mod || Boolean((p.modules as any)[mod]);
+  });
+};
 
 export function subtitleOf(p: Project): string {
   if (p.studio === "brand") {

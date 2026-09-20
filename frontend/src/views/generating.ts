@@ -1,14 +1,20 @@
 import type { StudioId } from "../types";
-import { GEN_MODULES, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES } from "../lib/palettes";
+import { GEN_MODULES, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, beautyModulesFor } from "../lib/palettes";
 import { state, esc } from "../state";
 import { Side } from "./side";
+
+/** Liste des modules réellement attendus : pour Beauty, dépend du focus choisi dans le
+    wizard (voir Project.beautyFocus côté serveur) — jamais les dix systématiquement. */
+function modulesFor(studio: StudioId): [string, string, string][] {
+  return studio === "beauty" ? beautyModulesFor(state.draft.beautyFocus) : GEN_MODULES[studio];
+}
 
 /** Regroupe les modules réels d'un studio en trois grandes étapes narratives (direction,
     construction, finitions), à parts à peu près égales. Aucune étape n'est fabriquée :
     chacune ne passe à "faite" que lorsque tous les modules réels qui la composent sont
     arrivés (événements NDJSON de /projects/stream), voir submitCreate() dans create.ts. */
 function phasesFor(studio: StudioId): { label: string; keys: string[] }[] {
-  const modules = GEN_MODULES[studio].map(([key]) => key);
+  const modules = modulesFor(studio).map(([key]) => key);
   const n = modules.length, c1 = Math.ceil(n / 3), c2 = Math.ceil((2 * n) / 3);
   return [
     { label: "Choisir une direction créative", keys: modules.slice(0, c1) },
@@ -33,7 +39,7 @@ export function Generating(): string {
   const label = d.studio === "brand" ? (BRAND_TYPES.find(t => t.id === d.type) || ({} as any)).label
     : d.studio === "beauty" ? (BEAUTY_TYPES.find(t => t.id === d.type) || ({} as any)).label
       : (EVENT_TYPES.find(t => t.id === d.type) || ({} as any)).label;
-  const modules = GEN_MODULES[studio];
+  const modules = modulesFor(studio);
   const done = modules.filter(([key]) => state.genStatus[key]).length;
 
   const steps = [{ label: "Comprendre ton idée", done: state.briefReceived }, ...phasesFor(studio).map(ph => ({

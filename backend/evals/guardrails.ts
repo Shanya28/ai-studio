@@ -81,10 +81,19 @@ export function beautyGuardrails(p: Project): GuardrailResult[] {
     out.push(ok("la routine du soir respecte le temps annoncé", n >= b.min && n <= b.max, `${n} étapes pour ${p.tempsSoir} min (attendu ${b.min}-${b.max})`));
   }
 
+  // Chaque module n'est vérifié que s'il a réellement été demandé (voir Project.beautyFocus) :
+  // un module absent parce que hors focus n'est pas une régression, seulement un module qui
+  // a réellement échoué (jamais dans p.failed pour un module non demandé) doit compter.
   const hairCare = p.modules.hairCare;
-  if (!p.failed.includes("hairCare")) {
-    out.push(ok("le module cheveux a du contenu", Boolean(hairCare?.daily?.length && hairCare?.weekly?.length && hairCare?.washDay?.length)));
-  }
+  if (hairCare) out.push(ok("le module cheveux a du contenu", Boolean(hairCare.daily?.length && hairCare.weekly?.length && hairCare.washDay?.length)));
+  const lipsCare = p.modules.lipsCare;
+  if (lipsCare) out.push(ok("le module lèvres a du contenu", Boolean(lipsCare.daily?.length)));
+  const oralCare = p.modules.oralCare;
+  if (oralCare) out.push(ok("le module dents a du contenu", Boolean(oralCare.matin?.length && oralCare.soir?.length)));
+  const bodyCare = p.modules.bodyCare;
+  if (bodyCare) out.push(ok("le module corps a du contenu", Boolean(bodyCare.daily?.length)));
+  const selfCare = p.modules.selfCare;
+  if (selfCare) out.push(ok("le module bien-être a du contenu", Boolean(selfCare.rituals?.length)));
 
   const advices = [
     ...((p.modules.routine?.matin ?? []) as any[]),
@@ -92,6 +101,13 @@ export function beautyGuardrails(p: Project): GuardrailResult[] {
     ...((hairCare?.daily ?? []) as any[]),
     ...((hairCare?.weekly ?? []) as any[]),
     ...((hairCare?.washDay ?? []) as any[]),
+    ...((lipsCare?.daily ?? []) as any[]),
+    ...((lipsCare?.weekly ?? []) as any[]),
+    ...((oralCare?.matin ?? []) as any[]),
+    ...((oralCare?.soir ?? []) as any[]),
+    ...((bodyCare?.daily ?? []) as any[]),
+    ...((bodyCare?.weekly ?? []) as any[]),
+    ...((selfCare?.rituals ?? []) as any[]),
   ].flatMap((s) => s.advices ?? []).concat(
     ((p.modules.getready?.groups ?? []) as any[]).flatMap((g) => g.advices ?? []),
   );
@@ -100,6 +116,9 @@ export function beautyGuardrails(p: Project): GuardrailResult[] {
   const catalogAdviceIds = new Set(BEAUTY_ADVICE.map((a) => a.id));
   const unknownAdvice = advices.find((a: any) => !catalogAdviceIds.has(a?.id));
   out.push(ok("chaque conseil affiché existe dans la base curée", !unknownAdvice, unknownAdvice?.id));
+  const realVideoUrls = new Set(BEAUTY_ADVICE.filter((a) => a.videoUrl).map((a) => a.videoUrl));
+  const badVideo = advices.find((a: any) => a?.videoUrl && !realVideoUrls.has(a.videoUrl));
+  out.push(ok("chaque lien vidéo affiché est une vraie vidéo de la base curée", !badVideo, badVideo?.videoUrl));
   return out;
 }
 

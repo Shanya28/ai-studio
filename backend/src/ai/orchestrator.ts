@@ -13,7 +13,8 @@ import { generateImage, moodboardPrompt, packagingPrompt } from "./images.js";
 import { filterBeautyCatalog, resolveBeautyShopping } from "../domain/beautyCatalog.js";
 import { filterBeautyAdvice, resolveAdviceIds } from "../domain/beautyAdvice.js";
 import { routineStepBounds, hairCareStepBounds, type HairType, type SkinTimeBudget, type HairTimeBudget } from "../domain/beautyTime.js";
-import type { SkinType } from "../domain/beautyCatalogData.js";
+import type { SkinType, BeautyCategory } from "../domain/beautyCatalogData.js";
+import { buildEveryDay, buildThisWeek } from "../domain/beautyPlanning.js";
 
 export type Project = {
   id: string;
@@ -56,6 +57,11 @@ export type Project = {
   tempsCheveux: HairTimeBudget | null;
   /** Noms des champs ci-dessus pour lesquels l'utilisatrice a choisi "tu décides pour moi". */
   beautyDelegated: string[];
+  /** Catégories explicitement choisies à l'étape "Sur quoi veux-tu travailler ?" du wizard
+      (sous-ensemble de "peau"/"cheveux"/"levres"/"dents"/"corps"/"ongles"/"bien-etre") :
+      seuls les modules correspondants sont générés, jamais les dix systématiquement. Jamais
+      vide (["peau"] par défaut) pour toujours avoir au moins un module de fond. */
+  beautyFocus: string[];
   /** Historique court (5 versions max) : un instantané des champs créatifs juste avant
       chaque régénération ou modification, pour pouvoir revenir en arrière. Pas une timeline
       figée en étapes inventées, seulement ce qui s'est réellement passé, dans l'ordre. */
@@ -141,23 +147,59 @@ async function runModules(p: Project, names?: string[]) {
   return p;
 }
 
+/** Catégories de catalogue pertinentes par focus choisi, utilisées pour filtrer ce que voit
+    le module shopping (jamais le catalogue entier si le focus est étroit). */
+const FOCUS_CATEGORIES: Record<string, BeautyCategory[]> = {
+  peau: ["nettoyant", "hydratant", "serum", "spf", "traitement"],
+  cheveux: ["cheveux"],
+  levres: ["levres"],
+  dents: ["dents"],
+  corps: ["corps"],
+  ongles: ["ongles", "maquillage"],
+};
+
 /** Candidats catalogue/conseils filtrés à partir du profil déjà généré : jamais envoyés en
     entier au modèle, toujours calculés côté serveur avant de construire les schémas/prompts
     dynamiques des autres modules Beauty. */
 function beautyCandidates(p: Project) {
   const profile = p.modules.profile;
+  const empty = { products: [] as ReturnType<typeof filterBeautyCatalog>, advice: [] as ReturnType<typeof filterBeautyAdvice> };
   if (!profile) {
     return {
-      products: [] as ReturnType<typeof filterBeautyCatalog>,
-      advice: [] as ReturnType<typeof filterBeautyAdvice>,
-      hairAdvice: [] as ReturnType<typeof filterBeautyAdvice>,
+      products: empty.products, advice: empty.advice, hairAdvice: empty.advice, lipsAdvice: empty.advice,
+      oralAdvice: empty.advice, bodyProducts: empty.products, bodyAdvice: empty.advice, selfCareAdvice: empty.advice,
     };
   }
+  const base = { peau: profile.peau, objectifs: profile.objectifs };
+  const shoppingCategories = [...new Set(p.beautyFocus.flatMap((f) => FOCUS_CATEGORIES[f] ?? []))];
   return {
-    products: filterBeautyCatalog({ peau: profile.peau, budget: p.budget }, { max: 18 }),
-    advice: filterBeautyAdvice({ peau: profile.peau, objectifs: profile.objectifs }, { max: 16 }),
-    hairAdvice: filterBeautyAdvice({ peau: profile.peau, objectifs: profile.objectifs }, { max: 10, topics: ["cheveux"] }),
+    products: filterBeautyCatalog({ peau: profile.peau, budget: p.budget }, { max: 18, categories: shoppingCategories.length ? shoppingCategories : undefined }),
+    advice: filterBeautyAdvice(base, { max: 16 }),
+    hairAdvice: filterBeautyAdvice(base, { max: 10, topics: ["cheveux"] }),
+    lipsAdvice: filterBeautyAdvice(base, { max: 8, topics: ["levres"] }),
+    oralAdvice: filterBeautyAdvice(base, { max: 8, topics: ["dents"] }),
+    bodyProducts: filterBeautyCatalog({ peau: profile.peau, budget: p.budget }, { max: 10, categories: ["corps", "cheveux"] }),
+    bodyAdvice: filterBeautyAdvice(base, { max: 8, topics: ["corps"] }),
+    selfCareAdvice: filterBeautyAdvice(base, { max: 8, topics: ["self-care", "parfum", "rasage"] }),
   };
+}
+
+/** Modules Beauty générés par défaut à la création, selon le focus choisi dans le wizard :
+    jamais les dix systématiquement (voir Project.beautyFocus). shopping et getready restent
+    toujours générés : même un focus étroit ("seulement les lèvres") veut une liste d'achats
+    et un plan de préparation, ce sont des modules transverses, pas une catégorie en soi. */
+function defaultBeautyModules(p: Project): string[] {
+  const focus = p.beautyFocus;
+  const mods: string[] = [];
+  if (focus.includes("peau")) mods.push("routine");
+  if (focus.includes("cheveux")) mods.push("hairCare");
+  if (focus.includes("levres")) mods.push("lipsCare");
+  if (focus.includes("dents")) mods.push("oralCare");
+  if (focus.includes("corps")) mods.push("bodyCare");
+  if (focus.includes("ongles")) mods.push("looks");
+  if (focus.includes("bien-etre")) mods.push("selfCare");
+  mods.push("shopping", "getready");
+  return mods;
 }
 
 /**
@@ -188,17 +230,31 @@ async function runBeautyModules(p: Project, names?: string[], onEach?: (name: st
     await onEach?.("profile");
   }
 
-  const rest = (names ?? ["routine", "hairCare", "looks", "shopping", "getready"]).filter((n) => n !== "profile");
+  const rest = (names ?? defaultBeautyModules(p)).filter((n) => n !== "profile");
   if (rest.length && p.modules.profile) {
-    const { products, advice, hairAdvice } = beautyCandidates(p);
+    const { products, advice, hairAdvice, lipsAdvice, oralAdvice, bodyProducts, bodyAdvice, selfCareAdvice } = beautyCandidates(p);
     const productIds = products.map((x) => x.id);
     const adviceIds = advice.map((x) => x.id);
     const hairAdviceIds = hairAdvice.map((x) => x.id);
+    const lipsAdviceIds = lipsAdvice.map((x) => x.id);
+    const oralAdviceIds = oralAdvice.map((x) => x.id);
+    const bodyProductIds = bodyProducts.map((x) => x.id);
+    const bodyAdviceIds = bodyAdvice.map((x) => x.id);
+    const selfCareAdviceIds = selfCareAdvice.map((x) => x.id);
     const routineBounds = { matin: routineStepBounds(p.tempsMatin), soir: routineStepBounds(p.tempsSoir) };
     const hairBounds = hairCareStepBounds(p.tempsCheveux);
+    // Lèvres/dents réutilisent les mêmes bornes que la routine visage (même fenêtre "je me
+    // prépare"), pas de nouveau champ wizard dédié. Corps garde des bornes fixes modestes.
+    const lipsBounds = { daily: routineStepBounds(p.tempsMatin), weekly: { min: 0, max: 2 } };
+    const oralBounds = { matin: routineStepBounds(p.tempsMatin), soir: routineStepBounds(p.tempsSoir) };
+    const bodyBounds = { daily: { min: 1, max: 3 }, weekly: { min: 1, max: 2 } };
     const specs = ([
       { name: "routine", schema: S.buildRoutineSchema(adviceIds, routineBounds), system: BEAUTY_PROMPTS.routine(advice, routineBounds) },
       { name: "hairCare", schema: S.buildHairCareSchema(hairAdviceIds, hairBounds), system: BEAUTY_PROMPTS.hairCare(hairAdvice, hairBounds) },
+      { name: "lipsCare", schema: S.buildLipsCareSchema(lipsAdviceIds, lipsBounds), system: BEAUTY_PROMPTS.lipsCare(lipsAdvice, lipsBounds) },
+      { name: "oralCare", schema: S.buildOralCareSchema(oralAdviceIds, oralBounds), system: BEAUTY_PROMPTS.oralCare(oralAdvice, oralBounds) },
+      { name: "bodyCare", schema: S.buildBodyCareSchema(bodyProductIds, bodyAdviceIds, bodyBounds), system: BEAUTY_PROMPTS.bodyCare(bodyProducts, bodyAdvice, bodyBounds) },
+      { name: "selfCare", schema: S.buildSelfCareSchema(selfCareAdviceIds), system: BEAUTY_PROMPTS.selfCare(selfCareAdvice) },
       { name: "looks", schema: S.LooksSchema, system: BEAUTY_PROMPTS.looks, maxTokens: 2500 },
       { name: "shopping", schema: S.buildBeautyShoppingSchema(productIds), system: BEAUTY_PROMPTS.shopping(products) },
       { name: "getready", schema: S.buildGetReadySchema(adviceIds), system: BEAUTY_PROMPTS.getready(advice) },
@@ -220,6 +276,25 @@ async function runBeautyModules(p: Project, names?: string[], onEach?: (name: st
             weekly: value.weekly.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
             washDay: value.washDay.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
           };
+        } else if (s.name === "lipsCare") {
+          p.modules.lipsCare = {
+            daily: value.daily.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
+            weekly: value.weekly.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
+          };
+        } else if (s.name === "oralCare") {
+          p.modules.oralCare = {
+            matin: value.matin.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
+            soir: value.soir.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })),
+          };
+        } else if (s.name === "bodyCare") {
+          const byId = new Map(bodyProducts.map((x) => [x.id, x]));
+          const resolveStep = (st: any) => ({
+            step: st.step, why: st.why, advices: resolveAdviceIds(st.adviceIds),
+            product: st.itemIds?.length ? byId.get(st.itemIds[0]) ?? null : null,
+          });
+          p.modules.bodyCare = { daily: value.daily.map(resolveStep), weekly: value.weekly.map(resolveStep) };
+        } else if (s.name === "selfCare") {
+          p.modules.selfCare = { rituals: value.rituals.map((st: any) => ({ ...st, advices: resolveAdviceIds(st.adviceIds) })) };
         } else if (s.name === "getready") {
           p.modules.getready = { groups: value.groups.map((g: any) => ({ group: g.group, items: g.items, advices: resolveAdviceIds(g.adviceIds) })) };
         } else {
@@ -264,6 +339,10 @@ export function derive(p: Project) {
       (m.getready?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
       (m.shopping?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0);
     if (m.shopping) m.shoppingTotal = m.shopping.total;
+    // "Every Day"/"This Week" ne sont jamais générés par le modèle : une réorganisation
+    // déterministe de ce qui existe déjà dans p.modules (voir domain/beautyPlanning.ts).
+    m.everyDay = buildEveryDay(p);
+    m.thisWeek = buildThisWeek(p);
   }
   p.progress = progress(p.checked, p.checkTotal, p.guestList.length > 0);
   return p;
@@ -295,7 +374,7 @@ export async function createProject(userId: string, text: string, overrides: Par
     peauChoisie: (overrides as any).peauChoisie ?? null, cheveuxType: (overrides as any).cheveuxType ?? null,
     objectifsChoisis: (overrides as any).objectifsChoisis ?? null, tempsMatin: (overrides as any).tempsMatin ?? null,
     tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
-    beautyDelegated: (overrides as any).beautyDelegated ?? [], history: [],
+    beautyDelegated: (overrides as any).beautyDelegated ?? [], beautyFocus: (overrides as any).beautyFocus?.length ? (overrides as any).beautyFocus : ["peau"], history: [],
     createdAt: now, updatedAt: now, ...overrides,
   };
   return p.studio === "beauty" ? runBeautyModules(p) : runModules(p);
@@ -328,7 +407,7 @@ export async function createProjectStreaming(
     peauChoisie: (overrides as any).peauChoisie ?? null, cheveuxType: (overrides as any).cheveuxType ?? null,
     objectifsChoisis: (overrides as any).objectifsChoisis ?? null, tempsMatin: (overrides as any).tempsMatin ?? null,
     tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
-    beautyDelegated: (overrides as any).beautyDelegated ?? [], history: [],
+    beautyDelegated: (overrides as any).beautyDelegated ?? [], beautyFocus: (overrides as any).beautyFocus?.length ? (overrides as any).beautyFocus : ["peau"], history: [],
     createdAt: now, updatedAt: now, ...overrides,
   };
   await onEvent({ type: "project", project: p });

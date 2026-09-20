@@ -428,6 +428,38 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
       { step: "Après-shampoing", why: "Referme la fibre et facilite le démêlage", adviceIds: [] },
     ],
   }),
+  lipsCare: () => ({
+    daily: [{ step: "Baume hydratant", why: "Répété plusieurs fois par jour, surtout par temps sec", adviceIds: [] }],
+    weekly: [{ step: "Gommage doux aux lèvres", why: "Élimine les peaux mortes sans agresser", adviceIds: [] }],
+  }),
+  oralCare: () => ({
+    matin: [
+      { step: "Brossage deux minutes", why: "La base d'une bonne hygiène bucco-dentaire", adviceIds: [] },
+      { step: "Fil dentaire", why: "Retire ce que la brosse ne touche pas", adviceIds: [] },
+    ],
+    soir: [
+      { step: "Brossage deux minutes", why: "Indispensable avant le coucher", adviceIds: [] },
+      { step: "Fil dentaire", why: "Complète le brossage du soir", adviceIds: [] },
+    ],
+  }),
+  bodyCare: (_user, schema) => {
+    const ids = enumValuesAt(schema, ["daily", "itemIds"]);
+    return {
+      daily: [
+        { step: "Douche", why: "Eau tiède plutôt que chaude, moins agressive pour la peau", adviceIds: [], itemIds: [] },
+        { step: "Lait ou crème corps", why: "Appliqué juste après la douche, sur peau encore humide", adviceIds: [], itemIds: ids.slice(0, 1) },
+      ],
+      weekly: [
+        { step: "Soin mains et pieds", why: "Un moment dédié une fois par semaine", adviceIds: [], itemIds: [] },
+      ],
+    };
+  },
+  selfCare: () => ({
+    rituals: [
+      { step: "Bain ou douche prolongée avec un soin", why: "Un moment de pause dédié rien qu'à toi", adviceIds: [] },
+      { step: "Moment sans écran", why: "Vingt minutes de lecture ou de musique, sans notifications", adviceIds: [] },
+    ],
+  }),
   assistant: (user) => {
     // La demande réelle est la dernière chaîne entre guillemets, après le contexte du projet.
     const demand = user.match(/Demande de l'utilisatrice\s*:\s*"([^"]*)"/)?.[1] ?? user;

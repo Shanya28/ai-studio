@@ -85,6 +85,17 @@ export const HAIR_TIME_OPTIONS: { id: string; label: string }[] = [
 ];
 export const BEAUTY_BUDGET_CHIPS: number[] = [10000, 20000, 35000, 60000];
 
+/** Catégories sélectionnables à l'étape "Sur quoi veux-tu travailler ?" : seuls les modules
+    correspondants sont générés côté serveur (voir backend Project.beautyFocus). */
+export const BEAUTY_FOCUS_OPTIONS: { id: string; label: string }[] = [
+  { id: "peau", label: "Peau" }, { id: "cheveux", label: "Cheveux" }, { id: "levres", label: "Lèvres" },
+  { id: "dents", label: "Dents" }, { id: "corps", label: "Corps" }, { id: "ongles", label: "Ongles & maquillage" },
+  { id: "bien-etre", label: "Bien-être" },
+];
+const BEAUTY_FOCUS_MODULE: Record<string, string> = {
+  peau: "routine", cheveux: "hairCare", levres: "lipsCare", dents: "oralCare", corps: "bodyCare", ongles: "looks", "bien-etre": "selfCare",
+};
+
 export interface StudioCopy { h: string; p: string; label: string; ph: string; chips: string[]; }
 export const STUDIO_COPY: Record<StudioId, StudioCopy> = {
   event: {
@@ -123,7 +134,19 @@ export const GEN_MODULES: Record<StudioId, [string, string, string][]> = {
     ["launch", "Lancement", "✓"], ["packagingImage", "Photo packaging", "🖼"],
   ],
   beauty: [
-    ["profile", "Profil", "✦"], ["routine", "Routine", "☾"], ["hairCare", "Cheveux", "🌿"], ["looks", "Looks", "◈"],
-    ["shopping", "Shopping", "₣"], ["getready", "Get ready", "◷"],
+    ["profile", "Profil", "✦"], ["routine", "Routine", "☾"], ["hairCare", "Cheveux", "🌿"],
+    ["lipsCare", "Lèvres", "💋"], ["oralCare", "Dents", "🦷"], ["bodyCare", "Corps", "🧖"], ["selfCare", "Bien-être", "✨"],
+    ["looks", "Looks", "◈"], ["shopping", "Shopping", "₣"], ["getready", "Get ready", "◷"],
   ],
 };
+
+/** Sous-ensemble de GEN_MODULES.beauty réellement généré pour un focus donné : profile,
+    shopping et getready toujours inclus (transverses, pas liés à une catégorie), les
+    modules par catégorie seulement si choisis à l'étape "Sur quoi veux-tu travailler ?".
+    Utilisé partout où l'écran doit savoir QUELS modules attendre pour Beauty (écran de
+    génération, aperçu Creative DNA, barre de progression du projet). */
+export function beautyModulesFor(focus: string[]): [string, string, string][] {
+  const always = new Set(["profile", "shopping", "getready"]);
+  const wanted = new Set(focus.map((f) => BEAUTY_FOCUS_MODULE[f]).filter(Boolean));
+  return GEN_MODULES.beauty.filter(([name]) => always.has(name) || wanted.has(name!));
+}

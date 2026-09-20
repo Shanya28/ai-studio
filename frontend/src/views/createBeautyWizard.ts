@@ -1,7 +1,7 @@
 import type { DraftState } from "../types";
 import {
-  BEAUTY_TYPES, GEN_MODULES, DNA_STYLES, DNA_PALETTE, PALETTES,
-  SKIN_TYPES, HAIR_TYPES, BEAUTY_OBJECTIFS, SKIN_TIME_OPTIONS, HAIR_TIME_OPTIONS, BEAUTY_BUDGET_CHIPS, fcfa,
+  BEAUTY_TYPES, DNA_STYLES, DNA_PALETTE, PALETTES, beautyModulesFor,
+  SKIN_TYPES, HAIR_TYPES, BEAUTY_OBJECTIFS, BEAUTY_FOCUS_OPTIONS, SKIN_TIME_OPTIONS, HAIR_TIME_OPTIONS, BEAUTY_BUDGET_CHIPS, fcfa,
 } from "../lib/palettes";
 import { scene } from "../lib/svg";
 import { state, esc, $ } from "../state";
@@ -15,11 +15,26 @@ import { runGeneration } from "./create";
  * null sans marquer beautyDelegated (le modèle déduira du texte libre de l'étape récap) ;
  * "tu décides pour moi" laisse aussi le champ à null mais marque beautyDelegated (le modèle
  * choisit librement une direction cohérente). Voir backend/src/ai/prompts/beauty.ts, profile().
+ *
+ * Les étapes ne sont pas une suite fixe : "Peau" et "Cheveux" ne s'affichent que si la
+ * catégorie correspondante a été choisie à l'étape "Focus" (une utilisatrice qui ne veut
+ * travailler que ses lèvres n'a pas à répondre à une question sur son type de peau).
  */
-const STEP_LABELS = ["Direction", "Peau", "Cheveux", "Objectifs", "Temps", "Budget", "Style", "Récap"];
+const STEP_TITLES: Record<string, string> = {
+  direction: "Direction", focus: "Focus", peau: "Peau", cheveux: "Cheveux",
+  objectifs: "Objectifs", temps: "Temps", budget: "Budget", style: "Style", recap: "Récap",
+};
 
-function progressBar(step: number): string {
-  return `<div class="wiz-progress">${STEP_LABELS.map((l, i) => `<span class="wiz-step ${i < step ? "done" : i === step ? "on" : ""}">${String(i + 1).padStart(2, "0")} · ${l}</span>`).join("")}</div>`;
+export function stepsFor(focus: string[]): string[] {
+  const s = ["direction", "focus"];
+  if (focus.includes("peau")) s.push("peau");
+  if (focus.includes("cheveux")) s.push("cheveux");
+  s.push("objectifs", "temps", "budget", "style", "recap");
+  return s;
+}
+
+function progressBar(steps: string[], index: number): string {
+  return `<div class="wiz-progress">${steps.map((key, i) => `<span class="wiz-step ${i < index ? "done" : i === index ? "on" : ""}">${String(i + 1).padStart(2, "0")} · ${STEP_TITLES[key]}</span>`).join("")}</div>`;
 }
 
 function nav(canContinue: boolean, continueLabel = "Continuer"): string {
@@ -45,34 +60,43 @@ function choiceField(field: keyof DraftState, options: { id: string; label: stri
 
 export function BeautyWizard(): string {
   const d = state.draft;
-  const step = d.beautyStep;
+  const steps = stepsFor(d.beautyFocus);
+  const index = Math.min(Math.max(d.beautyStep, 0), steps.length - 1);
+  const key = steps[index]!;
 
-  if (step === 0) {
-    return shell(0, `
+  if (key === "direction") {
+    return shell(steps, index, `
       <h1 class="hi">Sur quoi veux-tu travailler ?</h1><p class="sub">Conseil et organisation beauté, pas de diagnostic médical.</p>
       <div class="types" style="margin-top:20px">${BEAUTY_TYPES.map(t => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
         <span>${t.emo}</span><b>${t.label}</b><small>${t.hint}</small></button>`).join("")}</div>
       ${nav(Boolean(d.type))}`);
   }
 
-  if (step === 1) return shell(1, `
+  if (key === "focus") {
+    return shell(steps, index, `
+      <h1 class="hi">What do you want to take care of?</h1><p class="sub">Choisis une ou plusieurs catégories : seules celles-ci seront construites.</p>
+      <div class="chips" style="margin-top:20px">${BEAUTY_FOCUS_OPTIONS.map(o => `<button class="chip ${d.beautyFocus.includes(o.id) ? "on" : ""}" data-wiz-multi-field="beautyFocus" data-wiz-multi-value="${o.id}">${esc(o.label)}</button>`).join("")}</div>
+      ${nav(d.beautyFocus.length > 0)}`);
+  }
+
+  if (key === "peau") return shell(steps, index, `
     <h1 class="hi">Let's understand your skin</h1><p class="sub">Quel est ton type de peau ?</p>
     ${choiceField("peauChoisie", SKIN_TYPES.map(s => ({ id: s, label: s })))}
     <p class="sub" style="margin-top:14px;font-size:13px">Beauty Studio fournit des recommandations générales de soins et ne remplace pas l'avis d'un professionnel.</p>
     ${nav(true)}`);
 
-  if (step === 2) return shell(2, `
+  if (key === "cheveux") return shell(steps, index, `
     <h1 class="hi">Let's understand your hair</h1><p class="sub">Quel est ton type de cheveux ?</p>
     ${choiceField("cheveuxType", HAIR_TYPES.map(s => ({ id: s, label: s })))}
     ${nav(true)}`);
 
-  if (step === 3) {
+  if (key === "objectifs") {
     const cur = d.objectifsChoisis ?? [];
     const delegated = d.beautyDelegated.includes("objectifsChoisis");
-    return shell(3, `
+    return shell(steps, index, `
       <h1 class="hi">What do you want to improve?</h1><p class="sub">Choisis un ou plusieurs objectifs, ou laisse-moi décider.</p>
       <div class="chips" style="margin-top:20px">
-        ${BEAUTY_OBJECTIFS.map(o => `<button class="chip ${cur.includes(o) ? "on" : ""}" data-wiz-multi="${esc(o)}">${esc(o)}</button>`).join("")}
+        ${BEAUTY_OBJECTIFS.map(o => `<button class="chip ${cur.includes(o) ? "on" : ""}" data-wiz-multi-field="objectifsChoisis" data-wiz-multi-value="${esc(o)}">${esc(o)}</button>`).join("")}
       </div>
       <div class="types" style="margin-top:14px">
         <button class="type ${!cur.length && !delegated ? "on" : ""}" data-wiz="objectifsChoisis" data-wiz-value="je-ne-sais-pas">Je ne sais pas</button>
@@ -81,14 +105,14 @@ export function BeautyWizard(): string {
       ${nav(true)}`);
   }
 
-  if (step === 4) return shell(4, `
+  if (key === "temps") return shell(steps, index, `
     <h1 class="hi">How much time do you realistically have?</h1><p class="sub">La routine s'adapte vraiment à ce temps, ce n'est pas juste indicatif.</p>
     <div class="field"><label>Le matin</label>${choiceField("tempsMatin", SKIN_TIME_OPTIONS)}</div>
     <div class="field"><label>Le soir</label>${choiceField("tempsSoir", SKIN_TIME_OPTIONS)}</div>
     <div class="field"><label>Pour tes cheveux, par semaine</label>${choiceField("tempsCheveux", HAIR_TIME_OPTIONS)}</div>
     ${nav(true)}`);
 
-  if (step === 5) return shell(5, `
+  if (key === "budget") return shell(steps, index, `
     <h1 class="hi">How much do you want to spend?</h1><p class="sub">Le catalogue réel s'ajuste à ce budget, le modèle n'invente jamais de prix.</p>
     <div class="types" style="margin-top:20px">
       ${BEAUTY_BUDGET_CHIPS.map(v => `<button class="type ${d.budget === v ? "on" : ""}" data-wiz="budget" data-wiz-value="${v}">${fcfa(v)}</button>`).join("")}
@@ -97,18 +121,18 @@ export function BeautyWizard(): string {
       <input class="inp" id="f-budget-custom" type="number" min="0" step="500" value="${d.budget}"></div>
     ${nav(true)}`);
 
-  if (step === 6) return shell(6, `
+  if (key === "style") return shell(steps, index, `
     <h1 class="hi">What feels like you?</h1><p class="sub">Facultatif : sert à personnaliser looks, ongles, coiffure et palette.</p>
     <div class="chips" style="margin-top:20px">${DNA_STYLES.map(s => `<button class="chip ${d.styleDNA === s ? "on" : ""}" data-dna="${s}">${s}</button>`).join("")}</div>
     ${dnaPreview(d.styleDNA)}
     <p class="sub" style="margin-top:10px;font-size:13px">${d.styleDNA ? "" : "Aucun style choisi : je choisirai une direction cohérente avec le reste de ton profil."}</p>
     ${nav(true)}`);
 
-  // step 7 : récap
+  // recap
   const suggestChips: string[] = [];
-  if (!d.peauChoisie && !d.beautyDelegated.includes("peauChoisie")) suggestChips.push("décris ta peau en quelques mots");
-  if (!d.cheveuxType && !d.beautyDelegated.includes("cheveuxType")) suggestChips.push("décris tes cheveux en quelques mots");
-  return shell(7, `
+  if (!d.beautyFocus.includes("peau")) suggestChips.push("décris ta peau en quelques mots");
+  if (!d.beautyFocus.includes("cheveux")) suggestChips.push("décris tes cheveux en quelques mots");
+  return shell(steps, index, `
     <h1 class="hi">Presque prêt</h1><p class="sub">Un mot de plus si tu veux préciser quelque chose, sinon on y va.</p>
     <div class="field"><label for="f-title">Nom du projet <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
       <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="Je peux en choisir un"></div>
@@ -131,14 +155,15 @@ function dnaPreview(styleDNA: string | null): string {
       <span>${esc(pal.name)}</span></div></div>`;
 }
 
-function shell(step: number, body: string): string {
+function shell(steps: string[], index: number, body: string): string {
+  const modules = beautyModulesFor(state.draft.beautyFocus);
   const kit = `<div class="kit-panel">
       <p class="kit-title">✨ Ton Beauty Studio</p>
-      <div class="kit-tiles">${GEN_MODULES.beauty.map(([, l, ic]) => `<div class="kit-tile"><span>${ic}</span><small>${esc(l)}</small></div>`).join("")}</div>
+      <div class="kit-tiles">${modules.map(([, l, ic]) => `<div class="kit-tile"><span>${ic}</span><small>${esc(l)}</small></div>`).join("")}</div>
       <p class="kit-note">Généré ensemble, cohérent d'un bout à l'autre, modifiable après coup.</p>
     </div>`;
   return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
-    ${progressBar(step)}
+    ${progressBar(steps, index)}
     ${body}
     ${kit}
   </div></main></div>`;
@@ -149,7 +174,14 @@ export async function submitCreateBeauty(): Promise<void> {
   d.text = ($("#brief") as HTMLTextAreaElement | null)?.value ?? d.text;
   d.title = ($("#f-title") as HTMLInputElement | null)?.value ?? d.title;
   if (d.text.trim().length < 10) d.text = "Construis-moi un plan beauté réaliste à partir de mon profil.";
-  const overrides: Record<string, unknown> = { studio: "beauty", type: d.type, budget: d.budget };
+  const beautyDelegated = [...d.beautyDelegated];
+  // Si l'étape Peau/Cheveux n'a jamais été affichée (catégorie hors focus), le schéma a
+  // quand même besoin d'une valeur en interne : autant que ce soit explicitement "le modèle
+  // choisit" plutôt qu'un cas non couvert.
+  if (!d.beautyFocus.includes("peau") && !beautyDelegated.includes("peauChoisie")) beautyDelegated.push("peauChoisie");
+  if (!d.beautyFocus.includes("cheveux") && !beautyDelegated.includes("cheveuxType")) beautyDelegated.push("cheveuxType");
+
+  const overrides: Record<string, unknown> = { studio: "beauty", type: d.type, budget: d.budget, beautyFocus: d.beautyFocus };
   if (d.title.trim()) overrides.title = d.title.trim();
   if (d.styleDNA) overrides.styleDNA = d.styleDNA;
   if (d.peauChoisie) overrides.peauChoisie = d.peauChoisie;
@@ -158,6 +190,6 @@ export async function submitCreateBeauty(): Promise<void> {
   if (d.tempsMatin) overrides.tempsMatin = d.tempsMatin;
   if (d.tempsSoir) overrides.tempsSoir = d.tempsSoir;
   if (d.tempsCheveux) overrides.tempsCheveux = d.tempsCheveux;
-  if (d.beautyDelegated.length) overrides.beautyDelegated = d.beautyDelegated;
+  if (beautyDelegated.length) overrides.beautyDelegated = beautyDelegated;
   return runGeneration(d.text, overrides);
 }

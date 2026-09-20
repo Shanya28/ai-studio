@@ -189,6 +189,53 @@ export function buildHairCareSchema(adviceIds: string[], bounds: HairCareBounds)
   });
 }
 
+/** Lèvres : gestes courts, pas de sélection de produits (le module shopping s'en charge
+    s'il y a un vrai besoin), bornes réutilisées de routineStepBounds (même fenêtre "je me
+    prépare" que la routine visage, pas de nouveau champ wizard pour un temps dédié lèvres). */
+export function buildLipsCareSchema(adviceIds: string[], bounds: { daily: StepBounds; weekly: StepBounds }) {
+  const AdviceId = nonEmptyEnum(adviceIds);
+  const step = z.object({ step: z.string().max(50), why: z.string().max(140), adviceIds: z.array(AdviceId).min(0).max(2) });
+  return z.object({
+    daily: z.array(step).min(bounds.daily.min).max(bounds.daily.max),
+    weekly: z.array(step).min(bounds.weekly.min).max(bounds.weekly.max),
+  });
+}
+
+/** Dents : matin/soir comme la routine visage, mêmes bornes de temps (tempsMatin/tempsSoir),
+    le brossage et le fil dentaire s'ajoutent à la même fenêtre de préparation. */
+export function buildOralCareSchema(adviceIds: string[], bounds: { matin: StepBounds; soir: StepBounds }) {
+  const AdviceId = nonEmptyEnum(adviceIds);
+  const step = z.object({ step: z.string().max(50), why: z.string().max(140), adviceIds: z.array(AdviceId).min(0).max(2) });
+  return z.object({
+    matin: z.array(step).min(bounds.matin.min).max(bounds.matin.max),
+    soir: z.array(step).min(bounds.soir.min).max(bounds.soir.max),
+  });
+}
+
+/** Corps : seul des quatre nouveaux modules à référencer le catalogue (comme shopping) —
+    le modèle choisit un id de produit réel par étape quand un produit est pertinent, jamais
+    un nom ou un prix inventé. `productIds` peut être vide (rare, mais un budget très serré
+    combiné à un focus étroit reste possible) : dans ce cas `itemIds` reste un tableau
+    toujours vide plutôt que de construire un enum vide, qui lèverait une erreur. */
+export function buildBodyCareSchema(productIds: string[], adviceIds: string[], bounds: { daily: StepBounds; weekly: StepBounds }) {
+  const AdviceId = nonEmptyEnum(adviceIds);
+  const ItemId = productIds.length ? z.array(nonEmptyEnum(productIds)).min(0).max(2) : z.array(z.string()).max(0);
+  const step = z.object({ step: z.string().max(50), why: z.string().max(140), adviceIds: z.array(AdviceId).min(0).max(2), itemIds: ItemId });
+  return z.object({
+    daily: z.array(step).min(bounds.daily.min).max(bounds.daily.max),
+    weekly: z.array(step).min(bounds.weekly.min).max(bounds.weekly.max),
+  });
+}
+
+/** Self-care : rituels de bien-être hebdomadaires, peut citer des conseils parfum/rasage
+    parmi la liste fournie (jamais une marque de parfum inventée), aucune sélection de
+    produit — un rituel ("bain", "moment sans écran") n'est pas un produit à acheter. */
+export function buildSelfCareSchema(adviceIds: string[], max = 3) {
+  const AdviceId = nonEmptyEnum(adviceIds);
+  const step = z.object({ step: z.string().max(60), why: z.string().max(140), adviceIds: z.array(AdviceId).min(0).max(2) });
+  return z.object({ rituals: z.array(step).min(1).max(max) });
+}
+
 /** Le modèle choisit UNIQUEMENT des id de produits déjà filtrés côté serveur (voir
     domain/beautyCatalog.ts) : jamais un nom de marque ni un prix inventés. */
 export function buildBeautyShoppingSchema(productIds: string[]) {

@@ -32,6 +32,18 @@ ${p.cheveux ? `Le type de cheveux est déjà connu : ${p.cheveux}. Renvoie exact
   hairCare: (advice: BeautyAdviceEntry[], bounds: HairCareBounds) => base(
     `Tu construis un plan de soin cheveux en trois volets, chacun borné par le temps disponible : quotidien (gestes très courts, entre ${bounds.daily.min} et ${bounds.daily.max} étapes), chaque semaine (entre ${bounds.weekly.min} et ${bounds.weekly.max} étapes), jour de lavage (l'enchaînement complet, entre ${bounds.washDay.min} et ${bounds.washDay.max} étapes). Pour chaque étape, tu peux rattacher jusqu'à deux conseils parmi cette liste, uniquement par id, jamais un conseil inventé.\n${adviceBlock(advice)}`
   ),
+  lipsCare: (advice: BeautyAdviceEntry[], bounds: { daily: StepBounds; weekly: StepBounds }) => base(
+    `Tu construis un soin des lèvres : des gestes quotidiens courts (entre ${bounds.daily.min} et ${bounds.daily.max} étapes) et éventuellement un geste hebdomadaire plus riche (entre ${bounds.weekly.min} et ${bounds.weekly.max} étapes). Pour chaque étape, tu peux rattacher jusqu'à deux conseils parmi cette liste, uniquement par id, jamais un conseil inventé.\n${adviceBlock(advice)}`
+  ),
+  oralCare: (advice: BeautyAdviceEntry[], bounds: { matin: StepBounds; soir: StepBounds }) => base(
+    `Tu construis une routine bucco-dentaire matin et soir (brossage, fil dentaire, bain de bouche si pertinent), bornée par le temps disponible : entre ${bounds.matin.min} et ${bounds.matin.max} étapes le matin, entre ${bounds.soir.min} et ${bounds.soir.max} étapes le soir. Le brossage biquotidien reste la base, jamais optionnel. Pour chaque étape, tu peux rattacher jusqu'à deux conseils parmi cette liste, uniquement par id, jamais un conseil inventé.\n${adviceBlock(advice)}`
+  ),
+  bodyCare: (products: BeautyCatalogItem[], advice: BeautyAdviceEntry[], bounds: { daily: StepBounds; weekly: StepBounds }) => base(
+    `Tu construis un soin du corps : gestes quotidiens (douche, hydratation, entre ${bounds.daily.min} et ${bounds.daily.max} étapes) et un geste hebdomadaire plus riche (entre ${bounds.weekly.min} et ${bounds.weekly.max} étapes, ex. exfoliation ou soin mains/pieds). Quand un produit réel du catalogue convient à une étape, tu peux donner son id (jamais un produit hors catalogue, jamais un prix inventé) : ${products.length ? "" : "aucun produit disponible pour ce profil, laisse ce champ vide plutôt que d'inventer un produit."}\n${productsBlock(products)}\nPour chaque étape, tu peux aussi rattacher jusqu'à deux conseils parmi cette liste, uniquement par id.\n${adviceBlock(advice)}`
+  ),
+  selfCare: (advice: BeautyAdviceEntry[]) => base(
+    `Tu proposes deux à trois rituels de bien-être hebdomadaires simples et réalistes (pas des to-do listes de soin, de vrais moments : bain, lecture, moment sans écran...). Tu peux citer un conseil sur le parfum ou le rasage/épilation parmi cette liste si c'est pertinent pour l'utilisatrice, uniquement par id, jamais une marque de parfum ou un conseil inventé.\n${adviceBlock(advice)}`
+  ),
   shopping: (products: BeautyCatalogItem[]) => base(
     `Tu choisis des produits UNIQUEMENT parmi ce catalogue réel, groupés par usage, en restant dans le budget annoncé. Jamais un produit hors catalogue, jamais un prix inventé : tu donnes seulement leur id.\n${productsBlock(products)}`
   ),
