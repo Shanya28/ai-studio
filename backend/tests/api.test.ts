@@ -106,6 +106,27 @@ test("parcours complet : compte, projet, RSVP public, assistant", async (t) => {
   const bad = await call(`/projects/${id}/ops`, { method: "POST", headers: auth, body: JSON.stringify({ ops: [{ op: "supprimeTout" }] }) });
   assert.equal(bad.status, 400);
 
+  // historique et restauration : annuler une régénération ou une opération
+  // (2 entrées à ce stade : l'assistant a déjà déclenché setBudget plus haut, en plus de ce setPalette)
+  assert.equal(ops.body.history.length, 2);
+  assert.equal(ops.body.history[0].snapshot.palette, created.body.palette, "l'instantané garde la palette d'avant le changement");
+  assert.equal(created.body.palette, "rose-argent");
+
+  const themeBefore = ops.body.modules.theme;
+  const regen = await call(`/projects/${id}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "theme" }) });
+  assert.equal(regen.status, 200);
+  assert.equal(regen.body.history.length, 3, "au plus 5 versions, la plus récente en tête");
+  assert.match(regen.body.history[0].label, /Avant régénération : theme/);
+  assert.deepEqual(regen.body.history[0].snapshot.modules.theme, themeBefore);
+
+  const restored = await call(`/projects/${id}/restore`, { method: "POST", headers: auth, body: JSON.stringify({ versionId: ops.body.history[0].id }) });
+  assert.equal(restored.status, 200);
+  assert.equal(restored.body.palette, created.body.palette, "restaurer remet la palette d'avant l'opération");
+  assert.equal(restored.body.history.length, 3, "restaurer une version n'en crée pas une nouvelle");
+
+  const restoreMissing = await call(`/projects/${id}/restore`, { method: "POST", headers: auth, body: JSON.stringify({ versionId: "inconnu" }) });
+  assert.equal(restoreMissing.status, 404);
+
   const usage = await call("/projects/_usage/recent", { headers: auth });
   assert.ok(usage.body.calls > 0);
 

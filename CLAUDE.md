@@ -13,7 +13,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 | Partie | État |
 | --- | --- |
 | `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public. |
-| `backend/` | API réelle en TypeScript. Compile, 25 tests passent. Couche IA branchée sur l'API Anthropic (texte) et OpenAI gpt-image-1 (images), avec un fournisseur factice quand la clé manque. Chaque appel Anthropic est écrit dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
+| `backend/` | API réelle en TypeScript. Compile, 75 tests passent. Couche IA branchée sur l'API Anthropic (texte) et OpenAI gpt-image-1 (images), avec un fournisseur factice quand la clé manque. Chaque appel Anthropic est écrit dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
 | Liaison des deux | Faite, diffusion en flux comprise : l'écran de génération suit les modules au fur et à mesure qu'ils arrivent, plus une attente chronométrée. |
 
 ## Commandes
@@ -21,7 +21,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 ```bash
 cd backend && npm install
 npm run dev        # http://localhost:3000
-npm test           # 25 tests, aucune clé API requise
+npm test           # 75 tests, aucune clé API requise
 npm run eval        # jeu d'évaluations de pertinence, voir plus bas
 npm run typecheck
 
@@ -111,7 +111,6 @@ La feuille de route initiale (câbler le frontend, l'extraire en projet Vite, di
 
 ## Limites connues côté frontend
 
-- Pas d'historique serveur : les actions IA de module (`/regenerate`) n'ont pas de bouton « Annuler ».
 - La confirmation des paiements MoMo manuels est humaine, pas automatique : pas de webhook, l'opératrice vérifie dans son appli MoMo avant de confirmer depuis `#/admin-paiements`.
 - Le minuteur de rappels ne survit pas à une mise en veille du serveur (plan gratuit Render par exemple) : suffisant pour un service à faible volume, un déclencheur externe (cron HTTP) serait plus robuste si ça devient un problème réel.
 - Un onglet déjà ouvert ne voit pas un changement survenu côté serveur (ex. un rappel envoyé par le minuteur) tant que la page n'est pas rechargée ou renavigée : aucun sondage ni websocket, cohérent avec le reste de l'appli.
