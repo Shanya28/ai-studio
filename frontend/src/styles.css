@@ -542,3 +542,9 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opac
    une vraie visiteuse, mais présent dans le DOM pour qu'un robot basique le remplisse quand
    même. display:none est parfois ignoré par ces robots, d'où position hors écran plutôt. */
 .hp-field{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+
+/* PROJET VERROUILLÉ (views/locked.ts) : valeurs masquées, photos verrouillées */
+.blur-val{display:inline-block;height:12px;max-width:100%;border-radius:6px;background:var(--blush);filter:blur(3px);vertical-align:middle}
+.tile.locked,.cv.locked{display:grid;place-items:center}
+.tile.locked .lock-mark,.cv.locked .lock-mark{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:rgba(58,42,45,.45);padding:5px 10px;border-radius:999px}
+.locked-panel .zone-h{margin-top:24px}

@@ -56,6 +56,9 @@ export interface Project {
       réponse : un projet verrouillé arrive déjà expurgé de ses modules payants, le client
       n'a rien à cacher lui-même, seulement à expliquer et proposer le déblocage. */
   access?: ProjectAccess;
+  /** Présent seulement sur un projet verrouillé : la structure de ce qui attend derrière le
+      verrou (voir views/locked.ts), jamais une valeur. */
+  teaser?: ProjectTeaser;
   createdAt: string;
   updatedAt: string;
 }
@@ -157,6 +160,23 @@ export interface PlanDef {
   features: string[];
   yearlySavingsFcfa: number;
   yearlySavingsPercent: number;
+}
+
+export interface ProjectTeaser {
+  budgetCategories: string[];
+  shoppingGroups: { group: string; count: number }[];
+  foodSections: { name: string; count: number }[];
+  scheduleSteps: number;
+  messages: string[];
+  checklistCount: number;
+  activitiesCount: number;
+  playlistMoments: string[];
+  products: string[];
+  packagingItems: number;
+  socialDays: string[];
+  captionsCount: number;
+  launchPhases: string[];
+  photos: number;
 }
 
 export interface ProjectAccess {

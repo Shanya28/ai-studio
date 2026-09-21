@@ -45,6 +45,14 @@ test("le premier projet Event est complet et gratuit avec mention, le deuxième 
   assert.equal(second.body.modules.budget, undefined, "le budget ne part jamais sur le réseau tant que ce n'est pas payé");
   assert.equal(second.body.modules.invitation, undefined);
   assert.deepEqual(Object.keys(second.body.modules.images), ["mood0"], "une seule photo d'aperçu");
+  // L'aperçu décrit la structure de ce qui attend derrière le verrou, jamais une valeur.
+  const teaser = second.body.teaser;
+  assert.ok(teaser.budgetCategories.length >= 4, "les catégories du budget, sans montants");
+  assert.ok(teaser.shoppingGroups.every((g: any) => typeof g.group === "string" && g.count > 0));
+  assert.equal(teaser.messages.length, 4);
+  assert.ok(teaser.checklistCount > 0 && teaser.scheduleSteps > 0 && teaser.playlistMoments.length > 0);
+  assert.equal(JSON.stringify(second.body).includes("whatsapp"), false, "aucun texte de message ne fuit");
+  assert.equal(first.body.teaser, undefined, "un projet ouvert n'a pas d'aperçu : il a tout");
 
   // Relire ou lister le projet donne la même version expurgée.
   const fetched = await call(`/projects/${second.body.id}`, { headers: auth });
@@ -82,6 +90,8 @@ test("débloquer un projet à l'unité : montant serveur, rien avant résolution
   assert.equal(brand.body.access.unlocked, false, "Brand se paie dès le premier projet");
   assert.ok(brand.body.modules.names, "l'aperçu (positionnement, noms) est visible");
   assert.equal(brand.body.modules.products, undefined);
+  assert.ok(brand.body.teaser.products.length >= 3, "les noms des pièces, sans prix");
+  assert.ok(brand.body.teaser.launchPhases.length >= 3);
 
   const checkout = await call("/billing/checkout", {
     method: "POST", headers: auth,

@@ -31,18 +31,59 @@ export async function accessFor(userId: string, project: Project): Promise<Proje
   return projectAccess({ studio: project.studio, rank, paid: !!project.paidAt, premium });
 }
 
+/** Aperçu d'un projet verrouillé : la structure de ce qui est prêt (catégories, libellés,
+    nombres), jamais les valeurs (montants, quantités, textes, photos). Assez pour voir que le
+    projet existe et ce qu'il contient, pas assez pour s'en servir. Pur, testé. */
+export type ProjectTeaser = {
+  budgetCategories: string[];
+  shoppingGroups: { group: string; count: number }[];
+  foodSections: { name: string; count: number }[];
+  scheduleSteps: number;
+  messages: string[];
+  checklistCount: number;
+  activitiesCount: number;
+  playlistMoments: string[];
+  products: string[];
+  packagingItems: number;
+  socialDays: string[];
+  captionsCount: number;
+  launchPhases: string[];
+  photos: number;
+};
+export function teaserOf(project: Project): ProjectTeaser {
+  const m = project.modules;
+  const count = (arr: unknown) => Array.isArray(arr) ? arr.length : 0;
+  return {
+    budgetCategories: (m.budgetSplit?.lines ?? []).map((l: { cat: string }) => l.cat),
+    shoppingGroups: (m.shopping?.groups ?? []).map((g: { group: string; items: unknown[] }) => ({ group: g.group, count: count(g.items) })),
+    foodSections: (m.food?.sections ?? []).map((s: { name: string; items: unknown[] }) => ({ name: s.name, count: count(s.items) })),
+    scheduleSteps: count(m.schedule?.steps),
+    messages: m.messages ? ["Invitation WhatsApp", "Rappel (J-2)", "Caption Instagram", "Remerciement"] : [],
+    checklistCount: (m.checklist?.groups ?? []).reduce((n: number, g: { items: unknown[] }) => n + count(g.items), 0),
+    activitiesCount: count(m.activities?.items),
+    playlistMoments: (m.playlist?.blocks ?? []).map((b: { moment: string }) => b.moment),
+    products: (m.products?.products ?? []).map((x: { name: string }) => x.name),
+    packagingItems: count(m.packaging?.items),
+    socialDays: (m.social?.calendar ?? []).map((c: { day: string }) => c.day),
+    captionsCount: count(m.social?.captions),
+    launchPhases: (m.launch?.groups ?? []).map((g: { group: string }) => g.group),
+    photos: Object.values(m.images ?? {}).filter(Boolean).length,
+  };
+}
+
 /** Ce que le client reçoit : le projet, plus son accès. Un projet verrouillé perd ses modules
     payants avant de partir sur le réseau (pas seulement floutés à l'écran) : Event garde le
     thème et les libellés du moodboard avec sa première photo, de quoi donner envie ; Brand garde
-    l'aperçu (positionnement, noms). Les textes complets restent en base, débloqués tels quels
-    au paiement, sans regénération. */
-export function presentProject(project: Project, access: ProjectAccess): Project & { access: ProjectAccess } {
+    l'aperçu (positionnement, noms). À la place, un `teaser` décrit la structure de ce qui
+    attend derrière le verrou. Les textes complets restent en base, débloqués tels quels au
+    paiement, sans regénération. */
+export function presentProject(project: Project, access: ProjectAccess): Project & { access: ProjectAccess; teaser?: ProjectTeaser } {
   if (access.unlocked) return { ...project, access };
   const keep = project.studio === "brand" ? BRAND_PREVIEW_MODULES : ["brief", "theme", "mood"];
   const modules: Record<string, unknown> = {};
   for (const k of keep) if (project.modules[k] !== undefined) modules[k] = project.modules[k];
   if (project.studio === "event" && project.modules.images) modules.images = { mood0: project.modules.images.mood0 ?? null };
-  return { ...project, modules, history: [], access };
+  return { ...project, modules, history: [], access, teaser: teaserOf(project) };
 }
 
 export async function serveProject(userId: string, project: Project) {

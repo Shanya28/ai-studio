@@ -10,8 +10,10 @@ import { PanelBrand } from "../panels/brand";
 import { PanelBeauty } from "../panels/beauty";
 import { Dashboard } from "./dashboard";
 import { Board } from "./board";
+import { LockedPanel } from "./locked";
 
 function panelOf(p: ProjectType): string {
+  if (p.access && !p.access.unlocked) return LockedPanel(p);
   if (state.tab === "board") return Board(p);
   return p.studio === "brand" ? PanelBrand(p) : p.studio === "beauty" ? PanelBeauty(p) : Panel(p);
 }
@@ -36,11 +38,11 @@ function heroSummary(p: ProjectType): { desc: string; mood: string[] } {
 export function Cover(p: ProjectType): string {
   const c = PALETTES[p.palette].c;
   if (p.studio === "brand") {
-    const logo = p.modules.visual?.logo || "wordmark";
+    const logo = p.modules.visual?.logo || "wordmark", locked = !!p.access && !p.access.unlocked;
     const names = p.modules.names?.names || [];
     return `<div class="cover-ed">
     <button class="cv ced-mood" data-tab="visuel" style="background:#fff">${logoCard(p.title, c, logo, 420, photoUrl(p, "brand"))}</button>
-    <button class="cv ced-inv" data-tab="produits">${photo(p, "packaging", `Packaging de ${p.title}`, { regen: false })}<b>Packaging</b></button>
+    <button class="cv ced-inv ${locked ? "locked" : ""}" data-tab="produits" ${locked ? `style="background:linear-gradient(135deg,${c[1]},${c[3]})"` : ""}>${locked ? `<span class="lock-mark">Photo verrouillée</span>` : photo(p, "packaging", `Packaging de ${p.title}`, { regen: false })}<b>Packaging</b></button>
     <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
     <button class="cv ced-detail txt" data-tab="identite">${names.length ? `<span>Noms proposés</span>${names.slice(0, 3).map((n: any) => `<div class="pv-tl"><u>·</u>${esc(n.name)}</div>`).join("")}` : `<span>Positionnement</span><p>${esc((p.modules.strategy?.positionnement || "").slice(0, 140))}</p>`}</button></div>`;
   }
@@ -62,12 +64,12 @@ export function Cover(p: ProjectType): string {
     <button class="cv ced-inv txt" data-tab="profil"><span>Avant le jour J</span><p>${getready?.groups.length ? `${getready.groups.length} étapes` : "Plan"}</p></button>
     <button class="cv ced-detail full txt" data-tab="profil"><span>Objectifs</span><p>${esc((profile?.objectifs || []).join(", "))}</p></button></div>`;
   }
-  const mood = p.modules.mood?.tiles || [], theme = p.modules.theme;
+  const mood = p.modules.mood?.tiles || [], theme = p.modules.theme, locked = !!p.access && !p.access.unlocked;
   return `<div class="cover-ed">
     <button class="cv ced-mood" data-tab="vision">${mood[0] ? photo(p, "mood0", `Moodboard de ${theme?.name || p.title}`, { regen: false }) : ""}<b>${esc(theme?.name || p.title)}</b></button>
     <button class="cv ced-inv" data-tab="invitees" style="background:linear-gradient(150deg,${c[0]},${c[2]})">${invitationCard({ invitation: invitationView(p) }, 92, undefined, photoUrl(p, "invitation"))}<b>Invitation</b></button>
     <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
-    <button class="cv ced-detail" data-tab="vision">${mood[1] ? photo(p, "mood1", `Moodboard : ${mood[1].label || ""}`, { regen: false }) : ""}<b>${esc(mood[1]?.label || "Ambiance")}</b></button></div>`;
+    <button class="cv ced-detail ${locked ? "locked" : ""}" data-tab="vision" ${locked ? `style="background:linear-gradient(135deg,${c[1]},${c[3]})"` : ""}>${locked ? `<span class="lock-mark">Photo verrouillée</span>` : mood[1] ? photo(p, "mood1", `Moodboard : ${mood[1].label || ""}`, { regen: false }) : ""}<b>${esc(mood[1]?.label || "Ambiance")}</b></button></div>`;
 }
 
 /** Projet verrouillé (deuxième Event, ou Brand sans paiement ni offre Créatrice) : le serveur
@@ -77,8 +79,8 @@ function lockPanel(p: ProjectType): string {
   const a = p.access;
   if (!a || a.unlocked) return "";
   const what = p.studio === "brand"
-    ? "Tu vois le positionnement et les noms. Le reste du projet est prêt : produits chiffrés, packaging, contenu Instagram, plan de lancement et toutes les photos."
-    : "Tu vois le thème et une photo du moodboard. Le reste du projet est prêt : budget réparti, liste de courses, menu, planning, invitation avec sa page de réponse, messages et photos.";
+    ? "Le positionnement et les noms sont à toi. Tout le reste est déjà généré et t'attend ci-dessous."
+    : "Le thème et une photo du moodboard sont à toi. Tout le reste est déjà généré et t'attend ci-dessous.";
   return `<div class="credit-gate">
     <p><b>Ce projet est à débloquer.</b> ${what}</p>
     <div class="credit-gate-actions">
@@ -132,7 +134,7 @@ export function Project(): string {
   const meta = p.studio === "event"
     ? [p.modules.theme?.name || p.title, `${p.guestList.filter(g => g.status === "Vient").length}/${p.guests ?? "?"} confirmées`, fcfa(p.budget), p.date ? new Date(p.date).toLocaleDateString("fr-FR") : "date à confirmer"]
     : p.studio === "brand"
-      ? [(BRAND_TYPES.find(t => t.id === p.type) || { label: "" }).label, `${p.modules.products?.products?.length || 0} pièces`, PALETTES[p.palette].name]
+      ? [(BRAND_TYPES.find(t => t.id === p.type) || { label: "" }).label, `${p.modules.products?.products?.length || p.teaser?.products.length || 0} pièces`, PALETTES[p.palette].name]
       // "Peau X" n'a rien à faire ici si "peau" n'est pas dans le focus choisi (voir
       // state.ts, subtitleOf, et panels/beauty.ts, l'onglet Profil : même règle) : le champ
       // peau existe toujours dans profile mais ne doit s'afficher que si l'utilisatrice l'a
@@ -151,7 +153,7 @@ export function Project(): string {
       <div class="p-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div></div>
       <div style="display:flex;gap:8px;align-items:center">
         <span style="text-align:center" title="Avancement de la checklist et des réponses reçues, différent de la progression de création plus bas"><span class="pct">${progress(p)}%</span><small style="display:block;font-size:10px;color:var(--gris);margin-top:-3px">Checklist</small></span>
-        ${p.studio === "event" ? `<button class="btn sm" data-act="copy-link">Partager le lien</button>` : `<button class="btn ghost sm" data-act="export">Exporter</button>`}
+        ${p.access && !p.access.unlocked ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>` : p.studio === "event" ? `<button class="btn sm" data-act="copy-link">Partager le lien</button>` : `<button class="btn ghost sm" data-act="export">Exporter</button>`}
         <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Demander un changement en une phrase">✦</button></div></div>
     ${Cover(p)}
     ${state.askOpen ? `<div class="ask"><span>✦</span>
@@ -159,7 +161,7 @@ export function Project(): string {
       <button class="btn sm" data-act="ai-send">Appliquer</button></div>
       <div class="chips" style="margin:-8px 0 18px">${sugg.map(c => `<button class="chip" data-ai="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
     ${lockPanel(p)}
-    ${p.studio === "beauty" ? `<div class="next-grid">${nextStepPanel(p)}</div>` : `<div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>`}
-    <div class="tabs">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>
+    ${p.access && !p.access.unlocked ? "" : p.studio === "beauty" ? `<div class="next-grid">${nextStepPanel(p)}</div>` : `<div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>`}
+    ${p.access && !p.access.unlocked ? "" : `<div class="tabs">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>`}
     ${panelOf(p)}</main></div>`;
 }
