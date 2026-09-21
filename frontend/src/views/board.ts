@@ -1,6 +1,7 @@
 import type { Project as ProjectType, BoardNote } from "../types";
-import { PALETTES, BEAUTY_INK } from "../lib/palettes";
-import { scene, photoOr, invSVG, logoSVG, nailSVG } from "../lib/svg";
+import { PALETTES } from "../lib/palettes";
+import { invitationCard, logoCard } from "../lib/cards";
+import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
 import { esc } from "../state";
 
@@ -16,26 +17,27 @@ function creationTiles(p: ProjectType): string {
     const m = p.modules, logo = m.visual?.logo || "wordmark";
     return [
       m.strategy ? `<div class="tile big txt"><b class="tile-lab">Positionnement</b><p>${esc(m.strategy.positioning || m.strategy.pitch || "")}</p></div>` : "",
-      `<div class="tile" style="background:#fff;display:grid;place-items:center">${logoSVG(p.title, c, logo, 260)}</div>`,
-      photoOr(m.packagingImage?.url, "drape", c, "") ? `<div class="tile">${photoOr(m.packagingImage?.url, "drape", c, `Packaging généré pour ${p.title}`)}<b>Packaging</b></div>` : "",
+      `<div class="tile" style="background:#fff;display:grid;place-items:center">${logoCard(p.title, c, logo, 260, photoUrl(p, "brand"))}</div>`,
+      m.packaging ? `<div class="tile">${photo(p, "packaging", `Packaging de ${p.title}`)}<b>Packaging</b></div>` : "",
+      m.products?.products?.[0] ? `<div class="tile">${photo(p, "product", `Photo produit : ${m.products.products[0].name}`)}<b>${esc(m.products.products[0].name)}</b></div>` : "",
       m.names?.names?.length ? `<div class="tile txt"><b class="tile-lab">Noms proposés</b>${m.names.names.slice(0, 3).map((n: any) => `<div class="pv-tl"><u>·</u>${esc(n.name)}</div>`).join("")}</div>` : "",
       swatchTile("Palette"),
     ].filter(Boolean).join("");
   }
   if (p.studio === "beauty") {
-    const m = p.modules, nails = m.looks?.nails || [], c = BEAUTY_INK;
+    const m = p.modules, nails = m.looks?.nails || [], look = m.looks?.looks?.[0];
     return [
-      m.looks?.description ? `<div class="tile big txt"><b class="tile-lab">Look</b><p>${esc(m.looks.description)}</p></div>` : "",
-      nails[0] ? `<div class="tile" style="background:${c[0]}">${nailSVG(nails[0].style, c)}<b>${esc(nails[0].name || "Ongles")}</b></div>` : "",
-      nails[1] ? `<div class="tile" style="background:${c[0]}">${nailSVG(nails[1].style, c)}<b>${esc(nails[1].name || "Ongles")}</b></div>` : "",
+      look ? `<div class="tile big">${photo(p, "look", `Look ${look.name}`)}<b>${esc(look.name)}</b></div>` : "",
+      nails[0] ? `<div class="tile">${photo(p, "nail0", `Nail art ${nails[0].name}`)}<b>${esc(nails[0].name || "Ongles")}</b></div>` : "",
+      nails[1] ? `<div class="tile">${photo(p, "nail1", `Nail art ${nails[1].name}`)}<b>${esc(nails[1].name || "Ongles")}</b></div>` : "",
       m.routine ? `<div class="tile txt"><b class="tile-lab">Routine matin</b>${(m.routine.matin || []).slice(0, 3).map((s: any) => `<div class="pv-tl"><u>·</u>${esc(typeof s === "string" ? s : s.step)}</div>`).join("")}</div>` : "",
     ].filter(Boolean).join("");
   }
   const m = p.modules, mood = m.mood?.tiles || [];
   return [
-    mood[0] ? `<div class="tile big">${photoOr(m.moodboardImage?.url, mood[0].kind, c, `Moodboard généré pour ${p.title}, ambiance ${mood[0].label || ""}`)}<b>${esc(mood[0].label || "Moodboard")}</b></div>` : "",
-    mood[1] ? `<div class="tile">${scene(mood[1].kind, c)}<b>${esc(mood[1].label || "")}</b></div>` : "",
-    `<div class="tile inv-tile">${invSVG({ invitation: invitationView(p) }, 150)}</div>`,
+    mood[0] ? `<div class="tile big">${photo(p, "mood0", `Moodboard de ${p.title} : ${mood[0].label || ""}`)}<b>${esc(mood[0].label || "Moodboard")}</b></div>` : "",
+    mood[1] ? `<div class="tile">${photo(p, "mood1", `Moodboard de ${p.title} : ${mood[1].label || ""}`)}<b>${esc(mood[1].label || "")}</b></div>` : "",
+    `<div class="tile inv-tile">${invitationCard({ invitation: invitationView(p) }, 150, undefined, photoUrl(p, "invitation"))}</div>`,
     m.theme ? `<div class="tile txt"><b class="tile-lab">${esc(m.theme.name)}</b><p>${esc(m.theme.concept || "")}</p></div>` : "",
     swatchTile("Palette"),
   ].filter(Boolean).join("");

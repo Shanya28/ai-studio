@@ -25,7 +25,7 @@ export function Privacy(): string {
   <h2>3. À qui ces données sont transmises</h2>
   <ul>
     <li><strong>Anthropic</strong> (modèle Claude, États-Unis) : reçoit le texte libre de ton projet, tes préférences de style/beauté, la date/heure/lieu d'un événement, pour générer le contenu de tes modules.</li>
-    <li><strong>Cloudflare</strong> (Workers AI, modèle FLUX.1 schnell, États-Unis) : reçoit un prompt dérivé du thème et de la palette de ton projet pour générer une image (moodboard, packaging). Ne reçoit pas ton texte brut ni tes données de compte. Cloudflare s'engage à ne pas utiliser ce contenu pour entraîner ses modèles et à ne pas le conserver.</li>
+    <li><strong>Cloudflare</strong> (Workers AI, modèle FLUX.2 klein, États-Unis) : reçoit, pour chaque photo du projet (moodboard, invitation, packaging, produit, nail art, look...), un prompt dérivé des textes déjà générés et de la palette. Ne reçoit pas ton texte brut ni tes données de compte. Cloudflare s'engage à ne pas utiliser ce contenu pour entraîner ses modèles et à ne pas le conserver.</li>
     <li><strong>Resend</strong> (États-Unis) : envoie les emails transactionnels (réinitialisation de mot de passe, rappels d'événement programmés). Reçoit uniquement l'adresse email destinataire et le texte du message, jamais ton mot de passe.</li>
     <li><strong>Vercel Inc.</strong> (États-Unis) : héberge l'application. Une base de données peut être utilisée pour stocker tes projets de façon durable, selon la configuration en place ; dans ce cas, l'hébergeur de cette base n'est pas nommé plus précisément ici.</li>
     <li>Aucune vente de données, aucun partage à des fins publicitaires, aucun tiers d'analyse ou de tracking.</li>

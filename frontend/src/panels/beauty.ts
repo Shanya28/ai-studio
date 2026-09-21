@@ -1,6 +1,7 @@
 import type { Project, BeautyAdviceView, BeautyShoppingView, BeautyRoutineView, BeautyGetReadyView, BeautyHairCareView, BeautyRoutineStepView, BeautyLipsCareView, BeautyOralCareView, BeautyBodyCareView, BeautyBodyStepView, BeautyEveryDayView, BeautyDayPlan, BeautyPlanTask, BeautySelfCareView } from "../types";
-import { BEAUTY_INK, fcfa } from "../lib/palettes";
-import { nailSVG, productSVG } from "../lib/svg";
+import { fcfa } from "../lib/palettes";
+import { productUiPhoto, uiPhoto } from "../lib/cards";
+import { photo } from "../lib/photo";
 import { state, esc } from "../state";
 import { cardHead } from "../fx";
 
@@ -133,11 +134,13 @@ export function PanelBeauty(p: Project): string {
     ${looks ? `<div class="grid3">${looks.looks.map((l: any) => `
       <div class="card"><h3 style="font-size:18px">${esc(l.name)}</h3><p class="note" style="margin:6px 0 12px">${esc(l.desc)}</p>
         ${l.steps.map((s: string, ix: number) => `<div class="kv"><span>${ix + 1}. ${esc(s)}</span></div>`).join("")}</div>`).join("")}</div>
-    ${H("Ongles", "quatre concepts")}
-    <div class="card" style="margin-bottom:14px">${cardHead("Nail art", "Dessinés avec tes couleurs.", ["beauty-nails"])}</div>
-    <div class="grid2">${looks.nails.map((n: any) => `
-      <div class="card" style="padding:0;overflow:hidden">${nailSVG(n.style, BEAUTY_INK)}
-        <div style="padding:12px 16px;font-size:14.5px">${esc(n.name)}</div></div>`).join("")}</div>` : `<p class="note">Indisponible.</p>`}`;
+    ${looks.looks[0] ? `<div class="tile" style="height:260px;margin:14px 0">${photo(p, "look", `Look ${looks.looks[0].name}`)}<b>${esc(looks.looks[0].name)}</b></div>` : ""}
+    ${H("Ongles", `${looks.nails.length} concepts`)}
+    <div class="card" style="margin-bottom:14px">${cardHead("Nail art", "Photographiés dans tes couleurs.", ["beauty-nails"])}</div>
+    <div class="grid2">${looks.nails.slice(0, 2).map((n: any, i: number) => `
+      <div class="card" style="padding:0;overflow:hidden"><div class="tile" style="height:220px;border-radius:0">${photo(p, `nail${i}`, `Nail art ${n.name}`)}</div>
+        <div style="padding:12px 16px;font-size:14.5px">${esc(n.name)}</div></div>`).join("")}</div>
+    ${looks.nails.length > 2 ? `<div class="chips" style="margin-top:12px">${looks.nails.slice(2).map((n: any) => `<span class="chip">${esc(n.name)}</span>`).join("")}</div>` : ""}` : `<p class="note">Indisponible.</p>`}`;
 
   // Zone "shopping" (défaut) : le board façon Pinterest, une carte réelle par produit.
   return `
@@ -145,7 +148,7 @@ export function PanelBeauty(p: Project): string {
     <div class="card-head" style="margin-bottom:10px">${cardHead("Produits", shopping ? `Total estimé ${fcfa(shopping.total)}, des marques réelles trouvables à Cotonou ou en ligne.` : "", ["beauty-eco"])}</div>
     ${shopping ? `<div class="masonry">${shopping.groups.flatMap((g) => g.items.map((item, ix) => `
       <div class="card pin">
-        <div class="pin-media">${productSVG(item.category, BEAUTY_INK)}
+        <div class="pin-media">${uiPhoto(productUiPhoto(item.category), `Produit de la catégorie ${item.category}`)}
           <span class="tag ${item.origin === "cotonou" ? "local" : "intl"} pin-origin">${item.origin === "cotonou" ? "Trouvable à Cotonou" : "Marque internationale"}</span></div>
         <div class="pin-body">
           <label class="check ${p.checked[`b:${g.group}:${ix}`] ? "done" : ""}" style="border:none;padding:0 0 6px">

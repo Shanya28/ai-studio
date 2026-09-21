@@ -1,6 +1,7 @@
 import type { Project } from "../types";
 import { PALETTES, fcfa } from "../lib/palettes";
-import { scene, photoOr, invSVG, INV_TEMPLATES } from "../lib/svg";
+import { invitationCard, INV_TEMPLATES } from "../lib/cards";
+import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
 import { state, esc, progress } from "../state";
 import { cardHead } from "../fx";
@@ -46,7 +47,8 @@ export function Panel(p: Project): string {
     return `
     ${H("Moodboard", "la direction visuelle, régénérable à volonté")}
     <div class="card">${cardHead("Direction visuelle", P.name, ["mood-shuffle"])}
-      ${mood ? `<div class="mood">${mood.tiles.map((t: any, i: number) => `<div class="tile ${i === 0 ? "big" : ""}">${i === 0 ? photoOr(p.modules.moodboardImage?.url, t.kind, P.c, `Moodboard généré pour ${p.title}, ambiance ${t.label || ""}`) : scene(t.kind, P.c)}<b>${esc(t.label)}</b></div>`).join("")}</div>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
+      ${mood ? `<div class="mood">${mood.tiles.slice(0, 4).map((t: any, i: number) => `<div class="tile ${i === 0 ? "big" : ""}">${photo(p, `mood${i}`, `Moodboard de ${p.title} : ${t.label || t.kind}`)}<b>${esc(t.label)}</b></div>`).join("")}</div>
+      ${mood.tiles.length > 4 ? `<div class="chips" style="margin-top:12px">${mood.tiles.slice(4).map((t: any) => `<span class="chip" title="${esc(t.note || "")}">${esc(t.label)}</span>`).join("")}</div>` : ""}` : `<p class="note">Indisponible pour le moment.</p>`}</div>
     ${H("Concept", "thème, ambiance, dress code")}
     <div class="grid2">
       <div class="card">${cardHead(theme ? esc(theme.name) : "Thème", theme ? "Généré à partir de ta demande." : "Indisponible.", ["theme-shift"])}
@@ -72,14 +74,15 @@ export function Panel(p: Project): string {
       ${H("Invitation", "modifie à gauche, le résultat est à droite")}
       <div class="card">${cardHead("Ta carte", `Gabarit ${iv.template}`, ["inv-template", "inv-regen"])}
       <div class="inv-wrap">
-        <div class="inv-stage" id="inv-stage">${invSVG({ invitation: iv })}</div>
+        <div class="inv-stage" id="inv-stage">${invitationCard({ invitation: iv }, 340, undefined, photoUrl(p, "invitation"))}</div>
         <div class="editor">
           <label>Accroche</label><input type="text" data-inv="line1" value="${esc(iv.line1)}">
           <label>Titre</label><input type="text" data-inv="title" value="${esc(p.title)}">
           <div class="kv"><span>Date et heure</span><b>${esc(iv.line3)}</b></div>
           <div class="kv"><span>Lieu</span><b>${esc(iv.line4)}</b></div>
           <label>Bas de carte</label><input type="text" data-inv="line5" value="${esc(iv.line5)}">
-          <label>Gabarit</label><div class="tpls">${INV_TEMPLATES.map(([k, l]) => `<button class="tpl ${iv.template === k ? "on" : ""}" data-invtpl="${k}" title="${l}">${invSVG({ invitation: { ...iv, template: k } }, 54)}</button>`).join("")}</div>
+          <label>Gabarit</label><div class="tpls">${INV_TEMPLATES.map(([k, l]) => `<button class="tpl ${iv.template === k ? "on" : ""}" data-invtpl="${k}" title="${l}">${invitationCard({ invitation: { ...iv, template: k } }, 54, undefined, photoUrl(p, "invitation"))}</button>`).join("")}</div>
+          <p class="note" style="margin:6px 0 0">${photoUrl(p, "invitation") ? "Photo de fond" : "Photo de fond non générée"} : <button class="btn ghost sm" data-regen-image="invitation">${photoUrl(p, "invitation") ? "Autre photo" : "Régénérer"}</button></p>
           <label>Couleurs</label><div class="styles">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[0]},${v.c[3]})"></button>`).join("")}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
             <button class="btn rose sm" data-act="download-inv">Télécharger</button>

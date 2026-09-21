@@ -1,46 +1,42 @@
 import type { Project } from "../types";
-import { PALETTES, BEAUTY_INK, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
-import { scene, logoSVG, nailSVG, invSVG, studioIcon } from "../lib/svg";
+import { PALETTES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
+import { logoCard, invitationCard, studioIcon } from "../lib/cards";
+import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
 import { state, esc, studioOf, progress, skelRows, relativeTime, loadBillingState } from "../state";
 import { Side } from "./side";
 
 export interface AssetTile { n: string; s: string; v: string; id: string; tab: string; }
 
+/** Créations d'un projet : uniquement des photos réellement générées (ou leur case
+    « non générée », sans bouton : ces vignettes ouvrent le projet, on régénère depuis lui)
+    et la carte d'invitation. Un projet Beauty sans focus « ongles » n'a pas de photo, donc
+    pas de vignette : la liste des projets le montre déjà. */
 export function assetsOf(p: Project): AssetTile[] {
-  const c = PALETTES[p.palette].c;
+  const c = PALETTES[p.palette].c, m = p.modules;
+  const tile = (n: string, s: string, key: string, tab: string, alt: string): AssetTile => ({ n, s, v: photo(p, key, alt, { regen: false }), id: p.id, tab });
   if (p.studio === "brand") {
-    const logo = p.modules.visual?.logo || "wordmark";
+    const logo = m.visual?.logo || "wordmark";
     return [
-      { n: "Logo", s: p.title, v: logoSVG(p.title, c, logo), id: p.id, tab: "visuel" },
-      { n: "Monogramme", s: p.title, v: logoSVG(p.title, c, "monogramme"), id: p.id, tab: "visuel" },
-      { n: "Packaging", s: p.title, v: scene("drape", c), id: p.id, tab: "produits" },
+      { n: "Logo", s: p.title, v: logoCard(p.title, c, logo, 200, photoUrl(p, "brand")), id: p.id, tab: "visuel" },
+      ...(m.packaging ? [tile("Packaging", p.title, "packaging", "produits", `Packaging de ${p.title}`)] : []),
+      ...(m.products?.products?.[0] ? [tile(m.products.products[0].name, p.title, "product", "produits", `Photo produit : ${m.products.products[0].name}`)] : []),
+      ...(m.social ? [tile("Instagram", p.title, "social", "social", `Visuel de publication pour ${p.title}`)] : []),
     ];
   }
   if (p.studio === "beauty") {
-    const c = BEAUTY_INK;
-    // Les tuiles ongles/teintes n'ont de sens que si "ongles" fait partie du focus
-    // (seul focus qui génère modules.looks, voir backend/src/ai/orchestrator.ts) : sinon
-    // ces vignettes vernis s'affichaient sur un projet "dents" ou "corps" uniquement,
-    // même défaut déjà corrigé dans project.ts::Cover().
-    if (p.beautyFocus.includes("ongles")) {
-      const nails = p.modules.looks?.nails || [];
-      return [
-        { n: "Ongles", s: nails[0]?.name || "", v: nails[0] ? nailSVG(nails[0].style, c) : "", id: p.id, tab: "looks" },
-        { n: nails[2]?.name || "Ongles", s: "Nail art", v: nails[2] ? nailSVG(nails[2].style, c) : "", id: p.id, tab: "looks" },
-      ];
-    }
-    const focusLabel = p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(" · ");
-    const getready = p.modules.getready;
+    if (!p.beautyFocus.includes("ongles") || !m.looks) return [];
+    const nails = m.looks.nails || [], look = m.looks.looks?.[0];
     return [
-      { n: focusLabel || "Profil", s: p.modules.profile?.style || "", v: scene("jewels", c), id: p.id, tab: "profil" },
-      { n: getready?.groups.length ? `${getready.groups.length} étapes` : "Plan", s: "Avant le jour J", v: scene("lights", c), id: p.id, tab: "profil" },
+      ...(look ? [tile(look.name, "Look", "look", "looks", `Look ${look.name}`)] : []),
+      ...(nails[0] ? [tile(nails[0].name, "Nail art", "nail0", "looks", `Nail art ${nails[0].name}`)] : []),
+      ...(nails[1] ? [tile(nails[1].name, "Nail art", "nail1", "looks", `Nail art ${nails[1].name}`)] : []),
     ];
   }
+  const mood = m.mood?.tiles || [];
   return [
-    { n: "Invitation", s: p.title, v: `<div style="display:grid;place-items:center;height:100%;background:linear-gradient(150deg,${c[0]},${c[2]})">${invSVG({ invitation: invitationView(p) }, 78)}</div>`, id: p.id, tab: "invitees" },
-    { n: "Moodboard", s: p.modules.theme?.name || p.title, v: scene("table", c), id: p.id, tab: "vision" },
-    { n: "Fleurs", s: p.modules.theme?.name || p.title, v: scene("flowers", c), id: p.id, tab: "vision" },
+    { n: "Invitation", s: p.title, v: `<div style="display:grid;place-items:center;height:100%;background:linear-gradient(150deg,${c[0]},${c[2]})">${invitationCard({ invitation: invitationView(p) }, 78, undefined, photoUrl(p, "invitation"))}</div>`, id: p.id, tab: "invitees" },
+    ...mood.slice(0, 4).map((t: any, i: number) => tile(t.label || "Moodboard", m.theme?.name || p.title, `mood${i}`, "vision", `Moodboard de ${p.title} : ${t.label || ""}`)),
   ];
 }
 

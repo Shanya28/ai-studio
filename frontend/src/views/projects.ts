@@ -1,5 +1,5 @@
 import { PALETTES } from "../lib/palettes";
-import { studioIcon } from "../lib/svg";
+import { studioIcon } from "../lib/cards";
 import { state, esc, studioOf, progress, skelRows } from "../state";
 import { Side } from "./side";
 

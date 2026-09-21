@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fcfa, priceFcfa, beautyModulesFor, PALETTES } from "../src/lib/palettes.js";
-import { wrap, fit, initials } from "../src/lib/svg.js";
+import { wrap, fit, initials } from "../src/lib/cards.js";
 import { invitationView } from "../src/lib/invitation.js";
 
 // Intl.NumberFormat("fr-FR") sépare les milliers par une espace fine insécable (U+202F),

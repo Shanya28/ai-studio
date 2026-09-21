@@ -2,7 +2,7 @@ import { api, setAuthToken } from "../lib/api";
 import type { User } from "../types";
 import { state, esc, $, go, renderFn } from "../state";
 import { PALETTES } from "../lib/palettes";
-import { invSVG, logoSVG, scene } from "../lib/svg";
+import { UI_PHOTO, uiPhoto, invitationCard, logoCard } from "../lib/cards";
 import type { InvitationView } from "../types";
 
 function authVisual(): string {
@@ -16,9 +16,9 @@ function authVisual(): string {
   return `<div class="auth-visual" aria-hidden="true">
     <p class="auth-tagline">Une idée en tête ?<br><em>Rends-la réelle.</em></p>
     <div class="auth-cards">
-      <div class="auth-card ac-1">${invSVG(demo, 92)}<b>Event</b></div>
-      <div class="auth-card ac-2">${logoSVG("Lunora", c, "wordmark", 150)}<b>Brand</b></div>
-      <div class="auth-card ac-3">${scene("flowers", c)}<b>Beauty</b></div>
+      <div class="auth-card ac-1">${invitationCard(demo, 92, undefined, UI_PHOTO.invitation)}<b>Event</b></div>
+      <div class="auth-card ac-2">${logoCard("Lunora", c, "wordmark", 150, UI_PHOTO.brand)}<b>Brand</b></div>
+      <div class="auth-card ac-3">${uiPhoto(UI_PHOTO.beauty, "Nail art, exemple de look")}<b>Beauty</b></div>
     </div>
   </div>`;
 }

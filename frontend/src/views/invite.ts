@@ -1,6 +1,6 @@
 import { api } from "../lib/api";
 import type { GuestStatus } from "../types";
-import { invSVG } from "../lib/svg";
+import { invitationCard } from "../lib/cards";
 import { invitationView } from "../lib/invitation";
 import { state, esc } from "../state";
 
@@ -17,7 +17,7 @@ export function Invite(): string {
   if (!pv) return `<div class="public"><div class="pub-inner"><div class="pub-foot" style="text-align:center;padding:40px 20px">Chargement…</div></div></div>`;
   const iv = invitationView({ title: pv.title, date: pv.date, time: pv.time, place: pv.place, palette: pv.palette, modules: { invitation: pv.invitation } });
   return `<div class="public"><div class="pub-inner">
-    <div class="pub-card" role="img" aria-label="Invitation : ${esc(pv.title)}${pv.date ? `, ${esc(pv.date)}` : ""}${pv.place ? `, ${esc(pv.place)}` : ""}">${invSVG({ invitation: iv }, 360)}</div>
+    <div class="pub-card" role="img" aria-label="Invitation : ${esc(pv.title)}${pv.date ? `, ${esc(pv.date)}` : ""}${pv.place ? `, ${esc(pv.place)}` : ""}">${invitationCard({ invitation: iv }, 360, undefined, pv.photo)}</div>
     ${state.publicRsvpDone ? `<div class="rsvp" style="text-align:center"><h3>C'est noté</h3>
       <p style="margin:6px 0 0">Ta réponse est enregistrée. Un rappel arrive avant le jour J.</p></div>`
       : `<div class="rsvp"><h3>Tu viens ?</h3><p>Réponds en deux secondes, sans créer de compte.</p>

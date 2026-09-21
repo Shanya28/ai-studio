@@ -284,6 +284,8 @@ export interface PublicInvite {
   place: string | null;
   palette: PaletteKey;
   invitation: Record<string, string> | null;
+  /** Photo de fond de la carte (modules.images.invitation), null si non générée. */
+  photo: string | null;
   theme: { name: string; dress: string } | null;
   host: string | null;
   responded: number;

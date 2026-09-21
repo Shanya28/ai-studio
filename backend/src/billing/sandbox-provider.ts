@@ -5,7 +5,7 @@ import type { PaymentService } from "./payment-service.js";
  * réussi : un paiement reste "en attente" tant qu'il n'est pas résolu explicitement via
  * POST /billing/_dev/resolve (voir http/billing.routes.ts), une route elle-même gardée pour
  * n'être jamais atteignable en production ou une fois un vrai prestataire configuré.
- * Même esprit que ai/mock.ts et le repli SVG des images : un mode explicite, jamais un succès
+ * Même esprit que ai/mock.ts et les photos « non générées » sans identifiants Cloudflare : un mode explicite, jamais un succès
  * silencieux fabriqué de toutes pièces.
  */
 export const sandboxProvider: PaymentService = {

@@ -1,6 +1,7 @@
 import { api } from "../lib/api";
 import type { GuestStatus, Project } from "../types";
-import { invSVG } from "../lib/svg";
+import { invitationCard } from "../lib/cards";
+import { photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
 import { state, cur, esc, refreshProject } from "../state";
 import { Dashboard } from "./dashboard";
@@ -10,7 +11,7 @@ export function Public(): string {
   const p = cur(); if (!p) return Dashboard();
   const iv = invitationView(p);
   return `<div class="public"><div class="pub-inner">
-    <div class="pub-card" role="img" aria-label="Invitation : ${esc(p.title)}${p.date ? `, ${esc(p.date)}` : ""}${p.place ? `, ${esc(p.place)}` : ""}">${invSVG({ invitation: iv }, 360)}</div>
+    <div class="pub-card" role="img" aria-label="Invitation : ${esc(p.title)}${p.date ? `, ${esc(p.date)}` : ""}${p.place ? `, ${esc(p.place)}` : ""}">${invitationCard({ invitation: iv }, 360, undefined, photoUrl(p, "invitation"))}</div>
     ${state.rsvpDone ? `<div class="rsvp" style="text-align:center"><h3>C'est noté</h3>
       <p style="margin:6px 0 0">Ta réponse est enregistrée. Un rappel arrive avant le jour J.</p></div>`
       : `<div class="rsvp"><h3>Tu viens ?</h3><p>Réponds en deux secondes, sans créer de compte.</p>

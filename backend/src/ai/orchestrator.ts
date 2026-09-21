@@ -9,7 +9,7 @@ import { briefContext } from "./prompts/common.js";
 import { buildBudget, budgetTotals, perHead, tierOf, type BudgetLine } from "../domain/money.js";
 import { buildShopping, buildSchedule } from "../domain/quantities.js";
 import { progress, slugify } from "../domain/progress.js";
-import { generateImage, moodboardPrompt, packagingPrompt } from "./images.js";
+import { attachImages, imagePlan, IMAGE_KEYS_BY_MODULE } from "./images.js";
 import { filterBeautyCatalog, resolveBeautyShopping } from "../domain/beautyCatalog.js";
 import { filterBeautyAdvice, resolveAdviceIds } from "../domain/beautyAdvice.js";
 import { routineStepBounds, hairCareStepBounds, type HairType, type SkinTimeBudget, type HairTimeBudget } from "../domain/beautyTime.js";
@@ -164,9 +164,17 @@ async function runModules(p: Project, names?: string[]) {
     }
   });
   derive(p);
+  if (names) forgetImages(p, names.flatMap((n) => IMAGE_KEYS_BY_MODULE[n] ?? []));
   await attachImages(p);
   p.updatedAt = new Date().toISOString();
   return p;
+}
+
+/** Retire des photos existantes pour qu'attachImages() les refasse : après la régénération
+    d'un module texte dont elles dépendent, ou un changement de palette (toutes). */
+function forgetImages(p: Project, keys: string[]) {
+  if (!p.modules.images) return;
+  for (const k of keys) delete p.modules.images[k];
 }
 
 /** Catégories de catalogue pertinentes par focus choisi, utilisées pour filtrer ce que voit
@@ -337,6 +345,12 @@ async function runBeautyModules(p: Project, names?: string[], onEach?: (name: st
       await onEach?.(s.name);
     }));
   }
+  // En flux (onEach fourni), createProjectStreaming lance les photos lui-même après tous
+  // les modules, pour les annoncer comme un seul événement "images".
+  if (!onEach) {
+    if (names) forgetImages(p, names.flatMap((n) => IMAGE_KEYS_BY_MODULE[n] ?? []));
+    await attachImages(p);
+  }
   return p;
 }
 
@@ -374,20 +388,6 @@ export function derive(p: Project) {
   }
   p.progress = progress(p.checked, p.checkTotal, p.guestList.length > 0);
   return p;
-}
-
-/**
- * Un seul essai par projet, jamais répété sur une simple régénération de module : tant qu'aucun
- * fournisseur d'images n'est branché (voir ai/images.ts), ceci pose juste moodboardImage/
- * packagingImage à null une fois pour toutes, et l'interface retombe sur la scène SVG.
- */
-async function attachImages(p: Project) {
-  if (p.studio === "event" && p.modules.theme && p.modules.moodboardImage === undefined) {
-    p.modules.moodboardImage = await generateImage(moodboardPrompt(p.modules.theme, p.palette));
-  }
-  if (p.studio === "brand" && p.modules.packaging && p.modules.packagingImage === undefined) {
-    p.modules.packagingImage = await generateImage(packagingPrompt(p.modules.packaging, p.palette));
-  }
 }
 
 export async function createProject(userId: string, text: string, overrides: Partial<Project> = {}) {
@@ -458,15 +458,26 @@ export async function createProjectStreaming(
     }));
   }
 
+  // Toutes les photos partent ensemble une fois les textes connus (elles en dépendent),
+  // et arrivent comme un seul module "images" : voir frontend/src/lib/palettes.ts, GEN_MODULES.
   await attachImages(p);
-  const imageName = p.studio === "event" ? "moodboardImage" : p.studio === "brand" ? "packagingImage" : null;
-  if (imageName) await onEvent({ type: "module", name: imageName, project: p });
+  p.updatedAt = new Date().toISOString();
+  await onEvent({ type: "module", name: "images", project: p });
 
   await onEvent({ type: "done", project: p });
   return p;
 }
 
-export const regenerate = (p: Project, moduleName: string) => {
+export const regenerate = async (p: Project, moduleName: string) => {
+  if (moduleName.startsWith("image:")) {
+    // Une seule photo, sans nouvel appel texte : le bouton « Régénérer » d'une case vide ou
+    // d'une photo qui ne plaît pas. Pas de snapshot : l'historique suit les textes, pas les photos.
+    const key = moduleName.slice("image:".length);
+    if (!imagePlan(p).some((img) => img.key === key)) throw new Error(`Aucune photo « ${key} » prévue pour ce projet`);
+    await attachImages(p, [key]);
+    p.updatedAt = new Date().toISOString();
+    return p;
+  }
   snapshot(p, `Avant régénération : ${moduleName}`);
   return p.studio === "beauty" ? runBeautyModules(p, [moduleName]) : runModules(p, [moduleName]);
 };
@@ -516,7 +527,11 @@ export async function applyOps(p: Project, ops: S.PatchOp[]) {
     switch (op.op) {
       case "setBudget": p.budget = op.value; break;
       case "setGuests": p.guests = op.value; break;
-      case "setPalette": p.palette = op.value; if (p.modules.visual) p.modules.visual.palette = op.value; break;
+      case "setPalette":
+        p.palette = op.value; if (p.modules.visual) p.modules.visual.palette = op.value;
+        // Chaque photo est générée dans les couleurs de la palette : toutes sont à refaire.
+        forgetImages(p, Object.keys(p.modules.images ?? {}));
+        break;
       case "setInvitationTemplate": p.modules.invitation = { ...(p.modules.invitation ?? {}), template: op.value }; break;
       case "setTitle": p.title = op.value; break;
       case "setLogo": if (p.modules.visual) p.modules.visual.logo = op.value; break;
@@ -539,6 +554,7 @@ export async function applyOps(p: Project, ops: S.PatchOp[]) {
     }
   }
   derive(p);
+  await attachImages(p);
   p.updatedAt = new Date().toISOString();
   return p;
 }

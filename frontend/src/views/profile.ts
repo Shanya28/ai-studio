@@ -1,5 +1,5 @@
 import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
-import { scene } from "../lib/svg";
+import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { state, esc } from "../state";
 import { Side } from "./side";
 
@@ -27,7 +27,7 @@ export function Profile(): string {
 
       <div class="card visual-dna"><h3>Ton univers</h3>
         <div class="dna-preview on" style="margin-top:10px">
-          <div class="dna-preview-visual">${scene("flowers", c)}</div>
+          <div class="dna-preview-visual">${uiPhoto(paletteUiPhoto(d.palette), `Aperçu de la palette ${PALETTES[d.palette].name}`)}</div>
           <div class="dna-preview-meta"><b>${esc(PALETTES[d.palette].name)}</b>
             <div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div>
             <span>${esc(d.vibe)}${d.styleDNA ? ` · ${esc(d.styleDNA)}` : ""}</span></div></div></div>

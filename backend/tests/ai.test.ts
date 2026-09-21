@@ -4,8 +4,8 @@ import { z } from "zod";
 import { toJsonSchema } from "../src/ai/client.js";
 import { mockGenerate } from "../src/ai/mock.js";
 import * as S from "../src/ai/schemas.js";
-import { createProject, ask, applyOps, derive } from "../src/ai/orchestrator.js";
-import { generateImage, parseImageResponse } from "../src/ai/images.js";
+import { createProject, ask, applyOps, derive, regenerate } from "../src/ai/orchestrator.js";
+import { generateImage, parseImageResponse, imagePlan } from "../src/ai/images.js";
 import { onUsage, type UsageRow } from "../src/ai/client.js";
 import { memoryStore } from "../src/store/memory.js";
 import { BEAUTY_CATALOG } from "../src/domain/beautyCatalogData.js";
@@ -71,7 +71,9 @@ test("un projet événement se crée entièrement et ses chiffres sont cohérent
   assert.ok(p.modules.timeline[0].time.match(/^\d{2}:\d{2}$/));
   assert.match(p.link!, /^i\//);
   assert.equal(p.progress, 30);
-  assert.equal(p.modules.moodboardImage, null, "aucun fournisseur d'images branché : le frontend retombe sur la scène SVG");
+  // Sans identifiants Cloudflare, chaque photo prévue existe à null : l'interface affiche
+  // « Photo non générée » et un bouton Régénérer, jamais un dessin de remplacement.
+  assert.deepEqual(p.modules.images, { mood0: null, mood1: null, mood2: null, mood3: null, invitation: null });
 });
 
 test("changer le budget recalcule toutes les catégories", async () => {
@@ -103,8 +105,9 @@ test("une opération interdite ne passe pas la validation", () => {
   assert.equal(S.PatchOpSchema.safeParse({ op: "scalePrices", factor: 1.3 }).success, true);
 });
 
-test("la réponse Cloudflare Workers AI se décode en URI data exploitable", () => {
-  assert.deepEqual(parseImageResponse({ result: { image: "QUJD" } }), { url: "data:image/jpeg;base64,QUJD" });
+test("la réponse Cloudflare Workers AI se décode en URI data exploitable, type MIME lu dans les octets", () => {
+  assert.deepEqual(parseImageResponse({ result: { image: "/9j/QUJD" } }), { url: "data:image/jpeg;base64,/9j/QUJD" });
+  assert.deepEqual(parseImageResponse({ result: { image: "iVBORw0KGgo" } }), { url: "data:image/png;base64,iVBORw0KGgo" });
   assert.equal(parseImageResponse({ result: { image: "" } }), null);
   assert.equal(parseImageResponse({ result: {} }), null);
   assert.equal(parseImageResponse({}), null);
@@ -112,6 +115,45 @@ test("la réponse Cloudflare Workers AI se décode en URI data exploitable", () 
 
 test("sans identifiants Cloudflare, generateImage ne fait aucun appel réseau et renvoie null", async () => {
   assert.equal(await generateImage("une photo de test"), null);
+});
+
+test("le plan d'images suit les modules présents, la palette en mots et jamais les détails du packaging", async () => {
+  const event = await createProject("u-img", "anniversaire 20 personnes budget 120 000 FCFA, couleurs sauge");
+  const plan = imagePlan(event);
+  assert.deepEqual(plan.map((i) => i.key), ["mood0", "mood1", "mood2", "mood3", "invitation"]);
+  assert.equal(plan[0]!.size, "large", "la première vignette du moodboard est l'image mise en avant");
+  assert.equal(plan[4]!.size, "portrait", "le fond d'invitation est vertical");
+  assert.match(plan[0]!.prompt, /vert sauge/, "la clé de palette est traduite en couleurs");
+  assert.doesNotMatch(plan[0]!.prompt, /sauge(?! )/, "jamais la clé brute");
+
+  const brand = await createProject("u-img", "une marque de bijoux, couleurs lavande");
+  const packaging = imagePlan(brand).find((i) => i.key === "packaging")!;
+  assert.match(packaging.prompt, /boîte/i, "les noms d'articles y sont");
+  assert.doesNotMatch(packaging.prompt, /monogramme|manuscrit|brodé/i, "leurs détails (qui réclament du lettrage) jamais");
+  assert.doesNotMatch(packaging.prompt, /\bsans\b/, "formulé positivement : FLUX ne comprend pas les négations");
+
+  // Un module absent ne produit aucune photo, et un projet sans module looks (focus peau) n'en a pas.
+  delete brand.modules.social;
+  assert.ok(!imagePlan(brand).some((i) => i.key === "social"));
+  const beauty = await createProject("u-img", "ma peau est mixte, une routine simple");
+  assert.deepEqual(imagePlan(beauty), []);
+  assert.deepEqual(beauty.modules.images, {});
+});
+
+test("régénérer un module texte refait seulement les photos qui en dépendent, image:<clé> une seule", async () => {
+  const p = await createProject("u-img", "anniversaire 20 personnes budget 120 000 FCFA");
+  p.modules.images.mood1 = { url: "data:image/jpeg;base64,ancienne" };
+  p.modules.images.invitation = { url: "data:image/jpeg;base64,invitation" };
+  await regenerate(p, "mood");
+  assert.equal(p.modules.images.mood1, null, "le moodboard dépend du module mood : refait (null sans Cloudflare)");
+  assert.deepEqual(p.modules.images.invitation, { url: "data:image/jpeg;base64,invitation" }, "l'invitation ne dépend pas de mood : gardée");
+  p.modules.images.invitation = { url: "data:image/jpeg;base64,invitation" };
+  await regenerate(p, "image:mood2");
+  assert.deepEqual(p.modules.images.invitation, { url: "data:image/jpeg;base64,invitation" });
+  await assert.rejects(regenerate(p, "image:inconnue"), /Aucune photo/);
+  // Changer de palette invalide toutes les photos : elles sont générées dans ses couleurs.
+  await applyOps(p, [{ op: "setPalette", value: "lavande" }]);
+  assert.equal(p.modules.images.invitation, null);
 });
 
 test("chaque appel modèle est signalé à onUsage, avec le bon userId, pour être écrit dans ai_calls", async () => {
@@ -135,7 +177,7 @@ test("les studios marque et beauté produisent leurs propres modules", async () 
   const brand = await createProject("u1", "je veux créer une marque de bijoux inspirée des fleurs, couleurs sauge");
   assert.equal(brand.studio, "brand");
   assert.ok(brand.modules.names.names.length === 3);
-  assert.equal(brand.modules.packagingImage, null);
+  assert.deepEqual(brand.modules.images, { packaging: null, product: null, social: null, brand: null });
   const beauty = await createProject("u1", "ma peau est mixte à grasse, je veux une routine simple et un maquillage naturel");
   assert.equal(beauty.studio, "beauty");
   assert.ok(beauty.modules.routine.matin.length >= 3);

@@ -7,7 +7,7 @@ export function Terms(): string {
   Contact : <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. Le site est hébergé par Vercel Inc.</p>
 
   <h2>2. Ce que fait le service</h2>
-  <p>AI Studio for Girls aide à transformer une idée écrite en langage courant en un projet concret, dans trois studios : Event (événements), Brand (marques), Beauty (routines et looks beauté). Le contenu créatif (textes, structure, visuels) est produit par des modèles d'intelligence artificielle tiers (Anthropic Claude pour le texte, FLUX.1 schnell via Cloudflare Workers AI pour les images) à partir de ce que tu écris ; les calculs (budgets, quantités, plannings) sont eux toujours effectués par un code déterministe, jamais devinés par le modèle.</p>
+  <p>AI Studio for Girls aide à transformer une idée écrite en langage courant en un projet concret, dans trois studios : Event (événements), Brand (marques), Beauty (routines et looks beauté). Le contenu créatif (textes, structure, visuels) est produit par des modèles d'intelligence artificielle tiers (Anthropic Claude pour le texte, FLUX.2 klein via Cloudflare Workers AI pour les photos) à partir de ce que tu écris ; les calculs (budgets, quantités, plannings) sont eux toujours effectués par un code déterministe, jamais devinés par le modèle.</p>
   <p><strong>Beauty Studio donne des conseils d'organisation et d'inspiration, pas un diagnostic médical ou dermatologique.</strong> Pour toute question de peau, de santé ou d'allergie, consulte une professionnelle de santé.</p>
 
   <h2>3. Compte et âge minimum</h2>

@@ -1,6 +1,7 @@
 import type { Project as ProjectType } from "../types";
-import { PALETTES, BEAUTY_INK, fcfa, BRAND_TYPES, GEN_MODULES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
-import { scene, photoOr, invSVG, logoSVG, nailSVG } from "../lib/svg";
+import { PALETTES, fcfa, BRAND_TYPES, GEN_MODULES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
+import { invitationCard, logoCard } from "../lib/cards";
+import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
 import { state, esc, cur, studioOf, zonesOf, progress } from "../state";
 import { Side } from "./side";
@@ -38,39 +39,35 @@ export function Cover(p: ProjectType): string {
     const logo = p.modules.visual?.logo || "wordmark";
     const names = p.modules.names?.names || [];
     return `<div class="cover-ed">
-    <button class="cv ced-mood" data-tab="visuel" style="background:#fff">${logoSVG(p.title, c, logo, 420)}</button>
-    <button class="cv ced-inv" data-tab="produits">${photoOr(p.modules.packagingImage?.url, "jewels", c, `Packaging généré pour ${p.title}`)}<b>${p.modules.packagingImage?.url ? "Packaging" : "Collection"}</b></button>
+    <button class="cv ced-mood" data-tab="visuel" style="background:#fff">${logoCard(p.title, c, logo, 420, photoUrl(p, "brand"))}</button>
+    <button class="cv ced-inv" data-tab="produits">${photo(p, "packaging", `Packaging de ${p.title}`, { regen: false })}<b>Packaging</b></button>
     <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
     <button class="cv ced-detail txt" data-tab="identite">${names.length ? `<span>Noms proposés</span>${names.slice(0, 3).map((n: any) => `<div class="pv-tl"><u>·</u>${esc(n.name)}</div>`).join("")}` : `<span>Positionnement</span><p>${esc((p.modules.strategy?.positionnement || "").slice(0, 140))}</p>`}</button></div>`;
   }
   if (p.studio === "beauty") {
-    // Beauty ne suit plus la palette du projet pour ses illustrations (voir BEAUTY_INK,
-    // lib/palettes.ts) : c est remplacé par un jeu de couleurs fixe pour toute la branche.
-    const c = BEAUTY_INK;
-    // "Teintes"/nail art n'ont de sens que si "ongles" fait partie du focus (seul focus qui
-    // génère le module looks, voir panels/beauty.ts) : pour tout autre focus (dents, corps...),
-    // ces tuiles étaient toujours affichées alors qu'elles ne représentent jamais ce que le
-    // projet contient vraiment.
+    // Les photos (look, ongles) n'existent que si "ongles" fait partie du focus (seul focus
+    // qui génère le module looks, voir panels/beauty.ts) : pour tout autre focus (dents,
+    // corps...), la couverture est faite de texte réel, jamais d'une illustration générique.
     if (p.beautyFocus.includes("ongles") && p.modules.looks) {
       const nails = p.modules.looks.nails || [], look = p.modules.looks.looks?.[0];
       return `<div class="cover-ed">
-      <button class="cv ced-mood" data-tab="looks">${nails[0] ? nailSVG(nails[0].style, c, 420) : ""}<b>${esc(nails[0]?.name || "")}</b></button>
-      <button class="cv ced-inv" data-tab="profil">${scene("jewels", c)}<b>Teintes</b></button>
+      <button class="cv ced-mood" data-tab="looks">${look ? photo(p, "look", `Look ${look.name}`, { regen: false }) : ""}<b>${esc(look?.name || "")}</b></button>
+      <button class="cv ced-inv" data-tab="looks">${nails[0] ? photo(p, "nail0", `Nail art ${nails[0].name}`, { regen: false }) : ""}<b>${esc(nails[0]?.name || "Ongles")}</b></button>
       <button class="cv ced-detail full txt" data-tab="looks"><span>${esc(look?.name || "Look")}</span><p>${esc((look?.desc || "").slice(0, 140))}</p></button></div>`;
     }
     const profile = p.modules.profile, getready = p.modules.getready;
     const focusLabel = p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(" · ");
     return `<div class="cover-ed">
-    <button class="cv ced-mood" data-tab="profil">${scene("jewels", c)}<b>${esc(focusLabel)}</b></button>
-    <button class="cv ced-inv" data-tab="profil">${scene("lights", c)}<b>${getready?.groups.length ? `${getready.groups.length} étapes` : "Plan"}</b></button>
+    <button class="cv ced-mood txt" data-tab="profil"><span>${esc(focusLabel)}</span><p>${esc(profile?.style || p.vibe)}</p></button>
+    <button class="cv ced-inv txt" data-tab="profil"><span>Avant le jour J</span><p>${getready?.groups.length ? `${getready.groups.length} étapes` : "Plan"}</p></button>
     <button class="cv ced-detail full txt" data-tab="profil"><span>Objectifs</span><p>${esc((profile?.objectifs || []).join(", "))}</p></button></div>`;
   }
   const mood = p.modules.mood?.tiles || [], theme = p.modules.theme;
   return `<div class="cover-ed">
-    <button class="cv ced-mood" data-tab="vision">${mood[0] ? photoOr(p.modules.moodboardImage?.url, mood[0].kind, c, `Moodboard généré pour ${theme?.name || p.title}`) : ""}<b>${esc(theme?.name || p.title)}</b></button>
-    <button class="cv ced-inv" data-tab="invitees" style="background:linear-gradient(150deg,${c[0]},${c[2]})">${invSVG({ invitation: invitationView(p) }, 92)}<b>Invitation</b></button>
+    <button class="cv ced-mood" data-tab="vision">${mood[0] ? photo(p, "mood0", `Moodboard de ${theme?.name || p.title}`, { regen: false }) : ""}<b>${esc(theme?.name || p.title)}</b></button>
+    <button class="cv ced-inv" data-tab="invitees" style="background:linear-gradient(150deg,${c[0]},${c[2]})">${invitationCard({ invitation: invitationView(p) }, 92, undefined, photoUrl(p, "invitation"))}<b>Invitation</b></button>
     <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
-    <button class="cv ced-detail" data-tab="vision">${mood[1] ? scene(mood[1].kind, c) : ""}<b>${esc(mood[1]?.label || "Ambiance")}</b></button></div>`;
+    <button class="cv ced-detail" data-tab="vision">${mood[1] ? photo(p, "mood1", `Moodboard : ${mood[1].label || ""}`, { regen: false }) : ""}<b>${esc(mood[1]?.label || "Ambiance")}</b></button></div>`;
 }
 
 /** Ton univers visuel : que des champs réels (style choisi, ambiance, personnalité de marque
@@ -89,14 +86,14 @@ function visualDNACard(p: ProjectType): string {
 }
 
 /** Prochaine étape : calculée depuis les vrais modules du studio (GEN_MODULES) comparés à
-    ce qui est réellement dans p.modules, jamais une suite d'étapes inventée. Les modules
-    image sont exclus : ils ne se régénèrent pas via un simple clic (voir orchestrator.ts). */
+    ce qui est réellement dans p.modules, jamais une suite d'étapes inventée. Les photos sont
+    exclues : elles suivent les modules texte, chacune se régénère depuis sa propre case. */
 function nextStepPanel(p: ProjectType): string {
   // Pour Beauty, un module hors du focus choisi n'apparaît jamais dans p.modules ni
   // p.failed (jamais tenté) : il ne doit pas compter comme "à faire", sinon la progression
   // resterait bloquée sous 100% pour un focus étroit qui a pourtant tout généré avec succès.
   const relevant = ([k]: [string, string]) => p.studio !== "beauty" || p.modules[k] !== undefined || p.failed.includes(k);
-  const modules = GEN_MODULES[p.studio].filter(([k]) => !k.toLowerCase().endsWith("image")).filter(relevant);
+  const modules = GEN_MODULES[p.studio].filter(([k]) => k !== "images").filter(relevant);
   const isDone = (k: string) => p.modules[k] != null && !p.failed.includes(k);
   const done = modules.filter(([k]) => isDone(k));
   const next = modules.find(([k]) => !isDone(k));

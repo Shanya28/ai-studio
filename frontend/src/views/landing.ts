@@ -1,5 +1,5 @@
 import { PALETTES, STUDIOS } from "../lib/palettes";
-import { scene, invSVG, logoSVG, nailSVG, studioIcon } from "../lib/svg";
+import { UI_PHOTO, uiPhoto, invitationCard, logoCard, studioIcon } from "../lib/cards";
 import type { InvitationView, StudioId } from "../types";
 import { state } from "../state";
 import { Footer } from "./legal";
@@ -26,18 +26,18 @@ function heroPreview(studio: StudioId): string {
   // moins parlants qu'un budget ou une liste de courses chiffrée).
   let tiles = "";
   if (studio === "event") tiles = `
-    <div class="pv-tile wide" style="--d:2.8s">${scene("table", dp)}<b>Moodboard</b></div>
+    <div class="pv-tile wide" style="--d:2.8s">${uiPhoto(UI_PHOTO.event, "Table de fête, exemple de moodboard")}<b>Moodboard</b></div>
     <div class="pv-tile pad" style="--d:2.9s"><span>Budget</span>
       ${[["Décoration", 72], ["Nourriture", 90], ["Gâteau", 44]].map(([l, v]) => `<div class="pv-bar"><u>${l}</u><i style="width:${v}%"></i></div>`).join("")}
       <em>150 000 FCFA répartis</em></div>
-    <div class="pv-tile inv" style="--d:3s">${invSVG(demo, 64)}<b>Invitation</b></div>`;
+    <div class="pv-tile inv" style="--d:3s">${invitationCard(demo, 64, undefined, UI_PHOTO.invitation)}<b>Invitation</b></div>`;
   else if (studio === "brand") tiles = `
-    <div class="pv-tile wide logo" style="--d:2.8s">${logoSVG("Lunora", dp, "wordmark", 320)}<b></b></div>
+    <div class="pv-tile wide logo" style="--d:2.8s">${logoCard("Lunora", dp, "wordmark", 320, UI_PHOTO.brand)}<b></b></div>
     <div class="pv-tile pad" style="--d:2.9s"><span>Collection</span>
       ${[["Collier Étoile", "18 000"], ["Boucles Pétale", "12 500"], ["Bague Fine", "9 500"]].map(([n, pr]) => `<div class="pv-tl"><span style="flex:1;text-transform:none;letter-spacing:0;font-size:10.5px;color:var(--gris)">${n}</span><u>${pr}</u></div>`).join("")}</div>
     <div class="pv-tile pad" style="--d:3s"><span>Bio Instagram</span><em style="margin-top:6px">Lunora · bijoux en petite série<br>Cotonou, livraison Bénin<br>Commande par WhatsApp</em></div>`;
   else tiles = `
-    <div class="pv-tile wide" style="--d:2.8s">${nailSVG("fleur", dp, 340)}<b>Nail art</b></div>
+    <div class="pv-tile wide" style="--d:2.8s">${uiPhoto(UI_PHOTO.beauty, "Nail art, exemple de look")}<b>Nail art</b></div>
     <div class="pv-tile pad" style="--d:2.9s"><span>Look</span><em style="margin-top:6px">Soft glam : peau lumineuse, ombres cuivrées, lèvres nude</em></div>
     <div class="pv-tile pad" style="--d:3s"><span>Shopping</span>
       ${[["Sérum", 1], ["Blush crème", 1], ["Masque cheveux", 0]].map(([l, d]) => `<div class="pv-ck ${d ? "ok" : ""}"><i></i>${l}</div>`).join("")}<em>38 000 FCFA</em></div>`;

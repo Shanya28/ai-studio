@@ -1,6 +1,6 @@
 import type { Project } from "./types";
 import { api, ApiError } from "./lib/api";
-import { TEMPLATES } from "./lib/svg";
+import { TEMPLATES } from "./lib/cards";
 import { state, esc, toast, renderFn, replaceProject } from "./state";
 
 /* ---------- ACTIONS IA, DANS LES MODULES ---------- */

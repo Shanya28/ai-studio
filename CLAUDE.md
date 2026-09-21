@@ -13,7 +13,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 | Partie | État |
 | --- | --- |
 | `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public. |
-| `backend/` | API réelle en TypeScript. Compile, 75 tests passent. Couche IA branchée sur l'API Anthropic (texte) et Cloudflare Workers AI, FLUX.1 schnell (images), avec un fournisseur factice quand la clé manque. Chaque appel Anthropic est écrit dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
+| `backend/` | API réelle en TypeScript. Compile, 77 tests passent. Couche IA branchée sur l'API Anthropic (texte) et Cloudflare Workers AI, FLUX.1 schnell (images), avec un fournisseur factice quand la clé manque. Chaque appel Anthropic est écrit dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
 | Liaison des deux | Faite, diffusion en flux comprise : l'écran de génération suit les modules au fur et à mesure qu'ils arrivent, plus une attente chronométrée. |
 
 ## Commandes
@@ -21,8 +21,8 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 ```bash
 cd backend && npm install
 npm run dev        # http://localhost:3000
-npm test           # 75 tests, aucune clé API requise (le script vide lui-même les clés du .env :
-                   #   sinon 27 projets Event/Brand de test consommeraient 27 images Cloudflare)
+npm test           # 77 tests, aucune clé API requise (le script vide lui-même les clés du .env :
+                   #   sinon 27 projets Event/Brand de test consommeraient ~5 000 neurons Cloudflare)
 npm run eval        # jeu d'évaluations de pertinence, voir plus bas (texte seulement, images coupées)
 npm run typecheck
 
@@ -32,7 +32,7 @@ npm run build        # tsc -b && vite build
 npm run typecheck
 ```
 
-Sans `ANTHROPIC_API_KEY` le backend tourne en mode maquette, sans `DATABASE_URL` il stocke en mémoire, sans `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` les moodboards et packagings retombent sur la scène SVG. Les trois modes sont annoncés sur `GET /health`.
+Sans `ANTHROPIC_API_KEY` le backend tourne en mode maquette, sans `DATABASE_URL` il stocke en mémoire, sans `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` aucune photo n'est générée (chaque case affiche « Photo non générée »). Les trois modes sont annoncés sur `GET /health`.
 
 ## Règle d'architecture qui ne se négocie pas
 
@@ -50,7 +50,7 @@ Si tu ajoutes un module, respecte cette frontière : un schéma Zod pour la part
 - TypeScript strict côté backend et côté frontend. Pas de `any` sauf sur les structures JSON dynamiques déjà typées loosely (`Project.modules`).
 - Toute sortie de modèle passe par un schéma Zod avant d'exister. Aucune donnée non validée n'atteint l'interface.
 - L'assistant renvoie des opérations d'une liste fermée (`PatchOpSchema`), jamais du texte appliqué directement.
-- Les nouveaux visuels sont dessinés en SVG à partir de la palette du projet, jamais des images de banque figées.
+- Tous les visuels d'un projet sont des photos générées (Cloudflare Workers AI, voir « Images ») dans les couleurs de la palette du projet : moodboard, fond d'invitation, ambiance de marque, packaging, produit, visuel Instagram, nail art, look. Jamais une image de banque, jamais un dessin de remplacement : une photo absente s'affiche « Photo non générée » avec un bouton Régénérer (`frontend/src/lib/photo.ts`). Seules exceptions en SVG : les icônes d'interface (`studioIcon`) et le conteneur typographique des cartes d'invitation et de logo (`frontend/src/lib/cards.ts`), qui pose du texte net sur la photo parce que les modèles d'image n'écrivent pas.
 - Identité visuelle : crème `#FCF8F6`, blush `#F1DED7`, bois de rose `#B9837A`, prune `#3A2A2D`. Polices Fraunces pour les titres, Instrument Sans pour le texte.
 
 ## Carte du code
@@ -64,7 +64,8 @@ frontend/src/
   events.ts                   écouteurs délégués sur document, assistant (sendAI)
   fx.ts                       registre FX : chaque action appelle /ops ou /regenerate
   lib/api.ts                  appel fetch authentifié vers le backend
-  lib/svg.ts                  scene, invSVG, logoSVG, nailSVG : dessin SVG, inchangé depuis le prototype
+  lib/photo.ts                photoUrl/photo : la photo générée d'un projet par clé, ou la case « non générée »
+  lib/cards.ts                invitationCard, logoCard : texte posé sur la photo de fond ; photos fixes de l'UI
   lib/palettes.ts, lib/invitation.ts, lib/zones.ts   données de référence
   panels/event.ts, panels/brand.ts, panels/beauty.ts  rendu des zones par studio
   views/                       une vue par écran (landing, auth, dashboard, create, project, public, ...)
@@ -73,13 +74,15 @@ backend/src/
   ai/schemas.ts              contrats Zod de toutes les sorties
   ai/client.ts               appel Anthropic, outil forcé, validation, réparation, coût
   ai/mock.ts                 fournisseur factice conforme aux schémas
-  ai/images.ts               generateImage() : appelle Cloudflare Workers AI (FLUX.1 schnell) si
-                               les identifiants Cloudflare sont renseignés, null sinon (repli SVG)
+  ai/images.ts               generateImage() (Cloudflare Workers AI, FLUX.2 klein 4B), prompts,
+                               imagePlan() : les photos d'un projet, attachImages() en parallèle
   ai/orchestrator.ts         brief, modules en parallèle, derive(), assistant, createProjectStreaming()
   ai/prompts/                règles maison et un fichier par studio
   domain/                    argent, quantités, progression
   store/                     interface unique, mémoire ou Postgres, recordAiCall() (no-op en mémoire)
   http/                      routes, JWT, limites de débit, erreurs
+  scripts/generate-static-images.ts   photos fixes de l'interface (accueil, palettes, catégories
+                               produit) générées une fois et commitées dans frontend/public/images
 
 evals/                       jeu d'évaluations de pertinence (npm run eval), distinct de tests/
   cases.ts                   demandes représentatives, une par studio et par ambiance
@@ -92,7 +95,13 @@ evals/                       jeu d'évaluations de pertinence (npm run eval), di
 
 `POST /projects` reste synchrone (utilisé tel quel par les tests et par tout appelant qui veut juste le résultat final). `POST /projects/stream` fait la même création mais répond en NDJSON, un événement `{type:"project"}` dès que le brief est lu, un `{type:"module", name}` à chaque module qui arrive, un `{type:"done"}` à la fin. `frontend/src/lib/api.ts` (`apiStream`) et `frontend/src/views/create.ts` (`submitCreate`) sont les seuls consommateurs ; `frontend/src/views/generating.ts` colore chaque carte selon l'état réel plutôt qu'un minutage fixe.
 
-**Images.** `ai/images.ts` appelle Cloudflare Workers AI (modèle `@cf/black-forest-labs/flux-1-schnell`, 4 étapes, appel REST classique sans Worker à déployer) une fois par projet (moodboard en Event, packaging en Brand), avec `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_API_TOKEN`. Choisi à la place d'OpenAI (gpt-image-1, payant) pour son palier gratuit récurrent : 10 000 neurons par jour (remis à zéro à 00:00 UTC), une image 1024×1024 en 4 étapes en coûte 172,8 (4 tuiles × (4,8 + 4 étapes × 9,6) : le coût par étape s'applique à chaque tuile, constaté le 21 septembre 2026 avec un quota épuisé après 59 images), soit ~57 images par jour, et Cloudflare s'engage à ne pas entraîner ses modèles sur le contenu envoyé ni à le conserver (contrairement au palier gratuit de Gemini, qui n'offre d'ailleurs aucun modèle image). Sans identifiants, sur une erreur réseau ou une réponse inattendue, `generateImage()` renvoie `null` plutôt que de faire échouer la génération du projet : la photo est un bonus, jamais une dépendance dure. L'image (JPEG en base64) est stockée en URI `data:` dans `modules.moodboardImage.url` / `modules.packagingImage.url` (assez lourde dans le JSON du projet : acceptable pour ce projet, à surveiller si le volume de projets grandit). Le frontend (`lib/svg.ts`, fonction `photoOr`) affiche la vraie photo si elle existe, sinon la scène SVG habituelle.
+**Images.** `ai/images.ts` appelle Cloudflare Workers AI, modèle `@cf/black-forest-labs/flux-2-klein-4b` (appel REST multipart, `prompt` + `width` + `height`, 4 étapes fixes), avec `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_API_TOKEN`. Choisi pour son palier gratuit récurrent (10 000 neurons par jour, remis à zéro à 00:00 UTC, 01:00 à Cotonou) et parce que Cloudflare s'engage à ne pas entraîner ses modèles sur le contenu envoyé ni à le conserver. Tarif klein 4B : 26,05 neurons par tuile de 512×512 en sortie, sans coût par étape : 26 neurons la photo 512×512 (~384 par jour), 52 la 512×768, 104 la 1024×1024. FLUX.1 schnell, utilisé avant, coûtait 172,8 neurons l'image (le tarif par étape s'applique à chaque tuile, constaté le 21 septembre 2026 avec un quota épuisé après 59 images) et ne connaissait pas `width`/`height`.
+
+`imagePlan(p)` déduit les photos d'un projet des modules texte présents : Event, 4 vignettes de moodboard (`mood0` en 1024, `mood1..3` en 512, une par vignette du module `mood`) et le fond d'invitation (`invitation`, 512×768) ; Brand, `packaging` (1024), `product`, `social`, `brand` (ambiance, fond des trois concepts de logo) ; Beauty, `nail0`, `nail1`, `look` (seulement avec le focus « ongles », qui génère le module `looks`). Environ 210 neurons par projet Event, 180 Brand, 78 Beauty. Les prompts traduisent la clé de palette en couleurs (`paletteWords`) et sont formulés positivement (« surfaces unies, étiquettes vierges ») : FLUX ne comprend pas les négations, « sans texte » le pousse à en dessiner. `attachImages(p)` génère en parallèle celles qui manquent dans `modules.images` et pose `null` sur refus (quota, panne, identifiants absents) sans jamais retenter seul ni faire échouer le projet. En flux, elles arrivent comme un seul module `images` après les textes. Régénérer un module texte refait les photos qui en dépendent (`IMAGE_KEYS_BY_MODULE`), changer de palette (`setPalette`) les refait toutes, et `POST /projects/:id/regenerate` avec `module: "image:<clé>"` n'en refait qu'une (bouton Régénérer d'une case vide ou « Autre photo »). Stockées en URI `data:` dans `modules.images[clé].url` (JPEG ou PNG selon les octets renvoyés) : lourd dans le JSON du projet, acceptable pour ce volume, à surveiller. Les anciens projets à `moodboardImage`/`packagingImage` restent lus par `photoUrl()`.
+
+Le quota est celui du compte Cloudflare, partagé par toutes les utilisatrices et par l'appli déployée si elle porte les mêmes variables : `npm test` et `npm run eval` vident donc les identifiants (27 projets Event/Brand par exécution de la suite consommeraient ~5 000 neurons). Si le volume dépasse le gratuit, le plan Workers Paid (5 $ par mois) facture ~1 FCFA la photo.
+
+Les photos fixes de l'interface (accueil, connexion, aperçus de palette, une par catégorie du catalogue beauté) sont générées une fois par `backend/scripts/generate-static-images.ts` et commitées dans `frontend/public/images` : produites par nous avec le même modèle, régénérables, pas des images de banque.
 
 **Journal des appels modèle.** `ai/client.ts` (`onUsage`) signale chaque appel (module, latence, jetons, coût, `userId`) ; `projects.routes.ts` branche ce signal sur `store.recordAiCall()` au démarrage. En Postgres, chaque appel est une ligne dans `ai_calls`. En mémoire, `recordAiCall()` ne fait rien : le suivi léger de `GET /projects/_usage/recent` reste servi par le cache en mémoire de `ai/client.ts` (`getUsage()`), qui existait déjà et n'a pas besoin de la base pour un process qui ne persiste rien de toute façon. Les appels images (Cloudflare) ne passent pas encore par ce journal, seuls les appels Anthropic sont couverts.
 
@@ -142,5 +151,5 @@ reconstruire, sinon `syncInitialHash()` l'efface silencieusement de l'URL au pre
 - Ne pas réintroduire une barre de conversation flottante.
 - Ne pas faire calculer des totaux ou des quantités par le modèle.
 - Ne pas afficher une sortie de modèle qui n'a pas passé la validation.
-- Ne pas remplacer les visuels générés par des images de banque sans solution de secours.
+- Ne pas réintroduire de dessin SVG ni d'image de banque à la place d'une photo manquante : la case « Photo non générée » avec son bouton Régénérer est volontaire, pour qu'un projet ne reste jamais avec un visuel générique.
 - Ne pas présenter Beauty Studio comme un outil de diagnostic médical. Conseil et organisation uniquement.

@@ -1,7 +1,7 @@
 import { apiStream } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
 import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, GEN_MODULES, DNA_STYLES, DNA_PALETTE, PALETTES } from "../lib/palettes";
-import { scene } from "../lib/svg";
+import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn } from "../state";
 import { Side } from "./side";
 import { BeautyWizard } from "./createBeautyWizard";
@@ -15,7 +15,7 @@ function dnaPreview(styleDNA: string | null): string {
   if (!styleDNA) return `<div class="dna-preview"><p class="note">Choisis un style ci-dessus pour voir un aperçu.</p></div>`;
   const pal = PALETTES[DNA_PALETTE[styleDNA]!];
   return `<div class="dna-preview on">
-    <div class="dna-preview-visual">${scene("flowers", pal.c)}</div>
+    <div class="dna-preview-visual">${uiPhoto(paletteUiPhoto(DNA_PALETTE[styleDNA]!), `Aperçu de la palette ${pal.name}`)}</div>
     <div class="dna-preview-meta"><b>${esc(styleDNA)}</b>
       <div class="pv-sw">${pal.c.map(x => `<i style="background:${x}"></i>`).join("")}</div>
       <span>${esc(pal.name)}</span></div></div>`;

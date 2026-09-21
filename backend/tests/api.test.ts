@@ -154,13 +154,13 @@ test("la création en flux envoie un événement par module, puis un événement
   assert.ok(lines[0].project.id);
 
   const moduleEvents = lines.filter((l) => l.type === "module");
-  assert.equal(moduleEvents.length, 12, "un événement par module du studio event, plus l'image du moodboard");
+  assert.equal(moduleEvents.length, 12, "un événement par module du studio event, plus un pour les photos");
 
   const last = lines[lines.length - 1];
   assert.equal(last.type, "done");
   const seen = moduleEvents.map((e) => e.name).sort();
-  assert.deepEqual(seen, ["activities", "budgetSplit", "checklist", "food", "invitation", "mood", "moodboardImage", "messages", "playlist", "schedule", "shopping", "theme"].sort());
-  assert.equal(last.project.modules.moodboardImage, null, "aucun fournisseur d'images branché : repli sur la scène SVG côté frontend");
+  assert.deepEqual(seen, ["activities", "budgetSplit", "checklist", "food", "invitation", "mood", "images", "messages", "playlist", "schedule", "shopping", "theme"].sort());
+  assert.deepEqual(last.project.modules.images, { mood0: null, mood1: null, mood2: null, mood3: null, invitation: null }, "aucun fournisseur d'images branché : chaque photo prévue est à null, l'interface propose de la régénérer");
 
   // le projet est sauvegardé au fil de l'eau, pas seulement à la fin
   const fetched = await call(`/projects/${last.project.id}`, { headers: auth });

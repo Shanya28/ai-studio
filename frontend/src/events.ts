@@ -1,6 +1,7 @@
 import { api, ApiError, setAuthToken } from "./lib/api";
 import type { GuestStatus, PaletteKey, Project } from "./types";
-import { invSVG } from "./lib/svg";
+import { invitationCard } from "./lib/cards";
+import { photoUrl } from "./lib/photo";
 import { invitationView } from "./lib/invitation";
 import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadBillingState, loadAdminPending } from "./state";
 import { runFx } from "./fx";
@@ -115,6 +116,20 @@ document.addEventListener("click", async e => {
     return;
   }
   if ((n = el("[data-fx]"))) { return runFx(p, n.dataset.fx!); }
+  if ((n = el("[data-regen-image]"))) {
+    // Une seule photo refaite, sans toucher aux textes (backend : regenerate "image:<clé>").
+    if (!p || state.fxBusy) return;
+    const key = n.dataset.regenImage!;
+    state.fxBusy = `image:${key}`; renderFn();
+    try {
+      replaceProject(await api<Project>(`/projects/${p.id}/regenerate`, { method: "POST", body: { module: `image:${key}` } }));
+      toast(p.modules.images?.[key] ? "Nouvelle photo" : "Photo générée");
+    } catch (err: any) {
+      if (err instanceof ApiError && err.status === 402) state.creditGate = { action: `image:${key}`, message: err.message };
+      else toast(err.message || "Une erreur est survenue");
+    } finally { state.fxBusy = null; renderFn(); }
+    return;
+  }
   if ((n = el("[data-tab]"))) { state.tab = n.dataset.tab!; state.flash = null; state.creditGate = null; return renderFn(); }
   if ((n = el("[data-pal]"))) {
     if (!p) return;
@@ -278,7 +293,7 @@ document.addEventListener("click", async e => {
     }
     if (a === "download-inv") {
       if (!p) return;
-      const b = new Blob([invSVG({ invitation: invitationView(p) }, 700)], { type: "image/svg+xml" });
+      const b = new Blob([invitationCard({ invitation: invitationView(p) }, 700, undefined, photoUrl(p, "invitation"))], { type: "image/svg+xml" });
       const u = URL.createObjectURL(b), l = document.createElement("a");
       l.href = u; l.download = `invitation-${(p.link || "projet").split("/").pop()}.svg`; l.click(); URL.revokeObjectURL(u);
       return toast("Invitation téléchargée");
@@ -429,7 +444,7 @@ document.addEventListener("input", e => {
     const p = cur(); if (!p) return;
     const iv = invitationView(p), field = inv.dataset.inv!, val = inv.value;
     const overlay = field === "title" ? { ...iv, line2: val } : { ...iv, [field]: val };
-    stage.innerHTML = invSVG({ invitation: overlay });
+    stage.innerHTML = invitationCard({ invitation: overlay }, 340, undefined, photoUrl(p, "invitation"));
     return;
   }
   if ((target as HTMLElement).id === "brief") state.draft.text = (target as HTMLTextAreaElement).value;

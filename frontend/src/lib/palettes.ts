@@ -132,17 +132,17 @@ export const GEN_MODULES: Record<StudioId, [string, string][]> = {
     ["theme", "Thème"], ["mood", "Moodboard"], ["budgetSplit", "Budget"],
     ["shopping", "Courses"], ["food", "Menu"], ["playlist", "Playlist"],
     ["activities", "Activités"], ["schedule", "Planning"], ["messages", "Messages"],
-    ["checklist", "Checklist"], ["invitation", "Invitation"], ["moodboardImage", "Photo moodboard"],
+    ["checklist", "Checklist"], ["invitation", "Invitation"], ["images", "Photos"],
   ],
   brand: [
     ["strategy", "Positionnement"], ["names", "Noms"], ["visual", "Visuel"],
     ["products", "Produits"], ["packaging", "Packaging"], ["social", "Instagram"],
-    ["launch", "Lancement"], ["packagingImage", "Photo packaging"],
+    ["launch", "Lancement"], ["images", "Photos"],
   ],
   beauty: [
     ["profile", "Profil"], ["routine", "Routine"], ["hairCare", "Cheveux"],
     ["lipsCare", "Lèvres"], ["oralCare", "Dents"], ["bodyCare", "Corps"], ["selfCare", "Bien-être"],
-    ["looks", "Looks"], ["shopping", "Shopping"], ["getready", "Get ready"],
+    ["looks", "Looks"], ["shopping", "Shopping"], ["getready", "Get ready"], ["images", "Photos"],
   ],
 };
 
@@ -154,5 +154,7 @@ export const GEN_MODULES: Record<StudioId, [string, string][]> = {
 export function beautyModulesFor(focus: string[]): [string, string][] {
   const always = new Set(["profile", "shopping", "getready"]);
   const wanted = new Set(focus.map((f) => BEAUTY_FOCUS_MODULE[f]).filter(Boolean));
+  // Les photos Beauty (look, ongles) viennent du module looks : seulement avec le focus "ongles".
+  if (wanted.has("looks")) wanted.add("images");
   return GEN_MODULES.beauty.filter(([name]) => always.has(name) || wanted.has(name!));
 }

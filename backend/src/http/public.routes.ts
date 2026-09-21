@@ -16,6 +16,7 @@ publicRoutes.get("/i/:slug", asyncRoute(async (req, res) => {
     date: p.date, time: p.time, place: p.place,
     palette: p.palette,
     invitation: p.modules.invitation ?? null,
+    photo: p.modules.images?.invitation?.url ?? null,
     theme: p.modules.theme ? { name: p.modules.theme.name, dress: p.modules.theme.dress } : null,
     host: null,
     responded: p.guestList.length,
