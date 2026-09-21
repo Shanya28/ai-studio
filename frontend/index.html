@@ -38,9 +38,32 @@
   "offers": { "@type": "Offer", "priceCurrency": "XOF", "price": "0", "description": "Studios gratuits avec crédits, abonnements en option." }
 }
 </script>
+<style>
+/* Critique, inlinée : doit s'afficher avant même que styles.css ou main.ts ne soient chargés,
+   pour qu'il n'y ait jamais de page blanche au démarrage, même sur une connexion lente. Le
+   contenu de #root est remplacé intégralement au premier render() (voir render.ts) : rien à
+   nettoyer côté JS, l'écran de démarrage disparaît tout seul dès que l'appli est prête. */
+#boot-splash{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FCF8F6;gap:14px}
+#boot-splash svg{width:56px;height:56px;animation:boot-pulse 1.6s ease-in-out infinite}
+#boot-splash b{font-family:Georgia,serif;font-size:22px;color:#2B1F22;letter-spacing:-.01em}
+#boot-splash span{font-family:Georgia,serif;font-style:italic;font-weight:300;font-size:16px;color:#B9837A;margin-top:-8px}
+@keyframes boot-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.92)}}
+@media(prefers-reduced-motion:reduce){#boot-splash svg{animation:none}}
+</style>
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div id="boot-splash">
+  <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <ellipse cx="377.6" cy="256" rx="92.2" ry="70.4" fill="#B9837A"/>
+    <ellipse cx="316.8" cy="361.3" rx="92.2" ry="70.4" transform="rotate(60 316.8 361.3)" fill="#B9837A"/>
+    <ellipse cx="195.2" cy="361.3" rx="92.2" ry="70.4" transform="rotate(120 195.2 361.3)" fill="#B9837A"/>
+    <ellipse cx="134.4" cy="256" rx="92.2" ry="70.4" transform="rotate(180 134.4 256)" fill="#B9837A"/>
+    <ellipse cx="195.2" cy="150.7" rx="92.2" ry="70.4" transform="rotate(240 195.2 150.7)" fill="#B9837A"/>
+    <ellipse cx="316.8" cy="150.7" rx="92.2" ry="70.4" transform="rotate(300 316.8 150.7)" fill="#B9837A"/>
+    <circle cx="256" cy="256" r="53.8" fill="#3A2A2D"/>
+  </svg>
+  <b>AI Studio</b><span>for Girls</span>
+</div></div>
 <div class="toast" id="toast"></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
