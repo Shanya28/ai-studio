@@ -13,6 +13,12 @@ import { submitResetPassword } from "./views/reset-password";
 import type { PaymentMethod, BoardNote } from "./types";
 import { PALETTES } from "./lib/palettes";
 
+// Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
+// que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
+// largeur/hauteur réelle du conteneur, pas d'une constante à l'aveugle (voir board-add-note
+// et le drag plus bas).
+const NOTE_W = 170, NOTE_H = 130;
+
 export async function sendAI(): Promise<void> {
   const inp = $("#ai-in") as HTMLInputElement | null; if (!inp) return;
   const txt = inp.value.trim(); if (!txt) return;
@@ -335,9 +341,16 @@ document.addEventListener("click", async e => {
     if (a === "board-add-note") {
       if (!p) return;
       const c = PALETTES[p.palette].c;
+      const boardRect = document.getElementById("board-notes")?.getBoundingClientRect();
+      // x/y sont un % du conteneur, mais .board-note a une largeur fixe (170px, voir styles.css) :
+      // sur un conteneur étroit (téléphone), un % de gauche trop grand pousse la note hors du
+      // conteneur, donc hors de la page (débordement horizontal). On plafonne au % qui laisse
+      // toujours la note entière dans le conteneur, quelle que soit sa largeur réelle.
+      const maxX = boardRect ? Math.max(0, 100 - (NOTE_W / boardRect.width) * 100) : 68;
+      const maxY = boardRect ? Math.max(0, 100 - (NOTE_H / boardRect.height) * 100) : 58;
       const note: BoardNote = {
         id: Math.random().toString(36).slice(2, 10), text: "",
-        x: 8 + Math.random() * 60, y: 8 + Math.random() * 50,
+        x: Math.min(maxX, 8 + Math.random() * 60), y: Math.min(maxY, 8 + Math.random() * 50),
         color: [c[0], c[1], "#fff"][p.notes.length % 3]!,
       };
       try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes: [...p.notes, note] } })); }
@@ -438,8 +451,9 @@ document.addEventListener("pointerdown", e => {
 document.addEventListener("pointermove", e => {
   if (!dragNote) return;
   const r = dragNote.board.getBoundingClientRect();
-  const x = Math.min(94, Math.max(0, ((e.clientX - r.left) / r.width) * 100 - 6));
-  const y = Math.min(90, Math.max(0, ((e.clientY - r.top) / r.height) * 100 - 4));
+  const maxX = Math.max(0, 100 - (NOTE_W / r.width) * 100), maxY = Math.max(0, 100 - (NOTE_H / r.height) * 100);
+  const x = Math.min(maxX, Math.max(0, ((e.clientX - r.left) / r.width) * 100 - 6));
+  const y = Math.min(maxY, Math.max(0, ((e.clientY - r.top) / r.height) * 100 - 4));
   dragNote.el.style.left = `${x}%`; dragNote.el.style.top = `${y}%`;
 });
 document.addEventListener("pointerup", async () => {
