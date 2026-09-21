@@ -1,6 +1,4 @@
 import { store, type PaymentProviderId, type PaymentStatus } from "../store/index.js";
-import { packById } from "../domain/pricing.js";
-import { grantCredits } from "./credit-service.js";
 import { activateFromPayment } from "./subscription-service.js";
 
 /**
@@ -9,8 +7,8 @@ import { activateFromPayment } from "./subscription-service.js";
  * ne diverge jamais selon le fournisseur, seule la vérification de signature en amont diffère.
  *
  * L'exclusivité repose sur claimWebhookEvent (contrainte unique en base), appelé avant tout
- * effet de bord : deux livraisons concurrentes du même évènement ne peuvent jamais octroyer
- * les crédits ou activer l'abonnement deux fois. Limite connue en phase 1 : sans transaction
+ * effet de bord : deux livraisons concurrentes du même évènement ne peuvent jamais débloquer
+ * le projet ou activer l'abonnement deux fois. Limite connue en phase 1 : sans transaction
  * unique enveloppant claim + statut + octroi (le Store actuel ne l'expose pas), un crash au
  * milieu du traitement peut laisser l'évènement revendiqué sans que l'effet ait eu lieu ; une
  * vraie transaction Postgres est à ajouter avant de brancher un prestataire réel en phase 2.
@@ -33,8 +31,12 @@ export async function settlePayment(
     if (payment.kind === "subscription") {
       await activateFromPayment({ ...payment, status: "successful" });
     } else {
-      const pack = packById(payment.packId!);
-      await grantCredits(payment.userId, pack.credits, `credit_pack:${payment.packId}`, payment.id);
+      // Déblocage d'un projet à l'unité : le seul endroit qui pose paidAt (voir billing/access.ts).
+      const project = payment.projectId ? await store.getProject(payment.projectId, payment.userId) : null;
+      if (!project) throw new Error("Projet du paiement introuvable");
+      project.paidAt = new Date().toISOString();
+      project.paidPaymentId = payment.id;
+      await store.saveProject(project);
     }
   }
   return { alreadyProcessed: false };

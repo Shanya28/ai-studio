@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { store } from "../store/index.js";
+import { accessFor } from "../billing/index.js";
 import { asyncRoute, rateLimit } from "./middleware.js";
 import { derive } from "../ai/orchestrator.js";
 
@@ -11,6 +12,10 @@ const rsvpLimit = rateLimit(20, 10 * 60 * 1000);
 publicRoutes.get("/i/:slug", asyncRoute(async (req, res) => {
   const p = await store.getProjectByLink(`i/${req.params.slug}`);
   if (!p) return res.status(404).json({ error: "Invitation introuvable" });
+  // Un projet verrouillé (deuxième Event non payé) n'a pas de page publique : ses invitées ne
+  // doivent jamais voir une invitation que l'organisatrice ne peut pas encore envoyer.
+  const access = await accessFor(p.userId, p);
+  if (!access.unlocked) return res.status(404).json({ error: "Cette invitation n'est pas encore activée" });
   res.json({
     title: p.title,
     date: p.date, time: p.time, place: p.place,
@@ -20,6 +25,8 @@ publicRoutes.get("/i/:slug", asyncRoute(async (req, res) => {
     theme: p.modules.theme ? { name: p.modules.theme.name, dress: p.modules.theme.dress } : null,
     host: null,
     responded: p.guestList.length,
+    /** Mention « Créé avec AI Studio for Girls » : sur le projet gratuit, jamais payé ou Créatrice. */
+    branding: access.branding,
   });
 }));
 

@@ -125,12 +125,11 @@ document.addEventListener("click", async e => {
       replaceProject(await api<Project>(`/projects/${p.id}/regenerate`, { method: "POST", body: { module: `image:${key}` } }));
       toast(p.modules.images?.[key] ? "Nouvelle photo" : "Photo générée");
     } catch (err: any) {
-      if (err instanceof ApiError && err.status === 402) state.creditGate = { action: `image:${key}`, message: err.message };
-      else toast(err.message || "Une erreur est survenue");
+      toast(err instanceof ApiError && err.status === 402 ? "Débloque ce projet pour continuer" : err.message || "Une erreur est survenue");
     } finally { state.fxBusy = null; renderFn(); }
     return;
   }
-  if ((n = el("[data-tab]"))) { state.tab = n.dataset.tab!; state.flash = null; state.creditGate = null; return renderFn(); }
+  if ((n = el("[data-tab]"))) { state.tab = n.dataset.tab!; state.flash = null; return renderFn(); }
   if ((n = el("[data-pal]"))) {
     if (!p) return;
     try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setPalette", value: n.dataset.pal as PaletteKey }] } })); toast("Palette mise à jour partout"); }
@@ -180,10 +179,8 @@ document.addEventListener("click", async e => {
     if (!p) return;
     try {
       replaceProject(await api<Project>(`/projects/${p.id}/regenerate`, { method: "POST", body: { module: n.dataset.nextCreate } }));
-      state.creditGate = null;
     } catch (err: any) {
-      if (err instanceof ApiError && err.status === 402) state.creditGate = { action: n.dataset.nextCreate!, message: err.message };
-      else toast(err.message);
+      toast(err instanceof ApiError && err.status === 402 ? "Débloque ce projet pour continuer" : err.message);
     }
     return renderFn();
   }
@@ -307,11 +304,19 @@ document.addEventListener("click", async e => {
     if (a === "toggle-period") { state.checkout.period = n.dataset.period as any; return renderFn(); }
     if (a === "choose-plan") {
       state.checkout = {
-        kind: n.dataset.pack ? "credit_pack" : "subscription",
-        planCode: n.dataset.pack ? null : "creator",
-        period: n.dataset.pack ? null : (n.dataset.period as any) || state.checkout.period,
-        packId: n.dataset.pack || null,
+        kind: "subscription", planCode: "creator", period: (n.dataset.period as any) || state.checkout.period,
+        projectId: null, projectTitle: null, projectStudio: null,
         method: null, paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, status: null,
+        busy: false, error: null,
+      };
+      return go("checkout");
+    }
+    if (a === "unlock-project") {
+      if (!p) return;
+      state.checkout = {
+        kind: "project", planCode: null, period: state.checkout.period,
+        projectId: p.id, projectTitle: p.title, projectStudio: p.studio,
+        method: null, paymentId: null, amountFcfa: p.access?.priceFcfa ?? null, redirectUrl: null, instructions: null, status: null,
         busy: false, error: null,
       };
       return go("checkout");
@@ -325,7 +330,7 @@ document.addEventListener("click", async e => {
             method: "POST",
             body: state.checkout.kind === "subscription"
               ? { kind: "subscription", planCode: state.checkout.planCode, period: state.checkout.period, method: state.checkout.method }
-              : { kind: "credit_pack", packId: state.checkout.packId, method: state.checkout.method },
+              : { kind: "project", projectId: state.checkout.projectId, method: state.checkout.method },
           });
         state.checkout = { ...state.checkout, ...out, busy: false };
         if (out.redirectUrl) window.location.href = out.redirectUrl; else renderFn();
@@ -347,12 +352,15 @@ document.addEventListener("click", async e => {
           method: "POST", body: { paymentId: state.checkout.paymentId, outcome: n.dataset.outcome },
         });
         await loadBillingState();
+        // Un projet débloqué revient complet : on le recharge avant de l'afficher, la copie en
+        // mémoire est la version expurgée reçue avant paiement.
+        if (state.checkout.kind === "project" && state.checkout.projectId)
+          replaceProject(await api<Project>(`/projects/${state.checkout.projectId}`));
         return go(out.status === "successful" ? "checkout-success" : "checkout-failure");
       } catch (err: any) { toast(err.message); return renderFn(); }
     }
     if (a === "retry-checkout") { return go("checkout"); }
     if (a === "change-method") { state.checkout.method = null; return go("checkout"); }
-    if (a === "buy-credits") { return go("pricing"); }
     if (a === "board-add-note") {
       if (!p) return;
       const c = PALETTES[p.palette].c;

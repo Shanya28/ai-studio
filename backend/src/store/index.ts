@@ -19,7 +19,7 @@ export type AiCallRow = {
 export type PlanCode = "free" | "creator";
 export type BillingPeriod = "monthly" | "yearly";
 export type PaymentStatus = "pending" | "processing" | "successful" | "failed" | "cancelled" | "refunded";
-export type PaymentKind = "subscription" | "credit_pack";
+export type PaymentKind = "subscription" | "project";
 export type PaymentMethod = "mtn_momo" | "moov_money" | "card";
 export type PaymentProviderId = "sandbox" | "kkiapay" | "momo_manual";
 
@@ -29,7 +29,8 @@ export type PaymentRow = {
   kind: PaymentKind;
   planCode: PlanCode | null;
   period: BillingPeriod | null;
-  packId: string | null;
+  /** Projet débloqué à l'unité (kind "project"), null pour un abonnement. */
+  projectId: string | null;
   amountFcfa: number;
   provider: PaymentProviderId;
   providerRef: string | null;
@@ -37,15 +38,6 @@ export type PaymentRow = {
   method: PaymentMethod | null;
   createdAt: string;
   updatedAt: string;
-};
-
-export type CreditLedgerEntry = {
-  id: string;
-  userId: string;
-  delta: number;
-  reason: string;
-  paymentId: string | null;
-  createdAt: string;
 };
 
 export type SubscriptionRow = {
@@ -64,7 +56,7 @@ export interface Store {
   findUserById(id: string): Promise<User | null>;
   updatePrefs(id: string, prefs: Record<string, unknown>): Promise<void>;
   updatePassword(id: string, passwordHash: string): Promise<void>;
-  /** Cascade sur projects/subscriptions/payments/credit_ledger : voir schema.sql (on delete
+  /** Cascade sur projects/subscriptions/payments : voir schema.sql (on delete
       cascade) pour Postgres. memory.ts la reproduit à la main, rien n'y étant contraint par FK. */
   deleteUser(id: string): Promise<void>;
 
@@ -96,12 +88,6 @@ export interface Store {
   getPayment(id: string): Promise<PaymentRow | null>;
   updatePaymentStatus(id: string, status: PaymentStatus, providerRef?: string | null): Promise<PaymentRow>;
   listPayments(userId: string, limit?: number): Promise<PaymentRow[]>;
-
-  getCreditBalance(userId: string): Promise<number>;
-  /** Dépense atomique : renvoie false (sans rien écrire) si le solde est insuffisant. */
-  spendCredits(userId: string, delta: number, reason: string): Promise<boolean>;
-  addCreditLedgerEntry(e: Omit<CreditLedgerEntry, "id" | "createdAt">): Promise<CreditLedgerEntry>;
-  listCreditLedger(userId: string, limit?: number): Promise<CreditLedgerEntry[]>;
 
   /** Revendique un évènement webhook de façon atomique : renvoie true la première fois
       (le traitement peut continuer), false si déjà revendiqué (doublon à ignorer). Utilisé

@@ -5,7 +5,8 @@ import { asyncRoute, auth, rateLimit, type AuthedRequest } from "./middleware.js
 import { createProject, createProjectStreaming, regenerate, ask, applyOps, derive, restoreVersion } from "../ai/orchestrator.js";
 import { PatchOpSchema } from "../ai/schemas.js";
 import { getUsage, onUsage, AiError } from "../ai/client.js";
-import { spendCredits, refundCredits } from "../billing/index.js";
+import { accessFor, presentProject, serveProject, requireUnlocked } from "../billing/index.js";
+import type { ProjectAccess } from "../domain/billing.js";
 
 export const projectRoutes = Router();
 projectRoutes.use(auth);
@@ -36,7 +37,7 @@ projectRoutes.post("/", aiLimit, asyncRoute(async (req: AuthedRequest, res) => {
   }).parse(req.body);
   const project = await createProject(req.userId!, text, overrides as any);
   await store.saveProject(project);
-  res.status(201).json(project);
+  res.status(201).json(await serveProject(req.userId!, project));
 }));
 
 /** Même création, mais diffusée module par module en NDJSON, pour que l'animation de
@@ -58,9 +59,14 @@ projectRoutes.post("/stream", aiLimit, asyncRoute(async (req: AuthedRequest, res
   };
 
   try {
+    // L'accès se calcule une fois, dès que le projet existe (son rang parmi les projets du
+    // studio ne bouge pas pendant la génération) : chaque évènement part déjà expurgé si le
+    // projet est verrouillé, le texte complet n'atteint jamais le réseau.
+    let access: ProjectAccess | null = null;
     await createProjectStreaming(req.userId!, text, overrides as any, async (evt) => {
       await store.saveProject(evt.project);
-      write(evt);
+      access ??= await accessFor(req.userId!, evt.project);
+      write({ ...evt, project: presentProject(evt.project, access) });
     });
   } catch (err) {
     const message = err instanceof AiError ? err.message : "La génération a échoué";
@@ -73,7 +79,7 @@ projectRoutes.post("/stream", aiLimit, asyncRoute(async (req: AuthedRequest, res
 projectRoutes.get("/:id", asyncRoute(async (req: AuthedRequest, res) => {
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
-  res.json(p);
+  res.json(await serveProject(req.userId!, p));
 }));
 
 projectRoutes.delete("/:id", asyncRoute(async (req: AuthedRequest, res) => {
@@ -115,6 +121,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
   }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  const access = await requireUnlocked(req.userId!, p);
   if (body.checked) Object.assign(p.checked, body.checked);
   if (body.title) p.title = body.title;
   if (body.date !== undefined) p.date = body.date || null;
@@ -128,7 +135,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     for (const line of p.modules.budget.lines) if (body.spent[line.cat] != null) line.real = body.spent[line.cat]!;
   derive(p);
   await store.saveProject(p);
-  res.json(p);
+  res.json(presentProject(p, access));
 }));
 
 /** L'assistant contextuel : une phrase entre, des opérations appliquées sortent. */
@@ -136,9 +143,10 @@ projectRoutes.post("/:id/ask", aiLimit, asyncRoute(async (req: AuthedRequest, re
   const { message } = z.object({ message: z.string().min(2).max(500) }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  const access = await requireUnlocked(req.userId!, p);
   const out = await ask(p, message);
   await store.saveProject(p);
-  res.json({ reply: out.reply, focus: out.focus, ops: out.ops, project: p });
+  res.json({ reply: out.reply, focus: out.focus, ops: out.ops, project: presentProject(p, access) });
 }));
 
 /** Application directe d'opérations, sans passer par le modèle (boutons de l'interface). */
@@ -146,26 +154,23 @@ projectRoutes.post("/:id/ops", writeLimit, asyncRoute(async (req: AuthedRequest,
   const { ops } = z.object({ ops: z.array(PatchOpSchema).max(6) }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  const access = await requireUnlocked(req.userId!, p);
   await applyOps(p, ops);
   await store.saveProject(p);
-  res.json(p);
+  res.json(presentProject(p, access));
 }));
 
-/** Preuve de concept du gating par crédits (phase 1) : dépense avant l'appel modèle,
-    remboursement tracé si la régénération échoue. Les autres routes IA restent gratuites. */
+/** Régénérer un module texte ou une photo (module "image:<clé>") : réservé à un projet
+    débloqué, sinon 402 PROJECT_LOCKED (voir billing/access.ts). Pas de compteur : la limite de
+    débit aiLimit borne déjà l'usage, et un projet payé se retravaille à volonté. */
 projectRoutes.post("/:id/regenerate", aiLimit, asyncRoute(async (req: AuthedRequest, res) => {
   const { module } = z.object({ module: z.string().min(2).max(30) }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
-  await spendCredits(req.userId!, "module.regenerate");
-  try {
-    await regenerate(p, module);
-  } catch (err) {
-    await refundCredits(req.userId!, "module.regenerate");
-    throw err;
-  }
+  const access = await requireUnlocked(req.userId!, p);
+  await regenerate(p, module);
   await store.saveProject(p);
-  res.json(p);
+  res.json(presentProject(p, access));
 }));
 
 /** Restaure une version conservée dans l'historique du projet (5 dernières, voir orchestrator.ts). */
@@ -173,13 +178,14 @@ projectRoutes.post("/:id/restore", writeLimit, asyncRoute(async (req: AuthedRequ
   const { versionId } = z.object({ versionId: z.string().min(1) }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  const access = await requireUnlocked(req.userId!, p);
   try {
     restoreVersion(p, versionId);
   } catch {
     return res.status(404).json({ error: "Version introuvable" });
   }
   await store.saveProject(p);
-  res.json(p);
+  res.json(presentProject(p, access));
 }));
 
 projectRoutes.get("/_usage/recent", asyncRoute(async (_req, res) => {

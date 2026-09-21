@@ -71,6 +71,10 @@ export type Project = {
       chaque régénération ou modification, pour pouvoir revenir en arrière. Pas une timeline
       figée en étapes inventées, seulement ce qui s'est réellement passé, dans l'ordre. */
   history: { id: string; label: string; snapshot: Pick<Project, "title" | "budget" | "palette" | "modules">; createdAt: string }[];
+  /** Débloqué à l'unité (paiement réglé, voir billing/settlement.ts) : jamais posé par le
+      modèle ni par le client, seulement par settlePayment. Absent sur les anciens projets. */
+  paidAt?: string | null;
+  paidPaymentId?: string | null;
   createdAt: string;
   updatedAt: string;
 };

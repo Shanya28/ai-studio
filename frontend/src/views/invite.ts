@@ -27,7 +27,7 @@ export function Invite(): string {
       <div class="rsvp-btns"><button class="y" data-pub-rsvp="Vient">Je viens</button>
         <button data-pub-rsvp="Peut-être">Peut-être</button>
         <button data-pub-rsvp="Ne vient pas">Je ne peux pas</button></div></div>`}
-    <div class="pub-foot">Créé avec <b>AI Studio</b> <span style="font-family:Fraunces,serif;font-style:italic">for Girls</span></div>
+    ${pv.branding ? `<a class="pub-foot" href="${location.origin}${location.pathname}#/landing" style="display:block;text-decoration:none;color:inherit">Créé avec <b>AI Studio</b> <span style="font-family:Fraunces,serif;font-style:italic">for Girls</span> · Organise le tien</a>` : ""}
   </div></div>`;
 }
 

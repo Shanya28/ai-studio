@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeExpiry, isSubscriptionActive, creditBalance, canAfford, yearlySavingsFcfa, yearlySavingsPercent } from "../src/domain/billing.js";
-import { planByCode, packById, creditCostOf } from "../src/domain/pricing.js";
+import { computeExpiry, isSubscriptionActive, projectAccess, yearlySavingsFcfa, yearlySavingsPercent } from "../src/domain/billing.js";
+import { planByCode, projectPrice } from "../src/domain/pricing.js";
 
 test("l'échéance se cale sur la fin du mois quand le mois visé est plus court", () => {
   assert.equal(computeExpiry(new Date("2026-01-31T00:00:00Z"), "monthly").toISOString().slice(0, 10), "2026-02-28");
@@ -24,19 +24,21 @@ test("l'offre Free sans échéance reste active, un abonnement annulé jamais", 
   assert.equal(isSubscriptionActive({ status: "cancelled", expiresAt: "2099-01-01T00:00:00Z" }), false);
 });
 
-test("le solde de crédits additionne les octrois et soustrait les dépenses", () => {
-  assert.equal(creditBalance([]), 0);
-  assert.equal(creditBalance([{ delta: 20 }, { delta: -2 }, { delta: 100 }, { delta: -50 }]), 68);
+test("règle d'accès : Beauty toujours gratuit, le premier Event gratuit avec mention, le deuxième à payer", () => {
+  assert.deepEqual(projectAccess({ studio: "beauty", rank: 7, paid: false, premium: false }), { unlocked: true, reason: "free_studio", priceFcfa: null, branding: false });
+  assert.deepEqual(projectAccess({ studio: "event", rank: 0, paid: false, premium: false }), { unlocked: true, reason: "free_allowance", priceFcfa: null, branding: true });
+  assert.deepEqual(projectAccess({ studio: "event", rank: 1, paid: false, premium: false }), { unlocked: false, reason: "locked", priceFcfa: 1500, branding: true });
 });
 
-test("canAfford compare le solde au coût exact", () => {
-  assert.equal(canAfford(10, 12), false);
-  assert.equal(canAfford(12, 12), true);
+test("règle d'accès : Brand se paie dès le premier projet, un projet payé ou une Créatrice n'ont ni verrou ni mention", () => {
+  assert.deepEqual(projectAccess({ studio: "brand", rank: 0, paid: false, premium: false }), { unlocked: false, reason: "locked", priceFcfa: 3000, branding: true });
+  assert.deepEqual(projectAccess({ studio: "brand", rank: 0, paid: true, premium: false }), { unlocked: true, reason: "paid", priceFcfa: null, branding: false });
+  assert.deepEqual(projectAccess({ studio: "event", rank: 5, paid: false, premium: true }), { unlocked: true, reason: "premium", priceFcfa: null, branding: false });
 });
 
-test("l'offre annuelle Creator affiche l'économie réelle par rapport au mensuel", () => {
+test("l'offre annuelle Créatrice affiche l'économie réelle par rapport au mensuel", () => {
   const creator = planByCode("creator");
-  assert.equal(yearlySavingsFcfa(creator), 7800);
+  assert.equal(yearlySavingsFcfa(creator), 9800);
   assert.equal(yearlySavingsPercent(creator), 17);
 });
 
@@ -45,12 +47,9 @@ test("l'offre Free n'a pas d'économie annuelle (déjà gratuite)", () => {
   assert.equal(yearlySavingsPercent(planByCode("free")), 0);
 });
 
-test("un code d'offre ou de pack inconnu lève une erreur explicite", () => {
+test("un code d'offre inconnu ou un prix pour Beauty lèvent une erreur explicite", () => {
   assert.throws(() => planByCode("pro" as any));
-  assert.throws(() => packById("pack-9999"));
-  assert.throws(() => creditCostOf("action.inconnue"));
-});
-
-test("le coût de la régénération de module est bien défini", () => {
-  assert.equal(creditCostOf("module.regenerate"), 2);
+  assert.throws(() => projectPrice("beauty"));
+  assert.equal(projectPrice("event"), 1500);
+  assert.equal(projectPrice("brand"), 3000);
 });

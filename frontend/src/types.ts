@@ -52,6 +52,10 @@ export interface Project {
   beautyFocus: string[];
   /** 5 dernières versions, la plus récente en tête. Voir backend/src/ai/orchestrator.ts. */
   history: ProjectVersion[];
+  /** Décidé par le serveur (backend/src/domain/billing.ts, projectAccess) et joint à chaque
+      réponse : un projet verrouillé arrive déjà expurgé de ses modules payants, le client
+      n'a rien à cacher lui-même, seulement à expliquer et proposer le déblocage. */
+  access?: ProjectAccess;
   createdAt: string;
   updatedAt: string;
 }
@@ -150,17 +154,24 @@ export interface PlanDef {
   label: string;
   priceMonthlyFcfa: number;
   priceYearlyFcfa: number;
-  monthlyCredits: number;
   features: string[];
   yearlySavingsFcfa: number;
   yearlySavingsPercent: number;
 }
 
-export interface CreditPackDef { id: string; credits: number; priceFcfa: number; label: string; }
+export interface ProjectAccess {
+  unlocked: boolean;
+  reason: "free_studio" | "free_allowance" | "paid" | "premium" | "locked";
+  priceFcfa: number | null;
+  branding: boolean;
+}
 
 export interface PricingConfig {
   plans: PlanDef[];
-  creditPacks: CreditPackDef[];
+  /** Prix d'un projet à l'unité par studio, null pour Beauty (toujours gratuit). */
+  projectPrices: Record<StudioId, number | null>;
+  /** Projets complets offerts sans payer, par studio (Event 1, Brand 0 : aperçu seulement). */
+  freeFullProjects: { event: number; brand: number };
   /** "momo_manual" restreint le choix de moyen de paiement à MTN MoMo, voir views/checkout.ts. */
   paymentProvider: "sandbox" | "kkiapay" | "momo_manual";
 }
@@ -171,15 +182,14 @@ export interface BillingState {
   startedAt: string | null;
   expiresAt: string | null;
   period: BillingPeriod | null;
-  creditBalance: number;
 }
 
 export interface PaymentSummary {
   id: string;
-  kind: "subscription" | "credit_pack";
+  kind: "subscription" | "project";
   planCode: PlanCode | null;
   period: BillingPeriod | null;
-  packId: string | null;
+  projectId: string | null;
   amountFcfa: number;
   status: PaymentStatus;
   method: PaymentMethod | null;
@@ -194,10 +204,13 @@ export interface AdminPendingPayment extends PaymentSummary {
 }
 
 export interface CheckoutFormState {
-  kind: "subscription" | "credit_pack" | null;
+  kind: "subscription" | "project" | null;
   planCode: "creator" | null;
   period: BillingPeriod | null;
-  packId: string | null;
+  /** Projet à débloquer (kind "project") et de quoi l'afficher avant la réponse serveur. */
+  projectId: string | null;
+  projectTitle: string | null;
+  projectStudio: StudioId | null;
   method: PaymentMethod | null;
   paymentId: string | null;
   amountFcfa: number | null;
@@ -209,8 +222,6 @@ export interface CheckoutFormState {
   busy: boolean;
   error: string | null;
 }
-
-export interface CreditGateState { action: string; message: string; }
 
 export interface AppState {
   view: string;
@@ -249,8 +260,6 @@ export interface AppState {
   adminPendingLoaded: boolean;
   adminPendingLoading: boolean;
   checkout: CheckoutFormState;
-  /** Bannière affichée sur un 402 crédits insuffisants, jamais un blocage muet. */
-  creditGate: CreditGateState | null;
   /** Invitation publique ouverte via une vraie URL (#/i/:slug), sans compte : voir
       views/invite.ts. Distinct de rsvpDone/Public(), l'aperçu réservé à la propriétaire
       du projet une fois connectée. */
@@ -286,6 +295,8 @@ export interface PublicInvite {
   invitation: Record<string, string> | null;
   /** Photo de fond de la carte (modules.images.invitation), null si non générée. */
   photo: string | null;
+  /** Mention « Créé avec AI Studio for Girls » en bas de page (projet gratuit). */
+  branding: boolean;
   theme: { name: string; dress: string } | null;
   host: string | null;
   responded: number;

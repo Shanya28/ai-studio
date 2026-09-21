@@ -74,14 +74,13 @@ export const FX: Record<string, FxDef> = {
 
 export async function runFx(p: Project | undefined, id: string): Promise<void> {
   const fx = FX[id]; if (!fx || state.fxBusy || !p) return;
-  state.fxBusy = id; state.creditGate = null; renderFn();
+  state.fxBusy = id; renderFn();
   try {
     const { project, text } = await fx.run(p);
     replaceProject(project);
     state.flash = { id, text: text || "Mis à jour." };
   } catch (err: any) {
-    if (err instanceof ApiError && err.status === 402) state.creditGate = { action: id, message: err.message };
-    else toast(err.message || "Une erreur est survenue");
+    toast(err instanceof ApiError && err.status === 402 ? "Débloque ce projet pour continuer" : err.message || "Une erreur est survenue");
   } finally {
     state.fxBusy = null; renderFn();
   }

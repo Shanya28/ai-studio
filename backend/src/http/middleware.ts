@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import { env } from "../env.js";
 import { store } from "../store/index.js";
 import { AiError } from "../ai/client.js";
-import { InsufficientCreditsError } from "../billing/index.js";
+import { ProjectLockedError } from "../billing/index.js";
 
 export type AuthedRequest = Request & { userId?: string };
 
@@ -55,8 +55,8 @@ export function errorHandler(err: any, _req: Request, res: Response, _next: Next
   if (err?.name === "ZodError") {
     return res.status(400).json({ error: "Requête invalide", issues: err.issues });
   }
-  if (err instanceof InsufficientCreditsError) {
-    return res.status(402).json({ error: err.message, code: "INSUFFICIENT_CREDITS", creditsNeeded: err.creditsNeeded });
+  if (err instanceof ProjectLockedError) {
+    return res.status(402).json({ error: err.message, code: "PROJECT_LOCKED", projectId: err.projectId, priceFcfa: err.priceFcfa });
   }
   console.error(err);
   res.status(500).json({ error: "Erreur serveur" });

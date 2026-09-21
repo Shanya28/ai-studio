@@ -1,5 +1,5 @@
 import type { Project as ProjectType } from "../types";
-import { PALETTES, fcfa, BRAND_TYPES, GEN_MODULES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
+import { PALETTES, fcfa, priceFcfa, BRAND_TYPES, GEN_MODULES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
 import { invitationCard, logoCard } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
@@ -68,6 +68,23 @@ export function Cover(p: ProjectType): string {
     <button class="cv ced-inv" data-tab="invitees" style="background:linear-gradient(150deg,${c[0]},${c[2]})">${invitationCard({ invitation: invitationView(p) }, 92, undefined, photoUrl(p, "invitation"))}<b>Invitation</b></button>
     <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
     <button class="cv ced-detail" data-tab="vision">${mood[1] ? photo(p, "mood1", `Moodboard : ${mood[1].label || ""}`, { regen: false }) : ""}<b>${esc(mood[1]?.label || "Ambiance")}</b></button></div>`;
+}
+
+/** Projet verrouillé (deuxième Event, ou Brand sans paiement ni offre Créatrice) : le serveur
+    a déjà retiré les modules payants, ce bandeau explique ce qui manque et propose les deux
+    façons de l'ouvrir. Le prix affiché vient de la réponse serveur (access.priceFcfa). */
+function lockPanel(p: ProjectType): string {
+  const a = p.access;
+  if (!a || a.unlocked) return "";
+  const what = p.studio === "brand"
+    ? "Tu vois le positionnement et les noms. Le reste du projet est prêt : produits chiffrés, packaging, contenu Instagram, plan de lancement et toutes les photos."
+    : "Tu vois le thème et une photo du moodboard. Le reste du projet est prêt : budget réparti, liste de courses, menu, planning, invitation avec sa page de réponse, messages et photos.";
+  return `<div class="credit-gate">
+    <p><b>Ce projet est à débloquer.</b> ${what}</p>
+    <div class="credit-gate-actions">
+      <button class="btn" data-act="unlock-project">Débloquer ce projet, ${priceFcfa(a.priceFcfa ?? 0)}</button>
+      <button class="btn ghost" data-go="pricing">Passer à Créatrice</button>
+    </div></div>`;
 }
 
 /** Ton univers visuel : que des champs réels (style choisi, ambiance, personnalité de marque
@@ -141,12 +158,7 @@ export function Project(): string {
       <input id="ai-in" placeholder="Une phrase : ce que tu veux changer dans ce projet">
       <button class="btn sm" data-act="ai-send">Appliquer</button></div>
       <div class="chips" style="margin:-8px 0 18px">${sugg.map(c => `<button class="chip" data-ai="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
-    ${state.creditGate ? `<div class="credit-gate">
-      <p>${esc(state.creditGate.message)}</p>
-      <div class="credit-gate-actions">
-        <button class="btn" data-go="pricing">Passer à Creator</button>
-        <button class="btn ghost" data-act="buy-credits">Acheter des crédits</button>
-      </div></div>` : ""}
+    ${lockPanel(p)}
     ${p.studio === "beauty" ? `<div class="next-grid">${nextStepPanel(p)}</div>` : `<div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>`}
     <div class="tabs">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>
     ${panelOf(p)}</main></div>`;

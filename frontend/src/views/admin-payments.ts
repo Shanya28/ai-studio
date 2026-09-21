@@ -19,7 +19,7 @@ export function AdminPayments(): string {
           <div style="display:flex;justify-content:space-between;width:100%">
             <b>${fcfa(p.amountFcfa)} · ${esc(p.userEmail)}</b><span style="color:var(--gris);font-size:12.5px">${relativeTime(p.createdAt)}</span>
           </div>
-          <div style="color:var(--gris);font-size:13px">${p.kind === "subscription" ? "Abonnement Creator" : `Pack ${esc(p.packId || "")}`}${p.providerRef ? ` · réf. : ${esc(p.providerRef)}` : ""}</div>
+          <div style="color:var(--gris);font-size:13px">${p.kind === "subscription" ? "Abonnement Créatrice" : `Projet ${esc(p.projectId || "")}`}${p.providerRef ? ` · réf. : ${esc(p.providerRef)}` : ""}</div>
           <div style="display:flex;gap:8px">
             <button class="btn sm" data-admin-confirm="${p.id}" data-outcome="successful">Confirmer</button>
             <button class="btn ghost sm" data-admin-confirm="${p.id}" data-outcome="failed">Rejeter</button>

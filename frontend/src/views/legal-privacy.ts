@@ -17,8 +17,8 @@ export function Privacy(): string {
       <tr><td>Date, heure, lieu d'un événement</td><td>Calculer le planning et générer l'invitation. Transmis à Anthropic pour la génération de contenu lié à l'événement.</td></tr>
       <tr><td>Liste d'invitées (nom, statut de réponse, email si renseigné)</td><td>Gérer les réponses à ton événement et, si tu programmes un rappel, l'envoyer par email aux invitées qui ont laissé le leur (elles peuvent aussi le laisser elles-mêmes en répondant à l'invitation). <strong>Jamais transmise à Anthropic ni à Cloudflare</strong> : elle reste sur nos serveurs, l'email des invitées ne part que vers Resend au moment de l'envoi du rappel.</td></tr>
       <tr><td>Notes du tableau créatif</td><td>Fonctionnalité de notes libres dans un projet.</td></tr>
-      <tr><td>Métadonnées d'usage IA (durée, nombre de jetons, coût par appel)</td><td>Suivi technique et facturation des crédits. Ne contient pas le contenu de tes prompts.</td></tr>
-      <tr><td>Montant, méthode de paiement (catégorie : carte, MTN MoMo, Moov Money), référence du paiement</td><td>Facturer crédits et abonnements. <strong>Jamais ton numéro de carte ou de compte Mobile Money</strong> : ces numéros ne transitent pas par nos serveurs, ils sont saisis directement chez le prestataire de paiement au moment où il sera activé.</td></tr>
+      <tr><td>Métadonnées d'usage IA (durée, nombre de jetons, coût par appel)</td><td>Suivi technique et des coûts. Ne contient pas le contenu de tes prompts.</td></tr>
+      <tr><td>Montant, méthode de paiement (catégorie : carte, MTN MoMo, Moov Money), référence du paiement</td><td>Facturer les projets débloqués et l'offre Créatrice. <strong>Jamais ton numéro de carte ou de compte Mobile Money</strong> : ces numéros ne transitent pas par nos serveurs, ils sont saisis directement chez le prestataire de paiement au moment où il sera activé.</td></tr>
     </tbody>
   </table>
 

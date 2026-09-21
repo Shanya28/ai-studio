@@ -1,7 +1,5 @@
 import { store, type SubscriptionRow, type PaymentRow } from "../store/index.js";
 import { computeExpiry, isSubscriptionActive } from "../domain/billing.js";
-import { planByCode } from "../domain/pricing.js";
-import { grantCredits } from "./credit-service.js";
 
 /** Lit l'état de l'abonnement. Bascule paresseuse vers Free si l'échéance est dépassée :
     pas de tâche planifiée en phase 1 (voir le plan), mais ne touche jamais aux projets
@@ -35,6 +33,4 @@ export async function activateFromPayment(payment: PaymentRow): Promise<void> {
     period: payment.period,
     lastPaymentId: payment.id,
   });
-  const plan = planByCode(payment.planCode);
-  await grantCredits(payment.userId, plan.monthlyCredits, `subscription_grant:${payment.planCode}`, payment.id);
 }

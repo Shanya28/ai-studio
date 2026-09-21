@@ -14,21 +14,19 @@ const methodsFor = () => state.pricingConfig?.paymentProvider === "momo_manual" 
 
 function summary(): { title: string; sub: string; price: string } {
   const c = state.checkout, cfg = state.pricingConfig;
-  if (c.amountFcfa != null) {
+  if (c.kind === "project") {
+    const price = c.amountFcfa ?? (c.projectStudio && cfg ? cfg.projectPrices[c.projectStudio] : null);
     return {
-      title: c.kind === "subscription" ? "Offre Creator" : "Pack de crédits",
-      sub: c.kind === "subscription" ? (c.period === "monthly" ? "Facturation mensuelle" : "Facturation annuelle") : "",
-      price: priceFcfa(c.amountFcfa),
+      title: c.projectTitle ? `« ${c.projectTitle} »` : "Projet",
+      sub: `Débloquer ce projet ${c.projectStudio === "brand" ? "Brand" : "Event"}`,
+      price: price != null ? priceFcfa(price) : "",
     };
   }
-  if (c.kind === "subscription" && cfg) {
+  const sub = c.period === "monthly" ? "Facturation mensuelle" : "Facturation annuelle";
+  if (c.amountFcfa != null) return { title: "Offre Créatrice", sub, price: priceFcfa(c.amountFcfa) };
+  if (cfg) {
     const plan = cfg.plans.find(p => p.code === "creator")!;
-    const price = c.period === "monthly" ? plan.priceMonthlyFcfa : plan.priceYearlyFcfa;
-    return { title: "Offre Creator", sub: c.period === "monthly" ? "Facturation mensuelle" : "Facturation annuelle", price: priceFcfa(price) };
-  }
-  if (c.kind === "credit_pack" && cfg) {
-    const pack = cfg.creditPacks.find(p => p.id === c.packId);
-    return { title: pack?.label || "Pack de crédits", sub: "", price: pack ? priceFcfa(pack.priceFcfa) : "" };
+    return { title: "Offre Créatrice", sub, price: priceFcfa(c.period === "monthly" ? plan.priceMonthlyFcfa : plan.priceYearlyFcfa) };
   }
   return { title: "Sélection", sub: "", price: "" };
 }
@@ -82,6 +80,6 @@ export function Checkout(): string {
       <div class="kv"><span>Montant</span><b class="money">${s.price}</b></div>
     </div>
     ${paymentPanel()}
-    <button class="btn ghost sm" style="margin-top:18px" data-go="pricing">← Changer d'offre</button>
+    <button class="btn ghost sm" style="margin-top:18px" data-go="${state.checkout.kind === "project" ? "project" : "pricing"}">← Retour</button>
   </main></div>`;
 }

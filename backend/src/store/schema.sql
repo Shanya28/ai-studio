@@ -51,10 +51,10 @@ create table if not exists subscriptions (
 create table if not exists payments (
   id            text primary key,
   user_id       uuid not null references users(id) on delete cascade,
-  kind          text not null check (kind in ('subscription','credit_pack')),
+  kind          text not null check (kind in ('subscription','project','credit_pack')), -- credit_pack : historique seulement
   plan_code     text check (plan_code in ('free','creator')),
   period        text check (period in ('monthly','yearly')),
-  pack_id       text,
+  project_id    text references projects(id) on delete set null,
   amount_fcfa   integer not null,
   provider      text not null,
   provider_ref  text,
@@ -66,16 +66,6 @@ create table if not exists payments (
 );
 create index if not exists payments_user_idx on payments (user_id, created_at desc);
 create unique index if not exists payments_provider_ref_idx on payments (provider, provider_ref) where provider_ref is not null;
-
-create table if not exists credit_ledger (
-  id          bigserial primary key,
-  user_id     uuid not null references users(id) on delete cascade,
-  delta       integer not null,
-  reason      text not null,
-  payment_id  text references payments(id) on delete set null,
-  created_at  timestamptz not null default now()
-);
-create index if not exists credit_ledger_user_idx on credit_ledger (user_id, created_at desc);
 
 -- Idempotence des webhooks : une même livraison rejouée ne doit jamais doubler un octroi.
 create table if not exists webhook_events (
@@ -94,3 +84,12 @@ create table if not exists password_resets (
   expires_at timestamptz not null,
   created_at timestamptz not null default now()
 );
+
+-- Migration vers le paiement par projet (septembre 2026) : une base créée avec l'ancien schéma
+-- porte encore pack_id, la contrainte de kind « credit_pack » et le grand livre de crédits.
+-- Idempotent, comme le reste du fichier : rejouable sans risque.
+alter table payments add column if not exists project_id text references projects(id) on delete set null;
+alter table payments drop constraint if exists payments_kind_check;
+alter table payments add constraint payments_kind_check check (kind in ('subscription','project','credit_pack'));
+alter table payments drop column if exists pack_id;
+drop table if exists credit_ledger;

@@ -1,6 +1,5 @@
-import type { Store, User, PaymentRow, CreditLedgerEntry, SubscriptionRow, PaymentStatus, PaymentProviderId } from "./index.js";
+import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
-import { creditBalance } from "../domain/billing.js";
 
 /** Utilisé en développement et dans les tests. Même interface que Postgres. */
 export function memoryStore(): Store {
@@ -8,7 +7,6 @@ export function memoryStore(): Store {
   const projects = new Map<string, Project>();
   const subscriptions = new Map<string, SubscriptionRow>();
   const payments = new Map<string, PaymentRow>();
-  const ledger = new Map<string, CreditLedgerEntry[]>();
   const processedWebhooks = new Set<string>();
   const passwordResets = new Map<string, { userId: string; expiresAt: string }>();
   const id = () => Math.random().toString(36).slice(2, 12);
@@ -29,7 +27,6 @@ export function memoryStore(): Store {
       for (const [pid, p] of projects) if (p.userId === uid) projects.delete(pid);
       subscriptions.delete(uid);
       for (const [payId, pay] of payments) if (pay.userId === uid) payments.delete(payId);
-      ledger.delete(uid);
       for (const [t, r] of passwordResets) if (r.userId === uid) passwordResets.delete(t);
     },
 
@@ -90,23 +87,6 @@ export function memoryStore(): Store {
     async listPayments(userId, limit = 50) {
       return [...payments.values()].filter((p) => p.userId === userId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
-    },
-
-    async getCreditBalance(userId) { return creditBalance(ledger.get(userId) ?? []); },
-    async spendCredits(userId, delta, reason) {
-      const bal = creditBalance(ledger.get(userId) ?? []);
-      if (bal < delta) return false;
-      const entry: CreditLedgerEntry = { id: id(), userId, delta: -delta, reason, paymentId: null, createdAt: new Date().toISOString() };
-      ledger.set(userId, [...(ledger.get(userId) ?? []), entry]);
-      return true;
-    },
-    async addCreditLedgerEntry(e) {
-      const entry: CreditLedgerEntry = { ...e, id: id(), createdAt: new Date().toISOString() };
-      ledger.set(e.userId, [...(ledger.get(e.userId) ?? []), entry]);
-      return entry;
-    },
-    async listCreditLedger(userId, limit = 50) {
-      return (ledger.get(userId) ?? []).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
     },
 
     async claimWebhookEvent(provider: PaymentProviderId, eventId) {

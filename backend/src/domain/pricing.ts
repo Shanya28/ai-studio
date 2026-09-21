@@ -1,45 +1,49 @@
-/** Table de prix unique. Le modèle ne choisit jamais un montant ni un nombre de crédits :
-    ces valeurs sont figées ici, pas éparpillées dans le code ni renvoyées par l'IA. */
+/** Table de prix unique. Le modèle ne choisit jamais un montant : ces valeurs sont figées ici,
+    pas éparpillées dans le code ni renvoyées par l'IA.
+
+    Modèle : on paie par projet, pas par « crédits ». Beauty est gratuit et complet (porte
+    d'entrée) ; le premier projet Event est gratuit et complet, avec la mention « Créé avec
+    AI Studio for Girls » sur la page d'invitation ; à partir du deuxième Event, et pour tout
+    projet Brand (dont seul l'aperçu positionnement + noms est gratuit), on débloque le projet
+    à l'unité via MoMo, ou on prend l'offre Créatrice qui débloque tout, sans mention.
+    Repères : une invitation imprimée coûte 200 à 500 FCFA pièce, une carte par une graphiste
+    5 000 à 15 000, un logo 15 000 à 50 000 ; nos coûts (texte + photos) sont de quelques FCFA
+    par projet. Le prix suit la valeur perçue et les montants qu'on envoie sans réfléchir sur
+    MoMo, pas le coût. */
 
 export type PlanCode = "free" | "creator";
 export type BillingPeriod = "monthly" | "yearly";
+export type StudioId = "event" | "brand" | "beauty";
 
 export type PlanDef = {
   code: PlanCode;
   label: string;
   priceMonthlyFcfa: number;
   priceYearlyFcfa: number;
-  monthlyCredits: number;
   features: string[];
 };
 
-export type CreditPackDef = { id: string; credits: number; priceFcfa: number; label: string };
-export type AiActionCost = { action: string; credits: number };
-
 export const PLANS: PlanDef[] = [
   {
-    code: "free", label: "Free", priceMonthlyFcfa: 0, priceYearlyFcfa: 0, monthlyCredits: 20,
-    features: ["Compte et accès aux studios", "Générations IA limitées", "Projets sauvegardés"],
+    code: "free", label: "Gratuit", priceMonthlyFcfa: 0, priceYearlyFcfa: 0,
+    features: ["Beauty Studio complet", "Un projet Event complet, avec sa page d'invitation", "Brand Studio : positionnement et noms", "Projets sauvegardés"],
   },
   {
-    code: "creator", label: "Creator", priceMonthlyFcfa: 3900, priceYearlyFcfa: 39000, monthlyCredits: 300,
-    features: ["Beaucoup plus de générations", "Modèles premium", "Export HD", "Sans filigrane", "Accès complet aux studios"],
+    code: "creator", label: "Créatrice", priceMonthlyFcfa: 4900, priceYearlyFcfa: 49000,
+    features: ["Projets Event et Brand illimités", "Pages d'invitation sans mention", "Toutes les photos régénérables à volonté", "Accès complet aux trois studios"],
   },
 ];
 
-export const CREDIT_PACKS: CreditPackDef[] = [
-  { id: "pack-100", credits: 100, priceFcfa: 1500, label: "100 crédits" },
-  { id: "pack-300", credits: 300, priceFcfa: 3500, label: "300 crédits" },
-  { id: "pack-1000", credits: 1000, priceFcfa: 8000, label: "1000 crédits" },
-];
+/** Prix d'un projet à l'unité, par studio. Beauty n'a pas de prix : toujours gratuit. */
+export const PROJECT_PRICES: Record<StudioId, number | null> = { event: 1500, brand: 3000, beauty: null };
 
-/** Coût en crédits par action IA. Une seule action est chiffrée pour l'instant (voir CLAUDE.md,
-    chantier suivant) : les autres routes IA restent gratuites tant qu'elles n'y sont pas retenues. */
-export const AI_ACTION_COSTS: AiActionCost[] = [
-  { action: "module.regenerate", credits: 2 },
-];
+/** Nombre de projets complets offerts sans payer, par studio, dans l'ordre de création.
+    Brand : 0 projet complet, mais l'aperçu (positionnement, noms) reste visible sur tous. */
+export const FREE_FULL_PROJECTS: Record<StudioId, number> = { event: 1, brand: 0, beauty: Infinity };
 
-export const FREE_SIGNUP_CREDITS = 20;
+/** Modules Brand visibles sans payer : de quoi juger si la direction plaît, pas de quoi lancer
+    la marque (pas de produits chiffrés, de packaging, de contenu Instagram ni de photos). */
+export const BRAND_PREVIEW_MODULES = ["brief", "strategy", "names"];
 
 export function planByCode(code: PlanCode): PlanDef {
   const p = PLANS.find((x) => x.code === code);
@@ -47,20 +51,14 @@ export function planByCode(code: PlanCode): PlanDef {
   return p;
 }
 
-export function packById(id: string): CreditPackDef {
-  const p = CREDIT_PACKS.find((x) => x.id === id);
-  if (!p) throw new Error(`Pack de crédits inconnu : ${id}`);
-  return p;
-}
-
-export function creditCostOf(action: string): number {
-  const a = AI_ACTION_COSTS.find((x) => x.action === action);
-  if (!a) throw new Error(`Action inconnue dans la table de coûts : ${action}`);
-  return a.credits;
+export function projectPrice(studio: StudioId): number {
+  const price = PROJECT_PRICES[studio];
+  if (price == null) throw new Error(`Le studio ${studio} n'a pas de projet payant`);
+  return price;
 }
 
 /** Point d'accès unique pour le frontend (GET /billing/config) : jamais les constantes brutes
     directement, pour garder un seul endroit à faire évoluer vers une vraie table plus tard. */
 export function getPricingConfig() {
-  return { plans: PLANS, creditPacks: CREDIT_PACKS };
+  return { plans: PLANS, projectPrices: PROJECT_PRICES, freeFullProjects: { event: FREE_FULL_PROJECTS.event, brand: FREE_FULL_PROJECTS.brand } };
 }

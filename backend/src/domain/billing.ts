@@ -1,7 +1,7 @@
 /** Arithmétique de la facturation. Même règle que money.ts : aucun modèle n'a le droit
     de faire ces calculs, seul le code ici décide des montants, dates et soldes réels. */
 
-import type { PlanDef, BillingPeriod } from "./pricing.js";
+import { PROJECT_PRICES, FREE_FULL_PROJECTS, type PlanDef, type BillingPeriod, type StudioId } from "./pricing.js";
 
 export type SubscriptionStatus = "active" | "expired" | "cancelled";
 
@@ -25,11 +25,28 @@ export function isSubscriptionActive(
   return new Date(sub.expiresAt).getTime() > now.getTime();
 }
 
-/** Somme des mouvements du grand livre de crédits : positif = octroi/achat, négatif = dépense. */
-export const creditBalance = (entries: { delta: number }[]): number =>
-  entries.reduce((s, e) => s + e.delta, 0);
+/** Pourquoi un projet est accessible en entier, ou ne l'est pas. */
+export type AccessReason = "free_studio" | "free_allowance" | "paid" | "premium" | "locked";
+export type ProjectAccess = {
+  unlocked: boolean;
+  reason: AccessReason;
+  /** Prix pour débloquer ce projet à l'unité, null si rien à payer (déjà ouvert ou Beauty). */
+  priceFcfa: number | null;
+  /** Mention « Créé avec AI Studio for Girls » sur la page publique : gratuit oui, payé ou Créatrice non. */
+  branding: boolean;
+};
 
-export const canAfford = (balance: number, cost: number): boolean => balance >= cost;
+/** Règle d'accès à un projet, pure et testée. `rank` est la position du projet parmi ceux du
+    même studio de la même utilisatrice, par ordre de création (0 = le premier créé) : c'est
+    lui qui décide si le projet fait partie des gratuits, jamais une date ou un hasard. */
+export function projectAccess(input: { studio: StudioId; rank: number; paid: boolean; premium: boolean }): ProjectAccess {
+  const { studio, rank, paid, premium } = input;
+  if (premium) return { unlocked: true, reason: "premium", priceFcfa: null, branding: false };
+  if (PROJECT_PRICES[studio] == null) return { unlocked: true, reason: "free_studio", priceFcfa: null, branding: false };
+  if (paid) return { unlocked: true, reason: "paid", priceFcfa: null, branding: false };
+  if (rank < FREE_FULL_PROJECTS[studio]) return { unlocked: true, reason: "free_allowance", priceFcfa: null, branding: true };
+  return { unlocked: false, reason: "locked", priceFcfa: PROJECT_PRICES[studio], branding: true };
+}
 
 export const priceForPlan = (plan: PlanDef, period: BillingPeriod): number =>
   period === "monthly" ? plan.priceMonthlyFcfa : plan.priceYearlyFcfa;

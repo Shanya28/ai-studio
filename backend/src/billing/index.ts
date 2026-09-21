@@ -9,6 +9,6 @@ export const paymentService: PaymentService =
   paymentMode === "kkiapay" ? kkiapayProvider : paymentMode === "momo_manual" ? momoManualProvider : sandboxProvider;
 
 export * from "./payment-service.js";
-export { InsufficientCreditsError, getBalance, grantCredits, spendCredits, refundCredits } from "./credit-service.js";
+export { ProjectLockedError, accessFor, presentProject, serveProject, requireUnlocked } from "./access.js";
 export { getStatus as getSubscriptionStatus, isPremium, activateFromPayment } from "./subscription-service.js";
 export { settlePayment } from "./settlement.js";

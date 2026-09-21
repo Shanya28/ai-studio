@@ -2,9 +2,8 @@ import pg from "pg";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
-import type { Store, User, PaymentRow, CreditLedgerEntry, SubscriptionRow, PaymentStatus, PaymentProviderId } from "./index.js";
+import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
-import { creditBalance } from "../domain/billing.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -34,12 +33,9 @@ export function pgStore(connectionString: string): Store {
   const pool = new pg.Pool({ connectionString, max: 10 });
   const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, createdAt: r.created_at.toISOString() });
   const toPayment = (r: any): PaymentRow => ({
-    id: r.id, userId: r.user_id, kind: r.kind, planCode: r.plan_code, period: r.period, packId: r.pack_id,
+    id: r.id, userId: r.user_id, kind: r.kind, planCode: r.plan_code, period: r.period, projectId: r.project_id,
     amountFcfa: r.amount_fcfa, provider: r.provider, providerRef: r.provider_ref, status: r.status, method: r.method,
     createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(),
-  });
-  const toLedgerEntry = (r: any): CreditLedgerEntry => ({
-    id: String(r.id), userId: r.user_id, delta: r.delta, reason: r.reason, paymentId: r.payment_id, createdAt: r.created_at.toISOString(),
   });
   return {
     async createUser(u) {
@@ -65,7 +61,7 @@ export function pgStore(connectionString: string): Store {
     },
     async deleteUser(id) {
       // Les autres tables ont "on delete cascade"/"on delete set null" vers users(id) : une
-      // seule suppression ici nettoie projects, subscriptions, payments, credit_ledger,
+      // seule suppression ici nettoie projects, subscriptions, payments,
       // password_resets, et anonymise ai_calls (voir schema.sql).
       await pool.query(`delete from users where id=$1`, [id]);
     },
@@ -156,9 +152,9 @@ export function pgStore(connectionString: string): Store {
     async createPayment(p) {
       const paymentId = Math.random().toString(36).slice(2, 12);
       const { rows } = await pool.query(
-        `insert into payments (id, user_id, kind, plan_code, period, pack_id, amount_fcfa, provider, provider_ref, status, method)
+        `insert into payments (id, user_id, kind, plan_code, period, project_id, amount_fcfa, provider, provider_ref, status, method)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
-        [paymentId, p.userId, p.kind, p.planCode, p.period, p.packId, p.amountFcfa, p.provider, p.providerRef, p.status, p.method]
+        [paymentId, p.userId, p.kind, p.planCode, p.period, p.projectId, p.amountFcfa, p.provider, p.providerRef, p.status, p.method]
       );
       return toPayment(rows[0]);
     },
@@ -179,34 +175,6 @@ export function pgStore(connectionString: string): Store {
     async listPayments(userId, limit = 50) {
       const { rows } = await pool.query(`select * from payments where user_id=$1 order by created_at desc limit $2`, [userId, limit]);
       return rows.map(toPayment);
-    },
-
-    async getCreditBalance(userId) {
-      const { rows } = await pool.query(`select delta from credit_ledger where user_id=$1`, [userId]);
-      // Un seul endroit calcule le solde (voir domain/billing.ts), que la source soit
-      // la mémoire ou Postgres : pas d'arithmétique dupliquée en SQL.
-      return creditBalance(rows as { delta: number }[]);
-    },
-    async spendCredits(userId, delta, reason) {
-      const { rows } = await pool.query(
-        `with bal as (select coalesce(sum(delta),0) as b from credit_ledger where user_id=$1)
-         insert into credit_ledger (user_id, delta, reason)
-         select $1, $2, $3 from bal where bal.b >= $4
-         returning id`,
-        [userId, -delta, reason, delta]
-      );
-      return rows.length > 0;
-    },
-    async addCreditLedgerEntry(e) {
-      const { rows } = await pool.query(
-        `insert into credit_ledger (user_id, delta, reason, payment_id) values ($1,$2,$3,$4) returning *`,
-        [e.userId, e.delta, e.reason, e.paymentId]
-      );
-      return toLedgerEntry(rows[0]);
-    },
-    async listCreditLedger(userId, limit = 50) {
-      const { rows } = await pool.query(`select * from credit_ledger where user_id=$1 order by created_at desc limit $2`, [userId, limit]);
-      return rows.map(toLedgerEntry);
     },
 
     async claimWebhookEvent(provider: PaymentProviderId, eventId, paymentId) {

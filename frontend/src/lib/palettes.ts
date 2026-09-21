@@ -22,7 +22,7 @@ export const EVENT_TYPES: TypeDef[] = [
 export const fcfa = (n: number | null | undefined): string =>
   new Intl.NumberFormat("fr-FR").format(Math.round((n || 0) / 500) * 500) + " FCFA";
 
-/** Prix exact (abonnements, packs de crédits) : jamais arrondi au multiple de 500 comme fcfa(),
+/** Prix exact (offre Créatrice, projet à l'unité) : jamais arrondi au multiple de 500 comme fcfa(),
     qui est fait pour des budgets estimés, pas pour un montant contractuel comme 3 900 FCFA. */
 export const priceFcfa = (n: number): string => `${new Intl.NumberFormat("fr-FR").format(n)} FCFA`;
 

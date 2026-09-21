@@ -56,7 +56,7 @@ export function Dashboard(): string {
   return `<div class="shell">${Side("dashboard")}<main class="main">
     <div class="topline"><h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)}</h1>
       <div style="display:flex;gap:10px;align-items:center">
-        <button class="credit-pill" data-go="subscription">${state.billing ? state.billing.creditBalance : "…"} crédits</button>
+        <button class="credit-pill" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
         <button class="btn ghost sm" data-go="create">Choisir un studio moi-même</button>
       </div></div>
 

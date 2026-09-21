@@ -2,11 +2,10 @@ import { Router } from "express";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, rateLimit, type AuthedRequest } from "./middleware.js";
-import { getPricingConfig, planByCode, packById } from "../domain/pricing.js";
+import { getPricingConfig, planByCode, projectPrice } from "../domain/pricing.js";
 import { priceForPlan, yearlySavingsFcfa, yearlySavingsPercent } from "../domain/billing.js";
-import { paymentService, paymentProvider, settlePayment } from "../billing/index.js";
+import { paymentService, paymentProvider, settlePayment, accessFor } from "../billing/index.js";
 import { getStatus as getSubscriptionStatus } from "../billing/subscription-service.js";
-import { getBalance } from "../billing/credit-service.js";
 import { env } from "../env.js";
 
 export const billingRoutes = Router();
@@ -19,10 +18,10 @@ const writeLimit = rateLimit(120, 60 * 1000);
     de n'afficher que les moyens de paiement réellement câblés (voir checkout.ts : en mode
     momo_manual, seul MTN MoMo est proposé, pas Moov Money ni carte). */
 billingRoutes.get("/config", asyncRoute(async (_req, res) => {
-  const { plans, creditPacks } = getPricingConfig();
+  const { plans, projectPrices, freeFullProjects } = getPricingConfig();
   res.json({
     plans: plans.map((p) => ({ ...p, yearlySavingsFcfa: yearlySavingsFcfa(p), yearlySavingsPercent: yearlySavingsPercent(p) })),
-    creditPacks,
+    projectPrices, freeFullProjects,
     paymentProvider,
   });
 }));
@@ -31,10 +30,9 @@ billingRoutes.use(auth);
 
 billingRoutes.get("/me", billingReadLimit, asyncRoute(async (req: AuthedRequest, res) => {
   const sub = await getSubscriptionStatus(req.userId!);
-  const creditBalance = await getBalance(req.userId!);
   res.json({
     plan: sub.planCode, status: sub.status, startedAt: sub.startedAt, expiresAt: sub.expiresAt,
-    period: sub.period, creditBalance,
+    period: sub.period,
   });
 }));
 
@@ -46,8 +44,8 @@ const CheckoutBody = z.discriminatedUnion("kind", [
     method: z.enum(["mtn_momo", "moov_money", "card"]),
   }),
   z.object({
-    kind: z.literal("credit_pack"),
-    packId: z.string().min(1).max(40),
+    kind: z.literal("project"),
+    projectId: z.string().min(1).max(40),
     method: z.enum(["mtn_momo", "moov_money", "card"]),
   }),
 ]);
@@ -63,7 +61,7 @@ billingRoutes.post("/checkout", writeLimit, asyncRoute(async (req: AuthedRequest
   let amountFcfa: number;
   let planCode: "creator" | null = null;
   let period: "monthly" | "yearly" | null = null;
-  let packId: string | null = null;
+  let projectId: string | null = null;
   let description: string;
 
   if (body.kind === "subscription") {
@@ -71,16 +69,20 @@ billingRoutes.post("/checkout", writeLimit, asyncRoute(async (req: AuthedRequest
     amountFcfa = priceForPlan(plan, body.period);
     planCode = body.planCode;
     period = body.period;
-    description = `Offre Creator, ${body.period === "monthly" ? "mensuelle" : "annuelle"}`;
+    description = `Offre Créatrice, ${body.period === "monthly" ? "mensuelle" : "annuelle"}`;
   } else {
-    const pack = packById(body.packId);
-    amountFcfa = pack.priceFcfa;
-    packId = body.packId;
-    description = pack.label;
+    // Déblocage d'un projet : le sien, encore verrouillé, et d'un studio qui se paie (Beauty non).
+    const project = await store.getProject(body.projectId, req.userId!);
+    if (!project) return res.status(404).json({ error: "Projet introuvable" });
+    const access = await accessFor(req.userId!, project);
+    if (access.unlocked) return res.status(400).json({ error: "Ce projet est déjà débloqué" });
+    amountFcfa = projectPrice(project.studio);
+    projectId = project.id;
+    description = `Projet ${project.studio === "event" ? "Event" : "Brand"} « ${project.title} »`;
   }
 
   const payment = await store.createPayment({
-    userId: req.userId!, kind: body.kind, planCode, period, packId,
+    userId: req.userId!, kind: body.kind, planCode, period, projectId,
     amountFcfa, provider: paymentProvider, providerRef: null, status: "pending", method: body.method,
   });
   const session = await paymentService.startCheckout({

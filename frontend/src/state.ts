@@ -21,10 +21,9 @@ export const state: AppState = {
   payments: [], paymentsLoaded: false,
   adminPending: [], adminPendingLoaded: false, adminPendingLoading: false,
   checkout: {
-    kind: null, planCode: null, period: "monthly", packId: null, method: null,
+    kind: null, planCode: null, period: "monthly", projectId: null, projectTitle: null, projectStudio: null, method: null,
     paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, status: null, busy: false, error: null,
   },
-  creditGate: null,
   publicInvite: null, publicInviteSlug: null, publicInviteError: null, publicRsvpDone: false,
   resetPassword: { token: null, password: "", busy: false, error: null, done: false },
   accountDelete: { password: "", confirming: false, busy: false, error: null },
