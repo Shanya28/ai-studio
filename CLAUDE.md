@@ -13,7 +13,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 | Partie | État |
 | --- | --- |
 | `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public. |
-| `backend/` | API réelle en TypeScript. Compile, 75 tests passent. Couche IA branchée sur l'API Anthropic (texte) et OpenAI gpt-image-1 (images), avec un fournisseur factice quand la clé manque. Chaque appel Anthropic est écrit dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
+| `backend/` | API réelle en TypeScript. Compile, 75 tests passent. Couche IA branchée sur l'API Anthropic (texte) et Cloudflare Workers AI, FLUX.1 schnell (images), avec un fournisseur factice quand la clé manque. Chaque appel Anthropic est écrit dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
 | Liaison des deux | Faite, diffusion en flux comprise : l'écran de génération suit les modules au fur et à mesure qu'ils arrivent, plus une attente chronométrée. |
 
 ## Commandes
@@ -31,7 +31,7 @@ npm run build        # tsc -b && vite build
 npm run typecheck
 ```
 
-Sans `ANTHROPIC_API_KEY` le backend tourne en mode maquette, sans `DATABASE_URL` il stocke en mémoire, sans `OPENAI_API_KEY` les moodboards et packagings retombent sur la scène SVG. Les trois modes sont annoncés sur `GET /health`.
+Sans `ANTHROPIC_API_KEY` le backend tourne en mode maquette, sans `DATABASE_URL` il stocke en mémoire, sans `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` les moodboards et packagings retombent sur la scène SVG. Les trois modes sont annoncés sur `GET /health`.
 
 ## Règle d'architecture qui ne se négocie pas
 
@@ -72,8 +72,8 @@ backend/src/
   ai/schemas.ts              contrats Zod de toutes les sorties
   ai/client.ts               appel Anthropic, outil forcé, validation, réparation, coût
   ai/mock.ts                 fournisseur factice conforme aux schémas
-  ai/images.ts               generateImage() : appelle OpenAI (gpt-image-1) si OPENAI_API_KEY
-                               est renseignée, renvoie null sinon (repli SVG, voir plus bas)
+  ai/images.ts               generateImage() : appelle Cloudflare Workers AI (FLUX.1 schnell) si
+                               les identifiants Cloudflare sont renseignés, null sinon (repli SVG)
   ai/orchestrator.ts         brief, modules en parallèle, derive(), assistant, createProjectStreaming()
   ai/prompts/                règles maison et un fichier par studio
   domain/                    argent, quantités, progression
@@ -91,9 +91,9 @@ evals/                       jeu d'évaluations de pertinence (npm run eval), di
 
 `POST /projects` reste synchrone (utilisé tel quel par les tests et par tout appelant qui veut juste le résultat final). `POST /projects/stream` fait la même création mais répond en NDJSON, un événement `{type:"project"}` dès que le brief est lu, un `{type:"module", name}` à chaque module qui arrive, un `{type:"done"}` à la fin. `frontend/src/lib/api.ts` (`apiStream`) et `frontend/src/views/create.ts` (`submitCreate`) sont les seuls consommateurs ; `frontend/src/views/generating.ts` colore chaque carte selon l'état réel plutôt qu'un minutage fixe.
 
-**Images.** `ai/images.ts` appelle l'API Images d'OpenAI (`gpt-image-1`, qualité `low`, 1024×1024) une fois par projet (moodboard en Event, packaging en Brand), avec `OPENAI_API_KEY`. Sans clé, sur une erreur réseau ou une réponse inattendue, `generateImage()` renvoie `null` plutôt que de faire échouer la génération du projet : la photo est un bonus, jamais une dépendance dure. La réponse OpenAI (base64 ou URL) est stockée telle quelle dans `modules.moodboardImage.url` / `modules.packagingImage.url` (une image en base64 est une URI `data:` assez lourde dans le JSON du projet : acceptable pour ce projet, à surveiller si le volume de projets grandit). Le frontend (`lib/svg.ts`, fonction `photoOr`) affiche la vraie photo si elle existe, sinon la scène SVG habituelle.
+**Images.** `ai/images.ts` appelle Cloudflare Workers AI (modèle `@cf/black-forest-labs/flux-1-schnell`, 4 étapes, appel REST classique sans Worker à déployer) une fois par projet (moodboard en Event, packaging en Brand), avec `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_API_TOKEN`. Choisi à la place d'OpenAI (gpt-image-1, payant) pour son palier gratuit récurrent : 10 000 neurons par jour, une image 1024×1024 en coûte environ 19, soit ~500 images par jour, et Cloudflare s'engage à ne pas entraîner ses modèles sur le contenu envoyé ni à le conserver (contrairement au palier gratuit de Gemini, qui n'offre d'ailleurs aucun modèle image). Sans identifiants, sur une erreur réseau ou une réponse inattendue, `generateImage()` renvoie `null` plutôt que de faire échouer la génération du projet : la photo est un bonus, jamais une dépendance dure. L'image (JPEG en base64) est stockée en URI `data:` dans `modules.moodboardImage.url` / `modules.packagingImage.url` (assez lourde dans le JSON du projet : acceptable pour ce projet, à surveiller si le volume de projets grandit). Le frontend (`lib/svg.ts`, fonction `photoOr`) affiche la vraie photo si elle existe, sinon la scène SVG habituelle.
 
-**Journal des appels modèle.** `ai/client.ts` (`onUsage`) signale chaque appel (module, latence, jetons, coût, `userId`) ; `projects.routes.ts` branche ce signal sur `store.recordAiCall()` au démarrage. En Postgres, chaque appel est une ligne dans `ai_calls`. En mémoire, `recordAiCall()` ne fait rien : le suivi léger de `GET /projects/_usage/recent` reste servi par le cache en mémoire de `ai/client.ts` (`getUsage()`), qui existait déjà et n'a pas besoin de la base pour un process qui ne persiste rien de toute façon. Les appels images (OpenAI) ne passent pas encore par ce journal, seuls les appels Anthropic sont couverts.
+**Journal des appels modèle.** `ai/client.ts` (`onUsage`) signale chaque appel (module, latence, jetons, coût, `userId`) ; `projects.routes.ts` branche ce signal sur `store.recordAiCall()` au démarrage. En Postgres, chaque appel est une ligne dans `ai_calls`. En mémoire, `recordAiCall()` ne fait rien : le suivi léger de `GET /projects/_usage/recent` reste servi par le cache en mémoire de `ai/client.ts` (`getUsage()`), qui existait déjà et n'a pas besoin de la base pour un process qui ne persiste rien de toute façon. Les appels images (Cloudflare) ne passent pas encore par ce journal, seuls les appels Anthropic sont couverts.
 
 **Jeu d'évaluations (`npm run eval`).** Distinct de `npm test` : les tests vérifient qu'une sortie fabriquée à la main respecte un schéma ou un calcul, l'évaluation juge une vraie génération de bout en bout (mode maquette ou modèle réel selon l'environnement) sur trois axes : budget cohérent, quantités proportionnelles au nombre d'invitées, ton respecté. Les garde-fous déterministes (`evals/guardrails.ts`) tournent toujours et font échouer la commande s'ils cassent. Le jugement de pertinence (`evals/judge.ts`, cohérence et ton notés sur 5 par le modèle) ne tourne qu'avec `ANTHROPIC_API_KEY` : sans clé, il est annoncé comme ignoré plutôt que de renvoyer un score fabriqué et trompeur. En construisant ces garde-fous, deux défauts réels du fournisseur factice sont apparus et ont été corrigés : `fabricate()` (dans `ai/mock.ts`) donnait le même texte et le même nombre à chaque élément d'un tableau (les trois noms de marque proposés étaient identiques), et son repli pour la liste de courses beauté ignorait le budget annoncé.
 

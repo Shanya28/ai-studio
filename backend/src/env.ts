@@ -5,7 +5,8 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET ?? "dev-secret-change-me",
   anthropicKey: process.env.ANTHROPIC_API_KEY ?? "",
   model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5",
-  openaiApiKey: process.env.OPENAI_API_KEY ?? "",
+  cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID ?? "",
+  cloudflareApiToken: process.env.CLOUDFLARE_API_TOKEN ?? "",
   databaseUrl: process.env.DATABASE_URL ?? "",
   publicBaseUrl: process.env.PUBLIC_BASE_URL ?? "http://localhost:3000",
   /** Origine du frontend (routage par hash, voir frontend/src/state.ts), pour construire le
@@ -30,6 +31,6 @@ export const env = {
 /** Modes assumés : réel si la clé/config existe, maquette ou manuel sinon. Jamais d'échec silencieux. */
 export const aiMode = env.anthropicKey ? "anthropic" : "mock";
 export const storeMode = env.databaseUrl ? "postgres" : "memory";
-export const imageMode = env.openaiApiKey ? "openai" : "mock";
+export const imageMode = env.cloudflareAccountId && env.cloudflareApiToken ? "cloudflare" : "mock";
 export const paymentMode = env.kkiapaySecret ? "kkiapay" : env.momoManualNumber ? "momo_manual" : "sandbox";
 export const emailMode = env.resendApiKey ? "resend" : "mock";

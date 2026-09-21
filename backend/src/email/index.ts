@@ -1,6 +1,6 @@
 /**
  * Envoi d'email transactionnel via l'API HTTP de Resend (pas de SDK, un simple fetch, dans le
- * même esprit que ai/images.ts pour OpenAI). Sans RESEND_API_KEY, sendEmail() n'envoie rien et
+ * même esprit que ai/images.ts pour Cloudflare). Sans RESEND_API_KEY, sendEmail() n'envoie rien et
  * journalise le contenu à la place : mode maquette, comme l'IA et les images, jamais un échec
  * silencieux ni une exception qui remonterait jusqu'à l'appelant.
  */

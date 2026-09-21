@@ -1,7 +1,10 @@
 /**
- * Génération d'images pour les moodboards et le packaging, via l'API Images d'OpenAI
- * (gpt-image-1). Anthropic ne génère pas d'images, d'où ce second fournisseur, activé
- * uniquement si OPENAI_API_KEY est renseignée.
+ * Génération d'images pour les moodboards et le packaging, via Cloudflare Workers AI
+ * (modèle FLUX.1 schnell, open source). Anthropic ne génère pas d'images, d'où ce second
+ * fournisseur, activé uniquement si CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN sont
+ * renseignés. Choisi pour son palier gratuit récurrent (10 000 neurons par jour, environ
+ * 500 images en 1024×1024) et parce que Cloudflare n'entraîne pas ses modèles sur les
+ * données envoyées ni ne les conserve.
  *
  * Sans clé, generateImage() renvoie null et l'appelant retombe sur la scène SVG (jamais une
  * image de banque figée, voir la règle correspondante dans CLAUDE.md). Un échec réseau ou une
@@ -14,26 +17,26 @@ export interface GeneratedImage {
   url: string;
 }
 
-const OPENAI_IMAGES_URL = "https://api.openai.com/v1/images/generations";
+const MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const imagesUrl = (accountId: string) => `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${MODEL}`;
 
 /** Pure et testable sans réseau : ce que fetch() renvoie une fois décodé. */
-export function parseImageResponse(body: { data?: { url?: string; b64_json?: string }[] }): GeneratedImage | null {
-  const item = body.data?.[0];
-  if (item?.url) return { url: item.url };
-  if (item?.b64_json) return { url: `data:image/png;base64,${item.b64_json}` };
+export function parseImageResponse(body: { result?: { image?: string } }): GeneratedImage | null {
+  const image = body.result?.image;
+  if (typeof image === "string" && image.length > 0) return { url: `data:image/jpeg;base64,${image}` };
   return null;
 }
 
 export async function generateImage(prompt: string): Promise<GeneratedImage | null> {
-  if (!env.openaiApiKey) return null;
+  if (!env.cloudflareAccountId || !env.cloudflareApiToken) return null;
   try {
-    const res = await fetch(OPENAI_IMAGES_URL, {
+    const res = await fetch(imagesUrl(env.cloudflareAccountId), {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.openaiApiKey}` },
-      body: JSON.stringify({ model: "gpt-image-1", prompt, size: "1024x1024", quality: "low", n: 1 }),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.cloudflareApiToken}` },
+      body: JSON.stringify({ prompt, steps: 4 }),
     });
     if (!res.ok) {
-      console.error(`Génération d'image refusée par OpenAI (${res.status}) : ${await res.text().catch(() => "")}`);
+      console.error(`Génération d'image refusée par Cloudflare (${res.status}) : ${await res.text().catch(() => "")}`);
       return null;
     }
     return parseImageResponse(await res.json());

@@ -37,7 +37,7 @@ const isMain = process.argv[1]?.endsWith("index.ts") || process.argv[1]?.endsWit
 if (isMain) {
   createApp().listen(env.port, () => {
     console.log(`AI Studio API sur http://localhost:${env.port}`);
-    console.log(`Modèle : ${aiMode === "anthropic" ? env.model : "maquette (pas de clé API)"} | Stockage : ${storeMode} | Images : ${imageMode === "openai" ? "OpenAI (gpt-image-1)" : "maquette (repli SVG)"} | Paiements : ${paymentMode}`);
+    console.log(`Modèle : ${aiMode === "anthropic" ? env.model : "maquette (pas de clé API)"} | Stockage : ${storeMode} | Images : ${imageMode === "cloudflare" ? "Cloudflare Workers AI (FLUX.1 schnell)" : "maquette (repli SVG)"} | Paiements : ${paymentMode}`);
   });
   // Jamais dans createApp() : un minuteur créé à chaque appel (les tests appellent createApp()
   // des dizaines de fois) fuirait d'une exécution à l'autre sans jamais être arrêté.

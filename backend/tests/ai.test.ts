@@ -103,14 +103,14 @@ test("une opération interdite ne passe pas la validation", () => {
   assert.equal(S.PatchOpSchema.safeParse({ op: "scalePrices", factor: 1.3 }).success, true);
 });
 
-test("la réponse OpenAI Images se décode en URL exploitable, base64 comme URL directe", () => {
-  assert.deepEqual(parseImageResponse({ data: [{ b64_json: "QUJD" }] }), { url: "data:image/png;base64,QUJD" });
-  assert.deepEqual(parseImageResponse({ data: [{ url: "https://exemple.test/photo.png" }] }), { url: "https://exemple.test/photo.png" });
-  assert.equal(parseImageResponse({ data: [{}] }), null);
+test("la réponse Cloudflare Workers AI se décode en URI data exploitable", () => {
+  assert.deepEqual(parseImageResponse({ result: { image: "QUJD" } }), { url: "data:image/jpeg;base64,QUJD" });
+  assert.equal(parseImageResponse({ result: { image: "" } }), null);
+  assert.equal(parseImageResponse({ result: {} }), null);
   assert.equal(parseImageResponse({}), null);
 });
 
-test("sans OPENAI_API_KEY, generateImage ne fait aucun appel réseau et renvoie null", async () => {
+test("sans identifiants Cloudflare, generateImage ne fait aucun appel réseau et renvoie null", async () => {
   assert.equal(await generateImage("une photo de test"), null);
 });
 
