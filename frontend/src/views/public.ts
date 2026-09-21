@@ -16,6 +16,7 @@ export function Public(): string {
       : `<div class="rsvp"><h3>Tu viens ?</h3><p>Réponds en deux secondes, sans créer de compte.</p>
       <input id="rsvp-name" placeholder="Ton prénom">
       <input id="rsvp-email" type="email" placeholder="Email (optionnel, pour recevoir le rappel)" style="margin-top:8px">
+      <div class="hp-field" aria-hidden="true"><label>Site web<input id="rsvp-website" tabindex="-1" autocomplete="off"></label></div>
       <div class="rsvp-btns"><button class="y" data-rsvp-answer="Vient">Je viens</button>
         <button data-rsvp-answer="Peut-être">Peut-être</button>
         <button data-rsvp-answer="Ne vient pas">Je ne peux pas</button></div></div>`}
@@ -24,8 +25,8 @@ export function Public(): string {
   </div></div>`;
 }
 
-export async function submitPublicRsvp(p: Project, name: string, status: GuestStatus, email?: string): Promise<Project> {
+export async function submitPublicRsvp(p: Project, name: string, status: GuestStatus, email?: string, website?: string): Promise<Project> {
   const slug = (p.link || "").replace(/^i\//, "");
-  await api(`/public/i/${slug}/rsvp`, { method: "POST", body: { name, status, email: email || undefined } });
+  await api(`/public/i/${slug}/rsvp`, { method: "POST", body: { name, status, email: email || undefined, website: website || undefined } });
   return refreshProject(p.id);
 }

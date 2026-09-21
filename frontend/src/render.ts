@@ -21,6 +21,7 @@ import { Cookies } from "./views/legal-cookies";
 import { Refund } from "./views/legal-refund";
 import { ResetPassword } from "./views/reset-password";
 import { AdminPayments } from "./views/admin-payments";
+import { NotFound } from "./views/not-found";
 
 /* ---------- RENDER ---------- */
 export function render(): void {
@@ -35,7 +36,7 @@ export function render(): void {
               v === "subscription" ? Subscription() :
                 v === "cgu" ? Terms() : v === "confidentialite" ? Privacy() : v === "cookies" ? Cookies() : v === "remboursement" ? Refund() :
                   v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? AdminPayments() :
-                    Project();
+                    v === "project" ? Project() : NotFound();
   if (v === "landing" && !state.heroLock) state.heroTimer = setInterval(() => {
     const o = STUDIOS.map(x => x.id); state.hero = o[(o.indexOf(state.hero || "event") + 1) % o.length]!; render();
   }, 5200);

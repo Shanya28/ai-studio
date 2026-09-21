@@ -115,6 +115,27 @@ La feuille de route initiale (câbler le frontend, l'extraire en projet Vite, di
 - Le minuteur de rappels ne survit pas à une mise en veille du serveur (plan gratuit Render par exemple) : suffisant pour un service à faible volume, un déclencheur externe (cron HTTP) serait plus robuste si ça devient un problème réel.
 - Un onglet déjà ouvert ne voit pas un changement survenu côté serveur (ex. un rappel envoyé par le minuteur) tant que la page n'est pas rechargée ou renavigée : aucun sondage ni websocket, cohérent avec le reste de l'appli.
 
+## Routage par hash : piège récurrent
+
+Toute route spéciale (regex sur `location.hash` en dehors du motif générique `#/[a-z-]+`, voir
+`#/i/:slug` et `#/reset-password?token=...` dans `state.ts`) doit être gérée **dans
+`restoreFromHash()`**, jamais seulement dans le `init()` de `main.ts`. Changer `location.hash`
+sur une page déjà chargée ne déclenche qu'un `popstate` (donc `restoreFromHash()`), jamais un
+vrai rechargement : un lien géré uniquement au démarrage semble fonctionner en test manuel
+(ouverture d'un nouvel onglet) mais échoue silencieusement si l'appli tournait déjà dans l'onglet
+visé — deux régressions réelles de ce type ont été trouvées et corrigées ainsi cette session.
+Si la route porte un identifiant dynamique (slug, jeton), `hashFor()` doit aussi savoir le
+reconstruire, sinon `syncInitialHash()` l'efface silencieusement de l'URL au premier rendu.
+
+## Divers
+
+- Catch-all de `render.ts` : un hash bien formé mais inconnu affiche `NotFound()`
+  (`frontend/src/views/not-found.ts`), pas le tableau de bord par défaut.
+- Formulaires RSVP publics (`views/public.ts`, `views/invite.ts`) : honeypot (`.hp-field`,
+  champ `website`) contre les robots basiques, vérifié côté serveur dans `public.routes.ts`
+  (un champ rempli renvoie un faux succès sans rien écrire). Pas de CAPTCHA : le rate-limiting
+  existant suffisait, éviter un tiers qui contredirait la politique « zéro tracker ».
+
 ## À ne pas faire
 
 - Ne pas réintroduire une barre de conversation flottante.

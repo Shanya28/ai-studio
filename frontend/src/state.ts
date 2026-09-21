@@ -74,7 +74,12 @@ export function setRenderFn(fn: () => void): void { renderFn = fn; }
     une vraie adresse partageable. Reste du hash-routing plutôt qu'un vrai chemin : aucune
     réécriture serveur à prévoir chez qui héberge le build statique. */
 function hashFor(v: string, tab: string): string {
-  return v === "project" && state.current ? `#/project/${state.current}/${tab}` : `#/${v}`;
+  if (v === "project" && state.current) return `#/project/${state.current}/${tab}`;
+  // Sans ce cas, syncInitialHash() (plus bas) réécrirait #/i/:slug en #/invite tout court dès
+  // le chargement : lien plus partageable, et un rechargement ensuite resterait bloqué sur
+  // "Chargement…" (le slug ayant disparu, rien ne redéclenche loadPublicInvite()).
+  if (v === "invite" && state.publicInviteSlug) return `#/i/${state.publicInviteSlug}`;
+  return `#/${v}`;
 }
 
 /** À appeler une fois au chargement, après avoir fixé state.view (restoreFromHash() ou la
@@ -105,16 +110,18 @@ export function go(v: string, tab?: string): void {
 
 /** Reconstruit l'état depuis le hash courant (chargement initial et retour/avance
     navigateur, voir main.ts) : jamais appelé depuis go() lui-même, qui vient de pousser ce
-    même hash, pour ne pas se re-déclencher en boucle. Ne gère pas #/i/:slug (invitation
-    publique, sans compte) : voir loadPublicInvite(), appelé séparément par main.ts avant
-    même de savoir si une session existe. */
+    même hash, pour ne pas se re-déclencher en boucle. */
 export function restoreFromHash(): boolean {
   const h = location.hash;
-  // Géré ici et pas seulement dans main.ts (comme #/i/:slug) : sinon un clic sur le lien de
-  // réinitialisation pendant que l'appli tourne déjà dans cet onglet ne change que le hash
-  // (navigation dans le document, pas un vrai rechargement) et popstate ne le reconnaît pas.
+  // #/reset-password et #/i/:slug gérés ici et pas seulement dans main.ts : sinon cliquer sur
+  // l'un de ces liens pendant que l'appli tourne déjà dans cet onglet ne change que le hash
+  // (navigation dans le document, pas un vrai rechargement) et popstate ne le reconnaît pas
+  // (constaté en testant : le lien d'invitation copié depuis "Voir la page" ouvrait la
+  // landing page au lieu de l'invitation quand l'appli était déjà chargée dans l'onglet cible).
   let m = h.match(/^#\/reset-password\?token=([^&]+)$/);
   if (m) { openResetPassword(m[1]!); return true; }
+  m = h.match(/^#\/i\/([^/]+)$/);
+  if (m) { loadPublicInvite(m[1]!); return true; }
   m = h.match(/^#\/project\/([^/]+)\/([^/]+)$/);
   if (m) {
     if (!authToken()) { state.authNext = "project"; state.authTab = m[2]!; state.view = "auth"; return true; }

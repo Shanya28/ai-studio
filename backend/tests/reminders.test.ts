@@ -74,3 +74,16 @@ test("RSVP public : l'invitée peut laisser son email elle-même, sans que l'org
   const p = await call(`/projects/${created.body.id}`, { headers: auth });
   assert.equal(p.body.guestList[0].email, "ines@example.com");
 });
+
+test("RSVP public : le honeypot rempli renvoie un faux succès sans rien écrire", async (t) => {
+  await start(); t.after(stop);
+  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "honeypot@example.com", password: "motdepasse1" }) });
+  const auth = { Authorization: `Bearer ${reg.body.token}` };
+  const created = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
+  const slug = created.body.link.replace(/^i\//, "");
+
+  const spam = await call(`/public/i/${slug}/rsvp`, { method: "POST", body: JSON.stringify({ name: "Robot", status: "Vient", website: "http://spam.example" }) });
+  assert.equal(spam.status, 201); // même réponse qu'un vrai succès : ne jamais indiquer au robot qu'il est repéré
+  const p = await call(`/projects/${created.body.id}`, { headers: auth });
+  assert.equal(p.body.guestList.length, 0); // mais rien n'a été écrit
+});

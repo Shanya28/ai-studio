@@ -526,3 +526,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opac
 .site-footer .sf-links{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 .site-footer .sf-links a{color:var(--gris)}
 .site-footer .sf-links a:hover{color:var(--encre)}
+
+/* Honeypot anti-spam (formulaires RSVP publics) : invisible et hors du parcours clavier pour
+   une vraie visiteuse, mais présent dans le DOM pour qu'un robot basique le remplisse quand
+   même. display:none est parfois ignoré par ces robots, d'où position hors écran plutôt. */
+.hp-field{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}

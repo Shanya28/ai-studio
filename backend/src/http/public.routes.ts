@@ -23,13 +23,18 @@ publicRoutes.get("/i/:slug", asyncRoute(async (req, res) => {
 }));
 
 publicRoutes.post("/i/:slug/rsvp", rsvpLimit, asyncRoute(async (req, res) => {
-  const { name, status, email } = z.object({
+  const { name, status, email, website } = z.object({
     name: z.string().min(1).max(40),
     status: z.enum(["Vient", "Peut-être", "Ne vient pas"]),
     // Optionnel : si l'invitée le laisse, elle reçoit directement le rappel programmé par
     // l'organisatrice sans que celle-ci ait à ressaisir chaque adresse à la main.
     email: z.string().email().max(120).optional(),
+    // Honeypot anti-spam : champ caché aux vraies visiteuses (CSS + aria-hidden côté
+    // frontend), qu'un robot basique remplit quand même. Rempli => réponse identique à un
+    // succès normal, mais rien n'est écrit, pour ne jamais indiquer au robot qu'il a été repéré.
+    website: z.string().max(200).optional(),
   }).parse(req.body);
+  if (website) return res.status(201).json({ ok: true, message: "C'est noté" });
   const p = await store.getProjectByLink(`i/${req.params.slug}`);
   if (!p) return res.status(404).json({ error: "Invitation introuvable" });
   const existing = p.guestList.find((g) => g.name.toLowerCase() === name.toLowerCase());

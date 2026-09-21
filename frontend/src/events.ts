@@ -135,7 +135,8 @@ document.addEventListener("click", async e => {
     const nm = ($("#rsvp-name") as HTMLInputElement).value.trim();
     if (!nm) return toast("Écris ton prénom d'abord");
     const email = ($("#rsvp-email") as HTMLInputElement | null)?.value.trim();
-    try { await submitPublicRsvp(p, nm, n.dataset.rsvpAnswer as GuestStatus, email); state.rsvpDone = true; }
+    const website = ($("#rsvp-website") as HTMLInputElement | null)?.value.trim();
+    try { await submitPublicRsvp(p, nm, n.dataset.rsvpAnswer as GuestStatus, email, website); state.rsvpDone = true; }
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
@@ -144,7 +145,8 @@ document.addEventListener("click", async e => {
     const nm = ($("#pub-rsvp-name") as HTMLInputElement).value.trim();
     if (!nm) return toast("Écris ton prénom d'abord");
     const email = ($("#pub-rsvp-email") as HTMLInputElement | null)?.value.trim();
-    try { await submitInviteRsvp(slug, nm, n.dataset.pubRsvp as GuestStatus, email); state.publicRsvpDone = true; }
+    const website = ($("#pub-rsvp-website") as HTMLInputElement | null)?.value.trim();
+    try { await submitInviteRsvp(slug, nm, n.dataset.pubRsvp as GuestStatus, email, website); state.publicRsvpDone = true; }
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
