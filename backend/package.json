@@ -8,8 +8,8 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/src/index.js",
-    "test": "tsx --test tests/*.test.ts",
-    "eval": "tsx evals/run.ts",
+    "test": "ANTHROPIC_API_KEY= CLOUDFLARE_ACCOUNT_ID= CLOUDFLARE_API_TOKEN= DATABASE_URL= RESEND_API_KEY= tsx --test tests/*.test.ts",
+    "eval": "CLOUDFLARE_ACCOUNT_ID= CLOUDFLARE_API_TOKEN= tsx evals/run.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
