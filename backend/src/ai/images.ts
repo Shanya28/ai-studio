@@ -3,8 +3,8 @@
  * (modèle FLUX.1 schnell, open source). Anthropic ne génère pas d'images, d'où ce second
  * fournisseur, activé uniquement si CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN sont
  * renseignés. Choisi pour son palier gratuit récurrent (10 000 neurons par jour, environ
- * 500 images en 1024×1024) et parce que Cloudflare n'entraîne pas ses modèles sur les
- * données envoyées ni ne les conserve.
+ * 170 images en 1024×1024 à 4 étapes) et parce que Cloudflare n'entraîne pas ses modèles
+ * sur les données envoyées ni ne les conserve.
  *
  * Sans clé, generateImage() renvoie null et l'appelant retombe sur la scène SVG (jamais une
  * image de banque figée, voir la règle correspondante dans CLAUDE.md). Un échec réseau ou une
