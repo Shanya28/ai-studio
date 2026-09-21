@@ -53,7 +53,7 @@ export type Project = {
   /** Réponses explicites de l'onboarding Beauty (studio "beauty" uniquement, ignorées
       ailleurs). null = non renseigné : voir beautyDelegated pour distinguer "je ne sais pas"
       (le modèle déduit du texte libre) de "tu décides pour moi" (le modèle choisit
-      librement une direction cohérente) — dans les deux cas le champ structuré reste null. */
+      librement une direction cohérente), dans les deux cas le champ structuré reste null. */
   peauChoisie: SkinType | null;
   cheveuxType: HairType | null;
   objectifsChoisis: string[] | null;

@@ -28,7 +28,7 @@ export function LegalShell(current: string, title: string, body: string): string
 
 export function Footer(): string {
   return `<footer class="site-footer">
-    <div>AI Studio for Girls — édité à titre individuel par Shanya Oniloude, Cotonou, Bénin. Contact : <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a></div>
+    <div>AI Studio for Girls, édité à titre individuel par Shanya Oniloude, Cotonou, Bénin. Contact : <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a></div>
     <div class="sf-links">
       <a href="#/cgu" data-go="cgu">Conditions d'utilisation</a>
       <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a>

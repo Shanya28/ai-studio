@@ -72,7 +72,7 @@ export function BeautyWizard(): string {
     return shell(steps, index, `
       <h1 class="hi">Sur quoi veux-tu travailler ?</h1><p class="sub">Conseil et organisation beauté, pas de diagnostic médical.</p>
       <div class="types" style="margin-top:20px">${BEAUTY_TYPES.map(t => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
-        <span>${t.emo}</span><b>${t.label}</b><small>${t.hint}</small></button>`).join("")}</div>
+        <b>${t.label}</b><small>${t.hint}</small></button>`).join("")}</div>
       ${nav(Boolean(d.type))}`);
   }
 
@@ -148,15 +148,15 @@ export function BeautyWizard(): string {
       ${suggestChips.length ? `<div class="chips">${suggestChips.map(c => `<button class="chip" data-add="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}</div>
     <div class="row2" style="margin-top:26px">
       <button class="chip" data-act="beauty-wizard-back">‹ Retour</button>
-      <button class="btn" id="go-generate">✨ Rendre ça réel</button>
+      <button class="btn" id="go-generate">Rendre ça réel</button>
     </div>`);
 }
 
 function shell(steps: string[], index: number, body: string): string {
   const modules = beautyModulesFor(state.draft.beautyFocus);
   const kit = `<div class="kit-panel">
-      <p class="kit-title">✨ Ton Beauty Studio</p>
-      <div class="kit-tiles">${modules.map(([, l, ic]) => `<div class="kit-tile"><span>${ic}</span><small>${esc(l)}</small></div>`).join("")}</div>
+      <p class="kit-title">Ton Beauty Studio</p>
+      <div class="kit-tiles">${modules.map(([, l]) => `<div class="kit-tile"><small>${esc(l)}</small></div>`).join("")}</div>
       <p class="kit-note">Généré ensemble, cohérent d'un bout à l'autre, modifiable après coup.</p>
     </div>`;
   return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">

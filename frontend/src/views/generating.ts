@@ -4,8 +4,8 @@ import { state, esc } from "../state";
 import { Side } from "./side";
 
 /** Liste des modules réellement attendus : pour Beauty, dépend du focus choisi dans le
-    wizard (voir Project.beautyFocus côté serveur) — jamais les dix systématiquement. */
-function modulesFor(studio: StudioId): [string, string, string][] {
+    wizard (voir Project.beautyFocus côté serveur), jamais les dix systématiquement. */
+function modulesFor(studio: StudioId): [string, string][] {
   return studio === "beauty" ? beautyModulesFor(state.draft.beautyFocus) : GEN_MODULES[studio];
 }
 
@@ -55,9 +55,9 @@ export function Generating(): string {
   return `<div class="shell">${Side("create")}<main class="main"><div class="gen-wrap">
     <h2 class="gen-read">${label ? `« ${esc(label)} »` : "Ton projet"} prend forme.</h2>
     <div class="gen-steps">${stepsHtml}</div>
-    <div class="gen-grid">${modules.map(([key, l, ic]) => {
+    <div class="gen-grid">${modules.map(([key, l]) => {
       const st = state.genStatus[key];
-      return `<div class="gen-card ${st || "pending"}"><i>${ic}</i><b>${esc(l)}</b>${st === "done" ? "<em>✓ reçu</em>" : st === "failed" ? "<em>indisponible</em>" : "<em>…</em>"}</div>`;
+      return `<div class="gen-card ${st || "pending"}"><b>${esc(l)}</b>${st === "done" ? "<em>✓ reçu</em>" : st === "failed" ? "<em>indisponible</em>" : "<em>…</em>"}</div>`;
     }).join("")}</div>
     <p class="sub" style="margin-top:22px">${done} sur ${modules.length} modules reçus. Ton projet s'ouvre dès que le dernier arrive…</p>
   </div></main></div>`;

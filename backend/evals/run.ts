@@ -19,12 +19,12 @@ function summarizeText(p: Awaited<ReturnType<typeof createProject>>): string {
 }
 
 function report(results: GuardrailResult[]): number {
-  for (const r of results) console.log(`  ${r.pass ? "✔" : "✘"} ${r.name}${r.detail ? " — " + r.detail : ""}`);
+  for (const r of results) console.log(`  ${r.pass ? "✔" : "✘"} ${r.name}${r.detail ? " : " + r.detail : ""}`);
   return results.filter((r) => !r.pass).length;
 }
 
 async function main() {
-  console.log(`Mode IA : ${aiMode}${aiMode === "mock" ? " — les notes de pertinence (coherence/tone) sont ignorées, seuls les garde-fous déterministes tournent" : ""}\n`);
+  console.log(`Mode IA : ${aiMode}${aiMode === "mock" ? " (les notes de pertinence coherence/tone sont ignorées, seuls les garde-fous déterministes tournent)" : ""}\n`);
   let failures = 0;
 
   console.log("=== catalogue Beauty : qualité des données curées ===");
@@ -47,7 +47,7 @@ async function main() {
 
     if (aiMode === "anthropic") {
       const score = await judge(c, p);
-      console.log(`  ~ jugement du modèle : cohérence ${score.coherence}/5, ton ${score.tone}/5 — ${score.comment}`);
+      console.log(`  ~ jugement du modèle : cohérence ${score.coherence}/5, ton ${score.tone}/5 : ${score.comment}`);
     } else {
       console.log("  ~ jugement du modèle : ignoré (pas de clé ANTHROPIC_API_KEY)");
     }

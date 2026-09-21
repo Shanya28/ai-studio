@@ -9,14 +9,14 @@ export const PALETTES: Record<PaletteKey, Palette> = {
 };
 
 export const EVENT_TYPES: TypeDef[] = [
-  { id: "birthday", emo: "🎂", label: "Anniversaire", hint: "18, 20, 25 ans…" },
-  { id: "girls", emo: "🎀", label: "Soirée entre filles", hint: "pyjama, ciné, jeux" },
-  { id: "baby", emo: "🍼", label: "Baby shower", hint: "future maman" },
-  { id: "bridal", emo: "💍", label: "Bridal shower", hint: "avant le mariage" },
-  { id: "brunch", emo: "🥐", label: "Brunch", hint: "matinée douce" },
-  { id: "grad", emo: "🎓", label: "Graduation", hint: "fin d'études" },
-  { id: "dinner", emo: "🍽️", label: "Dîner à thème", hint: "table dressée" },
-  { id: "other", emo: "✨", label: "Autre chose", hint: "décris-le toi-même" },
+  { id: "birthday", label: "Anniversaire", hint: "18, 20, 25 ans…" },
+  { id: "girls", label: "Soirée entre filles", hint: "pyjama, ciné, jeux" },
+  { id: "baby", label: "Baby shower", hint: "future maman" },
+  { id: "bridal", label: "Bridal shower", hint: "avant le mariage" },
+  { id: "brunch", label: "Brunch", hint: "matinée douce" },
+  { id: "grad", label: "Graduation", hint: "fin d'études" },
+  { id: "dinner", label: "Dîner à thème", hint: "table dressée" },
+  { id: "other", label: "Autre chose", hint: "décris-le toi-même" },
 ];
 
 export const fcfa = (n: number | null | undefined): string =>
@@ -45,24 +45,24 @@ export const DNA_PALETTE: Record<string, PaletteKey> = {
 export const BEAUTY_INK = PALETTES["rose-or"].c;
 
 export const STUDIOS: StudioDef[] = [
-  { id: "event", emo: "🎉", name: "Event Studio", desc: "Organiser un événement de A à Z." },
-  { id: "brand", emo: "🎀", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },
-  { id: "beauty", emo: "💄", name: "Beauty Studio", desc: "Routine, looks et préparation." },
+  { id: "event", name: "Event Studio", desc: "Organiser un événement de A à Z." },
+  { id: "brand", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },
+  { id: "beauty", name: "Beauty Studio", desc: "Routine, looks et préparation." },
 ];
 
 export const BRAND_TYPES: TypeDef[] = [
-  { id: "bijoux", emo: "💍", label: "Bijoux", hint: "colliers, bagues" },
-  { id: "mode", emo: "👗", label: "Mode", hint: "vêtements, accessoires" },
-  { id: "beaute", emo: "💄", label: "Beauté", hint: "soins, maquillage" },
-  { id: "food", emo: "🍰", label: "Food", hint: "pâtisserie, traiteur" },
-  { id: "deco", emo: "🕯️", label: "Déco", hint: "bougies, objets" },
-  { id: "digital", emo: "✨", label: "Digital", hint: "contenu, service" },
+  { id: "bijoux", label: "Bijoux", hint: "colliers, bagues" },
+  { id: "mode", label: "Mode", hint: "vêtements, accessoires" },
+  { id: "beaute", label: "Beauté", hint: "soins, maquillage" },
+  { id: "food", label: "Food", hint: "pâtisserie, traiteur" },
+  { id: "deco", label: "Déco", hint: "bougies, objets" },
+  { id: "digital", label: "Digital", hint: "contenu, service" },
 ];
 export const BEAUTY_TYPES: TypeDef[] = [
-  { id: "routine", emo: "🧴", label: "Routine", hint: "matin et soir" },
-  { id: "event", emo: "💫", label: "Préparer un événement", hint: "get ready plan" },
-  { id: "makeup", emo: "💄", label: "Nouveau look", hint: "maquillage" },
-  { id: "nails", emo: "💅", label: "Ongles & cheveux", hint: "idées et entretien" },
+  { id: "routine", label: "Routine", hint: "matin et soir" },
+  { id: "event", label: "Préparer un événement", hint: "get ready plan" },
+  { id: "makeup", label: "Nouveau look", hint: "maquillage" },
+  { id: "nails", label: "Ongles & cheveux", hint: "idées et entretien" },
 ];
 
 /* ---------- Onboarding Beauty : peau, cheveux, objectifs, temps, budget ----------
@@ -127,22 +127,22 @@ export const STUDIO_COPY: Record<StudioId, StudioCopy> = {
 /** Un module = un appel côté serveur (backend/src/ai/orchestrator.ts, specsFor()).
     Le nom (première valeur) doit correspondre exactement au nom d'événement NDJSON
     envoyé par /projects/stream, pour que l'écran de génération coche le bon module. */
-export const GEN_MODULES: Record<StudioId, [string, string, string][]> = {
+export const GEN_MODULES: Record<StudioId, [string, string][]> = {
   event: [
-    ["theme", "Thème", "✦"], ["mood", "Moodboard", "◈"], ["budgetSplit", "Budget", "₣"],
-    ["shopping", "Courses", "☑"], ["food", "Menu", "♨"], ["playlist", "Playlist", "♪"],
-    ["activities", "Activités", "✧"], ["schedule", "Planning", "◷"], ["messages", "Messages", "✎"],
-    ["checklist", "Checklist", "✓"], ["invitation", "Invitation", "✉"], ["moodboardImage", "Photo moodboard", "🖼"],
+    ["theme", "Thème"], ["mood", "Moodboard"], ["budgetSplit", "Budget"],
+    ["shopping", "Courses"], ["food", "Menu"], ["playlist", "Playlist"],
+    ["activities", "Activités"], ["schedule", "Planning"], ["messages", "Messages"],
+    ["checklist", "Checklist"], ["invitation", "Invitation"], ["moodboardImage", "Photo moodboard"],
   ],
   brand: [
-    ["strategy", "Positionnement", "✦"], ["names", "Noms", "✎"], ["visual", "Visuel", "◈"],
-    ["products", "Produits", "₣"], ["packaging", "Packaging", "▣"], ["social", "Instagram", "✉"],
-    ["launch", "Lancement", "✓"], ["packagingImage", "Photo packaging", "🖼"],
+    ["strategy", "Positionnement"], ["names", "Noms"], ["visual", "Visuel"],
+    ["products", "Produits"], ["packaging", "Packaging"], ["social", "Instagram"],
+    ["launch", "Lancement"], ["packagingImage", "Photo packaging"],
   ],
   beauty: [
-    ["profile", "Profil", "✦"], ["routine", "Routine", "☾"], ["hairCare", "Cheveux", "🌿"],
-    ["lipsCare", "Lèvres", "💋"], ["oralCare", "Dents", "🦷"], ["bodyCare", "Corps", "🧖"], ["selfCare", "Bien-être", "✨"],
-    ["looks", "Looks", "◈"], ["shopping", "Shopping", "₣"], ["getready", "Get ready", "◷"],
+    ["profile", "Profil"], ["routine", "Routine"], ["hairCare", "Cheveux"],
+    ["lipsCare", "Lèvres"], ["oralCare", "Dents"], ["bodyCare", "Corps"], ["selfCare", "Bien-être"],
+    ["looks", "Looks"], ["shopping", "Shopping"], ["getready", "Get ready"],
   ],
 };
 
@@ -151,7 +151,7 @@ export const GEN_MODULES: Record<StudioId, [string, string, string][]> = {
     modules par catégorie seulement si choisis à l'étape "Sur quoi veux-tu travailler ?".
     Utilisé partout où l'écran doit savoir QUELS modules attendre pour Beauty (écran de
     génération, aperçu Creative DNA, barre de progression du projet). */
-export function beautyModulesFor(focus: string[]): [string, string, string][] {
+export function beautyModulesFor(focus: string[]): [string, string][] {
   const always = new Set(["profile", "shopping", "getready"]);
   const wanted = new Set(focus.map((f) => BEAUTY_FOCUS_MODULE[f]).filter(Boolean));
   return GEN_MODULES.beauty.filter(([name]) => always.has(name) || wanted.has(name!));

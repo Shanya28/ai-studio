@@ -95,7 +95,7 @@ function nextStepPanel(p: ProjectType): string {
   // Pour Beauty, un module hors du focus choisi n'apparaît jamais dans p.modules ni
   // p.failed (jamais tenté) : il ne doit pas compter comme "à faire", sinon la progression
   // resterait bloquée sous 100% pour un focus étroit qui a pourtant tout généré avec succès.
-  const relevant = ([k]: [string, string, string]) => p.studio !== "beauty" || p.modules[k] !== undefined || p.failed.includes(k);
+  const relevant = ([k]: [string, string]) => p.studio !== "beauty" || p.modules[k] !== undefined || p.failed.includes(k);
   const modules = GEN_MODULES[p.studio].filter(([k]) => !k.toLowerCase().endsWith("image")).filter(relevant);
   const isDone = (k: string) => p.modules[k] != null && !p.failed.includes(k);
   const done = modules.filter(([k]) => isDone(k));
@@ -107,8 +107,8 @@ function nextStepPanel(p: ProjectType): string {
     <ul class="next-checklist">${modules.map(([k, l]) => `<li class="${isDone(k) ? "done" : next?.[0] === k ? "next" : ""}"><i></i>${esc(l)}</li>`).join("")}</ul>
     ${next ? `<div class="next-step-cta"><p>Prochaine étape : <b>${esc(next[1])}</b></p>
       <button class="btn sm" data-next-create="${next[0]}">Créer ${esc(next[1])} →</button></div>`
-      : `<p class="next-step-done">✨ Ton univers créatif est complet.</p>`}
-    <button class="btn ghost sm" data-act="board-create" style="margin-top:10px">✨ Créer depuis cet univers</button></div>`;
+      : `<p class="next-step-done">Ton univers créatif est complet.</p>`}
+    <button class="btn ghost sm" data-act="board-create" style="margin-top:10px">Créer depuis cet univers</button></div>`;
 }
 
 export function Project(): string {

@@ -5,7 +5,7 @@ export function Privacy(): string {
   <p>Cette page décrit précisément quelles données AI Studio for Girls traite, pourquoi, et avec qui elles sont partagées. Elle correspond à ce que le code fait réellement, pas à un modèle générique.</p>
 
   <h2>1. Qui est responsable de tes données</h2>
-  <p><strong>Shanya Oniloude</strong>, à titre individuel, Cotonou, Bénin — <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. C'est la personne à contacter pour toute question sur tes données ou pour exercer tes droits.</p>
+  <p><strong>Shanya Oniloude</strong>, à titre individuel, Cotonou, Bénin · <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. C'est la personne à contacter pour toute question sur tes données ou pour exercer tes droits.</p>
 
   <h2>2. Données collectées et pourquoi</h2>
   <table>

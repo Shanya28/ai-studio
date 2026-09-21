@@ -1,4 +1,4 @@
-# AI Studio for Girls — backend
+# AI Studio for Girls : backend
 
 API de l'atelier : authentification, projets, couche IA, pages d'invitation publiques.
 

@@ -1,6 +1,6 @@
 import type { Project, StudioId } from "../types";
 import { PALETTES, BEAUTY_INK, STUDIOS, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
-import { scene, logoSVG, nailSVG, invSVG } from "../lib/svg";
+import { scene, logoSVG, nailSVG, invSVG, studioIcon } from "../lib/svg";
 import { invitationView } from "../lib/invitation";
 import { state, esc, studioOf, progress, skelRows, relativeTime, loadBillingState } from "../state";
 import { Side } from "./side";
@@ -61,7 +61,7 @@ export function Dashboard(): string {
   const list = !state.projectsLoaded ? skelRows(3) :
     state.projects.length ? state.projects.slice(0, 5).map(p => {
       const n = Object.values(p.modules).filter(v => v != null).length;
-      return `<button class="proj" data-open="${p.id}"><span class="thumb" style="background:${PALETTES[p.palette].c[0]}">${studioOf(p).emo}</span>
+      return `<button class="proj" data-open="${p.id}"><span class="thumb" style="background:${PALETTES[p.palette].c[0]}">${studioIcon(studioOf(p).id)}</span>
       <span><b>${esc(p.title)}</b><small>${n} créations · Modifié ${relativeTime(p.updatedAt)}</small>
       <span class="bar"><i style="width:${progress(p)}%"></i></span></span><span class="pct">${progress(p)}%</span></button>`;
     }).join("")
@@ -70,9 +70,9 @@ export function Dashboard(): string {
   const assets = state.projectsLoaded ? state.projects.flatMap(assetsOf).slice(0, 8) : [];
   if (!state.billing && !state.billingLoading) loadBillingState();
   return `<div class="shell">${Side("dashboard")}<main class="main">
-    <div class="topline"><h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)} 👋</h1>
+    <div class="topline"><h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)}</h1>
       <div style="display:flex;gap:10px;align-items:center">
-        <button class="credit-pill" data-go="subscription">✨ ${state.billing ? state.billing.creditBalance : "…"} crédits</button>
+        <button class="credit-pill" data-go="subscription">${state.billing ? state.billing.creditBalance : "…"} crédits</button>
         <button class="btn ghost sm" data-go="create">Choisir un studio moi-même</button>
       </div></div>
 
@@ -80,11 +80,11 @@ export function Dashboard(): string {
       <h2 class="mir-heading">Qu'est-ce qu'on crée aujourd'hui ?</h2>
       <p class="mir-sub">Décris ton idée, même si elle n'est pas encore claire.</p>
       <textarea id="mir-input" rows="2" placeholder="Une soirée d'anniversaire rose et argent…"></textarea>
-      <div class="mir-row"><button class="btn" id="mir-submit">✨ Rendre ça réel →</button></div>
+      <div class="mir-row"><button class="btn" id="mir-submit">Rendre ça réel →</button></div>
       <div class="mir-suggest">
-        <button class="chip" data-mir-fill="Organiser mon anniversaire, je n'ai pas encore d'idée de thème précise">🎂 Anniversaire</button>
-        <button class="chip" data-mir-fill="Lancer une petite marque, je n'ai pas encore de nom">💍 Lancer une marque</button>
-        <button class="chip" data-mir-fill="Un nouveau look pour une occasion à venir">💄 Nouveau look</button>
+        <button class="chip" data-mir-fill="Organiser mon anniversaire, je n'ai pas encore d'idée de thème précise">Anniversaire</button>
+        <button class="chip" data-mir-fill="Lancer une petite marque, je n'ai pas encore de nom">Lancer une marque</button>
+        <button class="chip" data-mir-fill="Un nouveau look pour une occasion à venir">Nouveau look</button>
       </div>
     </div>
 

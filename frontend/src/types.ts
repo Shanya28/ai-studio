@@ -307,14 +307,12 @@ export interface InvitationView {
 
 export interface TypeDef {
   id: string;
-  emo: string;
   label: string;
   hint: string;
 }
 
 export interface StudioDef {
   id: StudioId;
-  emo: string;
   name: string;
   desc: string;
 }

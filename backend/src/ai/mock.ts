@@ -306,11 +306,11 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     const warm = /cosy|intime/i.test(vibe);
     return {
       whatsapp: warm
-        ? "Coucou toi ✨\n\nJ'aimerais beaucoup t'avoir à mes côtés pour ce moment, juste entre nous. Tout est sur le lien, réponds-moi directement dessus 💌"
-        : "Coucou ✨\n\nJe t'invite à mon événement ! Tout est sur le lien, réponds-moi directement dessus 💌",
-      reminder: "Petit rappel 🌸 c'est après-demain. Pense au dress code, à très vite !",
+        ? "Coucou toi.\n\nJ'aimerais beaucoup t'avoir à mes côtés pour ce moment, juste entre nous. Tout est sur le lien, réponds-moi directement dessus."
+        : "Coucou.\n\nJe t'invite à mon événement ! Tout est sur le lien, réponds-moi directement dessus.",
+      reminder: "Petit rappel, c'est après-demain. Pense au dress code, à très vite !",
       caption: "Une table, plein d'invitées, beaucoup trop de bougies. Merci d'être venues.",
-      thanks: "Merci d'être venue 🤍 Les photos arrivent très vite.",
+      thanks: "Merci d'être venue. Les photos arrivent très vite.",
     };
   },
   shopping: (_user, schema) => {
@@ -413,7 +413,7 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     const { raw, type } = parseCtx(user);
     const cat = BRAND_LABEL[detectBrandCategory(`${type} ${raw}`)] ?? "produits";
     return {
-      bio: `${cat.charAt(0).toUpperCase() + cat.slice(1)} en petite série ✨\nCotonou, livraison Bénin et international\nCommande par WhatsApp 👇`,
+      bio: `${cat.charAt(0).toUpperCase() + cat.slice(1)} en petite série\nCotonou, livraison Bénin et international\nCommande par WhatsApp`,
       captions: [
         "La première pièce de la collection. Trois semaines de travail pour arriver à cette finition.",
         "Pourquoi la petite série ? Parce que je préfère quinze pièces bien faites à cent pièces moyennes.",

@@ -14,13 +14,11 @@ function H(t: string, s: string): string {
     backend/src/domain/beautyAdviceData.ts), jamais un lecteur intégré. */
 function advicePins(advices: BeautyAdviceView[] | undefined): string {
   if (!advices || !advices.length) return "";
-  return advices.map((a) => `<div class="advice-pin">${esc(a.text)}<br><a href="${esc(a.source.url)}" target="_blank" rel="noopener">${esc(a.source.name)}</a>${a.videoUrl ? ` · <a href="${esc(a.videoUrl)}" target="_blank" rel="noopener">▶ Voir la vidéo</a>` : ""}</div>`).join("");
+  return advices.map((a) => `<div class="advice-pin">${esc(a.text)}<br><a href="${esc(a.source.url)}" target="_blank" rel="noopener">${esc(a.source.name)}</a>${a.videoUrl ? ` · <a href="${esc(a.videoUrl)}" target="_blank" rel="noopener">Voir la vidéo</a>` : ""}</div>`).join("");
 }
 
-const PLAN_ICON: Record<string, string> = { visage: "✦", cheveux: "💇", levres: "💋", dents: "🦷", corps: "🧖", ongles: "💅", "self-care": "✨" };
-
 function planTask(t: BeautyPlanTask): string {
-  return `<div class="kv"><span>${PLAN_ICON[t.category] || "•"} ${esc(t.label)}</span><b>${Math.round(t.minutes)} min</b></div>`;
+  return `<div class="kv"><span>${esc(t.label)}</span><b>${Math.round(t.minutes)} min</b></div>`;
 }
 
 export function PanelBeauty(p: Project): string {

@@ -45,6 +45,7 @@ Si tu ajoutes un module, respecte cette frontière : un schéma Zod pour la part
 
 - Toute l'interface et tous les textes générés sont en français.
 - Pas de tiret cadratin. Virgule, deux-points ou point médian.
+- Aucun emoji, ni dans l'interface (icônes en SVG ou texte plutôt qu'un pictogramme), ni dans les textes générés par le modèle (voir HOUSE_RULES, backend/src/ai/prompts/common.ts).
 - TypeScript strict côté backend et côté frontend. Pas de `any` sauf sur les structures JSON dynamiques déjà typées loosely (`Project.modules`).
 - Toute sortie de modèle passe par un schéma Zod avant d'exister. Aucune donnée non validée n'atteint l'interface.
 - L'assistant renvoie des opérations d'une liste fermée (`PatchOpSchema`), jamais du texte appliqué directement.
@@ -123,7 +124,7 @@ Toute route spéciale (regex sur `location.hash` en dehors du motif générique 
 sur une page déjà chargée ne déclenche qu'un `popstate` (donc `restoreFromHash()`), jamais un
 vrai rechargement : un lien géré uniquement au démarrage semble fonctionner en test manuel
 (ouverture d'un nouvel onglet) mais échoue silencieusement si l'appli tournait déjà dans l'onglet
-visé — deux régressions réelles de ce type ont été trouvées et corrigées ainsi cette session.
+visé : deux régressions réelles de ce type ont été trouvées et corrigées ainsi cette session.
 Si la route porte un identifiant dynamique (slug, jeton), `hashFor()` doit aussi savoir le
 reconstruire, sinon `syncInitialHash()` l'efface silencieusement de l'URL au premier rendu.
 

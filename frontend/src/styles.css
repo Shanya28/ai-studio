@@ -189,7 +189,7 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
 .side{border-right:1px solid var(--trait);padding:22px 16px;display:flex;flex-direction:column;gap:6px;background:#fff}
 /* min-width:0 sur les deux enfants de la grille : sans ça, un élément de largeur "auto" par
    défaut (ici .side, dont le contenu ne tient pas sur une ligne une fois passé en rangée
-   horizontale) force toute la piste de grille — donc toute la page — plus large que l'écran,
+   horizontale) force toute la piste de grille, donc toute la page, plus large que l'écran,
    au lieu de rester dans la colonne 1fr et de scroller lui-même via overflow-x. C'est ce qui
    rendait tout "pas centré" sur téléphone : la page entière débordait vers la droite. */
 @media(max-width:860px){.shell{grid-template-columns:1fr}.side,.main{min-width:0}

@@ -40,12 +40,12 @@ export function Create(): string {
 
     <p class="wiz-sec">01 · Direction</p>
     <div class="types">${types.map(t => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
-      <span>${t.emo}</span><b>${t.label}</b><small>${t.hint}</small></button>`).join("")}</div>
+      <b>${t.label}</b><small>${t.hint}</small></button>`).join("")}</div>
 
     <p class="wiz-sec">02 · Creative DNA</p>
     <div class="kit-panel">
-      <p class="kit-title">✨ Ton ${esc(STUDIOS.find(s => s.id === d.studio)!.name)}</p>
-      <div class="kit-tiles">${GEN_MODULES[d.studio].map(([, l, ic]) => `<div class="kit-tile"><span>${ic}</span><small>${esc(l)}</small></div>`).join("")}</div>
+      <p class="kit-title">Ton ${esc(STUDIOS.find(s => s.id === d.studio)!.name)}</p>
+      <div class="kit-tiles">${GEN_MODULES[d.studio].map(([, l]) => `<div class="kit-tile"><small>${esc(l)}</small></div>`).join("")}</div>
       <p class="kit-note">Généré ensemble, cohérent d'un bout à l'autre, modifiable après coup.</p>
     </div>
     <div class="field">
@@ -66,7 +66,7 @@ export function Create(): string {
         ${d.studio === "event" ? `<div><label for="f-place">Lieu</label><input class="inp" id="f-place" value="${esc(d.place)}" placeholder="Chez moi, Cotonou"></div>
         <div><label for="f-date">Date</label><input class="inp" id="f-date" type="date" value="${d.date}"></div>
         <div><label for="f-time">Heure</label><input class="inp" id="f-time" type="time" value="${d.time}"></div>` : ""}</div>
-      <button class="btn" id="go-generate" style="margin-top:18px">✨ Rendre ça réel</button></div>
+      <button class="btn" id="go-generate" style="margin-top:18px">Rendre ça réel</button></div>
   </div></main></div>`;
 }
 
@@ -118,7 +118,7 @@ export async function submitCreate(): Promise<void> {
   return runGeneration(d.text, overrides);
 }
 
-/** "✨ Make it real" : une idée, aucun studio choisi à l'avance. Le dashboard porte le champ. */
+/** "Make it real" : une idée, aucun studio choisi à l'avance. Le dashboard porte le champ. */
 export async function submitIdea(): Promise<void> {
   const ta = $("#mir-input") as HTMLTextAreaElement | null;
   const text = (ta?.value || "").trim();

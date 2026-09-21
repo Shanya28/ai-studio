@@ -35,7 +35,7 @@ function heroPreview(studio: StudioId): string {
     <div class="pv-tile wide logo" style="--d:2.8s">${logoSVG("Lunora", dp, "wordmark", 320)}<b></b></div>
     <div class="pv-tile pad" style="--d:2.9s"><span>Collection</span>
       ${[["Collier Étoile", "18 000"], ["Boucles Pétale", "12 500"], ["Bague Fine", "9 500"]].map(([n, pr]) => `<div class="pv-tl"><span style="flex:1;text-transform:none;letter-spacing:0;font-size:10.5px;color:var(--gris)">${n}</span><u>${pr}</u></div>`).join("")}</div>
-    <div class="pv-tile pad" style="--d:3s"><span>Bio Instagram</span><em style="margin-top:6px">Lunora · bijoux en petite série ✨<br>Cotonou, livraison Bénin<br>Commande par WhatsApp 👇</em></div>`;
+    <div class="pv-tile pad" style="--d:3s"><span>Bio Instagram</span><em style="margin-top:6px">Lunora · bijoux en petite série<br>Cotonou, livraison Bénin<br>Commande par WhatsApp</em></div>`;
   else tiles = `
     <div class="pv-tile wide" style="--d:2.8s">${nailSVG("fleur", dp, 340)}<b>Nail art</b></div>
     <div class="pv-tile pad" style="--d:2.9s"><span>Look</span><em style="margin-top:6px">Soft glam : peau lumineuse, ombres cuivrées, lèvres nude</em></div>

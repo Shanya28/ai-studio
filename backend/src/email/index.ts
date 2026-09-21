@@ -28,7 +28,7 @@ async function sendEmail(to: string, subject: string, html: string, mockLabel: s
 }
 
 export async function sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
-  await sendEmail(to, "Réinitialise ton mot de passe — AI Studio for Girls",
+  await sendEmail(to, "Réinitialise ton mot de passe · AI Studio for Girls",
     `<p>Tu as demandé à réinitialiser ton mot de passe sur AI Studio for Girls.</p>
      <p><a href="${resetUrl}">Choisir un nouveau mot de passe</a></p>
      <p>Ce lien expire dans une heure. Si tu n'es pas à l'origine de cette demande, ignore cet email.</p>`,

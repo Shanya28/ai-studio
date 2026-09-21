@@ -5,7 +5,7 @@ import type { Project } from "../ai/orchestrator.js";
  * pures qui réorganisent le contenu déjà généré par les modules Beauty (routine, hairCare,
  * lipsCare, oralCare, bodyCare, selfCare, looks) sur une grille temporelle. Le modèle a déjà
  * décidé QUOI faire (les étapes, les conseils) ; ici, le serveur décide seulement QUAND,
- * déterministiquement — cohérent avec CLAUDE.md, "le modèle décide, le serveur calcule".
+ * déterministiquement, cohérent avec CLAUDE.md, "le modèle décide, le serveur calcule".
  * Un module absent (non choisi dans le focus, ou échec de génération) donne simplement une
  * section vide, jamais une erreur : voir p.failed, jamais consulté ici volontairement, un
  * module manquant se traduit juste par l'absence de ses tâches dans le planning.

@@ -212,7 +212,7 @@ export function buildOralCareSchema(adviceIds: string[], bounds: { matin: StepBo
   });
 }
 
-/** Corps : seul des quatre nouveaux modules à référencer le catalogue (comme shopping) —
+/** Corps : seul des quatre nouveaux modules à référencer le catalogue (comme shopping),
     le modèle choisit un id de produit réel par étape quand un produit est pertinent, jamais
     un nom ou un prix inventé. `productIds` peut être vide (rare, mais un budget très serré
     combiné à un focus étroit reste possible) : dans ce cas `itemIds` reste un tableau
@@ -229,7 +229,7 @@ export function buildBodyCareSchema(productIds: string[], adviceIds: string[], b
 
 /** Self-care : rituels de bien-être hebdomadaires, peut citer des conseils parfum/rasage
     parmi la liste fournie (jamais une marque de parfum inventée), aucune sélection de
-    produit — un rituel ("bain", "moment sans écran") n'est pas un produit à acheter. */
+    produit : un rituel ("bain", "moment sans écran") n'est pas un produit à acheter. */
 export function buildSelfCareSchema(adviceIds: string[], max = 3) {
   const AdviceId = nonEmptyEnum(adviceIds);
   const step = z.object({ step: z.string().max(60), why: z.string().max(140), adviceIds: z.array(AdviceId).min(0).max(2) });

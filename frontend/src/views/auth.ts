@@ -60,7 +60,7 @@ export function Auth(): string {
       <label for="au-pass">Mot de passe</label>
       <div class="auth-pass-wrap">
         <input class="inp" id="au-pass" type="password" value="${esc(a.password)}" placeholder="Huit caractères minimum">
-        <button type="button" class="auth-pass-toggle" id="au-pass-toggle" aria-label="Afficher le mot de passe">👁</button>
+        <button type="button" class="auth-pass-toggle" id="au-pass-toggle" aria-label="Afficher le mot de passe">Afficher</button>
       </div>
       ${a.mode === "login" ? `<button type="button" class="auth-forgot" id="au-switch" data-mode="forgot">Mot de passe oublié ?</button>` : ""}
       ${

@@ -10,7 +10,7 @@
  *   cosmétiques importés (Akpakpa, Ganhi) ou une commande en ligne livrée à Cotonou, jamais
  *   présentée comme trouvable en pharmacie locale. Note corrigée après vérification :
  *   jumia.bj redirige vers la page corporate de Jumia Group, ce n'est pas une vraie boutique
- *   active au Bénin — ne jamais l'utiliser comme point de vente dans whereToFind.
+ *   active au Bénin : ne jamais l'utiliser comme point de vente dans whereToFind.
  * Les prix sont des fourchettes RÉALISTES pour le marché ouest-africain (estimations, PAS
  * vérifiées contre un vrai prix affiché en boutique à Cotonou), à revalider périodiquement :
  * ce sont des ordres de grandeur pour calculer un budget total plausible, pas des prix exacts.
@@ -19,12 +19,12 @@
  * navigateur réel, certains sites renvoient un faux 403 à curl via anti-bot mais chargent
  * bien en navigateur) : fiche produit officielle si trouvée, sinon la catégorie ou la marque
  * elle-même. Jamais une URL devinée de mémoire. Absent plutôt qu'inventé pour les articles
- * purement locaux (marché, boutique sans site) — pas de lien vaut mieux qu'un lien qui n'existe pas.
+ * purement locaux (marché, boutique sans site) : pas de lien vaut mieux qu'un lien qui n'existe pas.
  *
  * Catégories "levres"/"dents"/"corps" ajoutées lors d'une deuxième curation : certains
  * `whereToFind` pointent vers de vraies boutiques de Cotonou trouvées via des comptes TikTok
  * actifs (Munira Cosmetics, Scents Imperio, Tatavernis 229, Keyla Beauty) plutôt qu'un site
- * web classique — moins stables qu'un site de marque officielle (coordonnées susceptibles de
+ * web classique, moins stables qu'un site de marque officielle (coordonnées susceptibles de
  * changer), mais réelles, vérifiées au moment de la curation, pas inventées. Une boutique
  * trouvée pendant cette recherche et vendant des laits éclaircissants a été volontairement
  * écartée : Beauty Studio ne recommande pas de produits éclaircissants (voir CLAUDE.md,

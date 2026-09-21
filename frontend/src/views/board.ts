@@ -63,7 +63,7 @@ export function Board(p: ProjectType): string {
   </div>
 
   <div class="board-cta">
-    <button class="btn" data-act="board-create">✨ Créer depuis ce board</button>
+    <button class="btn" data-act="board-create">Créer depuis ce board</button>
     <p class="note">L'assistant regarde ce qui existe déjà sur ce projet et propose de nouvelles créations cohérentes avec le reste.</p>
   </div>
 
