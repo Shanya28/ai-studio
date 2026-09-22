@@ -5,7 +5,7 @@ import { toJsonSchema } from "../src/ai/client.js";
 import { mockGenerate } from "../src/ai/mock.js";
 import * as S from "../src/ai/schemas.js";
 import { createProject, ask, applyOps, derive, regenerate } from "../src/ai/orchestrator.js";
-import { generateImage, parseImageResponse, imagePlan } from "../src/ai/images.js";
+import { generateImage, parseImageResponse, imagePlan, nailPrompt } from "../src/ai/images.js";
 import { onUsage, type UsageRow } from "../src/ai/client.js";
 import { memoryStore } from "../src/store/memory.js";
 import { BEAUTY_CATALOG } from "../src/domain/beautyCatalogData.js";
@@ -138,6 +138,37 @@ test("le plan d'images suit les modules présents, la palette en mots et jamais 
   const beauty = await createProject("u-img", "ma peau est mixte, une routine simple");
   assert.deepEqual(imagePlan(beauty), []);
   assert.deepEqual(beauty.modules.images, {});
+});
+
+test("l'envie de nail art de l'utilisatrice devient le premier concept, et la photo suit ses ongles à elle", async () => {
+  const p = await createProject("u-nails", "un nail art pour un mariage, budget 15 000 FCFA",
+    { studio: "beauty", beautyFocus: ["ongles"], onglesEnvie: "  style soleil,  doré et lumineux ", onglesForme: "amande" } as any);
+  assert.equal(p.onglesEnvie, "style soleil, doré et lumineux", "espaces normalisés, jamais la chaîne brute");
+  assert.equal(p.onglesForme, "amande");
+  const first = p.modules.looks.nails[0];
+  assert.match(first.name, /soleil/i, "le premier concept reprend ses mots");
+  assert.ok(typeof first.desc === "string" && first.desc.length > 20, "une vraie description, pas un motif de catalogue");
+  assert.equal(first.style, undefined, "plus d'enum de motifs");
+  const plan = imagePlan(p);
+  assert.deepEqual(plan.map((i) => i.key), ["nail0", "nail1", "look"]);
+  assert.match(plan[0]!.prompt, /soleil/i, "la photo est faite depuis la description, donc depuis l'envie");
+  assert.match(plan[0]!.prompt, /en amande/, "la forme de SES ongles, pas une forme par défaut");
+  assert.doesNotMatch(plan[0]!.prompt, /\bsans\b/, "formulé positivement");
+
+  // Sans envie ni forme : des propositions quand même, et une forme neutre.
+  const free = await createProject("u-nails", "un nail art discret pour le bureau", { studio: "beauty", beautyFocus: ["ongles"] } as any);
+  assert.equal(free.onglesEnvie, null);
+  assert.equal(free.onglesForme, null);
+  assert.ok(free.modules.looks.nails.length >= 3);
+  assert.match(imagePlan(free)[0]!.prompt, /ongles soignés/);
+
+  // Une forme hors liste (client modifié) ne traverse jamais jusqu'au prompt.
+  const bad = await createProject("u-nails", "un nail art", { studio: "beauty", beautyFocus: ["ongles"], onglesForme: "griffes<script>" } as any);
+  assert.equal(bad.onglesForme, null);
+
+  // Les anciens projets (motif fermé, pas de description) gardent une photo cohérente.
+  assert.match(nailPrompt({ style: "french", name: "French rosée" }, "sauge"), /french manucure fine/);
+  assert.match(nailPrompt({ style: "french", name: "French rosée" }, "sauge", "longs"), /ongles longs/);
 });
 
 test("régénérer un module texte refait seulement les photos qui en dépendent, image:<clé> une seule", async () => {

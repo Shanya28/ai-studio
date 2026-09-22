@@ -148,7 +148,11 @@ export const LooksSchema = z.object({
     steps: z.array(z.string().max(60)).min(3).max(8),
   })).length(3),
   hair: z.array(z.string().max(80)).min(3).max(5),
-  nails: z.array(z.object({ style: z.enum(["french", "dots", "fleur", "diag"]), name: z.string().max(30) })).min(3).max(4),
+  /** Plus d'enum de motifs (french/dots/fleur/diag, héritage des dessins SVG) : le modèle
+      décrit librement chaque nail art (forme, base, motif, finition) à partir de l'envie de
+      l'utilisatrice, et cette description sert de prompt photo (ai/images.ts, nailPrompt).
+      Les anciens projets gardent leur champ `style`, encore lu par nailPrompt. */
+  nails: z.array(z.object({ name: z.string().max(30), desc: z.string().max(220) })).min(3).max(4),
 });
 
 /** Un id hors de la liste fournie est structurellement impossible à produire : le schéma

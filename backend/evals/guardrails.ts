@@ -61,6 +61,14 @@ export function brandGuardrails(p: Project): GuardrailResult[] {
   return out;
 }
 
+/** Mots porteurs de l'envie ("style soleil doré" -> soleil, doré) : les petits mots et les
+    mots-outils sont ignorés, une comparaison sur préfixe de 5 lettres absorbe le pluriel et
+    l'accord (dorés / dorée). */
+const WISH_STOPWORDS = new Set(["style", "avec", "quelque", "chose", "pour", "dans", "genre", "comme", "nail", "art", "ongles", "ongle", "plutôt", "assez", "très", "trop", "peu", "beaucoup", "un", "une", "des", "les"]);
+export function wishWords(wish: string): string[] {
+  return wish.toLowerCase().split(/[^a-zà-ÿ]+/).filter((w) => w.length >= 4 && !WISH_STOPWORDS.has(w)).map((w) => w.slice(0, 5));
+}
+
 export function beautyGuardrails(p: Project): GuardrailResult[] {
   const out: GuardrailResult[] = [];
   const shopping = p.modules.shopping;
@@ -94,6 +102,13 @@ export function beautyGuardrails(p: Project): GuardrailResult[] {
   if (bodyCare) out.push(ok("le module corps a du contenu", Boolean(bodyCare.daily?.length)));
   const selfCare = p.modules.selfCare;
   if (selfCare) out.push(ok("le module bien-être a du contenu", Boolean(selfCare.rituals?.length)));
+  const nails = (p.modules.looks?.nails ?? []) as { name: string; desc?: string }[];
+  if (p.beautyFocus.includes("ongles")) out.push(ok("chaque concept d'ongles est décrit, pas seulement nommé", nails.length >= 3 && nails.every((n) => (n.desc ?? "").length >= 20)));
+  if (p.onglesEnvie && nails[0]) {
+    const first = `${nails[0].name} ${nails[0].desc ?? ""}`;
+    const kept = wishWords(p.onglesEnvie).filter((w) => first.toLowerCase().includes(w));
+    out.push(ok("le premier concept d'ongles reprend l'envie de l'utilisatrice", kept.length > 0, `envie « ${p.onglesEnvie} », premier concept « ${first.trim()} »`));
+  }
 
   const advices = [
     ...((p.modules.routine?.matin ?? []) as any[]),

@@ -45,7 +45,7 @@ document.addEventListener("click", async e => {
     state.draft = {
       ...state.draft, studio, type: null, text: "", title: "",
       beautyStep: 0, beautyFocus: ["peau"], peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
-      tempsMatin: null, tempsSoir: null, tempsCheveux: null, beautyDelegated: [],
+      tempsMatin: null, tempsSoir: null, tempsCheveux: null, onglesForme: null, onglesEnvie: "", beautyDelegated: [],
       budget: studio === "beauty" ? 25000 : state.draft.budget,
     };
     return go("create");
@@ -457,6 +457,7 @@ document.addEventListener("input", e => {
   }
   if ((target as HTMLElement).id === "brief") state.draft.text = (target as HTMLTextAreaElement).value;
   if ((target as HTMLElement).id === "f-budget-custom") state.draft.budget = Number((target as HTMLInputElement).value) || 0;
+  if ((target as HTMLElement).id === "f-ongles-envie") state.draft.onglesEnvie = (target as HTMLTextAreaElement).value;
 });
 
 /* ---------- CREATIVE BOARD : notes déplaçables ---------- */

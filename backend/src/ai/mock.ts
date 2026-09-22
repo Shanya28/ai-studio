@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BEAUTY_CATALOG } from "../domain/beautyCatalogData.js";
 
 /**
  * Fournisseur factice. Il fabrique une valeur conforme au schéma, donc l'application
@@ -313,7 +314,7 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
       thanks: "Merci d'être venue. Les photos arrivent très vite.",
     };
   },
-  shopping: (_user, schema) => {
+  shopping: (user, schema) => {
     const eventShape = {
       groups: [
         { group: "Décoration", items: [
@@ -337,17 +338,23 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     if (schema.safeParse(eventShape).success) return eventShape;
     // Sinon, forme du studio Beauty : des itemIds choisis dans l'enum réel du schéma reçu
     // (jamais des id codés en dur, qui deviendraient invalides dès que le catalogue change).
-    // Volontairement modeste (2-3 id par groupe, pas jusqu'au maximum autorisé) : la maquette
-    // n'a aucune notion de budget, un choix trop généreux ferait dépasser le garde-fou
-    // "total ≤ 3x budget" (evals/guardrails.ts) sans que ce soit un vrai signal de régression.
+    // Sensible au budget comme le vrai modèle doit l'être (prompt shopping : "en restant dans
+    // le budget annoncé") : les articles les moins chers d'abord, et on s'arrête dès que le
+    // budget est dépassé, sans descendre sous le minimum du schéma (2 par groupe). Avant, un
+    // choix fixe de 2-3 id par groupe faisait dépasser le garde-fou "total ≤ 3x budget"
+    // (evals/guardrails.ts) sur un focus aux produits chers (maquillage) et petit budget.
     // Les id reçus sont déjà filtrés côté serveur sur les seules catégories choisies au
     // Focus (voir orchestrator.ts, beautyCandidates()) : pour un focus "dents" seul, ce sont
     // uniquement des produits dentaires. Des noms de groupe comme "Soin"/"Maquillage" ne
     // seraient donc pas juste décoratifs mais activement trompeurs (une brosse à dents
     // rangée sous "Maquillage"), d'où des intitulés neutres ici plutôt que liés à une
     // catégorie beauté précise.
-    const ids = enumValuesAt(schema, ["groups", "itemIds"]);
-    if (ids.length < 2) return null; // laisse fabricate() générique prendre le relais
+    const budget = Number(user.match(/^Budget total\s*:\s*(\d+)\s*FCFA/m)?.[1] ?? "0") || Infinity;
+    const price = (id: string) => { const c = BEAUTY_CATALOG.find((x) => x.id === id); return c ? (c.priceMinFcfa + c.priceMaxFcfa) / 2 : 0; };
+    const byPrice = enumValuesAt(schema, ["groups", "itemIds"]).sort((a, b) => price(a) - price(b));
+    if (byPrice.length < 2) return null; // laisse fabricate() générique prendre le relais
+    let spent = 0;
+    const ids = byPrice.filter((id, i) => { const keep = i < 4 || spent + price(id) <= budget; if (keep) spent += price(id); return keep; });
     // En dessous de 4 candidats, buildBeautyShoppingSchema n'accepte plus qu'un seul groupe
     // (voir son commentaire) : deux groupes obligeraient à répéter un article, ce qui donnait
     // visuellement deux fois "Essentiels" et "Compléments" identiques sur un focus étroit.
@@ -477,10 +484,30 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     const { raw } = parseCtx(user);
     const style = /glam|glow|marqu/i.test(raw) ? "Soft glam" : /soir[ée]e|anniversaire|marqu/i.test(raw) ? "Soirée marquée" : "Everyday";
     const looks = [...BEAUTY_LOOKS].sort((a, b) => (a.name === style ? -1 : b.name === style ? 1 : 0));
+    // Ligne posée par beautyCtx() (orchestrator.ts) quand l'utilisatrice a décrit son envie :
+    // le premier concept la reprend mot pour mot, comme le vrai modèle doit le faire.
+    const wish = user.match(/^Nail art voulu par l'utilisatrice, dans ses mots : « (.+) »\.$/m)?.[1]?.trim() ?? null;
+    const shape = user.match(/^Ongles de l'utilisatrice : (.+)\.$/m)?.[1]?.trim() ?? "ongles courts et naturels";
+    const nails = [
+      { name: "Nude nacré", desc: `Base nude rosée sur ${shape}, un fin liseré doré au bord libre, finition nacrée.` },
+      { name: "Sauge minimal", desc: `Base crème sur ${shape}, une seule touche vert sauge sur l'annulaire, finition brillante.` },
+      { name: "Bord de lune", desc: `Base transparente sur ${shape}, un croissant blanc à la base de chaque ongle, finition mate.` },
+    ];
+    if (wish) {
+      // name.max(30) dans LooksSchema : on coupe sur un mot entier, jamais au milieu d'un
+      // ("un style soleil, doré et lumin"), et on retire les mots-outils de tête pour que
+      // le nom soit un vrai titre. Le modèle réel écrit ce nom lui-même, c'est la maquette
+      // qui doit se débrouiller avec la phrase brute.
+      const words = wish.replace(/^(un|une|des|du|le|la|les)\s+/i, "").replace(/^style\s+/i, "").split(" ");
+      let name = "";
+      for (const w of words) { const next = name ? `${name} ${w}` : w; if (next.length > 30) break; name = next; }
+      name = (name || words[0]!.slice(0, 30)).replace(/[,;:.]$/, "");
+      nails.unshift({ name: name.charAt(0).toUpperCase() + name.slice(1), desc: `${wish.charAt(0).toUpperCase() + wish.slice(1)} : réalisé tel quel sur ${shape}, base chaude, détail peint à la main, finition brillante.`.slice(0, 220) });
+    }
     return {
       looks,
       hair: ["Brushing lisse avec une raie au milieu", "Tresses collées terminées en boucles", "Chignon bas avec deux mèches libres", "Wash and go défini au gel léger"],
-      nails: [{ style: "french", name: "French rosée" }, { style: "dots", name: "Perles" }, { style: "fleur", name: "Petite fleur" }, { style: "diag", name: "Diagonale" }],
+      nails,
     };
   },
   getready: (user) => {

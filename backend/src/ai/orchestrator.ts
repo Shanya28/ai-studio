@@ -14,6 +14,7 @@ import { filterBeautyCatalog, resolveBeautyShopping } from "../domain/beautyCata
 import { filterBeautyAdvice, resolveAdviceIds } from "../domain/beautyAdvice.js";
 import { routineStepBounds, hairCareStepBounds, type HairType, type SkinTimeBudget, type HairTimeBudget } from "../domain/beautyTime.js";
 import type { SkinType, BeautyCategory } from "../domain/beautyCatalogData.js";
+import { parseNailShape, parseNailWish, nailShapeWords, type NailShape } from "../domain/beautyNails.js";
 import { buildEveryDay, buildThisWeek } from "../domain/beautyPlanning.js";
 
 export type Project = {
@@ -67,6 +68,12 @@ export type Project = {
       seuls les modules correspondants sont générés, jamais les dix systématiquement. Jamais
       vide (["peau"] par défaut) pour toujours avoir au moins un module de fond. */
   beautyFocus: string[];
+  /** Étape "Ongles" du wizard (focus "ongles" seulement) : forme et longueur de SES ongles,
+      et l'envie de nail art dans ses mots ("style soleil"). Le module looks et la photo
+      nail0 partent de là : voir prompts/beauty.ts (looks) et images.ts (nailPrompt). null
+      sur les anciens projets et hors focus. */
+  onglesForme: NailShape | null;
+  onglesEnvie: string | null;
   /** Historique court (5 versions max) : un instantané des champs créatifs juste avant
       chaque régénération ou modification, pour pouvoir revenir en arrière. Pas une timeline
       figée en étapes inventées, seulement ce qui s'est réellement passé, dans l'ordre. */
@@ -110,6 +117,10 @@ const beautyCtx = (p: Project) => {
   lines.push(`Tout ce que tu génères (objectifs, conseils, routines, plan de préparation, achats) doit rester strictement dans ces catégories, jamais mélangé avec une autre : par exemple un focus "dents" seul ne doit jamais faire apparaître de manucure, d'épilation ou de conseils de peau, même à titre d'exemple ou par habitude.`);
   if (p.cheveuxType) lines.push(`Type de cheveux choisi par l'utilisatrice : ${p.cheveuxType}.`);
   if (p.tempsCheveux) lines.push(`Temps cheveux disponible par semaine : ${p.tempsCheveux}.`);
+  if (p.onglesForme) lines.push(`Ongles de l'utilisatrice : ${nailShapeWords(p.onglesForme)}.`);
+  // Sur sa propre ligne, guillemets français : ai/mock.ts (override "looks") relit cette
+  // ligne telle quelle pour construire le premier concept d'ongles à partir de l'envie.
+  if (p.onglesEnvie) lines.push(`Nail art voulu par l'utilisatrice, dans ses mots : « ${p.onglesEnvie} ».`);
   return `${ctx(p)}\n${lines.join("\n")}`;
 };
 
@@ -295,7 +306,7 @@ async function runBeautyModules(p: Project, names?: string[], onEach?: (name: st
       { name: "oralCare", schema: S.buildOralCareSchema(oralAdviceIds, oralBounds), system: BEAUTY_PROMPTS.oralCare(oralAdvice, oralBounds) },
       { name: "bodyCare", schema: S.buildBodyCareSchema(bodyProductIds, bodyAdviceIds, bodyBounds), system: BEAUTY_PROMPTS.bodyCare(bodyProducts, bodyAdvice, bodyBounds) },
       { name: "selfCare", schema: S.buildSelfCareSchema(selfCareAdviceIds), system: BEAUTY_PROMPTS.selfCare(selfCareAdvice) },
-      { name: "looks", schema: S.LooksSchema, system: BEAUTY_PROMPTS.looks, maxTokens: 2500 },
+      { name: "looks", schema: S.LooksSchema, system: BEAUTY_PROMPTS.looks({ wish: p.onglesEnvie, shapeWords: nailShapeWords(p.onglesForme) }), maxTokens: 2500 },
       { name: "shopping", schema: S.buildBeautyShoppingSchema(productIds), system: BEAUTY_PROMPTS.shopping(products) },
       { name: "getready", schema: S.buildGetReadySchema(adviceIds), system: BEAUTY_PROMPTS.getready(advice) },
     ] as ModuleSpec[]).filter((s) => rest.includes(s.name));
@@ -408,6 +419,9 @@ export async function createProject(userId: string, text: string, overrides: Par
     tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
     beautyDelegated: (overrides as any).beautyDelegated ?? [], beautyFocus: (overrides as any).beautyFocus?.length ? (overrides as any).beautyFocus : ["peau"], history: [],
     createdAt: now, updatedAt: now, ...overrides,
+    // Après ...overrides : ces deux champs partent tels quels dans un prompt, la valeur
+    // normalisée doit gagner sur la valeur brute du client.
+    onglesForme: parseNailShape((overrides as any).onglesForme), onglesEnvie: parseNailWish((overrides as any).onglesEnvie),
   };
   return p.studio === "beauty" ? runBeautyModules(p) : runModules(p);
 }
@@ -441,6 +455,9 @@ export async function createProjectStreaming(
     tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
     beautyDelegated: (overrides as any).beautyDelegated ?? [], beautyFocus: (overrides as any).beautyFocus?.length ? (overrides as any).beautyFocus : ["peau"], history: [],
     createdAt: now, updatedAt: now, ...overrides,
+    // Après ...overrides : ces deux champs partent tels quels dans un prompt, la valeur
+    // normalisée doit gagner sur la valeur brute du client.
+    onglesForme: parseNailShape((overrides as any).onglesForme), onglesEnvie: parseNailWish((overrides as any).onglesEnvie),
   };
   await onEvent({ type: "project", project: p });
 

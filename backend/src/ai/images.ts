@@ -18,6 +18,7 @@
 import { env } from "../env.js";
 // Import de type seulement : effacé à la compilation, donc pas de cycle réel avec orchestrator.ts.
 import type { Project } from "./orchestrator.js";
+import { nailShapeWords, type NailShape } from "../domain/beautyNails.js";
 
 export interface GeneratedImage {
   url: string;
@@ -128,14 +129,22 @@ export function brandPrompt(visual: { direction: string }, brandType: string | n
   return `Image d'ambiance de marque${brandType ? ` (${brandType})` : ""} : ${visual.direction} Matières, textures et lumière, centre calme et uni. Couleurs dominantes : ${paletteWords(palette)}. ${STYLE}`;
 }
 
-const NAIL_STYLE_WORDS: Record<string, string> = {
+/** Anciens projets seulement : le module looks portait un motif fermé au lieu d'une
+    description (voir LooksSchema). */
+const LEGACY_NAIL_STYLE_WORDS: Record<string, string> = {
   french: "french manucure fine",
   dots: "petits points délicats",
   fleur: "motif floral peint à la main",
   diag: "ligne diagonale graphique",
 };
-export function nailPrompt(nail: { style: string; name: string }, palette: string): string {
-  return `Gros plan de mains soignées, ongles en amande, nail art « ${nail.name} » : ${NAIL_STYLE_WORDS[nail.style] ?? nail.style}. Peau noire, lumière douce, fond uni. Couleurs dominantes : ${paletteWords(palette)}. Photographie beauté professionnelle.`;
+export interface NailConcept { name: string; desc?: string; style?: string }
+/** La description vient du modèle, écrite à partir de l'envie de l'utilisatrice (« style
+    soleil ») et de la forme de ses ongles : c'est elle qui fait la photo, pas un motif de
+    catalogue. La forme passe aussi en clair pour que FLUX la respecte même si la description
+    l'omet. */
+export function nailPrompt(nail: NailConcept, palette: string, shape: NailShape | null = null): string {
+  const detail = nail.desc ?? (nail.style ? LEGACY_NAIL_STYLE_WORDS[nail.style] ?? nail.style : nail.name);
+  return `Gros plan de mains soignées, ${nailShapeWords(shape)}, nail art « ${nail.name} » : ${detail} Peau noire, lumière douce, fond uni. Couleurs dominantes : ${paletteWords(palette)}. Photographie beauté professionnelle.`;
 }
 
 export function lookPrompt(look: { name: string; desc: string }, palette: string): string {
@@ -172,8 +181,8 @@ export function imagePlan(p: Project): PlannedImage[] {
     if (m.visual) plan.push({ key: "brand", prompt: brandPrompt(m.visual, type, p.palette), size: "square" });
   }
   if (p.studio === "beauty" && m.looks) {
-    (m.looks.nails as { style: string; name: string }[]).slice(0, 2).forEach((nail, i) => {
-      plan.push({ key: `nail${i}`, prompt: nailPrompt(nail, p.palette), size: "square" });
+    (m.looks.nails as NailConcept[]).slice(0, 2).forEach((nail, i) => {
+      plan.push({ key: `nail${i}`, prompt: nailPrompt(nail, p.palette, p.onglesForme), size: "square" });
     });
     if (m.looks.looks?.[0]) plan.push({ key: "look", prompt: lookPrompt(m.looks.looks[0], p.palette), size: "square" });
   }

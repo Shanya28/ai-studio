@@ -1,7 +1,7 @@
 import type { DraftState } from "../types";
 import {
   BEAUTY_TYPES, beautyModulesFor,
-  SKIN_TYPES, HAIR_TYPES, BEAUTY_OBJECTIFS, BEAUTY_FOCUS_OPTIONS, SKIN_TIME_OPTIONS, HAIR_TIME_OPTIONS, BEAUTY_BUDGET_CHIPS, fcfa,
+  SKIN_TYPES, HAIR_TYPES, NAIL_SHAPE_OPTIONS, BEAUTY_OBJECTIFS, BEAUTY_FOCUS_OPTIONS, SKIN_TIME_OPTIONS, HAIR_TIME_OPTIONS, BEAUTY_BUDGET_CHIPS, fcfa,
 } from "../lib/palettes";
 import { state, esc, $ } from "../state";
 import { Side } from "./side";
@@ -20,7 +20,7 @@ import { runGeneration } from "./create";
  * travailler que ses lèvres n'a pas à répondre à une question sur son type de peau).
  */
 const STEP_TITLES: Record<string, string> = {
-  direction: "Direction", focus: "Focus", peau: "Peau", cheveux: "Cheveux",
+  direction: "Direction", focus: "Focus", peau: "Peau", cheveux: "Cheveux", ongles: "Ongles",
   objectifs: "Objectifs", temps: "Temps", budget: "Budget", recap: "Récap",
 };
 
@@ -28,6 +28,10 @@ export function stepsFor(focus: string[]): string[] {
   const s = ["direction", "focus"];
   if (focus.includes("peau")) s.push("peau");
   if (focus.includes("cheveux")) s.push("cheveux");
+  // "Ongles" : la forme de ses ongles et, surtout, ce qu'elle imagine en texte libre. Sans
+  // cette étape, le nail art n'est qu'une proposition dans ses couleurs (Pinterest) ; avec,
+  // le premier concept EST son envie (voir backend/src/ai/prompts/beauty.ts, looks).
+  if (focus.includes("ongles")) s.push("ongles");
   // BEAUTY_OBJECTIFS est une liste fermée de teint/peau (alignée sur les regex
   // TACHE_OBJ/ACNE_OBJ côté backend) : elle n'a rien à proposer à une utilisatrice qui n'a
   // pas coché "Peau" au Focus, donc l'étape ne s'affiche que dans ce cas. Les autres
@@ -94,6 +98,14 @@ export function BeautyWizard(): string {
     ${choiceField("cheveuxType", HAIR_TYPES.map(s => ({ id: s, label: s })))}
     ${nav(true)}`);
 
+  if (key === "ongles") return shell(steps, index, `
+    <h1 class="hi">Parlons de tes ongles</h1><p class="sub">Le nail art est photographié sur des ongles comme les tiens.</p>
+    <div class="field"><label>Leur forme aujourd'hui</label>${choiceField("onglesForme", NAIL_SHAPE_OPTIONS)}</div>
+    <div class="field"><label for="f-ongles-envie">Ce que tu imagines <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
+      <textarea id="f-ongles-envie" rows="3" maxlength="300" placeholder="Ex : un style soleil doré, quelque chose de discret avec une touche bordeaux, comme sur ma photo Pinterest...">${esc(d.onglesEnvie)}</textarea>
+      <p class="sub" style="margin-top:8px;font-size:13px">Si tu décris une envie, le premier concept la réalise telle quelle. Sinon je propose, du plus discret au plus affirmé.</p></div>
+    ${nav(true)}`);
+
   if (key === "objectifs") {
     const cur = d.objectifsChoisis ?? [];
     const delegated = d.beautyDelegated.includes("objectifsChoisis");
@@ -131,10 +143,12 @@ export function BeautyWizard(): string {
   // hors focus, profile.peau/cheveux restent nécessaires en interne (buildProfileSchema) mais
   // ne s'affichent jamais à l'utilisatrice (voir subtitleOf, panels/beauty.ts, project.ts) :
   // les lui suggérer ici recréerait le mélange catégories déjà corrigé ailleurs.
-  // Lèvres/dents/corps/ongles/bien-être n'ont pas d'étape structurée dédiée (contrairement à
+  // Lèvres/dents/corps/bien-être n'ont pas d'étape structurée dédiée (contrairement à
   // peau/cheveux) : si l'une d'elles est choisie au Focus, on invite explicitement à préciser
   // en texte libre, sinon le modèle n'a que le focus et invente des objectifs génériques
   // (souvent peau, par habitude) au lieu de rester sur la catégorie réellement choisie.
+  // "Ongles & maquillage" a son étape pour les ongles, la suggestion reste utile pour le
+  // maquillage.
   for (const o of BEAUTY_FOCUS_OPTIONS) {
     if (o.id === "peau" || o.id === "cheveux") continue;
     if (d.beautyFocus.includes(o.id)) suggestChips.push(`décris ce que tu veux pour ${o.label.toLowerCase()}`);
@@ -187,6 +201,10 @@ export async function submitCreateBeauty(): Promise<void> {
   if (d.tempsMatin) overrides.tempsMatin = d.tempsMatin;
   if (d.tempsSoir) overrides.tempsSoir = d.tempsSoir;
   if (d.tempsCheveux) overrides.tempsCheveux = d.tempsCheveux;
+  if (d.beautyFocus.includes("ongles")) {
+    if (d.onglesForme) overrides.onglesForme = d.onglesForme;
+    if (d.onglesEnvie.trim()) overrides.onglesEnvie = d.onglesEnvie.trim();
+  }
   if (beautyDelegated.length) overrides.beautyDelegated = beautyDelegated;
   return runGeneration(d.text, overrides);
 }

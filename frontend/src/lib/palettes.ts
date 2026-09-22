@@ -93,6 +93,13 @@ export const BEAUTY_BUDGET_CHIPS: number[] = [10000, 20000, 35000, 60000];
 
 /** Catégories sélectionnables à l'étape "Sur quoi veux-tu travailler ?" : seuls les modules
     correspondants sont générés côté serveur (voir backend Project.beautyFocus). */
+/** Miroir de backend/src/domain/beautyNails.ts NAIL_SHAPES : les ids partent tels quels en
+    overrides (onglesForme), le serveur rejette tout id hors liste. */
+export const NAIL_SHAPE_OPTIONS: { id: string; label: string }[] = [
+  { id: "courts", label: "Courts et naturels" }, { id: "amande", label: "En amande" },
+  { id: "carres", label: "Carrés" }, { id: "longs", label: "Longs" },
+];
+
 export const BEAUTY_FOCUS_OPTIONS: { id: string; label: string }[] = [
   { id: "peau", label: "Peau" }, { id: "cheveux", label: "Cheveux" }, { id: "levres", label: "Lèvres" },
   { id: "dents", label: "Dents" }, { id: "corps", label: "Corps" }, { id: "ongles", label: "Ongles & maquillage" },

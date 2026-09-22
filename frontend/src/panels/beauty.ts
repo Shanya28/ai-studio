@@ -136,11 +136,11 @@ export function PanelBeauty(p: Project): string {
         ${l.steps.map((s: string, ix: number) => `<div class="kv"><span>${ix + 1}. ${esc(s)}</span></div>`).join("")}</div>`).join("")}</div>
     ${looks.looks[0] ? `<div class="tile" style="height:260px;margin:14px 0">${photo(p, "look", `Look ${looks.looks[0].name}`)}<b>${esc(looks.looks[0].name)}</b></div>` : ""}
     ${H("Ongles", `${looks.nails.length} concepts`)}
-    <div class="card" style="margin-bottom:14px">${cardHead("Nail art", "Photographiés dans tes couleurs.", ["beauty-nails"])}</div>
+    <div class="card" style="margin-bottom:14px">${cardHead("Nail art", p.onglesEnvie ? `Le premier réalise ton envie : « ${esc(p.onglesEnvie)} ». Chaque description se donne telle quelle à ta nail tech.` : "Décrits pour ta nail tech, photographiés dans tes couleurs.", ["beauty-nails"])}</div>
     <div class="grid2">${looks.nails.slice(0, 2).map((n: any, i: number) => `
       <div class="card" style="padding:0;overflow:hidden"><div class="tile" style="height:220px;border-radius:0">${photo(p, `nail${i}`, `Nail art ${n.name}`)}</div>
-        <div style="padding:12px 16px;font-size:14.5px">${esc(n.name)}</div></div>`).join("")}</div>
-    ${looks.nails.length > 2 ? `<div class="chips" style="margin-top:12px">${looks.nails.slice(2).map((n: any) => `<span class="chip">${esc(n.name)}</span>`).join("")}</div>` : ""}` : `<p class="note">Indisponible.</p>`}`;
+        <div style="padding:12px 16px"><b style="font-size:14.5px">${esc(n.name)}</b>${n.desc ? `<p class="note" style="margin-top:4px">${esc(n.desc)}</p>` : ""}</div></div>`).join("")}</div>
+    ${looks.nails.length > 2 ? `<div style="margin-top:12px">${looks.nails.slice(2).map((n: any) => `<div class="kv"><span>${esc(n.name)}</span>${n.desc ? `<b style="font-weight:400;text-align:right;max-width:70%">${esc(n.desc)}</b>` : ""}</div>`).join("")}</div>` : ""}` : `<p class="note">Indisponible.</p>`}`;
 
   // Zone "shopping" (défaut) : le board façon Pinterest, une carte réelle par produit.
   return `

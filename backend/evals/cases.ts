@@ -78,4 +78,13 @@ export const CASES: EvalCase[] = [
     expectVibeHints: ["corps", "hydrat", "rituel", "bien-être"],
     overrides: { studio: "beauty", beautyFocus: ["corps", "bien-etre"] },
   },
+  {
+    id: "beauty-ongles-envie",
+    studio: "beauty",
+    text: "un nail art pour le mariage de ma sœur, tenue bordeaux, budget 15 000 FCFA",
+    expectVibeHints: ["soleil", "doré", "mariage", "bordeaux"],
+    // L'envie en texte libre est le cœur de la fonctionnalité : le garde-fou vérifie que
+    // le premier concept la reprend, sinon l'appli ne fait que du Pinterest dans ses couleurs.
+    overrides: { studio: "beauty", beautyFocus: ["ongles"], onglesEnvie: "un style soleil, doré et lumineux", onglesForme: "amande" },
+  },
 ];

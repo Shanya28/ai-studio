@@ -14,6 +14,7 @@ export const state: AppState = {
     studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000,
     palette: "rose-or", vibe: "Élégant", host: "Shanya", styleDNA: null,
     peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
+    onglesForme: null, onglesEnvie: "",
     beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],
   },
   pricingConfig: null, pricingLoading: false,

@@ -50,6 +50,10 @@ export interface Project {
   /** Catégories choisies à l'étape Focus du wizard Beauty (studio "beauty" uniquement,
       ["peau"] par défaut ailleurs) : voir backend/src/ai/orchestrator.ts, Project.beautyFocus. */
   beautyFocus: string[];
+  /** Étape "Ongles" du wizard : forme de ses ongles et envie de nail art dans ses mots.
+      Absents sur les anciens projets. Voir backend/src/ai/orchestrator.ts. */
+  onglesForme?: string | null;
+  onglesEnvie?: string | null;
   /** 5 dernières versions, la plus récente en tête. Voir backend/src/ai/orchestrator.ts. */
   history: ProjectVersion[];
   /** Décidé par le serveur (backend/src/domain/billing.ts, projectAccess) et joint à chaque
@@ -116,6 +120,10 @@ export interface DraftState {
   tempsMatin: string | null;
   tempsSoir: string | null;
   tempsCheveux: string | null;
+  /** Étape "Ongles" (focus "ongles" seulement) : forme de ses ongles (id de
+      NAIL_SHAPE_OPTIONS) et l'envie de nail art dans ses mots, texte libre facultatif. */
+  onglesForme: string | null;
+  onglesEnvie: string;
   beautyDelegated: string[];
   /** Catégories choisies à l'étape "Sur quoi veux-tu travailler ?" (sous-ensemble de
       "peau"/"cheveux"/"levres"/"dents"/"corps"/"ongles"/"bien-etre"). Jamais vide
