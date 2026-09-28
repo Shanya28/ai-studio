@@ -117,7 +117,7 @@ La feuille de route initiale (câbler le frontend, l'extraire en projet Vite, di
 
 Chantiers identifiés, non commencés :
 
-- **Photos fixes de l'interface.** `/images/ui/*.jpg` (accueil, connexion) existent : produites à la main par l'opératrice dans l'interface Gemini (abonnement AI Pro, sans coût pour l'appli) avec les prompts de `backend/scripts/generate-static-images.ts`, puis réduites (1024 px, invitation 768 px de large, métadonnées retirées). Restent `/images/palettes/*.jpg` et `/images/produits/*.jpg`, encore des 404 : même méthode, ou le script avec la clé Gemini.
+- **Photos fixes de l'interface.** Produites à la main par l'opératrice dans l'interface Gemini (abonnement AI Pro, sans coût pour l'appli) avec les prompts de `backend/scripts/generate-static-images.ts`, puis réduites, métadonnées retirées : `ui/` en 1024 px (invitation 768 px de large), `palettes/` et `produits/` en 512 px (produits recadrés au centre, Gemini les avait rendus en paysage). Seule manque `produits/levres.jpg`, encore un 404.
 - **Texte net directement dans les photos.** Gemini sait écrire : l'invitation, le logo, le packaging et le visuel Instagram pourraient porter leur texte dans la photo plutôt que par le conteneur SVG de `lib/cards.ts`. À tester avant de changer la règle des visuels.
 
 ## Authentification, paiement et emails
