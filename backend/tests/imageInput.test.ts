@@ -55,7 +55,7 @@ test("la borne exacte passe, un pixel de plus est refusé avec ses vraies dimens
   assert.equal(trop.ok, false);
   assert.match(trop.ok === false ? trop.reason : "", new RegExp(`${MAX_PHOTO_SIDE + 1}×200`));
   assert.equal(checkPhoto(uri("image/png", png(200, MAX_PHOTO_SIDE + 1))).ok, false);
-  // La contrainte Cloudflare est « strictement plus petit que 512×512 » : 512 doit être refusé.
+  // Borne héritée de Cloudflare (strictement plus petit que 512×512) et gardée : 512 est refusé.
   assert.equal(checkPhoto(uri("image/png", png(512, 512))).ok, false);
 });
 

@@ -10,11 +10,11 @@ Le principe qui structure tout le code : **le modèle décide, le serveur calcul
 npm install
 cp .env.example .env
 npm run dev          # http://localhost:3000
-npm test             # 19 tests, aucune clé API nécessaire
+npm test             # aucune clé API nécessaire
 npm run typecheck
 ```
 
-Sans `ANTHROPIC_API_KEY`, le serveur démarre en **mode maquette** : un fournisseur factice renvoie des données conformes aux schémas. Sans `DATABASE_URL`, les données vivent en mémoire. Les deux modes sont annoncés sur `GET /health`, jamais silencieux.
+Sans `GEMINI_API_KEY`, le serveur démarre en **mode maquette** : un fournisseur factice renvoie des données conformes aux schémas. Sans `DATABASE_URL`, les données vivent en mémoire. Les deux modes sont annoncés sur `GET /health`, jamais silencieux.
 
 Pour la base réelle : créer une base Postgres, y passer `src/store/schema.sql`, renseigner `DATABASE_URL`.
 
@@ -24,7 +24,7 @@ Pour la base réelle : créer une base Postgres, y passer `src/store/schema.sql`
 src/
   ai/
     schemas.ts        contrats Zod de toutes les sorties de modèle
-    client.ts         appel Anthropic, outil forcé, validation, réparation, journal de coût
+    client.ts         appel Gemini, sortie JSON contrainte, validation, réparation, journal de coût
     mock.ts           fournisseur factice conforme aux schémas
     orchestrator.ts   brief, modules en parallèle, dérivations, assistant
     prompts/          règles maison + un fichier par studio

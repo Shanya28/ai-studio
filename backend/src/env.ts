@@ -3,10 +3,16 @@ import "dotenv/config";
 export const env = {
   port: Number(process.env.PORT ?? 3000),
   jwtSecret: process.env.JWT_SECRET ?? "dev-secret-change-me",
-  anthropicKey: process.env.ANTHROPIC_API_KEY ?? "",
-  model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5",
-  cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID ?? "",
-  cloudflareApiToken: process.env.CLOUDFLARE_API_TOKEN ?? "",
+  /** Une seule clé Google (API Gemini, créée sur aistudio.google.com avec la facturation
+      activée) pour les textes ET les photos. Facturation active obligatoire : sur le palier
+      gratuit, Google peut utiliser le contenu envoyé pour améliorer ses produits, ce qui
+      n'est pas acceptable pour les données des utilisatrices (photo de sa main comprise). */
+  geminiKey: process.env.GEMINI_API_KEY ?? "",
+  model: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+  imageModel: process.env.GEMINI_IMAGE_MODEL ?? "gemini-3.1-flash-image",
+  /** "off" coupe les photos en gardant les textes réels : `npm run eval` s'en sert pour ne
+      pas payer des photos qu'il ne juge pas. */
+  imageGeneration: process.env.IMAGE_GENERATION ?? "on",
   databaseUrl: process.env.DATABASE_URL ?? "",
   publicBaseUrl: process.env.PUBLIC_BASE_URL ?? "http://localhost:3000",
   /** Origine du frontend (routage par hash, voir frontend/src/state.ts), pour construire le
@@ -29,8 +35,8 @@ export const env = {
 };
 
 /** Modes assumés : réel si la clé/config existe, maquette ou manuel sinon. Jamais d'échec silencieux. */
-export const aiMode = env.anthropicKey ? "anthropic" : "mock";
+export const aiMode = env.geminiKey ? "gemini" : "mock";
 export const storeMode = env.databaseUrl ? "postgres" : "memory";
-export const imageMode = env.cloudflareAccountId && env.cloudflareApiToken ? "cloudflare" : "mock";
+export const imageMode = env.geminiKey && env.imageGeneration !== "off" ? "gemini" : "mock";
 export const paymentMode = env.kkiapaySecret ? "kkiapay" : env.momoManualNumber ? "momo_manual" : "sandbox";
 export const emailMode = env.resendApiKey ? "resend" : "mock";

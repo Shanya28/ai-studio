@@ -7,7 +7,7 @@ export function Terms(): string {
   Contact : <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. Le site est hébergé par Vercel Inc.</p>
 
   <h2>2. Ce que fait le service</h2>
-  <p>AI Studio for Girls aide à transformer une idée écrite en langage courant en un projet concret, dans trois studios : Event (événements), Brand (marques), Beauty (routines et looks beauté). Le contenu créatif (textes, structure, visuels) est produit par des modèles d'intelligence artificielle tiers (Anthropic Claude pour le texte, FLUX.2 klein via Cloudflare Workers AI pour les photos) à partir de ce que tu écris ; les calculs (budgets, quantités, plannings) sont eux toujours effectués par un code déterministe, jamais devinés par le modèle.</p>
+  <p>AI Studio for Girls aide à transformer une idée écrite en langage courant en un projet concret, dans trois studios : Event (événements), Brand (marques), Beauty (routines et looks beauté). Le contenu créatif (textes, structure, visuels) est produit par des modèles d'intelligence artificielle tiers (Google Gemini, via l'API Gemini, pour le texte et les photos) à partir de ce que tu écris ; les calculs (budgets, quantités, plannings) sont eux toujours effectués par un code déterministe, jamais devinés par le modèle.</p>
   <p><strong>Beauty Studio donne des conseils d'organisation et d'inspiration, pas un diagnostic médical ou dermatologique.</strong> Pour toute question de peau, de santé ou d'allergie, consulte une professionnelle de santé.</p>
 
   <h2>3. Compte et âge minimum</h2>
@@ -22,7 +22,7 @@ export function Terms(): string {
 
   <h2>5. Propriété du contenu</h2>
   <p>Ce que tu écris (le texte de ton idée, ta liste d'invitées, tes notes) reste à toi. AI Studio for Girls ne revendique aucun droit de propriété sur le contenu de tes projets et ne le vend ni ne le partage à des fins commerciales avec des tiers, en dehors des fournisseurs strictement nécessaires au fonctionnement du service décrits dans la <a href="#/confidentialite" data-go="confidentialite">politique de confidentialité</a>.
-  Selon les conditions actuellement en vigueur chez Anthropic (API, distincte de ses produits grand public) et chez Cloudflare (Workers AI), le contenu envoyé n'est pas utilisé pour entraîner leurs modèles ; ces conditions peuvent évoluer, et il revient à ces fournisseurs de les tenir à jour.</p>
+  Selon les conditions actuellement en vigueur chez Google pour l'API Gemini en mode payant (distincte de ses produits grand public et de son palier gratuit), le contenu envoyé n'est pas utilisé pour améliorer ses produits ; ces conditions peuvent évoluer, et il revient à ce fournisseur de les tenir à jour.</p>
 
   <h2>6. Projets débloqués, offre Créatrice et paiement</h2>
   <p>Beauty Studio et le premier projet Event sont gratuits ; les autres projets Event et les projets Brand se débloquent à l'unité, au prix affiché sur la page Tarifs, ou par l'offre Créatrice (abonnement mensuel ou annuel) qui débloque tous les projets sans mention sur les pages d'invitation. <strong>À la date de cette page, aucun moyen de paiement réel n'est activé sur le site</strong> : le système de paiement tourne en mode test, aucune somme n'est prélevée. Cette section sera mise à jour dès qu'un prestataire de paiement réel sera branché. Voir aussi la <a href="#/remboursement" data-go="remboursement">politique de remboursement</a>.</p>

@@ -1,6 +1,6 @@
 /**
  * Photos fixes de l'interface, générées une fois pour toutes avec le même modèle que les
- * projets (Cloudflare Workers AI, FLUX.2 klein 4B, voir src/ai/images.ts) et commitées dans
+ * projets (API Gemini, Gemini 3.1 Flash Image, voir src/ai/images.ts) et commitées dans
  * frontend/public/images. Elles habillent les pages qui n'ont pas de projet derrière (accueil,
  * connexion), les aperçus de palette (écran de création, profil) et les fiches produit du
  * catalogue beauté (une photo par catégorie, jamais la photo d'une marque tierce).
@@ -8,8 +8,8 @@
  *   cd backend && npx tsx scripts/generate-static-images.ts            # tout
  *   cd backend && npx tsx scripts/generate-static-images.ts produits   # un seul groupe
  *
- * Coût : 21 photos, environ 550 neurons, une fois. Un fichier déjà présent n'est pas refait
- * (le supprimer pour le régénérer). Nécessite CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN.
+ * Coût : 21 photos, environ 1 $ (0,045 à 0,067 $ l'une), une fois. Un fichier déjà présent
+ * n'est pas refait (le supprimer pour le régénérer). Nécessite GEMINI_API_KEY.
  */
 import { mkdirSync, existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";

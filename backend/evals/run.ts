@@ -45,11 +45,11 @@ async function main() {
     const hints = toneHints(summarizeText(p), c.expectVibeHints);
     console.log(`  ~ indices de ton trouvés dans le texte : ${hints.found.length ? hints.found.join(", ") : "aucun (indicatif seulement, ne fait pas échouer l'évaluation)"}`);
 
-    if (aiMode === "anthropic") {
+    if (aiMode === "gemini") {
       const score = await judge(c, p);
       console.log(`  ~ jugement du modèle : cohérence ${score.coherence}/5, ton ${score.tone}/5 : ${score.comment}`);
     } else {
-      console.log("  ~ jugement du modèle : ignoré (pas de clé ANTHROPIC_API_KEY)");
+      console.log("  ~ jugement du modèle : ignoré (pas de clé GEMINI_API_KEY)");
     }
     console.log("");
   }

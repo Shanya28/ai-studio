@@ -3,11 +3,7 @@
  * d'image (aujourd'hui : sa main, pour que le nail art soit peint sur SES ongles).
  *
  * Deux raisons d'en faire du domaine pur plutôt qu'un contrôle dans la route :
- * - la contrainte vient du fournisseur et n'est pas négociable. Cloudflare Workers AI
- *   documente, pour FLUX.2 klein, que chaque image d'entrée (`input_image_0..3`) doit être
- *   plus petite que 512×512 : une photo de téléphone envoyée telle quelle fait échouer
- *   l'appel, sans message clair. Le client réduit déjà avant l'envoi, le serveur ne le croit
- *   pas sur parole ;
+ * - le client réduit déjà avant l'envoi, le serveur ne le croit pas sur parole ;
  * - c'est une donnée qui vient du dehors et qui repart vers un tiers : sa taille borne ce que
  *   le projet stocke (URI data dans le JSON) et ce que le corps HTTP accepte (256 ko, voir
  *   index.ts). Mieux vaut une règle testée qu'un octet de trop découvert en production.
@@ -16,10 +12,10 @@
 /** 150 ko décodés, soit ~200 ko une fois en base64 : tient largement sous la limite de corps
     HTTP, et suffit pour un JPEG 512×512 de bonne qualité. */
 export const MAX_PHOTO_BYTES = 150_000;
-/** La doc Cloudflare écrit « all input images must be smaller than 512x512 » : strictement
-    plus petites, pas 512 inclus. On borne donc à 480 (multiple de 16, comme les tailles de
-    sortie) plutôt qu'à 511 : ça tient la contrainte sans l'effleurer, et le client réduit
-    de toute façon une photo de téléphone bien au-delà de cet écart. */
+/** Héritée de Cloudflare (images d'entrée strictement plus petites que 512×512). Gemini
+    accepte plus grand, mais la borne est gardée : une main se lit très bien en 480 px, la
+    photo reste légère dans le JSON du projet, et une image d'entrée plus petite coûte moins
+    de jetons d'entrée à chaque photo d'ongles. */
 export const MAX_PHOTO_SIDE = 480;
 
 export interface PhotoInfo { mime: "image/jpeg" | "image/png"; bytes: number; width: number; height: number }

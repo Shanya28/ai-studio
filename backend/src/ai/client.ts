@@ -1,4 +1,3 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { env, aiMode } from "../env.js";
 import { mockGenerate } from "./mock.js";
@@ -17,18 +16,40 @@ function record(row: UsageRow) {
   usageSink?.(row);
 }
 
-/** Tarifs indicatifs par million de jetons, ajustables sans toucher au code appelant. */
-const PRICE: Record<string, { in: number; out: number }> = {
-  "claude-sonnet-5": { in: 3, out: 15 },
-  "claude-haiku-4-5-20251001": { in: 0.8, out: 4 },
-  "claude-opus-5": { in: 15, out: 75 },
+/** Tarifs par million de jetons (ai.google.dev/gemini-api/docs/pricing, relevés le
+    28 septembre 2026), ajustables sans toucher au code appelant. Gemini 3.8 Flash a un tarif
+    de lancement jusqu'au 31 décembre 2026, puis double : `until` porte cette date. Les jetons
+    de réflexion (thoughtsTokenCount) sont facturés comme des jetons de sortie. */
+const PRICE: Record<string, { in: number; out: number; until?: string; after?: { in: number; out: number } }> = {
+  "gemini-3.8-flash": { in: 0.75, out: 3.75, until: "2027-01-01", after: { in: 1.5, out: 7.5 } },
+  "gemini-3.7-flash": { in: 0.75, out: 3.75, until: "2027-01-01", after: { in: 1.5, out: 7.5 } },
+  "gemini-3.5-flash-lite": { in: 0.3, out: 2.5 },
+  "gemini-3.1-pro-preview": { in: 2, out: 12 },
 };
-const cost = (model: string, i: number, o: number) => {
-  const p = PRICE[model] ?? PRICE["claude-sonnet-5"]!;
+export const textCost = (model: string, i: number, o: number, now = new Date()) => {
+  const row = PRICE[model] ?? PRICE["gemini-3.8-flash"]!;
+  const p = row.until && row.after && now >= new Date(row.until) ? row.after : row;
   return (i / 1e6) * p.in + (o / 1e6) * p.out;
 };
 
-const client = aiMode === "anthropic" ? new Anthropic({ apiKey: env.anthropicKey }) : null;
+/** Pour les appels qui ne passent pas par generate() (les photos, voir images.ts) : même
+    journal, même table ai_calls, pour que le coût réel d'un projet soit mesurable en entier. */
+export const recordUsage = (row: UsageRow) => record(row);
+
+const GEMINI_URL = (model: string) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+/** Appel REST brut à generateContent : pas de SDK, un fetch suffit et garde le même motif
+    que le reste du backend. Lève une Error au message lisible dans les journaux sur un refus
+    HTTP (clé invalide, quota, facturation absente), sans jamais retenter seul. */
+export async function geminiCall(model: string, body: unknown): Promise<any> {
+  const res = await fetch(GEMINI_URL(model), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`Gemini ${model} a refusé l'appel (${res.status}) : ${(await res.text().catch(() => "")).slice(0, 300)}`);
+  return res.json();
+}
 
 /** Conversion Zod vers JSON Schema, limitée aux formes que nous utilisons réellement. */
 export function toJsonSchema(schema: z.ZodTypeAny): any {
@@ -79,6 +100,25 @@ export function toJsonSchema(schema: z.ZodTypeAny): any {
   }
 }
 
+/**
+ * Gemini n'accepte qu'un sous-ensemble de JSON Schema (type, enum, items, minItems, maxItems,
+ * minimum, maximum, anyOf, properties, additionalProperties, required...). `minLength`,
+ * `maxLength` et `const` n'en font pas partie : on les retire (ou `const` devient un `enum`
+ * d'une seule valeur) plutôt que de risquer un refus. Rien n'est perdu, Zod revérifie tout
+ * derrière, longueurs comprises, et une sortie trop courte passe par la réparation.
+ */
+export function forGemini(js: any): any {
+  if (Array.isArray(js)) return js.map(forGemini);
+  if (!js || typeof js !== "object") return js;
+  const out: any = {};
+  for (const [k, v] of Object.entries(js)) {
+    if (k === "minLength" || k === "maxLength") continue;
+    if (k === "const") { out.enum = [v]; if (typeof v === "string") out.type = "string"; continue; }
+    out[k] = forGemini(v);
+  }
+  return out;
+}
+
 type GenArgs<T extends z.ZodTypeAny> = {
   module: string;
   schema: T;
@@ -89,49 +129,63 @@ type GenArgs<T extends z.ZodTypeAny> = {
 };
 
 /**
- * Un appel = une sortie structurée validée. La sortie est obtenue par appel d'outil forcé,
- * puis relue par Zod. En cas d'échec, une seule tentative de réparation avec l'erreur en contexte.
+ * Un appel = une sortie structurée validée. Gemini renvoie du JSON contraint par le schéma
+ * (responseMimeType application/json + responseJsonSchema), qui est ensuite relu par Zod. En
+ * cas d'échec, une seule tentative de réparation : la réponse rejetée repart en tour du
+ * modèle, suivie de l'erreur de validation.
  */
 export async function generate<T extends z.ZodTypeAny>(args: GenArgs<T>): Promise<z.infer<T>> {
   const started = Date.now();
-  if (!client) {
+  if (aiMode !== "gemini") {
     const data = await mockGenerate(args.module, args.schema, args.user);
     record({ module: args.module, ms: Date.now() - started, inputTokens: 0, outputTokens: 0, costUsd: 0, repaired: false, userId: args.userId });
     return data;
   }
-  const tool = {
-    name: "reponse",
-    description: "Renvoie la réponse structurée. Aucun texte en dehors de cet outil.",
-    input_schema: toJsonSchema(args.schema),
-  };
+  const schema = forGemini(toJsonSchema(args.schema));
+  const contents: any[] = [{ role: "user", parts: [{ text: args.user }] }];
   let repaired = false;
   let lastError = "";
+  let inputTokens = 0, outputTokens = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const messages: Anthropic.MessageParam[] = [{ role: "user", content: args.user }];
-    if (attempt === 1) {
-      messages.push({ role: "user", content: `La réponse précédente a été rejetée par la validation : ${lastError}. Renvoie une réponse corrigée qui respecte strictement le schéma.` });
-      repaired = true;
-    }
-    const res = await client.messages.create({
-      model: env.model,
-      max_tokens: args.maxTokens ?? 2000,
-      system: args.system,
-      tools: [tool as any],
-      tool_choice: { type: "tool", name: "reponse" },
-      messages,
+    const res = await geminiCall(env.model, {
+      systemInstruction: { parts: [{ text: args.system }] },
+      contents,
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseJsonSchema: schema,
+        // La réflexion compte dans maxOutputTokens : réflexion basse (une sortie structurée
+        // courte n'en demande pas plus, et elle se paie au tarif de sortie), et une marge
+        // au-dessus du plafond de réponse pour qu'elle ne coupe jamais le JSON en deux.
+        thinkingConfig: { thinkingLevel: "LOW" },
+        maxOutputTokens: (args.maxTokens ?? 2000) + 2000,
+      },
     });
-    const block = res.content.find((c) => c.type === "tool_use");
-    const parsed = args.schema.safeParse(block && "input" in block ? block.input : undefined);
+    const u = res.usageMetadata ?? {};
+    inputTokens += u.promptTokenCount ?? 0;
+    outputTokens += (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0);
+    const text: string = (res.candidates?.[0]?.content?.parts ?? [])
+      .filter((part: any) => typeof part.text === "string" && !part.thought)
+      .map((part: any) => part.text).join("");
+    let json: unknown;
+    try { json = JSON.parse(text); } catch { json = undefined; }
+    const parsed = args.schema.safeParse(json);
     if (parsed.success) {
       record({
-        module: args.module, ms: Date.now() - started,
-        inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens,
-        costUsd: cost(env.model, res.usage.input_tokens, res.usage.output_tokens), repaired, userId: args.userId,
+        module: args.module, ms: Date.now() - started, inputTokens, outputTokens,
+        costUsd: textCost(env.model, inputTokens, outputTokens), repaired, userId: args.userId,
       });
       return parsed.data;
     }
-    lastError = parsed.error.issues.slice(0, 4).map((i) => `${i.path.join(".")}: ${i.message}`).join(" | ");
+    lastError = json === undefined
+      ? `réponse illisible (${res.candidates?.[0]?.finishReason ?? "sans motif"})`
+      : parsed.error.issues.slice(0, 4).map((i) => `${i.path.join(".")}: ${i.message}`).join(" | ");
+    contents.push(
+      { role: "model", parts: [{ text: text || "{}" }] },
+      { role: "user", parts: [{ text: `La réponse précédente a été rejetée par la validation : ${lastError}. Renvoie une réponse corrigée qui respecte strictement le schéma.` }] },
+    );
+    repaired = true;
   }
+  record({ module: args.module, ms: Date.now() - started, inputTokens, outputTokens, costUsd: textCost(env.model, inputTokens, outputTokens), repaired, userId: args.userId });
   throw new AiError(args.module, lastError);
 }
 

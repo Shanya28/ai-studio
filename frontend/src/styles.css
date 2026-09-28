@@ -469,7 +469,7 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 .auth-card img{border-radius:8px;height:86px}
 .pin-media img{height:150px}
 
-/* Photo prévue mais absente (quota Cloudflare épuisé, panne, identifiants manquants) : une
+/* Photo prévue mais absente (refus de Gemini, panne, clé manquante) : une
    case explicite qui pousse à la refaire, jamais un dessin de remplacement (voir CLAUDE.md). */
 .photo-missing{width:100%;height:100%;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   background:var(--blush);box-shadow:inset 0 0 0 1.5px var(--bois);color:var(--bois-fonce);font-size:12.5px;text-align:center;padding:10px}

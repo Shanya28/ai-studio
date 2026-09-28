@@ -208,7 +208,7 @@ test("la photo de main s'ajoute à un projet existant, refusée avec sa raison s
   assert.equal(ok.body.onglesPhoto, photo);
   assert.deepEqual(Object.keys(ok.body.modules.images), ["look"], "les photos d'ongles génériques sont retirées, le portrait maquillage reste");
 
-  // Régénérer une photo d'ongles la reprend : sans identifiants Cloudflare elle revient à
+  // Régénérer une photo d'ongles la reprend : sans clé Gemini elle revient à
   // null, mais la clé est bien de nouveau prévue au plan, donc la photo a bien été demandée.
   const again = await call(`/projects/${id}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "image:nail0" }) });
   assert.equal(again.status, 200);

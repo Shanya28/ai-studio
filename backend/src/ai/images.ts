@@ -1,21 +1,22 @@
 /**
- * Photos générées pour chaque projet, via Cloudflare Workers AI, modèle FLUX.2 [klein] 4B
- * (Black Forest Labs, open weights). Anthropic ne génère pas d'images, d'où ce second
- * fournisseur, activé uniquement si CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN sont
- * renseignés. Choisi pour son palier gratuit récurrent (10 000 neurons par jour) et parce que
- * Cloudflare n'entraîne pas ses modèles sur les données envoyées ni ne les conserve.
+ * Photos générées pour chaque projet, via l'API Gemini (Google), modèle Gemini 3.1 Flash
+ * Image (« Nano Banana »), avec la même clé que les textes (GEMINI_API_KEY). Choisi parce
+ * qu'il sait écrire du texte lisible sur une image et retoucher une photo fournie (la main de
+ * l'utilisatrice pour le nail art), là où FLUX, utilisé avant via Cloudflare, ne savait faire
+ * ni l'un ni l'autre et tombait souvent sur un quota épuisé.
  *
- * Tarif klein 4B : 26,05 neurons par tuile de 512×512 en sortie, sans coût par étape (contre
- * 172,8 neurons l'image 1024×1024 avec FLUX.1 schnell, qui ne connaît pas non plus width/height).
- * Une photo 512×512 coûte donc 26 neurons (environ 384 par jour), une 512×768 en coûte 52 et une
- * 1024×1024 en coûte 104. Toutes les photos d'un projet partent en parallèle.
+ * Facturé à l'image selon la taille (ai.google.dev/gemini-api/docs/pricing, 28 septembre
+ * 2026) : 0,045 $ en 512, 0,067 $ en 1K, pas de palier gratuit pour les images. Chaque photo
+ * est inscrite au journal des appels (ai_calls, module `image:<clé>`) avec ce coût. Toutes
+ * les photos portent le filigrane invisible SynthID de Google.
  *
- * Il n'y a plus de dessin SVG de secours : sans identifiants, sur une erreur réseau ou un quota
- * épuisé, generateImage() renvoie null, le projet est créé quand même et l'interface affiche
+ * Il n'y a pas de dessin SVG de secours : sans clé, sur une erreur réseau ou un refus,
+ * generateImage() renvoie null, le projet est créé quand même et l'interface affiche
  * « Photo non générée » avec un bouton Régénérer (voir frontend/src/lib/photo.ts). La photo est
  * un contenu à part entière, jamais remplacé par une illustration générique ni une image de banque.
  */
-import { env } from "../env.js";
+import { env, imageMode } from "../env.js";
+import { geminiCall, recordUsage } from "./client.js";
 // Import de type seulement : effacé à la compilation, donc pas de cycle réel avec orchestrator.ts.
 import type { Project } from "./orchestrator.js";
 import { nailShapeWords, type NailShape } from "../domain/beautyNails.js";
@@ -25,57 +26,64 @@ export interface GeneratedImage {
   url: string;
 }
 
-/** square : vignettes de moodboard, produits, ongles (26 neurons). portrait : fond d'invitation
-    (52). large : l'image mise en avant d'un projet, packaging ou moodboard principal (104). */
+/** square : vignettes de moodboard, produits, ongles. portrait : fond d'invitation. large :
+    l'image mise en avant d'un projet, packaging ou moodboard principal. */
 export type ImageSize = "square" | "portrait" | "large";
-const SIZES: Record<ImageSize, { width: number; height: number }> = {
-  square: { width: 512, height: 512 },
-  portrait: { width: 512, height: 768 },
-  large: { width: 1024, height: 1024 },
+const SIZES: Record<ImageSize, { aspectRatio: string; imageSize: "512" | "1K" }> = {
+  square: { aspectRatio: "1:1", imageSize: "512" },
+  portrait: { aspectRatio: "2:3", imageSize: "512" },
+  large: { aspectRatio: "1:1", imageSize: "1K" },
 };
 
-const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
-const imagesUrl = (accountId: string) => `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${MODEL}`;
+/** Prix par image et par taille, en dollars, ajustables sans toucher au reste. */
+const IMAGE_PRICE: Record<string, Record<"512" | "1K", number>> = {
+  "gemini-3.1-flash-image": { "512": 0.045, "1K": 0.067 },
+  "gemini-3.1-flash-lite-image": { "512": 0.0336, "1K": 0.0336 },
+};
+export const imageCost = (model: string, size: ImageSize) =>
+  (IMAGE_PRICE[model] ?? IMAGE_PRICE["gemini-3.1-flash-image"]!)[SIZES[size].imageSize];
 
-/** Pure et testable sans réseau : ce que fetch() renvoie une fois décodé. Le type MIME est lu
-    dans les premiers octets (JPEG commence par /9j/ en base64, PNG par iVBOR) : la doc du modèle
-    dit seulement « image en base64 » sans préciser le format. */
-export function parseImageResponse(body: { result?: { image?: string } }): GeneratedImage | null {
-  const image = body.result?.image;
-  if (typeof image !== "string" || image.length === 0) return null;
-  const mime = image.startsWith("iVBOR") ? "image/png" : image.startsWith("UklGR") ? "image/webp" : "image/jpeg";
-  return { url: `data:${mime};base64,${image}` };
+/** Pure et testable sans réseau : la photo est la première partie `inlineData` de la réponse
+    (le modèle peut aussi renvoyer une phrase en texte à côté, ignorée). */
+export function parseImageResponse(body: any): GeneratedImage | null {
+  const parts: any[] = body?.candidates?.[0]?.content?.parts ?? [];
+  const inline = parts.map((p) => p?.inlineData ?? p?.inline_data).find((d) => typeof d?.data === "string" && d.data.length > 0);
+  if (!inline) return null;
+  return { url: `data:${inline.mimeType ?? inline.mime_type ?? "image/png"};base64,${inline.data}` };
 }
+
+/** Pour le journal des appels : quelle photo, pour qui. Facultatif (le script des photos
+    fixes de l'interface n'a pas d'utilisatrice). */
+export interface ImageCallInfo { key?: string; userId?: string }
 
 /**
  * `reference` est une photo envoyée par l'utilisatrice (URI data déjà validée par
- * domain/imageInput.ts) donnée au modèle en image d'entrée : FLUX.2 klein accepte jusqu'à
- * quatre champs binaires `input_image_0..3`, chacun plus petit que 512×512, et peint alors sur
- * cette photo au lieu d'en inventer une (aujourd'hui : sa main, pour le nail art). Une
- * référence illisible est ignorée au lieu de faire échouer l'appel : mieux vaut la photo sur
- * des mains génériques que pas de photo du tout.
+ * domain/imageInput.ts) donnée au modèle en image d'entrée : il retouche alors cette photo au
+ * lieu d'en inventer une (aujourd'hui : sa main, pour le nail art). Une référence illisible
+ * est ignorée au lieu de faire échouer l'appel : mieux vaut la photo sur des mains génériques
+ * que pas de photo du tout.
  */
-export async function generateImage(prompt: string, size: ImageSize = "square", reference?: string | null): Promise<GeneratedImage | null> {
-  if (!env.cloudflareAccountId || !env.cloudflareApiToken) return null;
-  const form = new FormData();
-  form.append("prompt", prompt);
-  form.append("width", String(SIZES[size].width));
-  form.append("height", String(SIZES[size].height));
+export async function generateImage(prompt: string, size: ImageSize = "square", reference?: string | null, info: ImageCallInfo = {}): Promise<GeneratedImage | null> {
+  if (imageMode !== "gemini") return null;
+  const started = Date.now();
   const ref = reference ? photoBytes(reference) : null;
-  // Copiée dans un Uint8Array simple : un Buffer Node porte un ArrayBufferLike que le type
-  // de Blob n'accepte pas, et la copie est négligeable à 150 ko.
-  if (ref) form.append("input_image_0", new Blob([new Uint8Array(ref.bytes)], { type: ref.mime }), "reference");
+  const parts: any[] = [{ text: prompt }];
+  if (ref) parts.push({ inlineData: { mimeType: ref.mime, data: ref.bytes.toString("base64") } });
   try {
-    const res = await fetch(imagesUrl(env.cloudflareAccountId), {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.cloudflareApiToken}` },
-      body: form,
+    const res = await geminiCall(env.imageModel, {
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseModalities: ["IMAGE"], imageConfig: SIZES[size] },
     });
-    if (!res.ok) {
-      console.error(`Génération d'image refusée par Cloudflare (${res.status}) : ${await res.text().catch(() => "")}`);
-      return null;
-    }
-    return parseImageResponse(await res.json());
+    const image = parseImageResponse(res);
+    const u = res.usageMetadata ?? {};
+    recordUsage({
+      module: `image:${info.key ?? "static"}`, ms: Date.now() - started,
+      inputTokens: u.promptTokenCount ?? 0, outputTokens: u.candidatesTokenCount ?? 0,
+      // Une photo refusée (filtre de sécurité, réponse sans image) n'est pas facturée comme une image.
+      costUsd: image ? imageCost(env.imageModel, size) : 0, repaired: false, userId: info.userId,
+    });
+    if (!image) console.error(`Aucune photo renvoyée par Gemini (${res.candidates?.[0]?.finishReason ?? "sans motif"})`);
+    return image;
   } catch (err) {
     console.error("Génération d'image échouée :", err);
     return null;
@@ -107,9 +115,11 @@ const MOOD_KIND_WORDS: Record<string, string> = {
   jewels: "bijoux et accessoires posés à plat",
 };
 
-/** Tout est formulé positivement (surfaces unies, étiquettes vierges) : les modèles FLUX ne
-    comprennent pas les négations, écrire « sans texte » les pousse plutôt à en dessiner. Pour
-    la même raison, le packaging ne reprend que les noms des articles, jamais leurs détails
+/** Tout est formulé positivement (surfaces unies, étiquettes vierges) : écrit pour FLUX, qui
+    ne comprenait pas les négations (« sans texte » le poussait à en dessiner), et gardé avec
+    Gemini parce qu'une consigne positive reste la plus sûre. Le texte des cartes d'invitation
+    et de logo est toujours posé par l'interface (frontend/src/lib/cards.ts). Pour la même
+    raison, le packaging ne reprend que les noms des articles, jamais leurs détails
     (« message manuscrit », « monogramme », « nom brodé ») qui réclament du lettrage. */
 const STYLE = "Photographie éditoriale, lumière naturelle douce, décor et objets uniquement, surfaces unies.";
 
@@ -153,7 +163,7 @@ const LEGACY_NAIL_STYLE_WORDS: Record<string, string> = {
 export interface NailConcept { name: string; desc?: string; style?: string }
 /** La description vient du modèle, écrite à partir de l'envie de l'utilisatrice (« style
     soleil ») et de la forme de ses ongles : c'est elle qui fait la photo, pas un motif de
-    catalogue. La forme passe aussi en clair pour que FLUX la respecte même si la description
+    catalogue. La forme passe aussi en clair pour que le modèle d'image la respecte même si la description
     l'omet.
 
     `onPhoto` change la nature de la demande : avec la photo de sa main en image d'entrée, le
@@ -235,7 +245,7 @@ export const IMAGE_KEYS_BY_MODULE: Record<string, string[]> = {
 export async function attachImages(p: Project, only?: string[]) {
   const images: Record<string, GeneratedImage | null> = p.modules.images ?? {};
   const wanted = imagePlan(p).filter((img) => only ? only.includes(img.key) : !(img.key in images));
-  const results = await Promise.all(wanted.map((img) => generateImage(img.prompt, img.size, img.reference)));
+  const results = await Promise.all(wanted.map((img) => generateImage(img.prompt, img.size, img.reference, { key: img.key, userId: p.userId })));
   wanted.forEach((img, i) => { images[img.key] = results[i] ?? null; });
   p.modules.images = images;
 }

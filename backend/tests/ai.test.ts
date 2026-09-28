@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { toJsonSchema } from "../src/ai/client.js";
+import { toJsonSchema, forGemini, textCost } from "../src/ai/client.js";
 import { mockGenerate } from "../src/ai/mock.js";
 import * as S from "../src/ai/schemas.js";
 import { createProject, ask, applyOps, derive, regenerate } from "../src/ai/orchestrator.js";
-import { generateImage, parseImageResponse, imagePlan, nailPrompt } from "../src/ai/images.js";
+import { generateImage, parseImageResponse, imagePlan, nailPrompt, imageCost } from "../src/ai/images.js";
 import { onUsage, type UsageRow } from "../src/ai/client.js";
 import { memoryStore } from "../src/store/memory.js";
 import { BEAUTY_CATALOG } from "../src/domain/beautyCatalogData.js";
@@ -71,7 +71,7 @@ test("un projet événement se crée entièrement et ses chiffres sont cohérent
   assert.ok(p.modules.timeline[0].time.match(/^\d{2}:\d{2}$/));
   assert.match(p.link!, /^i\//);
   assert.equal(p.progress, 30);
-  // Sans identifiants Cloudflare, chaque photo prévue existe à null : l'interface affiche
+  // Sans clé Gemini, chaque photo prévue existe à null : l'interface affiche
   // « Photo non générée » et un bouton Régénérer, jamais un dessin de remplacement.
   assert.deepEqual(p.modules.images, { mood0: null, mood1: null, mood2: null, mood3: null, invitation: null });
 });
@@ -105,15 +105,40 @@ test("une opération interdite ne passe pas la validation", () => {
   assert.equal(S.PatchOpSchema.safeParse({ op: "scalePrices", factor: 1.3 }).success, true);
 });
 
-test("la réponse Cloudflare Workers AI se décode en URI data exploitable, type MIME lu dans les octets", () => {
-  assert.deepEqual(parseImageResponse({ result: { image: "/9j/QUJD" } }), { url: "data:image/jpeg;base64,/9j/QUJD" });
-  assert.deepEqual(parseImageResponse({ result: { image: "iVBORw0KGgo" } }), { url: "data:image/png;base64,iVBORw0KGgo" });
-  assert.equal(parseImageResponse({ result: { image: "" } }), null);
-  assert.equal(parseImageResponse({ result: {} }), null);
+test("le schéma envoyé à Gemini ne garde que les mots-clés qu'il accepte, Zod garde le reste", () => {
+  const js = forGemini(toJsonSchema(S.ThemeSchema));
+  assert.equal(js.properties.concept.minLength, undefined);
+  assert.equal(js.properties.concept.maxLength, undefined);
+  assert.equal(js.properties.concept.type, "string");
+  const lit = forGemini(toJsonSchema(z.object({ op: z.literal("setPalette") })));
+  assert.deepEqual(lit.properties.op, { enum: ["setPalette"], type: "string" });
+  // Le schéma d'origine n'est pas modifié : la validation Zod garde ses longueurs.
+  assert.equal(toJsonSchema(S.ThemeSchema).properties.concept.minLength, 40);
+});
+
+test("coût texte : tarif de lancement de Gemini 3.8 Flash jusqu'au 31 décembre 2026, doublé ensuite", () => {
+  const before = textCost("gemini-3.8-flash", 1_000_000, 1_000_000, new Date("2026-12-31T12:00:00Z"));
+  const after = textCost("gemini-3.8-flash", 1_000_000, 1_000_000, new Date("2027-01-01T00:00:00Z"));
+  assert.equal(before, 4.5);
+  assert.equal(after, 9);
+});
+
+test("coût image : prix à la taille, 512 moins cher que 1K", () => {
+  assert.equal(imageCost("gemini-3.1-flash-image", "square"), 0.045);
+  assert.equal(imageCost("gemini-3.1-flash-image", "portrait"), 0.045);
+  assert.equal(imageCost("gemini-3.1-flash-image", "large"), 0.067);
+});
+
+test("la réponse Gemini se décode en URI data, la photo prise dans la partie inlineData", () => {
+  const body = { candidates: [{ content: { parts: [{ text: "Voici la photo." }, { inlineData: { mimeType: "image/jpeg", data: "/9j/QUJD" } }] } }] };
+  assert.deepEqual(parseImageResponse(body), { url: "data:image/jpeg;base64,/9j/QUJD" });
+  assert.deepEqual(parseImageResponse({ candidates: [{ content: { parts: [{ inline_data: { mime_type: "image/png", data: "iVBOR" } }] } }] }), { url: "data:image/png;base64,iVBOR" });
+  assert.equal(parseImageResponse({ candidates: [{ content: { parts: [{ text: "refus" }] }, finishReason: "SAFETY" }] }), null);
+  assert.equal(parseImageResponse({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: "" } }] } }] }), null);
   assert.equal(parseImageResponse({}), null);
 });
 
-test("sans identifiants Cloudflare, generateImage ne fait aucun appel réseau et renvoie null", async () => {
+test("sans clé Gemini, generateImage ne fait aucun appel réseau et renvoie null", async () => {
   assert.equal(await generateImage("une photo de test"), null);
 });
 
@@ -130,7 +155,7 @@ test("le plan d'images suit les modules présents, la palette en mots et jamais 
   const packaging = imagePlan(brand).find((i) => i.key === "packaging")!;
   assert.match(packaging.prompt, /boîte/i, "les noms d'articles y sont");
   assert.doesNotMatch(packaging.prompt, /monogramme|manuscrit|brodé/i, "leurs détails (qui réclament du lettrage) jamais");
-  assert.doesNotMatch(packaging.prompt, /\bsans\b/, "formulé positivement : FLUX ne comprend pas les négations");
+  assert.doesNotMatch(packaging.prompt, /\bsans\b/, "formulé positivement, consigne la plus sûre pour un modèle d'image");
 
   // Un module absent ne produit aucune photo, et un projet sans module looks (focus peau) n'en a pas.
   delete brand.modules.social;
@@ -215,7 +240,7 @@ test("régénérer un module texte refait seulement les photos qui en dépendent
   p.modules.images.mood1 = { url: "data:image/jpeg;base64,ancienne" };
   p.modules.images.invitation = { url: "data:image/jpeg;base64,invitation" };
   await regenerate(p, "mood");
-  assert.equal(p.modules.images.mood1, null, "le moodboard dépend du module mood : refait (null sans Cloudflare)");
+  assert.equal(p.modules.images.mood1, null, "le moodboard dépend du module mood : refait (null sans clé Gemini)");
   assert.deepEqual(p.modules.images.invitation, { url: "data:image/jpeg;base64,invitation" }, "l'invitation ne dépend pas de mood : gardée");
   p.modules.images.invitation = { url: "data:image/jpeg;base64,invitation" };
   await regenerate(p, "image:mood2");

@@ -5,7 +5,7 @@ import type { EvalCase } from "./cases.js";
 
 /**
  * Comme toute sortie de modèle dans ce projet, le jugement passe par un schéma Zod avant
- * d'exister. N'est appelé que si aiMode === "anthropic" (voir run.ts) : en mode maquette,
+ * d'exister. N'est appelé que si aiMode === "gemini" (voir run.ts) : en mode maquette,
  * le fournisseur factice renverrait une note fabriquée et sans signification.
  */
 export const EvalJudgeSchema = z.object({

@@ -3,8 +3,7 @@ import { esc } from "../state";
 
 /** Photos générées d'un projet (backend/src/ai/images.ts, attachImages) : une clé par photo
     prévue (mood0..mood3, invitation, packaging, product, social, brand, nail0, nail1, look),
-    null quand Cloudflare a refusé (quota du jour épuisé, panne) ou qu'aucun identifiant n'est
-    configuré. Les projets créés avant ce système portaient une seule photo sous
+    null quand Gemini a refusé (quota, panne, filtre) ou qu'aucune clé n'est configurée. Les projets créés avant ce système portaient une seule photo sous
     moodboardImage / packagingImage : lue ici pour ne pas les vider. */
 export function photoUrl(p: Project, key: string): string | null {
   const url = p.modules.images?.[key]?.url;
