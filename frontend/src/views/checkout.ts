@@ -1,6 +1,7 @@
 import { state, esc } from "../state";
 import { priceFcfa } from "../lib/palettes";
 import { Side } from "./side";
+import { whatsappLink } from "../lib/whatsapp";
 
 const ALL_METHODS: { id: "mtn_momo" | "moov_money" | "card"; label: string; hint: string }[] = [
   { id: "mtn_momo", label: "MTN MoMo", hint: "Mobile Money" },
@@ -71,6 +72,12 @@ function paymentPanel(): string {
   return "";
 }
 
+/** La peur de l'arnaque freine le paiement MoMo à distance : une personne joignable rassure. */
+function helpLine(s: { title: string; sub: string; price: string }): string {
+  const link = whatsappLink("Écris-moi sur WhatsApp", `Bonjour, j'ai une question sur mon paiement : ${s.sub || "commande"} ${s.title} ${s.price}.`.replace(/\s+/g, " ").trim());
+  return link ? `<p class="note" style="margin-top:14px;max-width:460px">Une question ou un souci avec le paiement ? ${link}, je réponds moi-même.</p>` : "";
+}
+
 export function Checkout(): string {
   const s = summary();
   return `<div class="shell">${Side("subscription")}<main class="main checkout-page">
@@ -80,6 +87,7 @@ export function Checkout(): string {
       <div class="kv"><span>Montant</span><b class="money">${s.price}</b></div>
     </div>
     ${paymentPanel()}
+    ${helpLine(s)}
     <button class="btn ghost sm" style="margin-top:18px" data-go="${state.checkout.kind === "project" ? "project" : "pricing"}">← Retour</button>
   </main></div>`;
 }

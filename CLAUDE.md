@@ -157,6 +157,11 @@ reconstruire, sinon `syncInitialHash()` l'efface silencieusement de l'URL au pre
   (un champ rempli renvoie un faux succès sans rien écrire). Pas de CAPTCHA : le rate-limiting
   existant suffisait, éviter un tiers qui contredirait la politique « zéro tracker ».
 
+- Contact WhatsApp (`frontend/src/lib/whatsapp.ts`) : lien wa.me vers l'opératrice dans le menu
+  latéral, le pied de page et l'écran de paiement (la peur de l'arnaque freine le paiement MoMo à
+  distance). Numéro dans `VITE_WHATSAPP_NUMBER` (`frontend/.env.local`, jamais dans le code) ;
+  vide, aucun lien. Un humain joignable, pas un chatbot.
+
 ## À ne pas faire
 
 - Ne pas réintroduire une barre de conversation flottante.
