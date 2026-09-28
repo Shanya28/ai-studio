@@ -77,6 +77,7 @@ function fabricate(schema: z.ZodTypeAny, key = "", depth = 0): any {
     case "ZodDefault": return def.defaultValue();
     case "ZodDiscriminatedUnion":
     case "ZodUnion": return fabricate(def.options[0], key, depth);
+    case "ZodEffects": return fabricate(def.schema, key, depth);
     default: return null;
   }
 }
@@ -245,12 +246,122 @@ function enumValuesAt(schema: z.ZodTypeAny, path: string[]): string[] {
 /** Contenu lisible pour les modules qu'on montre en démonstration.
     Le studio Event et le studio Beauty ont chacun un module "shopping", avec des schémas
     différents : l'entrée reçoit donc aussi le schéma, pour renvoyer la forme qui convient. */
+/** Relit le contexte construit par techContext() (ai/prompts/tech.ts). */
+function parseTechCtx(user: string) {
+  const raw = user.match(/seule source de faits sur elle\s*:\s*"([^"]*)"/)?.[1] ?? "";
+  const field = (label: string) => {
+    const v = user.match(new RegExp(`^${label}\\s*:\\s*(.+)$`, "m"))?.[1]?.trim();
+    return v && !/^non précisée?$/.test(v) ? v : null;
+  };
+  return { raw, poste: field("Poste visé"), entreprise: field("Entreprise"), title: field("Titre du projet") ?? "Mon projet" };
+}
+
+/** Extrait de son texte coupé sur un mot, sans jamais couper un nombre en deux (« 150 000 »
+    tronqué en « 150 » deviendrait un chiffre qu'elle n'a pas écrit, refusé par le schéma). */
+function clip(text: string, n: number): string {
+  if (text.length <= n) return text;
+  return text.slice(0, n).replace(/\s+\S*$/, "").replace(/[\d\s.,]+$/, "").trim() + "…";
+}
+
+/** Compétences par famille de poste : de quoi faire un plan de révision qui ressemble au poste. */
+const TECH_SKILLS: [RegExp, [string, number, string][]][] = [
+  [/data|donn[ée]es|analyst|bi\b/i, [["SQL et requêtes", 0.35, "Le cœur du poste : extraire et croiser des données"], ["Statistiques de base", 0.25, "Lire une tendance sans se tromper de conclusion"], ["Visualisation", 0.2, "Rendre une analyse lisible pour une équipe"], ["Raconter une analyse", 0.2, "Expliquer ce que les chiffres veulent dire"]]],
+  [/design|ux|ui\b|figma/i, [["Démarche UX", 0.35, "Partir du besoin avant de dessiner"], ["Maquettes et prototypes", 0.3, "Montrer une idée avant de la construire"], ["Présenter ses choix", 0.2, "Défendre un choix de design face à une équipe"], ["Accessibilité", 0.15, "Un produit que tout le monde peut utiliser"]]],
+  [/back|api|serveur|node|java|python/i, [["Conception d'API", 0.3, "Le poste consiste à exposer des données proprement"], ["Bases de données", 0.25, "Modéliser et interroger sans perdre en performance"], ["Algorithmes et structures", 0.25, "Les exercices techniques classiques"], ["Tests et qualité", 0.2, "Livrer du code sur lequel l'équipe peut compter"]]],
+];
+const TECH_SKILLS_DEFAULT: [string, number, string][] = [["JavaScript et le web", 0.3, "La base de la plupart des postes de développement"], ["Un framework front", 0.25, "Construire une interface réelle"], ["Algorithmes simples", 0.25, "Les exercices techniques classiques"], ["Git et travail en équipe", 0.2, "Collaborer sur un même code"]];
+
 const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
+  /* ----- Tech : chaque texte ne reprend que des chiffres de son propre texte, comme exigé
+     par le schéma (honest, ai/schemas.ts) : c'est ce qui rend la maquette valide. ----- */
+  skills: (user) => {
+    const { poste } = parseTechCtx(user);
+    const list = TECH_SKILLS.find(([re]) => re.test(poste ?? ""))?.[1] ?? TECH_SKILLS_DEFAULT;
+    return { skills: list.map(([name, weight, why]) => ({ name, weight, why })) };
+  },
+  questions: (user) => {
+    const { raw, poste, entreprise } = parseTechCtx(user);
+    const job = poste ?? "ce poste";
+    const mine = raw ? `Appuie-toi sur ce que tu as écrit : « ${clip(raw, 120)} ».` : "Choisis un projet ou une expérience de ton parcours.";
+    return {
+      questions: [
+        { kind: "parcours", question: "Parle-moi de toi.", piste: `En une minute : ce que tu fais aujourd'hui, ce qui t'a menée vers la tech, et pourquoi ${job} est la suite logique. ${mine}` },
+        { kind: "parcours", question: `Pourquoi ce poste${entreprise ? ` chez ${entreprise}` : ""} ?`, piste: "Relie une chose précise de l'offre à une chose précise de ton parcours, puis dis ce que tu veux apprendre ici." },
+        { kind: "technique", question: `Quelle est la compétence la plus importante pour ${job}, et comment l'as-tu pratiquée ?`, piste: `Nomme la compétence, puis raconte une fois où tu l'as utilisée pour de vrai. ${mine}` },
+        { kind: "technique", question: "Explique un projet technique que tu as réalisé, de l'idée au résultat.", piste: "Le problème, ce que tu as construit toi-même, un choix technique et sa raison, ce qui a marché." },
+        { kind: "comportementale", question: "Raconte une difficulté technique que tu as surmontée.", piste: "La situation, ce que tu as essayé, ce qui a fini par marcher, ce que tu en as retenu. Choisis un vrai blocage, même petit." },
+        { kind: "comportementale", question: "Comment travailles-tu avec une équipe quand vous n'êtes pas d'accord ?", piste: "Un exemple réel : écouter, proposer un test ou un critère commun, accepter la décision. Si tu n'as pas d'exemple en entreprise, un projet d'école ou d'association compte." },
+      ],
+    };
+  },
+  exercises: (user) => {
+    const { poste } = parseTechCtx(user);
+    return {
+      items: [
+        { title: "Lire et corriger du code", statement: `Prends un petit programme que tu as écrit pour ${poste ?? "un projet"} et explique à voix haute ce que fait chaque partie, puis trouve une amélioration.`, hint: "Commence par les noms de variables et les fonctions trop longues." },
+        { title: "Résoudre un problème simple", statement: "Écris une fonction qui reçoit une liste de mots et renvoie le mot le plus fréquent, puis explique ton raisonnement.", hint: "Un dictionnaire pour compter, puis un seul parcours pour trouver le maximum." },
+      ],
+    };
+  },
+  askBack: () => ({
+    questions: [
+      "À quoi ressemble une semaine type dans l'équipe ?",
+      "Qu'est-ce qui distingue quelqu'un qui réussit vraiment dans ce poste ?",
+      "Comment l'équipe accompagne-t-elle une nouvelle personne à son arrivée ?",
+      "Quelles sont les prochaines étapes du recrutement ?",
+    ],
+  }),
+  jourj: () => ({
+    groups: [
+      { group: "La veille", items: ["Relire tes questions à poser", "Préparer ta tenue", "Recharger ton téléphone et ton ordinateur", "Vérifier l'adresse ou le lien de l'entretien"] },
+      { group: "Le matin", items: ["Tester micro, caméra et connexion", "Prévoir un partage de connexion si internet coupe", "Relire ta réponse à « Parle-moi de toi »"] },
+      { group: "Juste avant", items: ["Un verre d'eau à portée de main", "Un carnet et un stylo", "Couper les notifications"] },
+    ],
+  }),
+  story: (user) => {
+    const { raw, title } = parseTechCtx(user);
+    const told = raw ? `« ${clip(raw, 300)} »` : "le projet que j'ai décrit";
+    return {
+      titre: title.slice(0, 60),
+      accroche: "Un projet que j'ai mené de l'idée jusqu'à une version qui fonctionne.",
+      probleme: `Le point de départ, tel que je l'ai décrit : ${told}`.slice(0, 500),
+      role: "J'ai conçu et construit ce projet moi-même, du choix des outils jusqu'à la version en ligne.",
+      choix: [
+        { decision: "Commencer par une version simple", pourquoi: "Pour avoir vite quelque chose de réel à montrer et à tester." },
+        { decision: "Des outils que je maîtrise", pourquoi: "Pour avancer sans me bloquer, et apprendre le reste en chemin." },
+      ],
+      difficultes: [{ obstacle: "Un blocage technique au milieu du projet", solution: "Je l'ai découpé en petits problèmes, un à la fois, avec de la documentation et de l'aide." }],
+      resultats: [],
+      apprentissages: ["Découper un gros problème en petites étapes", "Montrer tôt pour recevoir des retours"],
+      aCompleter: ["Un chiffre réel : combien de personnes l'ont utilisé ou testé", "Une capture d'écran du projet", "Un retour d'utilisatrice, même court"],
+    };
+  },
+  pitch: (user) => {
+    const { raw } = parseTechCtx(user);
+    return {
+      parts: [
+        { label: "Le contexte", script: `Je vais vous parler d'un projet dont je suis fière. ${raw ? `En deux mots : ${clip(raw, 160)}` : "Il est parti d'un besoin concret."}`.slice(0, 600), share: 0.25 },
+        { label: "Ce que j'ai fait", script: "Je l'ai construit moi-même, en commençant par une version simple, puis en l'améliorant à partir des retours.", share: 0.35 },
+        { label: "La difficulté", script: "Le moment le plus difficile a été un blocage technique, que j'ai résolu en le découpant en petites étapes.", share: 0.2 },
+        { label: "Ce que j'en retiens", script: "J'en retiens qu'il faut montrer tôt et avancer par petites étapes, et c'est ce que je veux continuer à faire chez vous.", share: 0.2 },
+      ],
+    };
+  },
+  linkedin: (user) => {
+    const { raw, title } = parseTechCtx(user);
+    return {
+      post: `Je suis fière de partager ${title}.\n\n${raw ? clip(raw, 400) : "Un projet que j'ai construit de l'idée jusqu'à une version qui fonctionne."}\n\nCe que j'en retiens : découper un gros problème en petites étapes, et montrer tôt pour recevoir des retours.\n\nEt vous, quel est le projet qui vous a le plus appris ?`,
+      hashtags: ["#WomenInTech", "#Portfolio", "#Tech", "#Bénin"],
+    };
+  },
+
   brief: (user) => {
+    const isTech = /entretien|[ée]tude de cas|case study|portfolio|recrut|d[ée]velopp|stage en (dev|data|tech)/i.test(user);
     const isBrand = /marque|business|logo|vendre|boutique/i.test(user);
     const isBeauty = /peau|routine|maquillage|ongles|cheveux/i.test(user);
-    const studio = isBrand ? "brand" : isBeauty ? "beauty" : "event";
-    const type = studio === "brand" ? detectBrandCategory(user) : studio === "event" ? detectEventType(user) : "routine";
+    const studio = isTech ? "tech" : isBrand ? "brand" : isBeauty ? "beauty" : "event";
+    const type = studio === "tech" ? (/[ée]tude de cas|case study|portfolio|mon projet/i.test(user) ? "etude-de-cas" : "entretien")
+      : studio === "brand" ? detectBrandCategory(user) : studio === "event" ? detectEventType(user) : "routine";
     return {
       studio, type,
       title: studio === "brand" ? "Ma marque" : "Mon projet",
@@ -373,7 +484,7 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     const { raw, type } = parseCtx(user);
     const cat = BRAND_LABEL[detectBrandCategory(`${type} ${raw}`)] ?? "produits";
     return {
-      positionnement: `Une marque de ${cat} pensée pour les femmes de 18 à 35 ans qui veulent du beau sans payer le prix du luxe, à partir de : "${raw.slice(0, 120)}"`,
+      positionnement: `Une marque de ${cat} pensée pour les femmes de 18 à 35 ans qui veulent du beau sans payer le prix du luxe, à partir de : "${clip(raw, 120)}"`,
       cible: "Femmes 18 à 35 ans, actives ou étudiantes, sensibles au design, qui achètent surtout via Instagram et WhatsApp.",
       promesse: "Des pièces soignées, produites en petite série, à un prix qui reste atteignable.",
       differenciation: "Le niveau de finition et la cohérence visuelle, là où les concurrents locaux vendent sans identité.",

@@ -4,7 +4,7 @@ Contexte pour Claude Code. Lis ce fichier avant toute modification.
 
 ## Ce qu'est le produit
 
-Un atelier en ligne où une utilisatrice arrive avec une idée floue et repart avec un projet monté. Trois studios : Event (événements), Brand (marques), Beauty (routines et looks). Public visé : femmes de 18 à 35 ans, contexte Afrique de l'Ouest, Cotonou, monnaie FCFA.
+Un atelier en ligne où une utilisatrice arrive avec une idée floue et repart avec un projet monté. Quatre studios : Event (événements), Brand (marques), Beauty (routines et looks), Tech (préparer un entretien, présenter un projet). Public visé : femmes de 18 à 35 ans, contexte Afrique de l'Ouest, Cotonou, monnaie FCFA.
 
 Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'actions, pas dans une barre de conversation. Si une évolution ramène une interface de chat au centre, elle va contre l'intention du produit.
 
@@ -13,7 +13,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 | Partie | État |
 | --- | --- |
 | `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public. |
-| `backend/` | API réelle en TypeScript. Compile, 88 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
+| `backend/` | API réelle en TypeScript. Compile, 101 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
 | Liaison des deux | Faite, diffusion en flux comprise : l'écran de génération suit les modules au fur et à mesure qu'ils arrivent, plus une attente chronométrée. |
 
 ## Commandes
@@ -21,7 +21,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 ```bash
 cd backend && npm install
 npm run dev        # http://localhost:3000
-npm test           # 91 tests, aucune clé API requise (le script vide lui-même GEMINI_API_KEY :
+npm test           # 101 tests, aucune clé API requise (le script vide lui-même GEMINI_API_KEY :
                    #   sinon chaque exécution paierait des dizaines de projets et de photos réels)
 npm run eval        # jeu d'évaluations de pertinence, voir plus bas (texte seulement, IMAGE_GENERATION=off)
 npm run typecheck
@@ -67,7 +67,7 @@ frontend/src/
   lib/photo.ts                photoUrl/photo : la photo générée d'un projet par clé, ou la case « non générée »
   lib/cards.ts                invitationCard, logoCard : texte posé sur la photo de fond ; photos fixes de l'UI
   lib/palettes.ts, lib/invitation.ts, lib/zones.ts   données de référence
-  panels/event.ts, panels/brand.ts, panels/beauty.ts  rendu des zones par studio
+  panels/event.ts, panels/brand.ts, panels/beauty.ts, panels/tech.ts  rendu des zones par studio
   views/                       une vue par écran (landing, auth, dashboard, create, project, public, ...)
 
 backend/src/
@@ -78,7 +78,8 @@ backend/src/
                                imagePlan() : les photos d'un projet, attachImages() en parallèle
   ai/orchestrator.ts         brief, modules en parallèle, derive(), assistant, createProjectStreaming()
   ai/prompts/                règles maison et un fichier par studio
-  domain/                    argent, quantités, progression, ongles (beautyNails.ts)
+  domain/                    argent, quantités, progression, ongles (beautyNails.ts),
+                               Tech : planning de révision, minutage du pitch, chiffres autorisés (techPrep.ts)
   store/                     interface unique, mémoire ou Postgres, recordAiCall() (no-op en mémoire)
   http/                      routes, JWT, limites de débit, erreurs
   scripts/generate-static-images.ts   photos fixes de l'interface (accueil, palettes, catégories
@@ -106,6 +107,8 @@ Les photos fixes de l'interface (accueil, connexion, aperçus de palette, une pa
 **Nail art.** Le module `looks` ne choisit plus un motif dans une liste fermée (`french`/`dots`/`fleur`/`diag`, héritage des dessins SVG) : chaque concept a un nom et une **description libre** (forme, base, motif, finition), assez précise pour être donnée telle quelle à une nail tech, et c'est cette description qui devient le prompt photo. Deux champs du wizard la nourrissent, posés à l'étape « Ongles » (affichée avec le focus « ongles » seulement) : `Project.onglesForme` (liste fermée, `backend/src/domain/beautyNails.ts`, normalisée par `parseNailShape` **après** le `...overrides` de `createProject` parce qu'elle part dans un prompt) et `Project.onglesEnvie`, texte libre facultatif dans ses mots (« un style soleil, doré et lumineux »). Quand l'envie existe, le **premier** concept la réalise exactement et les suivants en sont des variantes ; sinon le modèle propose, du plus discret au plus affirmé. Les deux valeurs passent au modèle par `beautyCtx()`, chacune sur sa propre ligne (`ai/mock.ts` les relit par expression régulière, même motif que la ligne « Catégories choisies »). Régénérer `looks` garde l'envie. Un garde-fou d'évaluation (`evals/guardrails.ts`, cas `beauty-ongles-envie`) vérifie que le premier concept reprend bien ses mots : sans lui, Beauty Studio n'est que Pinterest dans les couleurs du projet. Les anciens projets gardent leur champ `style`, encore traduit en mots par `nailPrompt`.
 
 **Photo de sa main.** `Project.onglesPhoto` (facultatif, étape « Ongles » du wizard ou panneau Ongles d'un projet existant, sélecteur partagé `photoPick()` dans `frontend/src/lib/photo.ts`) : une photo de la main de l'utilisatrice, donnée à Gemini en image d'entrée (partie `inlineData` de la requête) pour les seules clés `nail*`, avec un prompt de retouche (garder la main, repeindre les ongles) au lieu d'une scène à composer. Bornes héritées de Cloudflare (entrées de moins de 512×512) et gardées pour la légèreté du JSON : le navigateur réduit avant l'envoi (`frontend/src/lib/photoInput.ts`), le serveur revérifie dans les octets (`backend/src/domain/imageInput.ts` : JPEG ou PNG, 480 px et 150 ko au plus). Invalide à la création, elle est ignorée en silence (`parsePhoto`, après `...overrides`) ; via `PATCH /projects/:id`, refusée en 400 avec la raison. Changer ou retirer la photo supprime les photos `nail*` existantes sans en relancer la génération : c'est l'utilisatrice qui décide de dépenser du quota, via Régénérer. Jamais exposée sur la page publique.
+
+**Tech Studio.** Pour les filles de la tech de l'entourage de l'opératrice, gratuit comme Beauty (`PROJECT_PRICES.tech = null`) le temps de le tester. Deux entrées, portées par `Project.type` (`parseTechType`, `backend/src/domain/techPrep.ts`) : **entretien** (modules `skills`, `questions`, `exercises`, `askBack`, `jourj`, photo `desk`) et **étude de cas** (modules `story`, `pitch`, `linkedin`, photo `mockup`), jamais les deux. Contexte modèle propre (`techContext`, `ai/prompts/tech.ts`), pas `briefContext()`. Champs du wizard (écran Create générique, `techFields()` dans `views/create.ts`) : `techPoste`, `techEntreprise`, `techTemps` (liste fermée, temps de révision par jour), `techCapture` (capture d'écran, mêmes bornes et même traitement que `onglesPhoto`, donnée à Gemini pour poser la capture sur un écran), et `p.date` pour la date de l'entretien. Règle du serveur qui calcule : le modèle pèse les compétences et les parties du pitch, `buildRevisionPlan` en tire les minutes jour par jour jusqu'à la veille (14 jours au plus, 7 sans date, simulation d'entretien la veille, départ au `createdAt` pour que les cases cochées ne glissent pas), `buildPitchTiming` les secondes (2 min exactement). **Honnêteté** : le studio n'invente jamais une expérience ni un résultat. C'est demandé dans le prompt et **vérifié par le schéma** (`honest()` dans `ai/schemas.ts`) sur `questions`, `story`, `pitch`, `linkedin` : un nombre de 10 ou plus absent de son texte (brief, titre, poste, entreprise) fait échouer la validation, et la réparation renvoie au modèle la liste exacte à retirer. Sous 10 et collés à des lettres (HTML5, Python 3) ne comptent pas, trop de faux positifs ; un chiffre écrit en toutes lettres échappe à la vérification et ne tient qu'au prompt. Ce qui manque va dans `story.aCompleter` (« ajoute un chiffre réel si tu l'as »), jamais dans le récit. `toJsonSchema` et `fabricate` passent à travers `ZodEffects` pour ça. Garde-fous d'évaluation : `techGuardrails` (cas `tech-etude-de-cas-sans-chiffres`, le plus tentant pour un modèle). L'aperçu de Tech sur l'accueil n'est fait que de texte : pas de photo fixe à produire.
 
 **Journal des appels modèle.** `ai/client.ts` (`onUsage`) signale chaque appel (module, latence, jetons, coût, `userId`) ; `projects.routes.ts` branche ce signal sur `store.recordAiCall()` au démarrage. En Postgres, chaque appel est une ligne dans `ai_calls`. En mémoire, `recordAiCall()` ne fait rien : le suivi léger de `GET /projects/_usage/recent` reste servi par le cache en mémoire de `ai/client.ts` (`getUsage()`), qui existait déjà et n'a pas besoin de la base pour un process qui ne persiste rien de toute façon. Les photos y passent aussi (`recordUsage()`, module `image:<clé>`, coût par taille, 0 si Gemini n'a pas renvoyé d'image) : le coût réel d'un projet est mesurable en entier. Un appel texte qui échoue après réparation est journalisé aussi, parce qu'il a été facturé.
 

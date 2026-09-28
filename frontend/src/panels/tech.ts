@@ -1,0 +1,145 @@
+import type { Project } from "../types";
+import { photo, photoPick, hasPhoto } from "../lib/photo";
+import { state, esc } from "../state";
+import { cardHead } from "../fx";
+
+function chk(p: Project, k: string, l: string): string {
+  return `<label class="check ${p.checked[k] ? "done" : ""}"><input type="checkbox" data-check="${esc(k)}" ${p.checked[k] ? "checked" : ""}><span>${esc(l)}</span></label>`;
+}
+function H(t: string, s: string): string {
+  return `<div class="zone-h"><h2>${t}</h2><span>${s}</span></div>`;
+}
+const copyBtn = (id: string, toast = "Copié") =>
+  `<button class="btn ghost sm" style="margin-top:12px" data-copy="${id}" data-copy-toast="${esc(toast)}">Copier</button>`;
+
+/** « 1 h 30 », « 45 min » : les minutes viennent du planning calculé par le serveur. */
+export function duration(min: number): string {
+  const h = Math.floor(min / 60), m = min % 60;
+  return h ? `${h} h${m ? ` ${String(m).padStart(2, "0")}` : ""}` : `${m} min`;
+}
+const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+const KIND_LABEL: Record<string, [string, string]> = {
+  parcours: ["Ton parcours", "ce qu'on te demandera presque à coup sûr"],
+  technique: ["Techniques", "liées au poste"],
+  comportementale: ["Comportementales", "raconte une situation réelle"],
+};
+
+function interview(p: Project): string {
+  const z = state.tab, m = p.modules;
+  const skills = m.skills?.skills as { name: string; why: string }[] | undefined;
+  const plan = m.revisionPlan as { days: { date: string; tasks: { kind: string; skill: string; minutes: number }[] }[]; minutesPerDay: number; interviewDate: string | null } | undefined;
+
+  if (z === "questions") {
+    const qs = (m.questions?.questions ?? []) as { kind: string; question: string; piste: string }[];
+    return `
+    <div class="card" style="margin-bottom:14px">${cardHead("Questions probables", "Les pistes partent de ton parcours. Quand une piste te demande de chercher un exemple, c'est qu'il manquait dans ce que tu as écrit : je n'en ai pas inventé.", ["tech-questions"])}</div>
+    ${["parcours", "technique", "comportementale"].map(kind => {
+      const list = qs.filter(q => q.kind === kind);
+      if (!list.length) return "";
+      const [title, sub] = KIND_LABEL[kind]!;
+      return `${H(title, sub)}<div class="grid2">${list.map(q => `
+        <div class="card"><h3 style="font-size:16.5px">${esc(q.question)}</h3>
+          <p class="note" style="margin:10px 0 4px">Piste pour ta réponse</p><p style="font-size:14.5px;margin:0">${esc(q.piste)}</p></div>`).join("")}</div>`;
+    }).join("")}`;
+  }
+
+  if (z === "exercices") {
+    const items = (m.exercises?.items ?? []) as { title: string; statement: string; hint: string }[];
+    return `
+    ${H("Exercices", "vingt à quarante-cinq minutes chacun")}
+    <div class="card" style="margin-bottom:14px">${cardHead("Pour t'entraîner", "Fais-les sans regarder l'indice d'abord.", ["tech-exercises"])}</div>
+    <div class="grid2">${items.map(x => `
+      <div class="card"><h3 style="font-size:16.5px">${esc(x.title)}</h3><p style="font-size:14.5px">${esc(x.statement)}</p>
+        <details class="tech-hint"><summary>Voir l'indice</summary><p class="note" style="margin-top:8px">${esc(x.hint)}</p></details></div>`).join("")}</div>`;
+  }
+
+  if (z === "planning") {
+    if (!plan) return `<p class="note">Le planning apparaît dès que les compétences sont générées.</p>`;
+    const today = new Date().toISOString().slice(0, 10);
+    const intro = plan.interviewDate
+      ? `Jusqu'à la veille de ton entretien du ${new Date(`${plan.interviewDate}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`
+      : "Pas de date d'entretien : une semaine pour tout couvrir une fois.";
+    return `
+    ${H("Planning de révision", `${plan.days.length} jours · ${duration(plan.minutesPerDay)} par jour`)}
+    <p class="note" style="margin:-4px 0 14px">${intro} Les compétences les plus importantes passent en premier.</p>
+    <div class="grid2">${plan.days.map(d => `
+      <div class="card ${d.date === today ? "tech-today" : ""}"><h3 style="font-size:16px;text-transform:capitalize">${esc(dayLabel(d.date))}${d.date === today ? ` <small class="note">aujourd'hui</small>` : ""}</h3>
+        ${d.tasks.map((t, i) => chk(p, `r:${d.date}:${i}`, `${t.skill} · ${duration(t.minutes)}`)).join("")}</div>`).join("")}</div>`;
+  }
+
+  if (z === "jourj") {
+    const jourj = m.jourj?.groups as { group: string; items: string[] }[] | undefined;
+    return `
+    ${H("Le jour de l'entretien", "à cocher au fur et à mesure")}
+    <div class="card">${cardHead("Checklist", "", ["tech-jourj"])}
+      ${jourj ? jourj.map(g => `<div class="list-group"><h4>${esc(g.group)}</h4>${g.items.map((it, ix) => chk(p, `j:${g.group}:${ix}`, it)).join("")}</div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>`;
+  }
+
+  // evaluation
+  const minutesBySkill = new Map<string, number>();
+  for (const d of plan?.days ?? []) for (const t of d.tasks) if (t.kind === "revision") minutesBySkill.set(t.skill, (minutesBySkill.get(t.skill) ?? 0) + t.minutes);
+  const askBack = m.askBack?.questions as string[] | undefined;
+  return `
+    ${H("Ce qu'ils vont évaluer", p.techPoste ? esc(p.techPoste) : "pour ce poste")}
+    <div class="tile" style="height:200px;margin-bottom:14px">${photo(p, "desk", `Espace de travail pour préparer l'entretien${p.techPoste ? ` de ${p.techPoste}` : ""}`)}<b>Ta préparation</b></div>
+    <div class="card">${cardHead("Compétences", "De la plus importante à la moins importante.", ["tech-skills"])}
+      ${skills ? skills.map(s => `<div class="kv"><span><b>${esc(s.name)}</b><br><small class="note">${esc(s.why)}</small></span>
+        <b style="white-space:nowrap">${minutesBySkill.has(s.name) ? `${duration(minutesBySkill.get(s.name)!)} au planning` : ""}</b></div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>
+    ${H("Tes questions, à la fin", "montre que tu t'intéresses vraiment au poste")}
+    <div class="card">${cardHead("À poser au recruteur", "", ["tech-askback"])}
+      ${askBack ? `<div id="ask-back">${askBack.map(q => `<div class="kv"><span>${esc(q)}</span></div>`).join("")}</div>${copyBtn("ask-back")}` : `<p class="note">Indisponible pour le moment.</p>`}</div>`;
+}
+
+function caseStudy(p: Project): string {
+  const z = state.tab, m = p.modules;
+
+  if (z === "oral") {
+    const parts = (m.pitch?.parts ?? []) as { label: string; script: string }[];
+    const timing = m.pitchTiming as { totalSeconds: number; parts: { seconds: number }[] } | undefined;
+    const sec = (s: number) => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`;
+    return `
+    ${H("Version entretien", timing ? `${sec(timing.totalSeconds)} à l'oral` : "à l'oral")}
+    <div class="card">${cardHead("« Parle-moi d'un projet dont tu es fière »", "Entraîne-toi à voix haute avec un minuteur : le temps de chaque partie est indiqué.", ["tech-pitch"])}
+      <div class="timeline" id="pitch">${parts.map((x, i) => `<div class="tl"><b>${timing ? sec(timing.parts[i]?.seconds ?? 0) : ""}</b>
+        <span><strong>${esc(x.label)}</strong><br>${esc(x.script)}</span></div>`).join("")}</div>
+      ${parts.length ? copyBtn("pitch") : ""}</div>`;
+  }
+
+  if (z === "linkedin") {
+    const li = m.linkedin as { post: string; hashtags: string[] } | undefined;
+    return `
+    ${H("LinkedIn", "prêt à publier")}
+    <div class="card">${cardHead("Ton post", "Relis-le et mets-le à ta voix avant de publier.", ["tech-linkedin"])}
+      ${li ? `<div class="msg" id="li-post" style="white-space:pre-line">${esc(li.post)}\n\n${esc(li.hashtags.join(" "))}</div>${copyBtn("li-post", "Copié, colle-le dans LinkedIn")}` : `<p class="note">Indisponible pour le moment.</p>`}</div>
+    ${hasPhoto(p, "mockup") ? `<div class="tile" style="height:240px;margin-top:14px">${photo(p, "mockup", `Ton projet ${m.story?.titre ?? ""} sur un écran`)}<b>Photo à joindre au post</b></div>` : ""}`;
+  }
+
+  // histoire
+  const s = m.story as {
+    titre: string; accroche: string; probleme: string; role: string;
+    choix: { decision: string; pourquoi: string }[]; difficultes: { obstacle: string; solution: string }[];
+    resultats: string[]; apprentissages: string[]; aCompleter: string[];
+  } | undefined;
+  if (!s) return `<p class="note">L'étude de cas n'a pas pu être générée : régénère-la.</p>`;
+  return `
+    <div class="tile" style="height:280px;margin-bottom:14px">${photo(p, "mockup", `Ton projet ${s.titre} sur un écran d'ordinateur`)}<b>${esc(s.titre)}</b></div>
+    <div class="card" style="margin-bottom:14px"><h3 style="font-size:15px">Ta capture d'écran</h3>
+      <p class="note">Posée telle quelle sur l'écran de la photo ci-dessus. Change-la, puis régénère la photo.</p>
+      ${photoPick(p.techCapture, "project", "techCapture")}</div>
+    <div class="card" id="case-study">${cardHead(esc(s.titre), esc(s.accroche), ["tech-story"])}
+      <p class="note" style="margin:14px 0 4px">Le problème</p><p style="font-size:14.5px;margin:0">${esc(s.probleme)}</p>
+      <p class="note" style="margin:14px 0 4px">Ce que j'ai fait</p><p style="font-size:14.5px;margin:0">${esc(s.role)}</p>
+      <p class="note" style="margin:14px 0 4px">Mes choix</p>${s.choix.map(c => `<div class="kv"><span>${esc(c.decision)}</span><b style="max-width:62%;text-align:right;font-weight:400">${esc(c.pourquoi)}</b></div>`).join("")}
+      <p class="note" style="margin:14px 0 4px">Les difficultés</p>${s.difficultes.map(d => `<div class="kv"><span>${esc(d.obstacle)}</span><b style="max-width:62%;text-align:right;font-weight:400">${esc(d.solution)}</b></div>`).join("")}
+      <p class="note" style="margin:14px 0 4px">Les résultats</p>
+      ${s.resultats.length ? s.resultats.map(r => `<div class="kv"><span>${esc(r)}</span></div>`).join("") : `<p style="font-size:14.5px;margin:0">Aucun résultat dans ce que tu as écrit, donc je n'en ai pas inventé.</p>`}
+      <p class="note" style="margin:14px 0 4px">Ce que j'en retiens</p>${s.apprentissages.map(a => `<div class="kv"><span>${esc(a)}</span></div>`).join("")}</div>
+    ${copyBtn("case-study", "Étude de cas copiée")}
+    ${s.aCompleter.length ? `${H("Pour la rendre plus forte", "ce qui manque, à toi de l'ajouter si c'est vrai")}
+    <div class="card">${s.aCompleter.map((a, i) => chk(p, `c:${i}`, a)).join("")}</div>` : ""}`;
+}
+
+export function PanelTech(p: Project): string {
+  return p.type === "etude-de-cas" ? caseStudy(p) : interview(p);
+}

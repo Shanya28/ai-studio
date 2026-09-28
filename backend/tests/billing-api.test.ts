@@ -20,7 +20,7 @@ test("la config de prix est publique : offres, prix par projet et projets gratui
   const creator = res.body.plans.find((p: any) => p.code === "creator");
   assert.equal(creator.priceMonthlyFcfa, 4900);
   assert.equal(creator.yearlySavingsFcfa, 9800);
-  assert.deepEqual(res.body.projectPrices, { event: 1500, brand: 3000, beauty: null });
+  assert.deepEqual(res.body.projectPrices, { event: 1500, brand: 3000, beauty: null, tech: null });
   assert.deepEqual(res.body.freeFullProjects, { event: 1, brand: 0 });
 });
 

@@ -48,6 +48,17 @@ export const STUDIOS: StudioDef[] = [
   { id: "event", name: "Event Studio", desc: "Organiser un événement de A à Z." },
   { id: "brand", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },
   { id: "beauty", name: "Beauty Studio", desc: "Routine, looks et préparation." },
+  { id: "tech", name: "Tech Studio", desc: "Préparer un entretien, présenter un projet." },
+];
+
+/** Les deux entrées de Tech Studio, miroir de backend/src/domain/techPrep.ts TECH_TYPES. */
+export const TECH_TYPES: TypeDef[] = [
+  { id: "entretien", label: "Préparer un entretien", hint: "questions, exercices, planning" },
+  { id: "etude-de-cas", label: "Présenter un projet", hint: "étude de cas, pitch, LinkedIn" },
+];
+/** Miroir de backend/src/domain/techPrep.ts STUDY_TIMES : le planning se calcule dessus. */
+export const STUDY_TIME_OPTIONS: { id: string; label: string }[] = [
+  { id: "30min", label: "30 min" }, { id: "1h", label: "1 h" }, { id: "2h", label: "2 h" }, { id: "3h", label: "3 h et plus" },
 ];
 
 export const BRAND_TYPES: TypeDef[] = [
@@ -129,6 +140,25 @@ export const STUDIO_COPY: Record<StudioId, StudioCopy> = {
     ph: "Ex : peau mixte à grasse, quelques boutons, je veux une routine simple et un look naturel pour mon anniversaire, budget 25 000 FCFA.",
     chips: ["peau mixte à grasse", "peau sèche", "look naturel", "soft glam", "budget 25 000 FCFA"],
   },
+  // Tech : le libellé et l'exemple changent selon l'entrée (voir TECH_COPY), ceux-ci servent
+  // tant qu'aucune n'est choisie.
+  tech: {
+    h: "Qu'est-ce que tu prépares ?", p: "Rien n'est inventé sur toi : tout part de ce que tu écris.",
+    label: "Parle-moi de ton parcours", ph: "", chips: [],
+  },
+};
+
+export const TECH_COPY: Record<string, { label: string; ph: string; chips: string[] }> = {
+  entretien: {
+    label: "Ton parcours, avec tes vrais chiffres",
+    ph: "Ex : licence en informatique à l'UAC, deux projets React dont un site pour une association de 40 membres, un stage de 3 mois en support technique.",
+    chips: ["mon premier poste", "reconversion", "stage", "alternance", "entretien en ligne"],
+  },
+  "etude-de-cas": {
+    label: "Raconte ton projet : le problème, ce que tu as fait, les résultats réels",
+    ph: "Ex : une appli pour gérer la tontine de mon association, faite en React et Firebase, utilisée par 30 membres. Le plus dur a été la synchronisation hors ligne.",
+    chips: ["projet d'école", "projet perso", "projet en équipe", "en ligne", "encore en cours"],
+  },
 };
 
 /** Un module = un appel côté serveur (backend/src/ai/orchestrator.ts, specsFor()).
@@ -151,7 +181,18 @@ export const GEN_MODULES: Record<StudioId, [string, string][]> = {
     ["lipsCare", "Lèvres"], ["oralCare", "Dents"], ["bodyCare", "Corps"], ["selfCare", "Bien-être"],
     ["looks", "Looks"], ["shopping", "Shopping"], ["getready", "Get ready"], ["images", "Photos"],
   ],
+  tech: [
+    ["skills", "Compétences"], ["questions", "Questions"], ["exercises", "Exercices"], ["askBack", "Tes questions"],
+    ["jourj", "Jour J"], ["story", "Étude de cas"], ["pitch", "Pitch"], ["linkedin", "LinkedIn"], ["images", "Photos"],
+  ],
 };
+
+/** Sous-ensemble de GEN_MODULES.tech réellement généré pour une entrée : voir backend
+    orchestrator.ts, specsFor(). */
+export function techModulesFor(type: string | null): [string, string][] {
+  const wanted = type === "etude-de-cas" ? ["story", "pitch", "linkedin", "images"] : ["skills", "questions", "exercises", "askBack", "jourj", "images"];
+  return GEN_MODULES.tech.filter(([name]) => wanted.includes(name!));
+}
 
 /** Sous-ensemble de GEN_MODULES.beauty réellement généré pour un focus donné : profile,
     shopping et getready toujours inclus (transverses, pas liés à une catégorie), les

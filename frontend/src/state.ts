@@ -1,7 +1,7 @@
 import type { AppState, Project, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment } from "./types";
 import { api, authToken } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, fcfa } from "./lib/palettes";
-import { ZONES, ZONES_BRAND, ZONES_BEAUTY } from "./lib/zones";
+import { ZONES, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS } from "./lib/zones";
 
 const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin-paiements"]);
 
@@ -16,6 +16,7 @@ export const state: AppState = {
     peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
     onglesForme: null, onglesEnvie: "", onglesPhoto: null,
     beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],
+    techPoste: "", techEntreprise: "", techTemps: null, techCapture: null,
   },
   pricingConfig: null, pricingLoading: false,
   billing: null, billingLoading: false,
@@ -173,6 +174,7 @@ const BEAUTY_ZONE_MODULE: Record<string, string | null> = {
 
 export const zonesOf = (p: Project) => {
   if (p.studio === "brand") return ZONES_BRAND;
+  if (p.studio === "tech") return p.type === "etude-de-cas" ? ZONES_TECH_CAS : ZONES_TECH_ENTRETIEN;
   if (p.studio !== "beauty") return ZONES;
   return ZONES_BEAUTY.filter(([id]) => {
     const mod = BEAUTY_ZONE_MODULE[id];
@@ -185,6 +187,11 @@ export function subtitleOf(p: Project): string {
     const label = (BRAND_TYPES.find(t => t.id === p.type) || { label: "Marque" }).label;
     const n = p.modules.products?.products?.length || 0, tag = p.modules.names?.taglines?.[0];
     return `${label} · ${n} pièces${tag ? ` · ${tag}` : ""}`;
+  }
+  if (p.studio === "tech") {
+    if (p.type === "etude-de-cas") return p.modules.story?.accroche || "Étude de cas";
+    const when = p.date ? ` · le ${new Date(p.date).toLocaleDateString("fr-FR")}` : "";
+    return `Entretien${p.techPoste ? ` · ${p.techPoste}` : ""}${when}`;
   }
   if (p.studio === "beauty") {
     const pf = p.modules.profile;

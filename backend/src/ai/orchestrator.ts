@@ -4,6 +4,7 @@ import { BRIEF_SYSTEM, briefUser } from "./prompts/brief.js";
 import { EVENT_PROMPTS } from "./prompts/event.js";
 import { BRAND_PROMPTS } from "./prompts/brand.js";
 import { BEAUTY_PROMPTS } from "./prompts/beauty.js";
+import { TECH_PROMPTS, techContext } from "./prompts/tech.js";
 import { ASSISTANT_SYSTEM, assistantUser } from "./prompts/assistant.js";
 import { briefContext } from "./prompts/common.js";
 import { buildBudget, budgetTotals, perHead, tierOf, type BudgetLine } from "../domain/money.js";
@@ -17,11 +18,12 @@ import type { SkinType, BeautyCategory } from "../domain/beautyCatalogData.js";
 import { parseNailShape, parseNailWish, nailShapeWords, type NailShape } from "../domain/beautyNails.js";
 import { parsePhoto } from "../domain/imageInput.js";
 import { buildEveryDay, buildThisWeek } from "../domain/beautyPlanning.js";
+import { parseTechType, parseStudyTime, parseShortText, studyMinutes, numbersIn, buildRevisionPlan, buildPitchTiming, type StudyTime } from "../domain/techPrep.js";
 
 export type Project = {
   id: string;
   userId: string;
-  studio: "event" | "brand" | "beauty";
+  studio: "event" | "brand" | "beauty" | "tech";
   type: string;
   title: string;
   palette: S.Brief["palette"];
@@ -82,6 +84,16 @@ export type Project = {
       l'utilisatrice. null = pas de photo, les photos d'ongles restent génériques. Jamais
       exposée sur la page publique (public.routes.ts liste ses champs un par un). */
   onglesPhoto: string | null;
+  /** Tech Studio (studio "tech" uniquement, null ailleurs). p.type vaut "entretien" ou
+      "etude-de-cas" (domain/techPrep.ts, parseTechType) et p.date porte la date de l'entretien.
+      Poste et entreprise partent tels quels dans le prompt, normalisés par parseShortText ;
+      techTemps est le temps de révision par jour, d'où le planning est calculé (jamais par
+      le modèle) ; techCapture, une capture d'écran de son projet, mêmes bornes et même
+      traitement que onglesPhoto, donnée au modèle d'image pour la photo « mockup ». */
+  techPoste: string | null;
+  techEntreprise: string | null;
+  techTemps: StudyTime | null;
+  techCapture: string | null;
   /** Historique court (5 versions max) : un instantané des champs créatifs juste avant
       chaque régénération ou modification, pour pouvoir revenir en arrière. Pas une timeline
       figée en étapes inventées, seulement ce qui s'est réellement passé, dans l'ordre. */
@@ -100,6 +112,15 @@ export const readBrief = (text: string, userId?: string) =>
 const ctx = (p: Project) =>
   briefContext({ title: p.title, type: p.type, guests: p.guests, budget: p.budget, palette: p.palette, vibe: p.vibe, date: p.date, time: p.time, place: p.place, raw: p.raw, styleDNA: p.styleDNA });
 
+/** Tech a son propre contexte (techContext) : invitées, budget et heure n'y ont pas de sens. */
+const userCtx = (p: Project) =>
+  p.studio === "tech"
+    ? techContext({ raw: p.raw, type: p.type, title: p.title, techPoste: p.techPoste, techEntreprise: p.techEntreprise, date: p.date, styleDNA: p.styleDNA })
+    : ctx(p);
+
+/** Les seuls chiffres qu'un texte Tech a le droit d'écrire sur elle : ceux qu'elle a écrits. */
+const techAllowedNumbers = (p: Project) => numbersIn([p.raw, p.title, p.techPoste ?? "", p.techEntreprise ?? ""].join(" "));
+
 /** Miroir de frontend/src/lib/palettes.ts BEAUTY_FOCUS_OPTIONS, pour formuler p.beautyFocus
     en français dans le contexte modèle (voir beautyCtx() ci-dessous). */
 const FOCUS_LABEL: Record<string, string> = {
@@ -108,7 +129,7 @@ const FOCUS_LABEL: Record<string, string> = {
 };
 
 /** Étend ctx() avec les réponses explicites du wizard Beauty qui ne rentrent pas dans
-    briefContext() (partagé par les 3 studios) : le modèle ne doit jamais avoir à redeviner
+    briefContext() (partagé par Event, Brand et Beauty ; Tech a techContext()) : le modèle ne doit jamais avoir à redeviner
     ce que l'utilisatrice a déjà choisi. Utilisé par tous les appels generate() du pipeline
     Beauty, jamais par Event/Brand. */
 const beautyCtx = (p: Project) => {
@@ -148,6 +169,20 @@ function snapshot(p: Project, label: string) {
 type ModuleSpec = { name: string; schema: any; system: string; maxTokens?: number };
 
 function specsFor(p: Project): ModuleSpec[] {
+  if (p.studio === "tech") {
+    const allowed = techAllowedNumbers(p);
+    return p.type === "etude-de-cas" ? [
+      { name: "story", schema: S.buildCaseStorySchema(allowed), system: TECH_PROMPTS.story, maxTokens: 2500 },
+      { name: "pitch", schema: S.buildCasePitchSchema(allowed), system: TECH_PROMPTS.pitch },
+      { name: "linkedin", schema: S.buildCaseLinkedinSchema(allowed), system: TECH_PROMPTS.linkedin },
+    ] : [
+      { name: "skills", schema: S.TechSkillsSchema, system: TECH_PROMPTS.skills },
+      { name: "questions", schema: S.buildTechQuestionsSchema(allowed), system: TECH_PROMPTS.questions, maxTokens: 3000 },
+      { name: "exercises", schema: S.TechExercisesSchema, system: TECH_PROMPTS.exercises },
+      { name: "askBack", schema: S.TechAskBackSchema, system: TECH_PROMPTS.askBack },
+      { name: "jourj", schema: S.TechDaySchema, system: TECH_PROMPTS.jourj },
+    ];
+  }
   if (p.studio === "brand") return [
     { name: "strategy", schema: S.BrandStrategySchema, system: BRAND_PROMPTS.strategy },
     { name: "names", schema: S.BrandNamesSchema, system: BRAND_PROMPTS.names },
@@ -175,7 +210,7 @@ function specsFor(p: Project): ModuleSpec[] {
 async function runModules(p: Project, names?: string[]) {
   const specs = specsFor(p).filter((s) => !names || names.includes(s.name));
   const results = await Promise.allSettled(
-    specs.map((s) => generate({ module: s.name, schema: s.schema, system: s.system, user: ctx(p), maxTokens: s.maxTokens, userId: p.userId }))
+    specs.map((s) => generate({ module: s.name, schema: s.schema, system: s.system, user: userCtx(p), maxTokens: s.maxTokens, userId: p.userId }))
   );
   results.forEach((r, i) => {
     const name = specs[i]!.name;
@@ -409,30 +444,53 @@ export function derive(p: Project) {
     m.everyDay = buildEveryDay(p);
     m.thisWeek = buildThisWeek(p);
   }
+  if (p.studio === "tech") {
+    // Le planning part du jour de création, pas du jour où derive() tourne (à chaque case
+    // cochée) : sinon il glisserait chaque jour et les cases cochées changeraient de tâche.
+    if (m.skills?.skills) m.revisionPlan = buildRevisionPlan(m.skills.skills, { today: p.createdAt.slice(0, 10), interviewDate: p.date, minutesPerDay: studyMinutes(p.techTemps) });
+    if (m.pitch?.parts) m.pitchTiming = buildPitchTiming(m.pitch.parts);
+    p.checkTotal =
+      (m.revisionPlan?.days ?? []).reduce((n: number, d: any) => n + d.tasks.length, 0) +
+      (m.jourj?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
+      (m.story?.aCompleter?.length ?? 0);
+  }
   p.progress = progress(p.checked, p.checkTotal, p.guestList.length > 0);
   return p;
 }
 
-export async function createProject(userId: string, text: string, overrides: Partial<Project> = {}) {
-  const brief = await readBrief(text, userId);
+/** Le projet tel qu'il existe avant tout module : le brief lu par le modèle, puis les choix
+    explicites du wizard (overrides) qui l'emportent sur lui. */
+function newProject(userId: string, text: string, brief: S.Brief, overrides: Partial<Project>): Project {
   const now = new Date().toISOString();
+  const o = overrides as any;
   const p: Project = {
     id: Math.random().toString(36).slice(2, 12),
     userId, studio: brief.studio, type: brief.type, title: brief.title,
     palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
-    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], reminderScheduledAt: null, reminderSentAt: null, notes: [], styleDNA: (overrides as any).styleDNA ?? null,
-    peauChoisie: (overrides as any).peauChoisie ?? null, cheveuxType: (overrides as any).cheveuxType ?? null,
-    objectifsChoisis: (overrides as any).objectifsChoisis ?? null, tempsMatin: (overrides as any).tempsMatin ?? null,
-    tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
-    beautyDelegated: (overrides as any).beautyDelegated ?? [], beautyFocus: (overrides as any).beautyFocus?.length ? (overrides as any).beautyFocus : ["peau"], history: [],
+    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], reminderScheduledAt: null, reminderSentAt: null, notes: [], styleDNA: o.styleDNA ?? null,
+    peauChoisie: o.peauChoisie ?? null, cheveuxType: o.cheveuxType ?? null,
+    objectifsChoisis: o.objectifsChoisis ?? null, tempsMatin: o.tempsMatin ?? null,
+    tempsSoir: o.tempsSoir ?? null, tempsCheveux: o.tempsCheveux ?? null,
+    beautyDelegated: o.beautyDelegated ?? [], beautyFocus: o.beautyFocus?.length ? o.beautyFocus : ["peau"], history: [],
     createdAt: now, updatedAt: now, ...overrides,
-    // Après ...overrides : ces trois champs partent tels quels vers un tiers (prompt texte,
-    // ou octets envoyés au fournisseur d'images), la valeur normalisée doit gagner sur la
-    // valeur brute du client. Une photo invalide est ignorée sans faire échouer la création.
-    onglesForme: parseNailShape((overrides as any).onglesForme), onglesEnvie: parseNailWish((overrides as any).onglesEnvie),
-    onglesPhoto: parsePhoto((overrides as any).onglesPhoto),
+    // Après ...overrides : ces champs partent tels quels vers un tiers (prompt texte, ou
+    // octets envoyés au fournisseur d'images), la valeur normalisée doit gagner sur la valeur
+    // brute du client. Une photo invalide est ignorée sans faire échouer la création.
+    onglesForme: parseNailShape(o.onglesForme), onglesEnvie: parseNailWish(o.onglesEnvie),
+    onglesPhoto: parsePhoto(o.onglesPhoto),
+    techPoste: parseShortText(o.techPoste), techEntreprise: parseShortText(o.techEntreprise),
+    techTemps: parseStudyTime(o.techTemps), techCapture: parsePhoto(o.techCapture),
   };
+  // Le type Tech décide des modules générés : jamais une valeur hors des deux entrées, qu'il
+  // vienne du wizard ou du texte libre lu par le brief (« Make it real »).
+  if (p.studio === "tech") p.type = parseTechType(p.type);
+  return p;
+}
+
+export async function createProject(userId: string, text: string, overrides: Partial<Project> = {}) {
+  const brief = await readBrief(text, userId);
+  const p = newProject(userId, text, brief, overrides);
   return p.studio === "beauty" ? runBeautyModules(p) : runModules(p);
 }
 
@@ -453,24 +511,7 @@ export async function createProjectStreaming(
   onEvent: (evt: StreamEvent) => unknown,
 ) {
   const brief = await readBrief(text, userId);
-  const now = new Date().toISOString();
-  const p: Project = {
-    id: Math.random().toString(36).slice(2, 12),
-    userId, studio: brief.studio, type: brief.type, title: brief.title,
-    palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
-    guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
-    link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], reminderScheduledAt: null, reminderSentAt: null, notes: [], styleDNA: (overrides as any).styleDNA ?? null,
-    peauChoisie: (overrides as any).peauChoisie ?? null, cheveuxType: (overrides as any).cheveuxType ?? null,
-    objectifsChoisis: (overrides as any).objectifsChoisis ?? null, tempsMatin: (overrides as any).tempsMatin ?? null,
-    tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
-    beautyDelegated: (overrides as any).beautyDelegated ?? [], beautyFocus: (overrides as any).beautyFocus?.length ? (overrides as any).beautyFocus : ["peau"], history: [],
-    createdAt: now, updatedAt: now, ...overrides,
-    // Après ...overrides : ces trois champs partent tels quels vers un tiers (prompt texte,
-    // ou octets envoyés au fournisseur d'images), la valeur normalisée doit gagner sur la
-    // valeur brute du client. Une photo invalide est ignorée sans faire échouer la création.
-    onglesForme: parseNailShape((overrides as any).onglesForme), onglesEnvie: parseNailWish((overrides as any).onglesEnvie),
-    onglesPhoto: parsePhoto((overrides as any).onglesPhoto),
-  };
+  const p = newProject(userId, text, brief, overrides);
   await onEvent({ type: "project", project: p });
 
   if (p.studio === "beauty") {
@@ -479,7 +520,7 @@ export async function createProjectStreaming(
     const specs = specsFor(p);
     await Promise.all(specs.map(async (s) => {
       try {
-        const value = await generate({ module: s.name, schema: s.schema, system: s.system, user: ctx(p), maxTokens: s.maxTokens, userId: p.userId });
+        const value = await generate({ module: s.name, schema: s.schema, system: s.system, user: userCtx(p), maxTokens: s.maxTokens, userId: p.userId });
         p.modules[s.name] = value;
         p.failed = p.failed.filter((f) => f !== s.name);
       } catch {

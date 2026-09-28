@@ -93,3 +93,7 @@ alter table payments drop constraint if exists payments_kind_check;
 alter table payments add constraint payments_kind_check check (kind in ('subscription','project','credit_pack'));
 alter table payments drop column if exists pack_id;
 drop table if exists credit_ledger;
+
+-- Tech Studio (entretien, étude de cas) : la contrainte d'origine ne connaissait que trois studios.
+alter table projects drop constraint if exists projects_studio_check;
+alter table projects add constraint projects_studio_check check (studio in ('event','brand','beauty','tech'));

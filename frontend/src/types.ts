@@ -1,5 +1,5 @@
 export type PaletteKey = "rose-argent" | "rose-or" | "sauge" | "bordeaux" | "lavande";
-export type StudioId = "event" | "brand" | "beauty";
+export type StudioId = "event" | "brand" | "beauty" | "tech";
 export type GuestStatus = "Vient" | "Peut-être" | "Ne vient pas";
 
 export interface Palette {
@@ -58,6 +58,13 @@ export interface Project {
       nail art soit peint sur ses ongles à elle. Absente sur les anciens projets et hors focus
       "ongles". Voir backend/src/domain/imageInput.ts pour les bornes. */
   onglesPhoto?: string | null;
+  /** Tech Studio : type vaut "entretien" ou "etude-de-cas", date porte la date de
+      l'entretien. Voir backend/src/ai/orchestrator.ts. Absents hors studio "tech". */
+  techPoste?: string | null;
+  techEntreprise?: string | null;
+  techTemps?: string | null;
+  /** Capture d'écran de son projet (étude de cas), mêmes bornes que onglesPhoto. */
+  techCapture?: string | null;
   /** 5 dernières versions, la plus récente en tête. Voir backend/src/ai/orchestrator.ts. */
   history: ProjectVersion[];
   /** Décidé par le serveur (backend/src/domain/billing.ts, projectAccess) et joint à chaque
@@ -132,6 +139,12 @@ export interface DraftState {
       override, ou null si elle n'en a pas donné. */
   onglesPhoto: string | null;
   beautyDelegated: string[];
+  /** Tech Studio : poste, entreprise, temps de révision par jour (id de STUDY_TIME_OPTIONS)
+      et capture d'écran déjà réduite par le navigateur. La date de l'entretien va dans date. */
+  techPoste: string;
+  techEntreprise: string;
+  techTemps: string | null;
+  techCapture: string | null;
   /** Catégories choisies à l'étape "Sur quoi veux-tu travailler ?" (sous-ensemble de
       "peau"/"cheveux"/"levres"/"dents"/"corps"/"ongles"/"bien-etre"). Jamais vide
       (["peau"] par défaut) : seuls les modules correspondants sont générés côté serveur. */

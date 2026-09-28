@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { SkinType } from "../domain/beautyCatalogData.js";
 import { HAIR_TYPES, type HairType, type StepBounds, type HairCareBounds } from "../domain/beautyTime.js";
+import { inventedNumbers, stringsOf } from "../domain/techPrep.js";
 
 const SKIN_TYPES: [SkinType, ...SkinType[]] = ["Sèche", "Mixte", "Mixte à grasse", "Grasse", "Sensible", "Normale"];
 
@@ -10,7 +11,7 @@ const SKIN_TYPES: [SkinType, ...SkinType[]] = ["Sèche", "Mixte", "Mixte à gras
    ========================================================================= */
 
 export const PaletteKey = z.enum(["rose-argent", "rose-or", "sauge", "bordeaux", "lavande"]);
-export const StudioId = z.enum(["event", "brand", "beauty"]);
+export const StudioId = z.enum(["event", "brand", "beauty", "tech"]);
 
 /* ---------- 1. Lecture de la demande (remplace les expressions régulières) ---------- */
 export const BriefSchema = z.object({
@@ -269,7 +270,83 @@ export function buildGetReadySchema(adviceIds: string[]) {
   });
 }
 
-/* ---------- 5. Assistant : le modèle renvoie des opérations, pas du texte ---------- */
+/* ---------- 5. Modules Tech ---------- */
+/** Honnêteté vérifiée par le schéma, pas seulement demandée dans le prompt : un nombre de 10
+    ou plus absent de ce qu'elle a écrit fait échouer la validation, et la réparation renvoie
+    au modèle la liste exacte des chiffres à retirer (voir ai/client.ts, generate). */
+function honest<T extends z.ZodTypeAny>(schema: T, allowed: Set<string>) {
+  return schema.superRefine((value, ctx) => {
+    const bad = inventedNumbers(stringsOf(value), allowed);
+    if (bad.length) ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `chiffres absents du texte de l'utilisatrice : ${bad.join(", ")}. Retire-les ou reformule sans chiffre, ni en chiffres ni en lettres : rien n'est inventé sur elle.`,
+    });
+  });
+}
+
+/** Le modèle pèse les compétences, l'application en tire les minutes et les jours
+    (domain/techPrep.ts, buildRevisionPlan). */
+export const TechSkillsSchema = z.object({
+  skills: z.array(z.object({
+    name: z.string().min(2).max(40),
+    why: z.string().max(200),
+    weight: z.number().min(0.05).max(0.6),
+  })).min(3).max(6),
+});
+export function buildTechQuestionsSchema(allowed: Set<string>) {
+  return honest(z.object({
+    questions: z.array(z.object({
+      kind: z.enum(["technique", "comportementale", "parcours"]),
+      question: z.string().min(10).max(220),
+      piste: z.string().min(20).max(450),
+    })).min(6).max(9),
+  }), allowed);
+}
+export const TechExercisesSchema = z.object({
+  items: z.array(z.object({
+    title: z.string().max(60),
+    statement: z.string().min(20).max(450),
+    hint: z.string().max(220),
+  })).min(2).max(4),
+});
+export const TechAskBackSchema = z.object({ questions: z.array(z.string().min(10).max(180)).min(3).max(5) });
+export const TechDaySchema = ChecklistSchema;
+
+export function buildCaseStorySchema(allowed: Set<string>) {
+  return honest(z.object({
+    titre: z.string().min(2).max(60),
+    accroche: z.string().max(200),
+    probleme: z.string().min(20).max(500),
+    role: z.string().min(20).max(500),
+    choix: z.array(z.object({ decision: z.string().max(100), pourquoi: z.string().max(240) })).min(2).max(4),
+    difficultes: z.array(z.object({ obstacle: z.string().max(160), solution: z.string().max(240) })).min(1).max(3),
+    /** .min(0) explicite : sans résultat dans son texte, la liste reste vide plutôt que
+        remplie par le modèle (et fabricate() dans ai/mock.ts suppose 3 éléments sinon). */
+    resultats: z.array(z.string().max(200)).min(0).max(4),
+    apprentissages: z.array(z.string().max(200)).min(1).max(3),
+    /** Ce qu'elle pourrait ajouter pour rendre l'étude plus forte : un chiffre à mesurer, une
+        capture, un retour d'utilisatrice. C'est ici que va ce qui manque, jamais dans le récit. */
+    aCompleter: z.array(z.string().max(200)).min(0).max(3),
+  }), allowed);
+}
+/** Parts du temps de parole : les secondes sont calculées par domain/techPrep.ts. */
+export function buildCasePitchSchema(allowed: Set<string>) {
+  return honest(z.object({
+    parts: z.array(z.object({
+      label: z.string().max(40),
+      script: z.string().min(20).max(600),
+      share: z.number().min(0.05).max(0.6),
+    })).min(3).max(5),
+  }), allowed);
+}
+export function buildCaseLinkedinSchema(allowed: Set<string>) {
+  return honest(z.object({
+    post: z.string().min(200).max(1500),
+    hashtags: z.array(z.string().min(2).max(40)).min(3).max(5),
+  }), allowed);
+}
+
+/* ---------- 6. Assistant : le modèle renvoie des opérations, pas du texte ---------- */
 export const PatchOpSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("setBudget"), value: z.number().int().min(0) }),
   z.object({ op: z.literal("setGuests"), value: z.number().int().min(1).max(500) }),

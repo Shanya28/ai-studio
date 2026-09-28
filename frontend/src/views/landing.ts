@@ -6,7 +6,7 @@ import { Footer } from "./legal";
 
 /* ---------- LANDING ---------- */
 function heroPreview(studio: StudioId): string {
-  const dp = PALETTES[studio === "beauty" ? "lavande" : studio === "brand" ? "sauge" : "rose-or"].c;
+  const dp = PALETTES[studio === "beauty" || studio === "tech" ? "lavande" : studio === "brand" ? "sauge" : "rose-or"].c;
   const demo: { invitation: InvitationView } = {
     invitation: {
       template: "arche", line1: "Tu es invitée", line2: "My 20th Birthday", line3: "samedi 18 octobre · 18:00",
@@ -18,6 +18,7 @@ function heroPreview(studio: StudioId): string {
     event: ["Mes 20 ans", "Nuit de velours · 15 invitées · 150 000 FCFA", "72%", ["Vision", "Invitées", "Logistique", "Jour J"], "« Mon anniv, 15 filles, rose et argent, 150 000 FCFA »"],
     brand: ["Lunora", "Bijoux · petite série · Cotonou", "46%", ["Identité", "Visuel", "Produits", "Lancement"], "« Une petite marque de bijoux, élégante et accessible »"],
     beauty: ["Ma routine", "Soft glam · peau mixte", "58%", ["Profil", "Routines", "Looks", "Shopping"], "« Une routine soft glam pour ma peau mixte »"],
+    tech: ["Entretien data", "Data analyst junior · dans 5 jours", "40%", ["Évaluation", "Questions", "Planning", "Jour J"], "« Mon premier entretien de data analyst, vendredi »"],
   }[studio] as [string, string, string, string[], string];
   // Volontairement 4 tuiles (1 large + 3), pas 6 : la version précédente montrait tout ce que
   // le studio produit d'un coup, mais noyait la carte vedette du hero. On garde les plus
@@ -36,6 +37,14 @@ function heroPreview(studio: StudioId): string {
     <div class="pv-tile pad" style="--d:2.9s"><span>Collection</span>
       ${[["Collier Étoile", "18 000"], ["Boucles Pétale", "12 500"], ["Bague Fine", "9 500"]].map(([n, pr]) => `<div class="pv-tl"><span style="flex:1;text-transform:none;letter-spacing:0;font-size:10.5px;color:var(--gris)">${n}</span><u>${pr}</u></div>`).join("")}</div>
     <div class="pv-tile pad" style="--d:3s"><span>Bio Instagram</span><em style="margin-top:6px">Lunora · bijoux en petite série<br>Cotonou, livraison Bénin<br>Commande par WhatsApp</em></div>`;
+  // Tech : que du texte, comme ce que le studio produit surtout (questions, planning).
+  else if (studio === "tech") tiles = `
+    <div class="pv-tile wide pad" style="--d:2.8s"><span>Question probable</span><em style="margin-top:6px">« Raconte une analyse qui a changé une décision. »<br>Piste : ton stage, les rapports que tu as automatisés.</em></div>
+    <div class="pv-tile pad" style="--d:2.9s"><span>Planning</span>
+      ${[["SQL", 90], ["Statistiques", 62], ["Dataviz", 44]].map(([l, v]) => `<div class="pv-bar"><u>${l}</u><i style="width:${v}%"></i></div>`).join("")}
+      <em>1 h par jour</em></div>
+    <div class="pv-tile pad" style="--d:3s"><span>Jour J</span>
+      ${[["Tester la connexion", 1], ["Relire mon pitch", 1], ["Couper les notifications", 0]].map(([l, d]) => `<div class="pv-ck ${d ? "ok" : ""}"><i></i>${l}</div>`).join("")}</div>`;
   else tiles = `
     <div class="pv-tile wide" style="--d:2.8s">${uiPhoto(UI_PHOTO.beauty, "Nail art, exemple de look")}<b>Nail art</b></div>
     <div class="pv-tile pad" style="--d:2.9s"><span>Look</span><em style="margin-top:6px">Soft glam : peau lumineuse, ombres cuivrées, lèvres nude</em></div>
@@ -65,11 +74,11 @@ export function Landing(): string {
       ${heroPreview(state.hero || "event")}</div>
     <div><h1>Dream it. Create it.<br><em>Make it yours.</em></h1>
       <p class="hero-tag">du concret, pas une réponse</p>
-      <p class="lede">Un atelier créatif où tes idées deviennent des projets concrets : événements, marques, routines beauté et bien plus. Tout au même endroit, tout modifiable.</p>
+      <p class="lede">Un atelier créatif où tes idées deviennent des projets concrets : événements, marques, routines beauté, entretiens tech et bien plus. Tout au même endroit, tout modifiable.</p>
       <div class="hero-actions"><button class="btn" data-go="create">Commencer à créer →</button>
         <button class="btn ghost" data-go="dashboard">Voir un exemple</button></div>
-      <div class="proof-list">Event · Brand · Beauty</div>
-      <div class="proof"><div><b>3</b>studios à explorer</div><div><b>14+</b>outils de création</div></div></div>
+      <div class="proof-list">Event · Brand · Beauty · Tech</div>
+      <div class="proof"><div><b>4</b>studios à explorer</div><div><b>14+</b>outils de création</div></div></div>
   </header>
   <section class="band" id="how-it-works"><h2>L'IA ne te répond pas. Elle construit avec toi.</h2>
     <div class="flow">
@@ -86,6 +95,8 @@ export function Landing(): string {
         <p>De « j'ai une idée de marque » à un nom, un logo, des prix, un packaging et un plan de lancement.</p><span class="tail">Créer ma marque</span></button>
       <button class="studio-card" data-studio="beauty"><span class="pill">Disponible</span><h3>Beauty Studio</h3>
         <p>Profil, routines matin et soir, looks, ongles, liste de produits et plan de préparation.</p><span class="tail">Créer mon look</span></button>
+      <button class="studio-card" data-studio="tech"><span class="pill">Disponible</span><h3>Tech Studio</h3>
+        <p>Un entretien à préparer ou un projet à présenter : questions, exercices, planning de révision, étude de cas et pitch. Rien d'inventé sur toi.</p><span class="tail">Préparer mon entretien</span></button>
     </div></section>
   ${Footer()}`;
 }

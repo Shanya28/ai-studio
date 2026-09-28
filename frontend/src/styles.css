@@ -556,3 +556,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opac
 .tile.locked,.cv.locked{display:grid;place-items:center}
 .tile.locked .lock-mark,.cv.locked .lock-mark{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:rgba(58,42,45,.45);padding:5px 10px;border-radius:999px}
 .locked-panel .zone-h{margin-top:24px}
+
+/* Tech Studio : indice d'exercice replié, jour de révision en cours. */
+.tech-hint summary{cursor:pointer;font-size:13px;color:var(--bois-fonce)}
+.card.tech-today{border-color:var(--bois)}

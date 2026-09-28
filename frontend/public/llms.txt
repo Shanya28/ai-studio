@@ -10,7 +10,7 @@ Interface et contenu générés entièrement en français. L'IA est intégrée d
 - Beauty Studio : profil peau/cheveux, routines matin et soir, looks, liste de courses.
 
 ## Pages publiques
-- / : présentation du produit et des trois studios
+- / : présentation du produit et des quatre studios (Event, Brand, Beauty, Tech)
 - #/pricing : grille tarifaire (crédits, abonnements)
 - #/i/:slug : page d'invitation publique à un événement précis (générée par utilisatrice, un lien par événement)
 

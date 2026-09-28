@@ -182,10 +182,25 @@ export function lookPrompt(look: { name: string; desc: string }, palette: string
   return `Portrait beauté d'une jeune femme noire, maquillage « ${look.name} » : ${look.desc} Lumière naturelle douce, fond uni, cadrage épaules. Couleurs dominantes : ${paletteWords(palette)}. Photographie éditoriale.`;
 }
 
+/** Étude de cas : avec sa capture d'écran en image d'entrée, le modèle la pose sur un écran au
+    lieu d'inventer une interface (même logique de retouche que nailPrompt). Sans capture, un
+    écran à l'interface abstraite plutôt qu'une fausse application qui passerait pour la sienne. */
+export function mockupPrompt(story: { titre: string }, palette: string, onCapture = false): string {
+  if (onCapture) {
+    return `Pose cette capture d'écran sur l'écran d'un ordinateur portable ouvert, posé sur un bureau clair et rangé, avec un carnet fermé et une plante. Garde le contenu de la capture exactement tel quel, net et lisible. Couleurs dominantes du décor : ${paletteWords(palette)}. Photographie produit, lumière naturelle douce.`;
+  }
+  return `Ordinateur portable ouvert sur un bureau clair et rangé, l'écran montre une interface d'application sobre faite de formes abstraites et de blocs de couleur, carnet fermé et plante à côté. Projet : ${story.titre}. Couleurs dominantes : ${paletteWords(palette)}. ${STYLE}`;
+}
+
+/** Entretien : l'espace de travail de la préparation, sans personne ni écran lisible. */
+export function deskPrompt(poste: string | null, palette: string): string {
+  return `Espace de travail pour préparer un entretien${poste ? ` de ${poste.toLowerCase()}` : " dans la tech"} : ordinateur portable fermé, carnet fermé et stylo, tasse de thé, lumière douce du matin sur un bureau en bois clair. Couleurs dominantes : ${paletteWords(palette)}. ${STYLE}`;
+}
+
 /* ---------- Plan d'images d'un projet ---------- */
 
 /** `reference` : la photo de l'utilisatrice à donner au modèle en image d'entrée pour cette
-    photo-là (aujourd'hui sa main, sur les seules clés nail*). Absente partout ailleurs. */
+    photo-là (sa main sur les clés nail*, sa capture d'écran sur mockup). Absente partout ailleurs. */
 export interface PlannedImage { key: string; prompt: string; size: ImageSize; reference?: string }
 
 const BRAND_TYPE_WORDS: Record<string, string> = {
@@ -220,6 +235,11 @@ export function imagePlan(p: Project): PlannedImage[] {
     });
     if (m.looks.looks?.[0]) plan.push({ key: "look", prompt: lookPrompt(m.looks.looks[0], p.palette), size: "square" });
   }
+  if (p.studio === "tech") {
+    const capture = p.techCapture ?? undefined;
+    if (m.story) plan.push({ key: "mockup", prompt: mockupPrompt(m.story, p.palette, !!capture), size: "large", reference: capture });
+    if (m.skills) plan.push({ key: "desk", prompt: deskPrompt(p.techPoste, p.palette), size: "square" });
+  }
   return plan;
 }
 
@@ -234,6 +254,7 @@ export const IMAGE_KEYS_BY_MODULE: Record<string, string[]> = {
   social: ["social"],
   visual: ["brand"],
   looks: ["nail0", "nail1", "look"],
+  story: ["mockup"],
 };
 
 /**

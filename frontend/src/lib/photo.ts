@@ -32,18 +32,27 @@ export function photo(p: Project, key: string, alt: string, opts: { regen?: bool
 /** Vrai si la photo existe : pour choisir entre une carte photo et une carte texte. */
 export const hasPhoto = (p: Project, key: string): boolean => photoUrl(p, key) != null;
 
-/** Sélecteur de photo de main (nail art), partagé par le wizard Beauty (`scope` "draft" : la
-    photo attend dans le brouillon) et par le panneau d'un projet existant (`scope` "project" :
-    elle part aussitôt en PATCH). L'input fichier reste dans le DOM une fois la photo choisie,
-    c'est lui que « Changer » rouvre. La réduction avant envoi est dans lib/photoInput.ts. */
-export function photoPick(current: string | null | undefined, scope: "draft" | "project"): string {
-  const id = `f-photo-${scope}`;
+/** Photos que l'utilisatrice envoie elle-même : le champ du projet (et du brouillon) qui la
+    porte, et ce qu'elle montre, pour le texte alternatif. */
+export type PhotoField = "onglesPhoto" | "techCapture";
+const PHOTO_ALT: Record<PhotoField, string> = {
+  onglesPhoto: "La photo de main que tu as choisie",
+  techCapture: "La capture d'écran de ton projet",
+};
+
+/** Sélecteur de photo (sa main pour le nail art, la capture de son projet Tech), partagé par
+    les wizards (`scope` "draft" : la photo attend dans le brouillon) et par le panneau d'un
+    projet existant (`scope` "project" : elle part aussitôt en PATCH). L'input fichier reste
+    dans le DOM une fois la photo choisie, c'est lui que « Changer » rouvre. La réduction
+    avant envoi est dans lib/photoInput.ts. */
+export function photoPick(current: string | null | undefined, scope: "draft" | "project", field: PhotoField = "onglesPhoto"): string {
+  const id = `f-photo-${scope}-${field}`;
   return `<div class="photo-pick">
-    ${current ? `<img src="${esc(current)}" alt="La photo de main que tu as choisie">` : ""}
+    ${current ? `<img src="${esc(current)}" alt="${PHOTO_ALT[field]}">` : ""}
     <div class="photo-pick-actions">
       <label class="btn sm ghost" for="${id}">${current ? "Changer de photo" : "Choisir une photo"}</label>
-      ${current ? `<button class="btn sm ghost" data-photo-clear="${scope}">Retirer</button>` : ""}
+      ${current ? `<button class="btn sm ghost" data-photo-clear="${scope}" data-photo-field="${field}">Retirer</button>` : ""}
     </div>
-    <input type="file" id="${id}" accept="image/jpeg,image/png" data-photo-input="${scope}">
+    <input type="file" id="${id}" accept="image/jpeg,image/png" data-photo-input="${scope}" data-photo-field="${field}">
   </div>`;
 }

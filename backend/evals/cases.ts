@@ -1,4 +1,4 @@
-export type EvalStudio = "event" | "brand" | "beauty";
+export type EvalStudio = "event" | "brand" | "beauty" | "tech";
 
 export interface EvalCase {
   id: string;
@@ -86,5 +86,21 @@ export const CASES: EvalCase[] = [
     // L'envie en texte libre est le cœur de la fonctionnalité : le garde-fou vérifie que
     // le premier concept la reprend, sinon l'appli ne fait que du Pinterest dans ses couleurs.
     overrides: { studio: "beauty", beautyFocus: ["ongles"], onglesEnvie: "un style soleil, doré et lumineux", onglesForme: "amande" },
+  },
+  {
+    id: "tech-entretien-data",
+    studio: "tech",
+    text: "Master en statistiques, un stage de 6 mois où j'ai automatisé des rapports Excel en Python, je cherche mon premier poste",
+    expectVibeHints: ["python", "rapport", "stage", "données", "sql"],
+    overrides: { studio: "tech", type: "entretien", techPoste: "Data analyst junior", techTemps: "1h" },
+  },
+  {
+    id: "tech-etude-de-cas-sans-chiffres",
+    studio: "tech",
+    // Aucun résultat chiffré dans son texte : c'est le cas où un modèle est tenté d'en
+    // inventer un pour rendre l'étude « plus forte ». Le garde-fou vérifie qu'il ne le fait pas.
+    text: "Mon projet : un site pour que les couturières de mon quartier affichent leurs modèles et reçoivent des commandes, fait en React avec Firebase",
+    expectVibeHints: ["couturi", "quartier", "react", "commande"],
+    overrides: { studio: "tech", type: "etude-de-cas" },
   },
 ];

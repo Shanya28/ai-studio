@@ -1,8 +1,8 @@
 /** Table de prix unique. Le modèle ne choisit jamais un montant : ces valeurs sont figées ici,
     pas éparpillées dans le code ni renvoyées par l'IA.
 
-    Modèle : on paie par projet, pas par « crédits ». Beauty est gratuit et complet (porte
-    d'entrée) ; le premier projet Event est gratuit et complet, avec la mention « Créé avec
+    Modèle : on paie par projet, pas par « crédits ». Beauty et Tech sont gratuits et complets
+    (porte d'entrée ; Tech le temps de le tester avec de vraies utilisatrices) ; le premier projet Event est gratuit et complet, avec la mention « Créé avec
     AI Studio for Girls » sur la page d'invitation ; à partir du deuxième Event, et pour tout
     projet Brand (dont seul l'aperçu positionnement + noms est gratuit), on débloque le projet
     à l'unité via MoMo, ou on prend l'offre Créatrice qui débloque tout, sans mention.
@@ -13,7 +13,7 @@
 
 export type PlanCode = "free" | "creator";
 export type BillingPeriod = "monthly" | "yearly";
-export type StudioId = "event" | "brand" | "beauty";
+export type StudioId = "event" | "brand" | "beauty" | "tech";
 
 export type PlanDef = {
   code: PlanCode;
@@ -26,20 +26,20 @@ export type PlanDef = {
 export const PLANS: PlanDef[] = [
   {
     code: "free", label: "Gratuit", priceMonthlyFcfa: 0, priceYearlyFcfa: 0,
-    features: ["Beauty Studio complet", "Un projet Event complet, avec sa page d'invitation", "Brand Studio : positionnement et noms", "Projets sauvegardés"],
+    features: ["Beauty Studio complet", "Tech Studio complet", "Un projet Event complet, avec sa page d'invitation", "Brand Studio : positionnement et noms", "Projets sauvegardés"],
   },
   {
     code: "creator", label: "Créatrice", priceMonthlyFcfa: 4900, priceYearlyFcfa: 49000,
-    features: ["Projets Event et Brand illimités", "Pages d'invitation sans mention", "Toutes les photos régénérables à volonté", "Accès complet aux trois studios"],
+    features: ["Projets Event et Brand illimités", "Pages d'invitation sans mention", "Toutes les photos régénérables à volonté", "Accès complet à tous les studios"],
   },
 ];
 
-/** Prix d'un projet à l'unité, par studio. Beauty n'a pas de prix : toujours gratuit. */
-export const PROJECT_PRICES: Record<StudioId, number | null> = { event: 1500, brand: 3000, beauty: null };
+/** Prix d'un projet à l'unité, par studio. Beauty et Tech n'ont pas de prix : toujours gratuits. */
+export const PROJECT_PRICES: Record<StudioId, number | null> = { event: 1500, brand: 3000, beauty: null, tech: null };
 
 /** Nombre de projets complets offerts sans payer, par studio, dans l'ordre de création.
     Brand : 0 projet complet, mais l'aperçu (positionnement, noms) reste visible sur tous. */
-export const FREE_FULL_PROJECTS: Record<StudioId, number> = { event: 1, brand: 0, beauty: Infinity };
+export const FREE_FULL_PROJECTS: Record<StudioId, number> = { event: 1, brand: 0, beauty: Infinity, tech: Infinity };
 
 /** Modules Brand visibles sans payer : de quoi juger si la direction plaît, pas de quoi lancer
     la marque (pas de produits chiffrés, de packaging, de contenu Instagram ni de photos). */

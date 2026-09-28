@@ -24,6 +24,10 @@ export function assetsOf(p: Project): AssetTile[] {
       ...(m.social ? [tile("Instagram", p.title, "social", "social", `Visuel de publication pour ${p.title}`)] : []),
     ];
   }
+  if (p.studio === "tech") {
+    if (p.type === "etude-de-cas") return m.story ? [tile(m.story.titre, "Étude de cas", "mockup", "histoire", `Ton projet ${m.story.titre} sur un écran`)] : [];
+    return m.skills ? [tile(p.techPoste || "Entretien", "Préparation", "desk", "evaluation", "Espace de travail pour préparer l'entretien")] : [];
+  }
   if (p.studio === "beauty") {
     if (!p.beautyFocus.includes("ongles") || !m.looks) return [];
     const nails = m.looks.nails || [], look = m.looks.looks?.[0];

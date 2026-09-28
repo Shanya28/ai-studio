@@ -96,6 +96,9 @@ export function toJsonSchema(schema: z.ZodTypeAny): any {
     case "ZodDefault": return toJsonSchema(def.innerType);
     case "ZodDiscriminatedUnion": return { anyOf: def.options.map((o: any) => toJsonSchema(o)) };
     case "ZodUnion": return { anyOf: def.options.map((o: any) => toJsonSchema(o)) };
+    // .refine/.superRefine (honnêteté des chiffres, Tech Studio) : invisible en JSON Schema,
+    // la forme est celle du schéma enveloppé, la règle est revérifiée par Zod derrière.
+    case "ZodEffects": return toJsonSchema(def.schema);
     default: return {};
   }
 }

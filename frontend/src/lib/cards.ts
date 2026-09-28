@@ -156,6 +156,9 @@ export function studioIcon(id: string): string {
     beauty: `<path d="M9.6 9h4.8l-.9 3.8h-3l-.9-3.8Z" fill="currentColor" opacity=".8"/>
       <rect x="8.6" y="12.8" width="6.8" height="6.6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.2"/>
       <path d="M9.1 12.8h5.8" stroke="currentColor" stroke-width=".9"/>`,
+    tech: `<rect x="4.5" y="6" width="15" height="10" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <path d="M10 9.4 8.2 11l1.8 1.6M14 9.4l1.8 1.6-1.8 1.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M3 18.6h18" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`,
   };
   return `<svg viewBox="0 0 24 24" width="15" height="15" xmlns="http://www.w3.org/2000/svg">${body[id] || body.event}</svg>`;
 }

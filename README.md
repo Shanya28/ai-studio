@@ -1,6 +1,6 @@
 # AI Studio for Girls
 
-Un atelier en ligne où une idée devient un projet réalisable. Trois studios : Event, Brand, Beauty.
+Un atelier en ligne où une idée devient un projet réalisable. Quatre studios : Event, Brand, Beauty, Tech.
 
 L'utilisatrice décrit ce qu'elle veut en une phrase. L'application produit un projet complet et modifiable : thème, moodboard, invitation partageable, budget en FCFA, liste de courses, menu, planning, messages, checklist. Pour une marque : positionnement, noms, logo, collection, packaging, plan de lancement. Pour la beauté : profil, routines, looks, ongles, liste de produits, plan de préparation.
 

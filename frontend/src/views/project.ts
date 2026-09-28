@@ -8,6 +8,7 @@ import { Side } from "./side";
 import { Panel } from "../panels/event";
 import { PanelBrand } from "../panels/brand";
 import { PanelBeauty } from "../panels/beauty";
+import { PanelTech, duration } from "../panels/tech";
 import { Dashboard } from "./dashboard";
 import { Board } from "./board";
 import { LockedPanel } from "./locked";
@@ -15,7 +16,7 @@ import { LockedPanel } from "./locked";
 function panelOf(p: ProjectType): string {
   if (p.access && !p.access.unlocked) return LockedPanel(p);
   if (state.tab === "board") return Board(p);
-  return p.studio === "brand" ? PanelBrand(p) : p.studio === "beauty" ? PanelBeauty(p) : Panel(p);
+  return p.studio === "brand" ? PanelBrand(p) : p.studio === "beauty" ? PanelBeauty(p) : p.studio === "tech" ? PanelTech(p) : Panel(p);
 }
 
 /** Résumé du brief : jamais un nouveau texte inventé pour l'occasion, seulement une
@@ -25,6 +26,10 @@ function heroSummary(p: ProjectType): { desc: string; mood: string[] } {
   if (p.studio === "brand") {
     const s = p.modules.strategy;
     return { desc: s?.positionnement || "", mood: s?.personnalite || [] };
+  }
+  if (p.studio === "tech") {
+    if (p.type === "etude-de-cas") return { desc: p.modules.story?.accroche || "", mood: [] };
+    return { desc: "", mood: (p.modules.skills?.skills ?? []).slice(0, 3).map((s: any) => s.name) };
   }
   if (p.studio === "beauty") {
     const l = p.modules.looks?.looks?.[0];
@@ -45,6 +50,21 @@ export function Cover(p: ProjectType): string {
     <button class="cv ced-inv ${locked ? "locked" : ""}" data-tab="produits" ${locked ? `style="background:linear-gradient(135deg,${c[1]},${c[3]})"` : ""}>${locked ? `<span class="lock-mark">Photo verrouillée</span>` : photo(p, "packaging", `Packaging de ${p.title}`, { regen: false })}<b>Packaging</b></button>
     <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
     <button class="cv ced-detail txt" data-tab="identite">${names.length ? `<span>Noms proposés</span>${names.slice(0, 3).map((n: any) => `<div class="pv-tl"><u>·</u>${esc(n.name)}</div>`).join("")}` : `<span>Positionnement</span><p>${esc((p.modules.strategy?.positionnement || "").slice(0, 140))}</p>`}</button></div>`;
+  }
+  if (p.studio === "tech") {
+    const m = p.modules;
+    if (p.type === "etude-de-cas") {
+      const timing = m.pitchTiming;
+      return `<div class="cover-ed">
+      <button class="cv ced-mood" data-tab="histoire">${photo(p, "mockup", `Ton projet ${m.story?.titre || p.title} sur un écran`, { regen: false })}<b>${esc(m.story?.titre || p.title)}</b></button>
+      <button class="cv ced-inv txt" data-tab="oral"><span>Version entretien</span><p>${timing ? `${Math.round(timing.totalSeconds / 60)} min à l'oral` : "Pitch"}</p></button>
+      <button class="cv ced-detail full txt" data-tab="histoire"><span>Le problème</span><p>${esc((m.story?.probleme || "").slice(0, 140))}</p></button></div>`;
+    }
+    const plan = m.revisionPlan;
+    return `<div class="cover-ed">
+    <button class="cv ced-mood" data-tab="evaluation">${photo(p, "desk", "Espace de travail pour préparer l'entretien", { regen: false })}<b>${esc(p.techPoste || "Ton entretien")}</b></button>
+    <button class="cv ced-inv txt" data-tab="planning"><span>Planning</span><p>${plan ? `${plan.days.length} jours · ${duration(plan.minutesPerDay)} par jour` : "À venir"}</p></button>
+    <button class="cv ced-detail full txt" data-tab="questions"><span>Ce qu'ils vont évaluer</span><p>${esc((m.skills?.skills ?? []).map((s: any) => s.name).join(", "))}</p></button></div>`;
   }
   if (p.studio === "beauty") {
     // Les photos (look, ongles) n'existent que si "ongles" fait partie du focus (seul focus
@@ -111,7 +131,9 @@ function nextStepPanel(p: ProjectType): string {
   // Pour Beauty, un module hors du focus choisi n'apparaît jamais dans p.modules ni
   // p.failed (jamais tenté) : il ne doit pas compter comme "à faire", sinon la progression
   // resterait bloquée sous 100% pour un focus étroit qui a pourtant tout généré avec succès.
-  const relevant = ([k]: [string, string]) => p.studio !== "beauty" || p.modules[k] !== undefined || p.failed.includes(k);
+  // Même règle pour Tech : une entrée (entretien ou étude de cas) ne génère jamais les
+  // modules de l'autre.
+  const relevant = ([k]: [string, string]) => (p.studio !== "beauty" && p.studio !== "tech") || p.modules[k] !== undefined || p.failed.includes(k);
   const modules = GEN_MODULES[p.studio].filter(([k]) => k !== "images").filter(relevant);
   const isDone = (k: string) => p.modules[k] != null && !p.failed.includes(k);
   const done = modules.filter(([k]) => isDone(k));
@@ -139,11 +161,16 @@ export function Project(): string {
       // state.ts, subtitleOf, et panels/beauty.ts, l'onglet Profil : même règle) : le champ
       // peau existe toujours dans profile mais ne doit s'afficher que si l'utilisatrice l'a
       // réellement demandé. Sinon on affiche les catégories réellement choisies.
+      : p.studio === "tech"
+        ? (p.type === "etude-de-cas"
+          ? ["Étude de cas", "Pitch de deux minutes", "Post LinkedIn"]
+          : [p.techPoste || "Entretien", p.date ? `le ${new Date(p.date).toLocaleDateString("fr-FR")}` : "date à confirmer", p.techEntreprise || "entreprise non précisée"])
       : [p.modules.profile?.style || p.vibe,
         p.beautyFocus.includes("peau") ? `Peau ${(p.modules.profile?.peau || "").toLowerCase()}` : p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(", "),
         fcfa(p.budget)];
   const sugg = p.studio === "brand" ? ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"]
     : p.studio === "beauty" ? ["Routine plus courte", "Look plus naturel", "Budget 15 000 FCFA"]
+      : p.studio === "tech" ? (p.type === "etude-de-cas" ? ["Réécris le post LinkedIn", "Refais la version orale"] : ["Refais les questions", "Propose d'autres exercices"])
       : ["Je n'ai que 100 000 FCFA", "Ajoute 5 invitées", "Passe la palette en sauge"];
   const { desc } = heroSummary(p);
   return `<div class="shell">${Side("projects")}<main class="main">
@@ -161,7 +188,7 @@ export function Project(): string {
       <button class="btn sm" data-act="ai-send">Appliquer</button></div>
       <div class="chips" style="margin:-8px 0 18px">${sugg.map(c => `<button class="chip" data-ai="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
     ${lockPanel(p)}
-    ${p.access && !p.access.unlocked ? "" : p.studio === "beauty" ? `<div class="next-grid">${nextStepPanel(p)}</div>` : `<div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>`}
+    ${p.access && !p.access.unlocked ? "" : p.studio === "beauty" || p.studio === "tech" ? `<div class="next-grid">${nextStepPanel(p)}</div>` : `<div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>`}
     ${p.access && !p.access.unlocked ? "" : `<div class="tabs">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>`}
     ${panelOf(p)}</main></div>`;
 }

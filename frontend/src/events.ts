@@ -1,7 +1,7 @@
 import { api, ApiError, setAuthToken } from "./lib/api";
 import type { GuestStatus, PaletteKey, Project } from "./types";
 import { invitationCard } from "./lib/cards";
-import { photoUrl } from "./lib/photo";
+import { photoUrl, type PhotoField } from "./lib/photo";
 import { readPhotoFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
 import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadBillingState, loadAdminPending } from "./state";
@@ -47,6 +47,7 @@ document.addEventListener("click", async e => {
       ...state.draft, studio, type: null, text: "", title: "",
       beautyStep: 0, beautyFocus: ["peau"], peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
       tempsMatin: null, tempsSoir: null, tempsCheveux: null, onglesForme: null, onglesEnvie: "", onglesPhoto: null, beautyDelegated: [],
+      techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, date: "",
       budget: studio === "beauty" ? 25000 : state.draft.budget,
     };
     return go("create");
@@ -117,10 +118,12 @@ document.addEventListener("click", async e => {
     return;
   }
   if ((n = el("[data-fx]"))) { return runFx(p, n.dataset.fx!); }
+  if ((n = el("[data-tech-temps]"))) { state.draft.techTemps = state.draft.techTemps === n.dataset.techTemps ? null : n.dataset.techTemps!; return renderFn(); }
   if ((n = el("[data-photo-clear]"))) {
-    if (n.dataset.photoClear === "draft") { state.draft.onglesPhoto = null; return renderFn(); }
+    const field = (n.dataset.photoField || "onglesPhoto") as PhotoField;
+    if (n.dataset.photoClear === "draft") { state.draft[field] = null; return renderFn(); }
     if (!p) return;
-    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { onglesPhoto: null } })); toast("Photo retirée"); }
+    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { [field]: null } })); toast("Photo retirée"); }
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
@@ -180,7 +183,7 @@ document.addEventListener("click", async e => {
   }
   if ((n = el("[data-copy]"))) {
     navigator.clipboard?.writeText(document.getElementById(n.dataset.copy!)!.textContent || "");
-    return toast("Copié, colle-le dans WhatsApp");
+    return toast(n.dataset.copyToast || "Copié, colle-le dans WhatsApp");
   }
   if ((n = el("[data-ai]"))) { const f = $("#ai-in") as HTMLInputElement | null; if (f) f.value = n.dataset.ai!; return sendAI(); }
   if ((n = el("[data-next-create]"))) {
@@ -416,11 +419,12 @@ document.addEventListener("change", async e => {
     let uri: string;
     try { uri = await readPhotoFile(file); }
     catch (err: any) { return toast(err.message || "Photo illisible"); }
-    if (ph.dataset.photoInput === "draft") { state.draft.onglesPhoto = uri; return renderFn(); }
+    const field = (ph.dataset.photoField || "onglesPhoto") as PhotoField;
+    if (ph.dataset.photoInput === "draft") { state.draft[field] = uri; return renderFn(); }
     if (!p) return;
     try {
-      replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { onglesPhoto: uri } }));
-      toast("Photo enregistrée, régénère un nail art pour le voir sur ta main");
+      replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { [field]: uri } }));
+      toast(field === "techCapture" ? "Capture enregistrée, régénère la photo pour la voir sur un écran" : "Photo enregistrée, régénère un nail art pour le voir sur ta main");
     } catch (err: any) { toast(err.message); }
     return renderFn();
   }
@@ -484,6 +488,10 @@ document.addEventListener("input", e => {
   if ((target as HTMLElement).id === "brief") state.draft.text = (target as HTMLTextAreaElement).value;
   if ((target as HTMLElement).id === "f-budget-custom") state.draft.budget = Number((target as HTMLInputElement).value) || 0;
   if ((target as HTMLElement).id === "f-ongles-envie") state.draft.onglesEnvie = (target as HTMLTextAreaElement).value;
+  // Champs du brouillon gardés à chaque frappe : un clic sur une puce redessine l'écran, ce
+  // qui est tapé ne doit pas disparaître avec.
+  const df = target.closest("[data-draft]") as HTMLInputElement | null;
+  if (df && (df.dataset.draft === "techPoste" || df.dataset.draft === "techEntreprise" || df.dataset.draft === "date" || df.dataset.draft === "title")) state.draft[df.dataset.draft] = df.value;
 });
 
 /* ---------- CREATIVE BOARD : notes déplaçables ---------- */

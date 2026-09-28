@@ -24,6 +24,19 @@ function creationTiles(p: ProjectType): string {
       swatchTile("Palette"),
     ].filter(Boolean).join("");
   }
+  if (p.studio === "tech") {
+    const m = p.modules;
+    if (p.type === "etude-de-cas") return [
+      m.story ? `<div class="tile big">${photo(p, "mockup", `Ton projet ${m.story.titre} sur un écran`)}<b>${esc(m.story.titre)}</b></div>` : "",
+      m.story ? `<div class="tile txt"><b class="tile-lab">Le problème</b><p>${esc(m.story.probleme)}</p></div>` : "",
+      m.pitch ? `<div class="tile txt"><b class="tile-lab">Version orale</b>${m.pitch.parts.map((x: any) => `<div class="pv-tl"><u>·</u>${esc(x.label)}</div>`).join("")}</div>` : "",
+    ].filter(Boolean).join("");
+    return [
+      m.skills ? `<div class="tile big">${photo(p, "desk", "Espace de travail pour préparer l'entretien")}<b>${esc(p.techPoste || "Entretien")}</b></div>` : "",
+      m.skills ? `<div class="tile txt"><b class="tile-lab">Ce qu'ils évaluent</b>${m.skills.skills.slice(0, 4).map((s: any) => `<div class="pv-tl"><u>·</u>${esc(s.name)}</div>`).join("")}</div>` : "",
+      m.questions ? `<div class="tile txt"><b class="tile-lab">Question probable</b><p>${esc(m.questions.questions[0]?.question || "")}</p></div>` : "",
+    ].filter(Boolean).join("");
+  }
   if (p.studio === "beauty") {
     const m = p.modules, nails = m.looks?.nails || [], look = m.looks?.looks?.[0];
     return [

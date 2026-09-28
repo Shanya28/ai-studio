@@ -116,6 +116,8 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
         de choisir cette photo, elle doit lire pourquoi elle est refusée (à la création, la
         même photo est ignorée en silence : il n'y avait rien à lui dire à ce moment-là). */
     onglesPhoto: z.string().max(400_000).nullable().optional(),
+    /** Capture d'écran d'un projet Tech (étude de cas) : mêmes bornes, même contrôle. */
+    techCapture: z.string().max(400_000).nullable().optional(),
     /** Notes du Creative Board : jamais générées par le modèle, l'utilisatrice écrit et
         déplace elle-même, le client renvoie le tableau complet (même motif que guestList). */
     notes: z.array(z.object({
@@ -126,8 +128,9 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       color: z.string().max(20),
     })).max(30).optional(),
   }).parse(req.body);
-  if (typeof body.onglesPhoto === "string") {
-    const photo = checkPhoto(body.onglesPhoto);
+  for (const value of [body.onglesPhoto, body.techCapture]) {
+    if (typeof value !== "string") continue;
+    const photo = checkPhoto(value);
     if (!photo.ok) return res.status(400).json({ error: photo.reason });
   }
   const p = await store.getProject(req.params.id!, req.userId!);
@@ -149,6 +152,11 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     // Régénérer) plutôt que de relancer le fournisseur d'images depuis une route d'édition
     // manuelle : c'est l'utilisatrice qui décide de dépenser du quota, jamais un PATCH.
     for (const key of Object.keys(p.modules.images ?? {})) if (key.startsWith("nail")) delete p.modules.images[key];
+  }
+  if (body.techCapture !== undefined) {
+    p.techCapture = body.techCapture ? body.techCapture.trim() : null;
+    // Même règle que la photo de main : l'ancienne photo est retirée, pas relancée.
+    if (p.modules.images) delete p.modules.images.mockup;
   }
   if (body.spent && p.modules.budget?.lines)
     for (const line of p.modules.budget.lines) if (body.spent[line.cat] != null) line.real = body.spent[line.cat]!;

@@ -2,6 +2,7 @@ import type { Project } from "../src/ai/orchestrator.js";
 import { BEAUTY_CATALOG } from "../src/domain/beautyCatalogData.js";
 import { BEAUTY_ADVICE } from "../src/domain/beautyAdviceData.js";
 import { routineStepBounds } from "../src/domain/beautyTime.js";
+import { numbersIn, inventedNumbers, stringsOf, studyMinutes } from "../src/domain/techPrep.js";
 
 /**
  * Contrairement à tests/, ces garde-fous jugent une vraie sortie de bout en bout (mode
@@ -134,6 +135,33 @@ export function beautyGuardrails(p: Project): GuardrailResult[] {
   const realVideoUrls = new Set(BEAUTY_ADVICE.filter((a) => a.videoUrl).map((a) => a.videoUrl));
   const badVideo = advices.find((a: any) => a?.videoUrl && !realVideoUrls.has(a.videoUrl));
   out.push(ok("chaque lien vidéo affiché est une vraie vidéo de la base curée", !badVideo, badVideo?.videoUrl));
+  return out;
+}
+
+/** Tech Studio : la règle d'honnêteté vérifiée sur la sortie finale (le schéma la vérifie
+    déjà à chaque appel, ceci attrape un chemin qui la contournerait), et le planning qui doit
+    tenir dans le temps qu'elle a annoncé. */
+export function techGuardrails(p: Project): GuardrailResult[] {
+  const out: GuardrailResult[] = [];
+  const allowed = numbersIn([p.raw, p.title, p.techPoste ?? "", p.techEntreprise ?? ""].join(" "));
+  const told = ["story", "pitch", "linkedin", "questions"].flatMap((k) => stringsOf(p.modules[k]));
+  const invented = inventedNumbers(told, allowed);
+  out.push(ok("aucun chiffre sur elle qu'elle n'a pas écrit", invented.length === 0, invented.join(", ")));
+  const plan = p.modules.revisionPlan;
+  if (p.type === "entretien") {
+    if (!plan) out.push(ok("le planning de révision a été calculé", false));
+    else {
+      const perDay = studyMinutes(p.techTemps);
+      const over = plan.days.find((d: any) => d.tasks.reduce((s: number, t: any) => s + t.minutes, 0) > perDay);
+      out.push(ok("chaque jour de révision tient dans le temps annoncé", !over, over ? `${over.date} dépasse ${perDay} min` : undefined));
+      out.push(ok("la veille commence par une simulation", plan.days.at(-1)?.tasks[0]?.kind === "simulation"));
+    }
+    const kinds = new Set((p.modules.questions?.questions ?? []).map((q: any) => q.kind));
+    out.push(ok("les questions couvrent technique, comportemental et parcours", kinds.size === 3, [...kinds].join(", ")));
+  }
+  if (p.type === "etude-de-cas" && p.modules.pitchTiming) {
+    out.push(ok("le pitch dure deux minutes", p.modules.pitchTiming.totalSeconds === 120, `${p.modules.pitchTiming.totalSeconds} s`));
+  }
   return out;
 }
 

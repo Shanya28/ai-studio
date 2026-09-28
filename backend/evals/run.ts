@@ -1,11 +1,14 @@
 import { createProject } from "../src/ai/orchestrator.js";
 import { aiMode } from "../src/env.js";
 import { CASES } from "./cases.js";
-import { budgetGuardrails, brandGuardrails, beautyGuardrails, beautyCatalogGuardrails, quantityScalingGuardrail, toneHints, type GuardrailResult } from "./guardrails.js";
+import { budgetGuardrails, brandGuardrails, beautyGuardrails, techGuardrails, beautyCatalogGuardrails, quantityScalingGuardrail, toneHints, type GuardrailResult } from "./guardrails.js";
 import { judge } from "./judge.js";
 
 function summarizeText(p: Awaited<ReturnType<typeof createProject>>): string {
   if (p.studio === "brand") return `${p.modules.strategy?.positionnement ?? ""} ${p.modules.social?.bio ?? ""}`;
+  if (p.studio === "tech") return p.type === "etude-de-cas"
+    ? `${p.modules.story?.probleme ?? ""} ${p.modules.story?.role ?? ""} ${p.modules.linkedin?.post ?? ""}`
+    : `${(p.modules.skills?.skills ?? []).map((s: any) => s.name).join(" ")} ${(p.modules.questions?.questions ?? []).map((q: any) => q.piste).join(" ")}`;
   if (p.studio === "beauty") return [
     p.modules.profile?.style, p.modules.profile?.peau,
     p.modules.routine?.matin?.map((s: any) => s.step).join(" "),
@@ -35,7 +38,7 @@ async function main() {
     console.log(`=== ${c.id} : "${c.text}" ===`);
     const p = await createProject("eval", c.text, c.overrides);
 
-    const results = c.studio === "brand" ? brandGuardrails(p) : c.studio === "beauty" ? beautyGuardrails(p) : budgetGuardrails(p);
+    const results = c.studio === "brand" ? brandGuardrails(p) : c.studio === "beauty" ? beautyGuardrails(p) : c.studio === "tech" ? techGuardrails(p) : budgetGuardrails(p);
     if (c.studio === "event") {
       const bigger = await createProject("eval", c.text, { guests: Math.max(30, (p.guests ?? 15) * 3) });
       results.push(...quantityScalingGuardrail(p, bigger));

@@ -1,7 +1,8 @@
 import { apiStream } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
-import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, GEN_MODULES, DNA_STYLES, DNA_PALETTE, PALETTES } from "../lib/palettes";
+import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, TECH_COPY, STUDY_TIME_OPTIONS, GEN_MODULES, techModulesFor, DNA_STYLES, DNA_PALETTE, PALETTES } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
+import { photoPick } from "../lib/photo";
 import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn } from "../state";
 import { Side } from "./side";
 import { BeautyWizard } from "./createBeautyWizard";
@@ -21,18 +22,41 @@ function dnaPreview(styleDNA: string | null): string {
       <span>${esc(pal.name)}</span></div></div>`;
 }
 
+/** Champs propres à Tech Studio, sous le texte libre. Entretien : ce qui fait le planning
+    (date, temps par jour) et ce qui oriente les questions (poste, entreprise). Étude de cas :
+    la capture d'écran, que Gemini pose sur un écran pour la photo du projet. */
+function techFields(): string {
+  const d = state.draft;
+  if (d.type === "etude-de-cas") return `
+    <div class="field"><label>Une capture d'écran de ton projet <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
+      ${photoPick(d.techCapture, "draft", "techCapture")}
+      <p class="sub" style="margin-top:8px;font-size:13px">Elle est posée telle quelle sur un écran d'ordinateur pour la photo de ton étude de cas. Sans elle, l'écran montre une interface neutre, jamais une fausse appli qui passerait pour la tienne.</p></div>`;
+  return `
+    <div class="row2">
+      <div><label for="f-tech-poste">Poste visé</label><input class="inp" id="f-tech-poste" data-draft="techPoste" value="${esc(d.techPoste)}" placeholder="Développeuse front-end junior"></div>
+      <div><label for="f-tech-entreprise">Entreprise <small style="color:var(--gris);font-weight:400">(facultatif)</small></label><input class="inp" id="f-tech-entreprise" data-draft="techEntreprise" value="${esc(d.techEntreprise)}" placeholder="Si tu la connais"></div>
+      <div><label for="f-date">Date de l'entretien <small style="color:var(--gris);font-weight:400">(facultatif)</small></label><input class="inp" id="f-date" data-draft="date" type="date" value="${esc(d.date)}"></div>
+    </div>
+    <div class="field"><label>Combien de temps peux-tu réviser par jour ?</label>
+      <div class="chips">${STUDY_TIME_OPTIONS.map(o => `<button class="chip ${d.techTemps === o.id ? "on" : ""}" data-tech-temps="${o.id}">${o.label}</button>`).join("")}</div>
+      <p class="sub" style="margin-top:8px;font-size:13px">Le planning est calculé jour par jour jusqu'à la veille de ton entretien, dans ce temps-là. Sans réponse, une heure par jour.</p></div>`;
+}
+
 /* ---------- ONBOARDING ---------- */
 export function Create(): string {
   const d = state.draft;
   if (!d.studio) return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
     ${wizProgress(1)}
-    <h1 class="hi">Dans quel studio ?</h1><p class="sub">Trois ateliers, la même méthode : une idée entre, un projet complet en sort.</p>
+    <h1 class="hi">Dans quel studio ?</h1><p class="sub">Quatre ateliers, la même méthode : une idée entre, un projet complet en sort.</p>
     <div class="studios-grid" style="margin-top:24px">${STUDIOS.map(x => `
       <button class="studio-card" data-studio="${x.id}"><span class="pill">Disponible</span>
         <h3>${x.name}</h3><p>${x.desc}</p><span class="tail">Commencer</span></button>`).join("")}</div>
   </div></main></div>`;
   if (d.studio === "beauty") return BeautyWizard();
-  const C = STUDIO_COPY[d.studio], types = d.studio === "event" ? EVENT_TYPES : d.studio === "brand" ? BRAND_TYPES : BEAUTY_TYPES;
+  const tech = d.studio === "tech";
+  const C = tech && d.type ? { ...STUDIO_COPY.tech, ...TECH_COPY[d.type] } : STUDIO_COPY[d.studio];
+  const types = d.studio === "event" ? EVENT_TYPES : d.studio === "brand" ? BRAND_TYPES : tech ? TECH_TYPES : BEAUTY_TYPES;
+  const kit = tech ? techModulesFor(d.type) : GEN_MODULES[d.studio];
   return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
     ${wizProgress(2)}
     <button class="chip" data-act="back-studio" style="margin-bottom:16px">‹ Changer de studio</button>
@@ -45,7 +69,7 @@ export function Create(): string {
     <p class="wiz-sec">02 · Creative DNA</p>
     <div class="kit-panel">
       <p class="kit-title">Ton ${esc(STUDIOS.find(s => s.id === d.studio)!.name)}</p>
-      <div class="kit-tiles">${GEN_MODULES[d.studio].map(([, l]) => `<div class="kit-tile"><small>${esc(l)}</small></div>`).join("")}</div>
+      <div class="kit-tiles">${kit.map(([, l]) => `<div class="kit-tile"><small>${esc(l)}</small></div>`).join("")}</div>
       <p class="kit-note">Généré ensemble, cohérent d'un bout à l'autre, modifiable après coup.</p>
     </div>
     <div class="field">
@@ -57,7 +81,9 @@ export function Create(): string {
       <label for="brief">${C.label}</label>
       <textarea id="brief" rows="4" placeholder="${C.ph}">${esc(d.text)}</textarea>
       <div class="chips">${C.chips.map(c => `<button class="chip" data-add="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-      <p class="sub" style="margin-top:16px;font-size:13px">Les chiffres, les couleurs et l'ambiance sont lus directement dans ton texte par le modèle.</p>
+      <p class="sub" style="margin-top:16px;font-size:13px">${tech
+        ? "Je n'invente rien sur toi : seuls les chiffres et les expériences que tu écris ici apparaîtront. Ce qui manque, je te dis quoi ajouter."
+        : "Les chiffres, les couleurs et l'ambiance sont lus directement dans ton texte par le modèle."}</p>
 
       <p class="wiz-sec">03 · Projet</p>
       <div class="row2">
@@ -66,6 +92,7 @@ export function Create(): string {
         ${d.studio === "event" ? `<div><label for="f-place">Lieu</label><input class="inp" id="f-place" value="${esc(d.place)}" placeholder="Chez moi, Cotonou"></div>
         <div><label for="f-date">Date</label><input class="inp" id="f-date" type="date" value="${d.date}"></div>
         <div><label for="f-time">Heure</label><input class="inp" id="f-time" type="time" value="${d.time}"></div>` : ""}</div>
+      ${tech ? techFields() : ""}
       <button class="btn" id="go-generate" style="margin-top:18px">Rendre ça réel</button></div>
   </div></main></div>`;
 }
@@ -90,7 +117,10 @@ export async function runGeneration(text: string, overrides: Record<string, unkn
     if (!project) throw new Error("La génération a échoué, réessaie");
     replaceProject(project); state.current = project.id;
     go("project", zonesOf(project)[0]![0]);
-    toast(project.studio === "brand" ? "Marque structurée, à toi de choisir le nom" : project.studio === "beauty" ? "Ton espace beauté est prêt" : "Projet créé, ton lien d'invitation est prêt");
+    toast(project.studio === "brand" ? "Marque structurée, à toi de choisir le nom"
+      : project.studio === "beauty" ? "Ton espace beauté est prêt"
+        : project.studio === "tech" ? (project.type === "etude-de-cas" ? "Ton étude de cas est prête" : "Ta préparation est prête")
+          : "Projet créé, ton lien d'invitation est prêt");
   } catch (err: any) {
     go(overrides.studio ? "create" : "dashboard");
     toast(err.message || "La génération a échoué, réessaie");
@@ -114,6 +144,16 @@ export async function submitCreate(): Promise<void> {
     if (d.place.trim()) overrides.place = d.place.trim();
     if (d.date) overrides.date = d.date;
     if (d.time) overrides.time = d.time;
+  }
+  if (d.studio === "tech") {
+    if (d.type === "etude-de-cas") {
+      if (d.techCapture) overrides.techCapture = d.techCapture;
+    } else {
+      if (d.techPoste.trim()) overrides.techPoste = d.techPoste.trim();
+      if (d.techEntreprise.trim()) overrides.techEntreprise = d.techEntreprise.trim();
+      if (d.date) overrides.date = d.date;
+      if (d.techTemps) overrides.techTemps = d.techTemps;
+    }
   }
   return runGeneration(d.text, overrides);
 }
