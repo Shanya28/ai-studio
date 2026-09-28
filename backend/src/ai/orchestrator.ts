@@ -15,6 +15,7 @@ import { filterBeautyAdvice, resolveAdviceIds } from "../domain/beautyAdvice.js"
 import { routineStepBounds, hairCareStepBounds, type HairType, type SkinTimeBudget, type HairTimeBudget } from "../domain/beautyTime.js";
 import type { SkinType, BeautyCategory } from "../domain/beautyCatalogData.js";
 import { parseNailShape, parseNailWish, nailShapeWords, type NailShape } from "../domain/beautyNails.js";
+import { parsePhoto } from "../domain/imageInput.js";
 import { buildEveryDay, buildThisWeek } from "../domain/beautyPlanning.js";
 
 export type Project = {
@@ -74,6 +75,13 @@ export type Project = {
       sur les anciens projets et hors focus. */
   onglesForme: NailShape | null;
   onglesEnvie: string | null;
+  /** Photo de SA main, envoyée par l'utilisatrice et passée en image de référence au modèle
+      d'image (input_image_0) pour que le nail art soit peint sur ses ongles à elle, pas sur
+      des mains d'illustration. URI data validée par domain/imageInput.ts (JPEG ou PNG, moins
+      de 480×480, 150 ko) : jamais une URL distante, rien n'est téléchargé pour le compte de
+      l'utilisatrice. null = pas de photo, les photos d'ongles restent génériques. Jamais
+      exposée sur la page publique (public.routes.ts liste ses champs un par un). */
+  onglesPhoto: string | null;
   /** Historique court (5 versions max) : un instantané des champs créatifs juste avant
       chaque régénération ou modification, pour pouvoir revenir en arrière. Pas une timeline
       figée en étapes inventées, seulement ce qui s'est réellement passé, dans l'ordre. */
@@ -419,9 +427,11 @@ export async function createProject(userId: string, text: string, overrides: Par
     tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
     beautyDelegated: (overrides as any).beautyDelegated ?? [], beautyFocus: (overrides as any).beautyFocus?.length ? (overrides as any).beautyFocus : ["peau"], history: [],
     createdAt: now, updatedAt: now, ...overrides,
-    // Après ...overrides : ces deux champs partent tels quels dans un prompt, la valeur
-    // normalisée doit gagner sur la valeur brute du client.
+    // Après ...overrides : ces trois champs partent tels quels vers un tiers (prompt texte,
+    // ou octets envoyés au fournisseur d'images), la valeur normalisée doit gagner sur la
+    // valeur brute du client. Une photo invalide est ignorée sans faire échouer la création.
     onglesForme: parseNailShape((overrides as any).onglesForme), onglesEnvie: parseNailWish((overrides as any).onglesEnvie),
+    onglesPhoto: parsePhoto((overrides as any).onglesPhoto),
   };
   return p.studio === "beauty" ? runBeautyModules(p) : runModules(p);
 }
@@ -455,9 +465,11 @@ export async function createProjectStreaming(
     tempsSoir: (overrides as any).tempsSoir ?? null, tempsCheveux: (overrides as any).tempsCheveux ?? null,
     beautyDelegated: (overrides as any).beautyDelegated ?? [], beautyFocus: (overrides as any).beautyFocus?.length ? (overrides as any).beautyFocus : ["peau"], history: [],
     createdAt: now, updatedAt: now, ...overrides,
-    // Après ...overrides : ces deux champs partent tels quels dans un prompt, la valeur
-    // normalisée doit gagner sur la valeur brute du client.
+    // Après ...overrides : ces trois champs partent tels quels vers un tiers (prompt texte,
+    // ou octets envoyés au fournisseur d'images), la valeur normalisée doit gagner sur la
+    // valeur brute du client. Une photo invalide est ignorée sans faire échouer la création.
     onglesForme: parseNailShape((overrides as any).onglesForme), onglesEnvie: parseNailWish((overrides as any).onglesEnvie),
+    onglesPhoto: parsePhoto((overrides as any).onglesPhoto),
   };
   await onEvent({ type: "project", project: p });
 

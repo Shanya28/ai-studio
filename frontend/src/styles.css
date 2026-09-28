@@ -281,6 +281,14 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 .chip:hover{border-color:var(--bois);color:var(--prune)}
 .chip.on{background:var(--prune);color:#fff;border-color:var(--prune)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* Sélecteur de photo de main (lib/photo.ts, photoPick) : le champ fichier natif est masqué
+   visuellement mais reste focalisable au clavier, le bouton-label porte son contour. */
+.photo-pick{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.photo-pick img{width:88px;height:88px;object-fit:cover;border-radius:14px;border:1px solid var(--trait)}
+.photo-pick-actions{display:flex;gap:8px;flex-wrap:wrap}
+.field .photo-pick label.btn{display:inline-flex;margin:0;font-size:13.5px;cursor:pointer}
+.photo-pick input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.photo-pick:has(input:focus-visible) label.btn{outline:2px solid var(--bois);outline-offset:2px}
 @media(max-width:620px){.row2{grid-template-columns:1fr}}
 
 /* GENERATION */

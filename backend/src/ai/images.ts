@@ -19,6 +19,7 @@ import { env } from "../env.js";
 // Import de type seulement : effacé à la compilation, donc pas de cycle réel avec orchestrator.ts.
 import type { Project } from "./orchestrator.js";
 import { nailShapeWords, type NailShape } from "../domain/beautyNails.js";
+import { photoBytes } from "../domain/imageInput.js";
 
 export interface GeneratedImage {
   url: string;
@@ -46,12 +47,24 @@ export function parseImageResponse(body: { result?: { image?: string } }): Gener
   return { url: `data:${mime};base64,${image}` };
 }
 
-export async function generateImage(prompt: string, size: ImageSize = "square"): Promise<GeneratedImage | null> {
+/**
+ * `reference` est une photo envoyée par l'utilisatrice (URI data déjà validée par
+ * domain/imageInput.ts) donnée au modèle en image d'entrée : FLUX.2 klein accepte jusqu'à
+ * quatre champs binaires `input_image_0..3`, chacun plus petit que 512×512, et peint alors sur
+ * cette photo au lieu d'en inventer une (aujourd'hui : sa main, pour le nail art). Une
+ * référence illisible est ignorée au lieu de faire échouer l'appel : mieux vaut la photo sur
+ * des mains génériques que pas de photo du tout.
+ */
+export async function generateImage(prompt: string, size: ImageSize = "square", reference?: string | null): Promise<GeneratedImage | null> {
   if (!env.cloudflareAccountId || !env.cloudflareApiToken) return null;
   const form = new FormData();
   form.append("prompt", prompt);
   form.append("width", String(SIZES[size].width));
   form.append("height", String(SIZES[size].height));
+  const ref = reference ? photoBytes(reference) : null;
+  // Copiée dans un Uint8Array simple : un Buffer Node porte un ArrayBufferLike que le type
+  // de Blob n'accepte pas, et la copie est négligeable à 150 ko.
+  if (ref) form.append("input_image_0", new Blob([new Uint8Array(ref.bytes)], { type: ref.mime }), "reference");
   try {
     const res = await fetch(imagesUrl(env.cloudflareAccountId), {
       method: "POST",
@@ -141,9 +154,17 @@ export interface NailConcept { name: string; desc?: string; style?: string }
 /** La description vient du modèle, écrite à partir de l'envie de l'utilisatrice (« style
     soleil ») et de la forme de ses ongles : c'est elle qui fait la photo, pas un motif de
     catalogue. La forme passe aussi en clair pour que FLUX la respecte même si la description
-    l'omet. */
-export function nailPrompt(nail: NailConcept, palette: string, shape: NailShape | null = null): string {
+    l'omet.
+
+    `onPhoto` change la nature de la demande : avec la photo de sa main en image d'entrée, le
+    modèle ne compose plus une scène, il repeint celle qu'on lui donne. Le prompt devient donc
+    une consigne de retouche (garder la main, changer les ongles) ; décrire à nouveau « gros
+    plan de mains » pousserait au contraire le modèle à inventer d'autres mains. */
+export function nailPrompt(nail: NailConcept, palette: string, shape: NailShape | null = null, onPhoto = false): string {
   const detail = nail.desc ?? (nail.style ? LEGACY_NAIL_STYLE_WORDS[nail.style] ?? nail.style : nail.name);
+  if (onPhoto) {
+    return `Repeins les ongles de cette main, nail art « ${nail.name} » : ${detail} Garde la main, la peau, la pose et le fond exactement tels quels, ${nailShapeWords(shape)}. Couleurs dominantes : ${paletteWords(palette)}. Photographie beauté professionnelle.`;
+  }
   return `Gros plan de mains soignées, ${nailShapeWords(shape)}, nail art « ${nail.name} » : ${detail} Peau noire, lumière douce, fond uni. Couleurs dominantes : ${paletteWords(palette)}. Photographie beauté professionnelle.`;
 }
 
@@ -153,7 +174,9 @@ export function lookPrompt(look: { name: string; desc: string }, palette: string
 
 /* ---------- Plan d'images d'un projet ---------- */
 
-export interface PlannedImage { key: string; prompt: string; size: ImageSize }
+/** `reference` : la photo de l'utilisatrice à donner au modèle en image d'entrée pour cette
+    photo-là (aujourd'hui sa main, sur les seules clés nail*). Absente partout ailleurs. */
+export interface PlannedImage { key: string; prompt: string; size: ImageSize; reference?: string }
 
 const BRAND_TYPE_WORDS: Record<string, string> = {
   bijoux: "bijoux", mode: "vêtements et accessoires", beaute: "soins et maquillage",
@@ -182,7 +205,8 @@ export function imagePlan(p: Project): PlannedImage[] {
   }
   if (p.studio === "beauty" && m.looks) {
     (m.looks.nails as NailConcept[]).slice(0, 2).forEach((nail, i) => {
-      plan.push({ key: `nail${i}`, prompt: nailPrompt(nail, p.palette, p.onglesForme), size: "square" });
+      const photo = p.onglesPhoto ?? undefined;
+      plan.push({ key: `nail${i}`, prompt: nailPrompt(nail, p.palette, p.onglesForme, !!photo), size: "square", reference: photo });
     });
     if (m.looks.looks?.[0]) plan.push({ key: "look", prompt: lookPrompt(m.looks.looks[0], p.palette), size: "square" });
   }
@@ -211,7 +235,7 @@ export const IMAGE_KEYS_BY_MODULE: Record<string, string[]> = {
 export async function attachImages(p: Project, only?: string[]) {
   const images: Record<string, GeneratedImage | null> = p.modules.images ?? {};
   const wanted = imagePlan(p).filter((img) => only ? only.includes(img.key) : !(img.key in images));
-  const results = await Promise.all(wanted.map((img) => generateImage(img.prompt, img.size)));
+  const results = await Promise.all(wanted.map((img) => generateImage(img.prompt, img.size, img.reference)));
   wanted.forEach((img, i) => { images[img.key] = results[i] ?? null; });
   p.modules.images = images;
 }

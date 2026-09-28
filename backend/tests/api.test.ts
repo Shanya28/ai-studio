@@ -168,6 +168,59 @@ test("la création en flux envoie un événement par module, puis un événement
   assert.equal(fetched.body.modules.budget.total, 150_000);
 });
 
+/** PNG minimal, comme dans imageInput.test.ts : seul l'en-tête IHDR est lu. */
+function photoUri(width = 400, height = 400): string {
+  const b = Buffer.alloc(24);
+  b.writeUInt32BE(0x89504e47, 0); b.writeUInt32BE(0x0d0a1a0a, 4); b.writeUInt32BE(13, 8);
+  b.write("IHDR", 12, "ascii"); b.writeUInt32BE(width, 16); b.writeUInt32BE(height, 20);
+  return `data:image/png;base64,${b.toString("base64")}`;
+}
+
+test("la photo de main s'ajoute à un projet existant, refusée avec sa raison si elle est hors clous", async (t) => {
+  await start();
+  t.after(stop);
+
+  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "main@example.com", password: "motdepasse1" }) });
+  const auth = { Authorization: `Bearer ${reg.body.token}` };
+
+  const created = await call("/projects", {
+    method: "POST", headers: auth,
+    body: JSON.stringify({ text: "un nail art doré pour un mariage", overrides: { studio: "beauty", beautyFocus: ["ongles"], onglesForme: "amande" } }),
+  });
+  assert.equal(created.status, 201);
+  const id = created.body.id;
+  assert.equal(created.body.onglesPhoto, null);
+  // Sans fournisseur d'images branché, les photos prévues existent à null : elles doivent
+  // disparaître quand la photo de main arrive, pour être refaites sur ses ongles à elle.
+  assert.deepEqual(Object.keys(created.body.modules.images).sort(), ["look", "nail0", "nail1"]);
+
+  const trop = await call(`/projects/${id}`, { method: "PATCH", headers: auth, body: JSON.stringify({ onglesPhoto: photoUri(1200, 1600) }) });
+  assert.equal(trop.status, 400);
+  assert.match(trop.body.error, /Photo trop grande \(1200×1600/, "la raison exacte, pas « Requête invalide »");
+
+  const pasUnePhoto = await call(`/projects/${id}`, { method: "PATCH", headers: auth, body: JSON.stringify({ onglesPhoto: "https://exemple.com/main.jpg" }) });
+  assert.equal(pasUnePhoto.status, 400);
+  assert.match(pasUnePhoto.body.error, /JPEG ou PNG/);
+
+  const photo = photoUri();
+  const ok = await call(`/projects/${id}`, { method: "PATCH", headers: auth, body: JSON.stringify({ onglesPhoto: photo }) });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.onglesPhoto, photo);
+  assert.deepEqual(Object.keys(ok.body.modules.images), ["look"], "les photos d'ongles génériques sont retirées, le portrait maquillage reste");
+
+  // Régénérer une photo d'ongles la reprend : sans identifiants Cloudflare elle revient à
+  // null, mais la clé est bien de nouveau prévue au plan, donc la photo a bien été demandée.
+  const again = await call(`/projects/${id}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "image:nail0" }) });
+  assert.equal(again.status, 200);
+  assert.equal(again.body.modules.images.nail0, null);
+
+  // Retirer la photo : le projet reste valide, les photos d'ongles repartent génériques.
+  const retire = await call(`/projects/${id}`, { method: "PATCH", headers: auth, body: JSON.stringify({ onglesPhoto: null }) });
+  assert.equal(retire.status, 200);
+  assert.equal(retire.body.onglesPhoto, null);
+  assert.deepEqual(Object.keys(retire.body.modules.images), ["look"]);
+});
+
 test("la limite de débit protège les routes qui coûtent de l'argent", async (t) => {
   await start();
   t.after(stop);

@@ -2,6 +2,7 @@ import { api, ApiError, setAuthToken } from "./lib/api";
 import type { GuestStatus, PaletteKey, Project } from "./types";
 import { invitationCard } from "./lib/cards";
 import { photoUrl } from "./lib/photo";
+import { readPhotoFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
 import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadBillingState, loadAdminPending } from "./state";
 import { runFx } from "./fx";
@@ -45,7 +46,7 @@ document.addEventListener("click", async e => {
     state.draft = {
       ...state.draft, studio, type: null, text: "", title: "",
       beautyStep: 0, beautyFocus: ["peau"], peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
-      tempsMatin: null, tempsSoir: null, tempsCheveux: null, onglesForme: null, onglesEnvie: "", beautyDelegated: [],
+      tempsMatin: null, tempsSoir: null, tempsCheveux: null, onglesForme: null, onglesEnvie: "", onglesPhoto: null, beautyDelegated: [],
       budget: studio === "beauty" ? 25000 : state.draft.budget,
     };
     return go("create");
@@ -116,6 +117,13 @@ document.addEventListener("click", async e => {
     return;
   }
   if ((n = el("[data-fx]"))) { return runFx(p, n.dataset.fx!); }
+  if ((n = el("[data-photo-clear]"))) {
+    if (n.dataset.photoClear === "draft") { state.draft.onglesPhoto = null; return renderFn(); }
+    if (!p) return;
+    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { onglesPhoto: null } })); toast("Photo retirée"); }
+    catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
   if ((n = el("[data-regen-image]"))) {
     // Une seule photo refaite, sans toucher aux textes (backend : regenerate "image:<clé>").
     if (!p || state.fxBusy) return;
@@ -398,6 +406,24 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", async e => {
   const p = cur();
   const target = e.target as HTMLElement;
+  // Photo de main pour le nail art : réduite ici (lib/photoInput.ts) avant de partir, sinon
+  // une photo de téléphone dépasse les bornes du fournisseur d'images et serait refusée.
+  const ph = target.closest("[data-photo-input]") as HTMLInputElement | null;
+  if (ph) {
+    const file = ph.files?.[0];
+    ph.value = ""; // sinon rechoisir le même fichier ne déclenche aucun change
+    if (!file) return;
+    let uri: string;
+    try { uri = await readPhotoFile(file); }
+    catch (err: any) { return toast(err.message || "Photo illisible"); }
+    if (ph.dataset.photoInput === "draft") { state.draft.onglesPhoto = uri; return renderFn(); }
+    if (!p) return;
+    try {
+      replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { onglesPhoto: uri } }));
+      toast("Photo enregistrée, régénère un nail art pour le voir sur ta main");
+    } catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
   const c = target.closest("[data-check]") as HTMLInputElement | null;
   if (c && p) {
     const key = c.dataset.check!, val = c.checked;

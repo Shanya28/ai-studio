@@ -1,7 +1,7 @@
 import type { Project, BeautyAdviceView, BeautyShoppingView, BeautyRoutineView, BeautyGetReadyView, BeautyHairCareView, BeautyRoutineStepView, BeautyLipsCareView, BeautyOralCareView, BeautyBodyCareView, BeautyBodyStepView, BeautyEveryDayView, BeautyDayPlan, BeautyPlanTask, BeautySelfCareView } from "../types";
 import { fcfa } from "../lib/palettes";
 import { productUiPhoto, uiPhoto } from "../lib/cards";
-import { photo } from "../lib/photo";
+import { photo, photoPick } from "../lib/photo";
 import { state, esc } from "../state";
 import { cardHead } from "../fx";
 
@@ -136,7 +136,9 @@ export function PanelBeauty(p: Project): string {
         ${l.steps.map((s: string, ix: number) => `<div class="kv"><span>${ix + 1}. ${esc(s)}</span></div>`).join("")}</div>`).join("")}</div>
     ${looks.looks[0] ? `<div class="tile" style="height:260px;margin:14px 0">${photo(p, "look", `Look ${looks.looks[0].name}`)}<b>${esc(looks.looks[0].name)}</b></div>` : ""}
     ${H("Ongles", `${looks.nails.length} concepts`)}
-    <div class="card" style="margin-bottom:14px">${cardHead("Nail art", p.onglesEnvie ? `Le premier réalise ton envie : « ${esc(p.onglesEnvie)} ». Chaque description se donne telle quelle à ta nail tech.` : "Décrits pour ta nail tech, photographiés dans tes couleurs.", ["beauty-nails"])}</div>
+    <div class="card" style="margin-bottom:14px">${cardHead("Nail art", p.onglesEnvie ? `Le premier réalise ton envie : « ${esc(p.onglesEnvie)} ». Chaque description se donne telle quelle à ta nail tech.` : "Décrits pour ta nail tech, photographiés dans tes couleurs.", ["beauty-nails"])}
+      <div class="field" style="margin-top:14px"><label>Ta main en photo</label>${photoPick(p.onglesPhoto, "project")}
+        <p class="note" style="margin-top:8px">${p.onglesPhoto ? "Les nail arts sont peints sur ta main. Après un changement de photo, régénère chaque case pour la voir." : "Ajoute une photo de ta main pour voir chaque nail art sur tes ongles à toi."} Elle reste dans ton projet, jamais sur une page publique.</p></div></div>
     <div class="grid2">${looks.nails.slice(0, 2).map((n: any, i: number) => `
       <div class="card" style="padding:0;overflow:hidden"><div class="tile" style="height:220px;border-radius:0">${photo(p, `nail${i}`, `Nail art ${n.name}`)}</div>
         <div style="padding:12px 16px"><b style="font-size:14.5px">${esc(n.name)}</b>${n.desc ? `<p class="note" style="margin-top:4px">${esc(n.desc)}</p>` : ""}</div></div>`).join("")}</div>

@@ -4,6 +4,7 @@ import { store } from "../store/index.js";
 import { asyncRoute, auth, rateLimit, type AuthedRequest } from "./middleware.js";
 import { createProject, createProjectStreaming, regenerate, ask, applyOps, derive, restoreVersion } from "../ai/orchestrator.js";
 import { PatchOpSchema } from "../ai/schemas.js";
+import { checkPhoto } from "../domain/imageInput.js";
 import { getUsage, onUsage, AiError } from "../ai/client.js";
 import { accessFor, presentProject, serveProject, requireUnlocked } from "../billing/index.js";
 import type { ProjectAccess } from "../domain/billing.js";
@@ -109,6 +110,12 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     /** Rappel par email programmé : une date ISO future, ou null pour annuler. Reprogrammer
         (même déjà envoyé) relance un envoi à la nouvelle date, voir plus bas. */
     reminderScheduledAt: z.string().datetime().nullable().optional(),
+    /** Photo de sa main pour le nail art (URI data, voir domain/imageInput.ts), ou null pour
+        la retirer. Zod borne seulement la longueur : le vrai contrôle est fait plus bas, à la
+        main, parce qu'une erreur Zod sort en « Requête invalide » et que l'utilisatrice vient
+        de choisir cette photo, elle doit lire pourquoi elle est refusée (à la création, la
+        même photo est ignorée en silence : il n'y avait rien à lui dire à ce moment-là). */
+    onglesPhoto: z.string().max(400_000).nullable().optional(),
     /** Notes du Creative Board : jamais générées par le modèle, l'utilisatrice écrit et
         déplace elle-même, le client renvoie le tableau complet (même motif que guestList). */
     notes: z.array(z.object({
@@ -119,6 +126,10 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       color: z.string().max(20),
     })).max(30).optional(),
   }).parse(req.body);
+  if (typeof body.onglesPhoto === "string") {
+    const photo = checkPhoto(body.onglesPhoto);
+    if (!photo.ok) return res.status(400).json({ error: photo.reason });
+  }
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
   const access = await requireUnlocked(req.userId!, p);
@@ -131,6 +142,14 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
   if (body.guestList) p.guestList = body.guestList;
   if (body.reminderScheduledAt !== undefined) { p.reminderScheduledAt = body.reminderScheduledAt; p.reminderSentAt = null; }
   if (body.notes) p.notes = body.notes;
+  if (body.onglesPhoto !== undefined) {
+    p.onglesPhoto = body.onglesPhoto ? body.onglesPhoto.trim() : null;
+    // Les photos d'ongles déjà là ont été peintes sur des mains génériques : elles sont
+    // devenues fausses. On les retire (la case affiche « Photo non générée » avec son bouton
+    // Régénérer) plutôt que de relancer le fournisseur d'images depuis une route d'édition
+    // manuelle : c'est l'utilisatrice qui décide de dépenser du quota, jamais un PATCH.
+    for (const key of Object.keys(p.modules.images ?? {})) if (key.startsWith("nail")) delete p.modules.images[key];
+  }
   if (body.spent && p.modules.budget?.lines)
     for (const line of p.modules.budget.lines) if (body.spent[line.cat] != null) line.real = body.spent[line.cat]!;
   derive(p);

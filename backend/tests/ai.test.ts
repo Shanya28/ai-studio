@@ -171,6 +171,45 @@ test("l'envie de nail art de l'utilisatrice devient le premier concept, et la ph
   assert.match(nailPrompt({ style: "french", name: "French rosée" }, "sauge", "longs"), /ongles longs/);
 });
 
+/** PNG minimal (signature + IHDR), le seul format que le validateur lit vraiment : assez pour
+    traverser parsePhoto, sans dépendre d'un fichier d'exemple. Voir imageInput.test.ts. */
+function photoUri(width = 400, height = 400): string {
+  const b = Buffer.alloc(24);
+  b.writeUInt32BE(0x89504e47, 0); b.writeUInt32BE(0x0d0a1a0a, 4); b.writeUInt32BE(13, 8);
+  b.write("IHDR", 12, "ascii"); b.writeUInt32BE(width, 16); b.writeUInt32BE(height, 20);
+  return `data:image/png;base64,${b.toString("base64")}`;
+}
+
+test("la photo de la main de l'utilisatrice devient l'image d'entrée des seules photos d'ongles", async () => {
+  const photo = photoUri();
+  const p = await createProject("u-nails", "un nail art doré pour un mariage",
+    { studio: "beauty", beautyFocus: ["ongles"], onglesForme: "amande", onglesPhoto: photo } as any);
+  assert.equal(p.onglesPhoto, photo);
+
+  const plan = imagePlan(p);
+  const byKey = Object.fromEntries(plan.map((i) => [i.key, i]));
+  assert.equal(byKey.nail0!.reference, photo);
+  assert.equal(byKey.nail1!.reference, photo);
+  assert.equal(byKey.look!.reference, undefined, "le portrait maquillage n'est pas peint sur sa main");
+  assert.match(byKey.nail0!.prompt, /Repeins les ongles de cette main/, "une consigne de retouche, pas une scène à composer");
+  assert.doesNotMatch(byKey.nail0!.prompt, /Gros plan de mains/, "sinon le modèle invente d'autres mains");
+  assert.match(byKey.nail0!.prompt, /en amande/, "la forme voulue reste demandée");
+
+  // Sans photo : le plan est exactement celui d'avant, aucune image d'entrée.
+  const sans = await createProject("u-nails", "un nail art doré pour un mariage",
+    { studio: "beauty", beautyFocus: ["ongles"], onglesForme: "amande" } as any);
+  assert.equal(sans.onglesPhoto, null);
+  assert.ok(imagePlan(sans).every((i) => i.reference === undefined));
+  assert.match(imagePlan(sans)[0]!.prompt, /Gros plan de mains/);
+
+  // Une photo hors clous (trop grande) n'atteint jamais le fournisseur d'images et ne fait
+  // pas échouer la création : le projet existe, ses photos d'ongles sont simplement génériques.
+  const trop = await createProject("u-nails", "un nail art doré",
+    { studio: "beauty", beautyFocus: ["ongles"], onglesPhoto: photoUri(1200, 1600) } as any);
+  assert.equal(trop.onglesPhoto, null);
+  assert.ok(imagePlan(trop).every((i) => i.reference === undefined));
+});
+
 test("régénérer un module texte refait seulement les photos qui en dépendent, image:<clé> une seule", async () => {
   const p = await createProject("u-img", "anniversaire 20 personnes budget 120 000 FCFA");
   p.modules.images.mood1 = { url: "data:image/jpeg;base64,ancienne" };

@@ -6,6 +6,7 @@ import {
 import { state, esc, $ } from "../state";
 import { Side } from "./side";
 import { runGeneration } from "./create";
+import { photoPick } from "../lib/photo";
 
 /**
  * Onboarding Beauty en étapes, séparé de Create() (Event/Brand gardent l'écran actuel
@@ -104,6 +105,9 @@ export function BeautyWizard(): string {
     <div class="field"><label for="f-ongles-envie">Ce que tu imagines <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
       <textarea id="f-ongles-envie" rows="3" maxlength="300" placeholder="Ex : un style soleil doré, quelque chose de discret avec une touche bordeaux, comme sur ma photo Pinterest...">${esc(d.onglesEnvie)}</textarea>
       <p class="sub" style="margin-top:8px;font-size:13px">Si tu décris une envie, le premier concept la réalise telle quelle. Sinon je propose, du plus discret au plus affirmé.</p></div>
+    <div class="field"><label>Une photo de ta main <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
+      ${photoPick(d.onglesPhoto, "draft")}
+      <p class="sub" style="margin-top:8px;font-size:13px">Avec ta photo, le nail art est peint sur tes ongles à toi plutôt que sur des mains d'illustration. Elle reste dans ton projet, elle n'apparaît sur aucune page publique.</p></div>
     ${nav(true)}`);
 
   if (key === "objectifs") {
@@ -204,6 +208,7 @@ export async function submitCreateBeauty(): Promise<void> {
   if (d.beautyFocus.includes("ongles")) {
     if (d.onglesForme) overrides.onglesForme = d.onglesForme;
     if (d.onglesEnvie.trim()) overrides.onglesEnvie = d.onglesEnvie.trim();
+    if (d.onglesPhoto) overrides.onglesPhoto = d.onglesPhoto;
   }
   if (beautyDelegated.length) overrides.beautyDelegated = beautyDelegated;
   return runGeneration(d.text, overrides);

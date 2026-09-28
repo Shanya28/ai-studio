@@ -54,6 +54,10 @@ export interface Project {
       Absents sur les anciens projets. Voir backend/src/ai/orchestrator.ts. */
   onglesForme?: string | null;
   onglesEnvie?: string | null;
+  /** Photo de sa main (URI data), envoyée en image de référence au modèle d'image pour que le
+      nail art soit peint sur ses ongles à elle. Absente sur les anciens projets et hors focus
+      "ongles". Voir backend/src/domain/imageInput.ts pour les bornes. */
+  onglesPhoto?: string | null;
   /** 5 dernières versions, la plus récente en tête. Voir backend/src/ai/orchestrator.ts. */
   history: ProjectVersion[];
   /** Décidé par le serveur (backend/src/domain/billing.ts, projectAccess) et joint à chaque
@@ -124,6 +128,9 @@ export interface DraftState {
       NAIL_SHAPE_OPTIONS) et l'envie de nail art dans ses mots, texte libre facultatif. */
   onglesForme: string | null;
   onglesEnvie: string;
+  /** Photo de sa main déjà réduite par le navigateur (lib/photoInput.ts), prête à partir en
+      override, ou null si elle n'en a pas donné. */
+  onglesPhoto: string | null;
   beautyDelegated: string[];
   /** Catégories choisies à l'étape "Sur quoi veux-tu travailler ?" (sous-ensemble de
       "peau"/"cheveux"/"levres"/"dents"/"corps"/"ongles"/"bien-etre"). Jamais vide
