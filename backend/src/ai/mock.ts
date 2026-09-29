@@ -268,8 +268,14 @@ const TECH_SKILLS: [RegExp, [string, number, string][]][] = [
   [/data|donn[ée]es|analyst|bi\b/i, [["SQL et requêtes", 0.35, "Le cœur du poste : extraire et croiser des données"], ["Statistiques de base", 0.25, "Lire une tendance sans se tromper de conclusion"], ["Visualisation", 0.2, "Rendre une analyse lisible pour une équipe"], ["Raconter une analyse", 0.2, "Expliquer ce que les chiffres veulent dire"]]],
   [/design|ux|ui\b|figma/i, [["Démarche UX", 0.35, "Partir du besoin avant de dessiner"], ["Maquettes et prototypes", 0.3, "Montrer une idée avant de la construire"], ["Présenter ses choix", 0.2, "Défendre un choix de design face à une équipe"], ["Accessibilité", 0.15, "Un produit que tout le monde peut utiliser"]]],
   [/back|api|serveur|node|java|python/i, [["Conception d'API", 0.3, "Le poste consiste à exposer des données proprement"], ["Bases de données", 0.25, "Modéliser et interroger sans perdre en performance"], ["Algorithmes et structures", 0.25, "Les exercices techniques classiques"], ["Tests et qualité", 0.2, "Livrer du code sur lequel l'équipe peut compter"]]],
+  [/d[ée]v|front|web|logiciel|informatique|javascript|react/i, [["JavaScript et le web", 0.3, "La base de la plupart des postes de développement"], ["Un framework front", 0.25, "Construire une interface réelle"], ["Algorithmes simples", 0.25, "Les exercices techniques classiques"], ["Git et travail en équipe", 0.2, "Collaborer sur un même code"]]],
+  [/vente|vendeu|commerc|caisse|boutique|client/i, [["Relation client", 0.35, "Accueillir, écouter et conseiller sans forcer"], ["Techniques de vente", 0.25, "Présenter un produit et conclure"], ["Gestion de la caisse et des stocks", 0.2, "Des comptes justes à la fin de la journée"], ["Gérer une réclamation", 0.2, "Garder un client mécontent"]]],
+  [/sant[ée]|infirmi|sage.femme|aide.soignan|pharmac|m[ée]dical/i, [["Gestes et protocoles de soin", 0.35, "Le cœur du métier, évalué en premier"], ["Hygiène et sécurité", 0.25, "Aucune erreur permise sur ce point"], ["Relation avec le patient", 0.2, "Rassurer et expliquer avec des mots simples"], ["Travail en équipe soignante", 0.2, "Transmettre les bonnes informations"]]],
+  [/secr[ée]tari|assistan|administ|comptab|gestion|rh\b|ressources humaines/i, [["Outils bureautiques", 0.3, "Word, Excel et la messagerie au quotidien"], ["Organisation et priorités", 0.25, "Tenir plusieurs dossiers sans rien oublier"], ["Rédaction professionnelle", 0.25, "Un courrier ou un compte rendu clair"], ["Discrétion et accueil", 0.2, "Représenter la structure au téléphone et à l'accueil"]]],
 ];
-const TECH_SKILLS_DEFAULT: [string, number, string][] = [["JavaScript et le web", 0.3, "La base de la plupart des postes de développement"], ["Un framework front", 0.25, "Construire une interface réelle"], ["Algorithmes simples", 0.25, "Les exercices techniques classiques"], ["Git et travail en équipe", 0.2, "Collaborer sur un même code"]];
+/** Poste non reconnu : des compétences valables dans presque tous les métiers. */
+const TECH_SKILLS_DEFAULT: [string, number, string][] = [["Connaître le métier et la structure", 0.3, "Montrer que tu sais où tu mets les pieds"], ["Raconter ton parcours", 0.25, "Relier ce que tu as fait à ce poste"], ["Organisation et fiabilité", 0.25, "Ce que tout employeur cherche d'abord"], ["Travail en équipe", 0.2, "S'intégrer vite dans une équipe existante"]];
+const isTechJob = (poste: string | null) => /d[ée]v|front|back|web|logiciel|informatique|data|donn[ée]es|code|python|javascript|react/i.test(poste ?? "");
 
 const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
   /* ----- Tech : chaque texte ne reprend que des chiffres de son propre texte, comme exigé
@@ -285,17 +291,23 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     const mine = raw ? `Appuie-toi sur ce que tu as écrit : « ${clip(raw, 120)} ».` : "Choisis un projet ou une expérience de ton parcours.";
     return {
       questions: [
-        { kind: "parcours", question: "Parle-moi de toi.", piste: `En une minute : ce que tu fais aujourd'hui, ce qui t'a menée vers la tech, et pourquoi ${job} est la suite logique. ${mine}` },
+        { kind: "parcours", question: "Parle-moi de toi.", piste: `En une minute : ce que tu fais aujourd'hui, ce qui t'a menée vers ce métier, et pourquoi ${job} est la suite logique. ${mine}` },
         { kind: "parcours", question: `Pourquoi ce poste${entreprise ? ` chez ${entreprise}` : ""} ?`, piste: "Relie une chose précise de l'offre à une chose précise de ton parcours, puis dis ce que tu veux apprendre ici." },
         { kind: "technique", question: `Quelle est la compétence la plus importante pour ${job}, et comment l'as-tu pratiquée ?`, piste: `Nomme la compétence, puis raconte une fois où tu l'as utilisée pour de vrai. ${mine}` },
-        { kind: "technique", question: "Explique un projet technique que tu as réalisé, de l'idée au résultat.", piste: "Le problème, ce que tu as construit toi-même, un choix technique et sa raison, ce qui a marché." },
-        { kind: "comportementale", question: "Raconte une difficulté technique que tu as surmontée.", piste: "La situation, ce que tu as essayé, ce qui a fini par marcher, ce que tu en as retenu. Choisis un vrai blocage, même petit." },
+        { kind: "technique", question: "Raconte une tâche de ce métier que tu as réalisée, du début à la fin.", piste: "La situation, ce que tu as fait toi-même, un choix et sa raison, ce qui a marché." },
+        { kind: "comportementale", question: "Raconte une difficulté que tu as surmontée.", piste: "La situation, ce que tu as essayé, ce qui a fini par marcher, ce que tu en as retenu. Choisis un vrai blocage, même petit." },
         { kind: "comportementale", question: "Comment travailles-tu avec une équipe quand vous n'êtes pas d'accord ?", piste: "Un exemple réel : écouter, proposer un test ou un critère commun, accepter la décision. Si tu n'as pas d'exemple en entreprise, un projet d'école ou d'association compte." },
       ],
     };
   },
   exercises: (user) => {
     const { poste } = parseTechCtx(user);
+    if (!isTechJob(poste)) return {
+      items: [
+        { title: "Jeu de rôle", statement: `Demande à une amie de jouer ${poste ? `ton futur interlocuteur comme ${poste.toLowerCase()}` : "un client ou un responsable"} qui n'est pas content, et réponds-lui pendant cinq minutes sans perdre ton calme.`, hint: "Écoute jusqu'au bout, reformule le problème, propose une solution concrète." },
+        { title: "Présenter une réalisation", statement: "Choisis une chose que tu as faite dans ton parcours et explique-la en deux minutes : le contexte, ce que tu as fait, ce que ça a donné.", hint: "Chronomètre-toi et recommence jusqu'à tenir dans le temps." },
+      ],
+    };
     return {
       items: [
         { title: "Lire et corriger du code", statement: `Prends un petit programme que tu as écrit pour ${poste ?? "un projet"} et explique à voix haute ce que fait chaque partie, puis trouve une amélioration.`, hint: "Commence par les noms de variables et les fonctions trop longues." },
@@ -351,16 +363,45 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     const { raw, title } = parseTechCtx(user);
     return {
       post: `Je suis fière de partager ${title}.\n\n${raw ? clip(raw, 400) : "Un projet que j'ai construit de l'idée jusqu'à une version qui fonctionne."}\n\nCe que j'en retiens : découper un gros problème en petites étapes, et montrer tôt pour recevoir des retours.\n\nEt vous, quel est le projet qui vous a le plus appris ?`,
-      hashtags: ["#WomenInTech", "#Portfolio", "#Tech", "#Bénin"],
+      hashtags: ["#Portfolio", "#Carrière", "#Bénin"],
+    };
+  },
+  cv: (user) => {
+    const { raw, poste } = parseTechCtx(user);
+    return {
+      titre: (poste ?? "Mon profil").slice(0, 80),
+      profil: `Motivée et fiable, je cherche ${poste ? `un poste de ${poste.toLowerCase()}` : "mon prochain poste"} pour mettre à profit ce que j'ai appris et continuer à progresser.`,
+      experiences: raw ? [{ poste: poste ?? "Expérience", structure: "", periode: "", missions: [clip(raw, 170)] }] : [],
+      formations: [],
+      competences: ["Organisation", "Travail en équipe"],
+      langues: [{ langue: "Français", niveau: "Courant" }],
+      extras: [],
+      aCompleter: ["Les dates de chaque expérience et de chaque formation", "Le nom des structures où tu as travaillé", "Les langues que tu parles, avec ton niveau"],
+    };
+  },
+  lettre: (user) => {
+    const { raw, poste, entreprise } = parseTechCtx(user);
+    const job = poste ? `de ${poste.toLowerCase()}` : "que vous proposez";
+    return {
+      objet: `Candidature au poste ${job}`.slice(0, 140),
+      salutation: "Madame, Monsieur,",
+      paragraphes: [
+        `Je vous adresse ma candidature pour le poste ${job}${entreprise ? ` au sein de ${entreprise}` : ""}. Ce poste correspond à ce que je sais faire et à ce que je veux apprendre.`,
+        raw ? `Mon parcours m'y a préparée : ${clip(raw, 300)} J'en retiens le sens des responsabilités et le goût du travail bien fait.` : "Mon parcours m'a appris le sens des responsabilités et le goût du travail bien fait, que je souhaite mettre au service de votre équipe.",
+        "Je souhaite rejoindre une équipe où je pourrai être utile dès les premières semaines, tout en continuant à progresser à vos côtés.",
+        "Je serais heureuse de vous présenter ma motivation lors d'un entretien, à la date qui vous conviendra.",
+      ],
+      formule: "Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.",
+      aCompleter: ["Ce qui t'attire précisément dans cette structure", "Une réalisation concrète de ton parcours, avec un résultat réel si tu en as un"],
     };
   },
 
   brief: (user) => {
-    const isTech = /entretien|[ée]tude de cas|case study|portfolio|recrut|d[ée]velopp|stage en (dev|data|tech)/i.test(user);
+    const isTech = /entretien|[ée]tude de cas|case study|portfolio|recrut|d[ée]velopp|stage en (dev|data|tech)|\bcv\b|lettre de motivation|candidature|emploi/i.test(user);
     const isBrand = /marque|business|logo|vendre|boutique/i.test(user);
     const isBeauty = /peau|routine|maquillage|ongles|cheveux/i.test(user);
     const studio = isTech ? "tech" : isBrand ? "brand" : isBeauty ? "beauty" : "event";
-    const type = studio === "tech" ? (/[ée]tude de cas|case study|portfolio|mon projet/i.test(user) ? "etude-de-cas" : "entretien")
+    const type = studio === "tech" ? (/\bcv\b|lettre de motivation|candidature/i.test(user) ? "candidature" : /[ée]tude de cas|case study|portfolio|mon projet/i.test(user) ? "etude-de-cas" : "entretien")
       : studio === "brand" ? detectBrandCategory(user) : studio === "event" ? detectEventType(user) : "routine";
     return {
       studio, type,

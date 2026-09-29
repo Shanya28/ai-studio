@@ -5,9 +5,12 @@ export function Cookies(): string {
   <h2>En résumé</h2>
   <p><strong>Ce site ne pose aucun cookie.</strong> Il n'y a donc pas de bandeau de consentement cookies : il n'y a rien à consentir. Voici exactement ce qui est stocké sur ton appareil, et pourquoi.</p>
 
-  <h2>Le seul stockage utilisé : le jeton de connexion</h2>
+  <h2>Le jeton de connexion</h2>
   <p>Quand tu te connectes, un jeton (JWT) est gardé dans le <em>stockage local</em> de ton navigateur, sous la clé <code>aistudio_token</code>. Il sert uniquement à te garder connectée d'une page à l'autre, sans avoir à retaper ton mot de passe. Il n'est lu que par ce site, n'est jamais transmis à un tiers, et disparaît quand tu te déconnectes ou effaces les données du site dans ton navigateur.</p>
   <p>Ce stockage n'est pas un cookie au sens technique du terme (il n'est jamais envoyé automatiquement au serveur à chaque requête comme le serait un cookie), et il est strictement nécessaire au fonctionnement du service que tu utilises activement : c'est la même catégorie que la loi exempte de consentement pour les cookies eux-mêmes.</p>
+
+  <h2>Les coordonnées de ton CV</h2>
+  <p>Dans Carrière Studio, le nom, le téléphone, l'email et la ville que tu tapes au-dessus de ton CV sont gardés dans le <em>stockage local</em> de ton navigateur, sous la clé <code>cv-contact</code>, pour que tu n'aies pas à les retaper. Ils ne sont jamais envoyés à notre serveur ni au modèle d'IA : ils servent seulement à afficher ton CV, ta lettre et leur PDF sur cet appareil.</p>
 
   <h2>Polices de caractères</h2>
   <p>Les polices utilisées sur ce site (Fraunces, Instrument Sans) sont hébergées directement sur nos serveurs, pas chargées depuis Google Fonts. Aucune donnée (comme ton adresse IP) n'est donc transmise à Google au simple chargement d'une page.</p>

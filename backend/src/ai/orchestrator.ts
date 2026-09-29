@@ -171,6 +171,10 @@ type ModuleSpec = { name: string; schema: any; system: string; maxTokens?: numbe
 function specsFor(p: Project): ModuleSpec[] {
   if (p.studio === "tech") {
     const allowed = techAllowedNumbers(p);
+    if (p.type === "candidature") return [
+      { name: "cv", schema: S.buildCvSchema(allowed), system: TECH_PROMPTS.cv, maxTokens: 3000 },
+      { name: "lettre", schema: S.buildLettreSchema(allowed), system: TECH_PROMPTS.lettre, maxTokens: 2500 },
+    ];
     return p.type === "etude-de-cas" ? [
       { name: "story", schema: S.buildCaseStorySchema(allowed), system: TECH_PROMPTS.story, maxTokens: 2500 },
       { name: "pitch", schema: S.buildCasePitchSchema(allowed), system: TECH_PROMPTS.pitch },
@@ -452,7 +456,8 @@ export function derive(p: Project) {
     p.checkTotal =
       (m.revisionPlan?.days ?? []).reduce((n: number, d: any) => n + d.tasks.length, 0) +
       (m.jourj?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
-      (m.story?.aCompleter?.length ?? 0);
+      (m.story?.aCompleter?.length ?? 0) +
+      (m.cv?.aCompleter?.length ?? 0) + (m.lettre?.aCompleter?.length ?? 0);
   }
   p.progress = progress(p.checked, p.checkTotal, p.guestList.length > 0);
   return p;
@@ -482,7 +487,7 @@ function newProject(userId: string, text: string, brief: S.Brief, overrides: Par
     techPoste: parseShortText(o.techPoste), techEntreprise: parseShortText(o.techEntreprise),
     techTemps: parseStudyTime(o.techTemps), techCapture: parsePhoto(o.techCapture),
   };
-  // Le type Tech décide des modules générés : jamais une valeur hors des deux entrées, qu'il
+  // Le type Tech décide des modules générés : jamais une valeur hors des trois entrées, qu'il
   // vienne du wizard ou du texte libre lu par le brief (« Make it real »).
   if (p.studio === "tech") p.type = parseTechType(p.type);
   return p;

@@ -4,7 +4,7 @@ import {
   buildRevisionPlan, buildPitchTiming, planDays, largestRemainder, numbersIn, inventedNumbers, stringsOf,
   parseTechType, parseStudyTime, parseShortText, REHEARSAL_MINUTES, MAX_PLAN_DAYS, DEFAULT_PLAN_DAYS,
 } from "../src/domain/techPrep.js";
-import { buildCaseStorySchema, buildTechQuestionsSchema } from "../src/ai/schemas.js";
+import { buildCaseStorySchema, buildTechQuestionsSchema, buildCvSchema } from "../src/ai/schemas.js";
 import { toJsonSchema } from "../src/ai/client.js";
 import { createApp } from "../src/index.js";
 import type { Server } from "node:http";
@@ -53,6 +53,9 @@ test("entrées du wizard normalisées avant d'atteindre un prompt", () => {
   assert.equal(parseTechType("etude-de-cas"), "etude-de-cas");
   assert.equal(parseTechType("présenter mon projet"), "etude-de-cas");
   assert.equal(parseTechType("n'importe quoi"), "entretien");
+  assert.equal(parseTechType("candidature"), "candidature");
+  assert.equal(parseTechType("faire mon CV"), "candidature");
+  assert.equal(parseTechType("une lettre de motivation pour un projet"), "candidature", "CV et lettre passent avant « projet »");
   assert.equal(parseStudyTime("2h"), "2h");
   assert.equal(parseStudyTime("10h"), null);
   assert.equal(parseShortText("  Développeuse\nfront-end  "), "Développeuse front-end");
@@ -90,6 +93,20 @@ test("le schéma d'étude de cas refuse un résultat inventé et dit lequel reti
   const lie = schema.safeParse({ ...story, resultats: ["Utilisée par 500 personnes, 95 % de satisfaction"] });
   assert.equal(lie.success, false);
   assert.match(lie.error!.issues[0]!.message, /500, 95/);
+});
+
+test("le schéma de CV refuse une année ou une durée qu'elle n'a pas écrite", () => {
+  const schema = buildCvSchema(numbersIn("BTS en gestion obtenu en 2022, stage à la SBEE, caissière à Erevan pendant 18 mois"));
+  const cv = {
+    titre: "Assistante de gestion", profil: "Titulaire d'un BTS en gestion, je cherche un premier poste d'assistante de gestion.",
+    experiences: [{ poste: "Caissière", structure: "Erevan", periode: "18 mois", missions: ["Tenir la caisse et accueillir les clients"] }],
+    formations: [{ diplome: "BTS en gestion", etablissement: "", periode: "2022" }],
+    competences: ["Caisse", "Accueil"], langues: [], extras: [], aCompleter: ["Les dates du stage à la SBEE"],
+  };
+  assert.equal(schema.safeParse(cv).success, true);
+  const lie = schema.safeParse({ ...cv, formations: [{ diplome: "BTS en gestion", etablissement: "", periode: "2020 - 2022" }] });
+  assert.equal(lie.success, false, "2020 n'est pas dans son texte");
+  assert.match(lie.error!.issues[0]!.message, /2020/);
 });
 
 test("le schéma de questions reste un JSON Schema complet malgré la vérification des chiffres", () => {
@@ -152,4 +169,22 @@ test("Tech Studio : entretien et étude de cas, gratuits, calculés par le serve
   const regen = await call(`/projects/${c.id}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "pitch" }) });
   assert.equal(regen.status, 200);
   assert.equal(regen.body.modules.pitchTiming.totalSeconds, 120);
+
+  // Candidature, hors tech : CV et lettre seulement, gratuits, cases « à compléter » cochables.
+  const cand = await call("/projects", {
+    method: "POST", headers: auth,
+    body: JSON.stringify({ text: "BTS en gestion, stage de 3 mois à la SBEE, caissière dans un supermarché", overrides: { studio: "tech", type: "candidature", techPoste: "Assistante comptable" } }),
+  });
+  assert.equal(cand.status, 201);
+  const k = cand.body;
+  assert.equal(k.type, "candidature");
+  assert.ok(k.modules.cv && k.modules.lettre, "CV et lettre générés");
+  assert.equal(k.modules.skills, undefined, "la candidature ne génère pas de préparation d'entretien");
+  assert.equal(k.checkTotal, k.modules.cv.aCompleter.length + k.modules.lettre.aCompleter.length);
+  assert.ok("desk" in k.modules.images);
+  assert.equal(k.access.unlocked, true);
+
+  const regenLettre = await call(`/projects/${k.id}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "lettre" }) });
+  assert.equal(regenLettre.status, 200);
+  assert.ok(regenLettre.body.modules.lettre.paragraphes.length >= 3);
 });

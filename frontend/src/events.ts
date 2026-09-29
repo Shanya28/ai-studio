@@ -14,6 +14,7 @@ import { submitInviteRsvp } from "./views/invite";
 import { submitResetPassword } from "./views/reset-password";
 import type { PaymentMethod, BoardNote } from "./types";
 import { PALETTES } from "./lib/palettes";
+import { cvContact, saveCvContact, type CvContact } from "./panels/tech";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
 // que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
@@ -182,9 +183,12 @@ document.addEventListener("click", async e => {
     return renderFn();
   }
   if ((n = el("[data-copy]"))) {
-    navigator.clipboard?.writeText(document.getElementById(n.dataset.copy!)!.textContent || "");
+    // innerText garde les retours à la ligne entre paragraphes (lettre, étude de cas).
+    const src = document.getElementById(n.dataset.copy!)!;
+    navigator.clipboard?.writeText(src.innerText || src.textContent || "");
     return toast(n.dataset.copyToast || "Copié, colle-le dans WhatsApp");
   }
+  if ((n = el("[data-print]"))) { printDoc(n.dataset.print!); return; }
   if ((n = el("[data-ai]"))) { const f = $("#ai-in") as HTMLInputElement | null; if (f) f.value = n.dataset.ai!; return sendAI(); }
   if ((n = el("[data-next-create]"))) {
     if (!p) return;
@@ -490,9 +494,40 @@ document.addEventListener("input", e => {
   if ((target as HTMLElement).id === "f-ongles-envie") state.draft.onglesEnvie = (target as HTMLTextAreaElement).value;
   // Champs du brouillon gardés à chaque frappe : un clic sur une puce redessine l'écran, ce
   // qui est tapé ne doit pas disparaître avec.
+  // Coordonnées du CV : gardées dans ce navigateur et réécrites en place dans le CV et la
+  // lettre, sans redessiner l'écran (le champ garde le focus).
+  const cc = target.closest("[data-cv-contact]") as HTMLInputElement | null;
+  if (cc) {
+    const key = cc.dataset.cvContact as keyof CvContact;
+    saveCvContact({ ...cvContact(), [key]: cc.value });
+    document.querySelectorAll<HTMLElement>(`[data-cv-show="${key}"]`).forEach(s => {
+      s.textContent = cc.value || s.dataset.ph || "";
+      s.classList.toggle("is-ph", !cc.value);
+    });
+    return;
+  }
   const df = target.closest("[data-draft]") as HTMLInputElement | null;
   if (df && (df.dataset.draft === "techPoste" || df.dataset.draft === "techEntreprise" || df.dataset.draft === "date" || df.dataset.draft === "title")) state.draft[df.dataset.draft] = df.value;
 });
+
+/** Un document (CV, lettre) seul sur la page imprimée : le navigateur propose ensuite
+    « Enregistrer en PDF », sur ordinateur comme sur Android. Copie posée hors de l'appli
+    pour que la feuille de style d'impression masque tout le reste. */
+function printDoc(id: string): void {
+  const src = document.getElementById(id);
+  if (!src) return;
+  // Un PDF qui porterait « Ton téléphone » partirait tel quel chez un recruteur.
+  const missing = [...new Set([...src.querySelectorAll<HTMLElement>(".is-ph")].map(s => (s.dataset.ph || "").replace(/^(Ton|Ta) /, "")))];
+  if (missing.length) { toast(`Il manque : ${missing.join(", ")}. Ajoute-le dans Tes coordonnées.`); return; }
+  const root = document.createElement("div");
+  root.id = "print-root";
+  root.innerHTML = src.outerHTML;
+  document.body.appendChild(root);
+  document.body.classList.add("printing");
+  const done = () => { root.remove(); document.body.classList.remove("printing"); };
+  window.addEventListener("afterprint", done, { once: true });
+  window.print();
+}
 
 /* ---------- CREATIVE BOARD : notes déplaçables ---------- */
 let dragNote: { id: string; el: HTMLElement; board: HTMLElement } | null = null;

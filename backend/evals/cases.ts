@@ -103,4 +103,13 @@ export const CASES: EvalCase[] = [
     expectVibeHints: ["couturi", "quartier", "react", "commande"],
     overrides: { studio: "tech", type: "etude-de-cas" },
   },
+  {
+    id: "carriere-candidature-sans-dates",
+    studio: "tech",
+    // Hors tech et sans aucune date : un CV « complet » pousse le modèle à inventer des
+    // années. Le garde-fou vérifie qu'il n'en invente pas et que le CV reste dans son métier.
+    text: "BTS en commerce, j'ai aidé ma tante dans sa boutique de pagnes au marché Dantokpa, je parle fon et français, je sais utiliser Excel",
+    expectVibeHints: ["vente", "client", "boutique", "pagne", "excel"],
+    overrides: { studio: "tech", type: "candidature", techPoste: "Vendeuse conseillère" },
+  },
 ];

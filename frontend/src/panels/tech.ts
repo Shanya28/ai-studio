@@ -21,7 +21,7 @@ const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString
 
 const KIND_LABEL: Record<string, [string, string]> = {
   parcours: ["Ton parcours", "ce qu'on te demandera presque à coup sûr"],
-  technique: ["Techniques", "liées au poste"],
+  technique: ["Le métier", "le savoir-faire propre au poste"],
   comportementale: ["Comportementales", "raconte une situation réelle"],
 };
 
@@ -140,6 +140,103 @@ function caseStudy(p: Project): string {
     <div class="card">${s.aCompleter.map((a, i) => chk(p, `c:${i}`, a)).join("")}</div>` : ""}`;
 }
 
+/* ---------- Candidature : CV et lettre ---------- */
+
+/** Coordonnées du CV : le modèle n'en écrit jamais (rien d'inventé sur elle), elle les tape
+    une fois. Gardées dans ce navigateur seulement, par commodité : l'appli marche sans. */
+export const CV_CONTACT_FIELDS = [["nom", "Nom complet"], ["tel", "Téléphone"], ["email", "Email"], ["ville", "Ville"]] as const;
+export type CvContact = Record<(typeof CV_CONTACT_FIELDS)[number][0], string>;
+const CV_CONTACT_KEY = "cv-contact";
+export function cvContact(): CvContact {
+  let saved: Partial<CvContact> = {};
+  try { saved = JSON.parse(localStorage.getItem(CV_CONTACT_KEY) || "{}"); } catch { /* stockage indisponible */ }
+  return { nom: saved.nom ?? state.user?.name ?? "", tel: saved.tel ?? "", email: saved.email ?? state.user?.email ?? "", ville: saved.ville ?? "Cotonou" };
+}
+export function saveCvContact(c: CvContact): void {
+  try { localStorage.setItem(CV_CONTACT_KEY, JSON.stringify(c)); } catch { /* stockage indisponible */ }
+}
+/** Une valeur de contact, réécrite en place quand elle la tape (events.ts, data-cv-contact). */
+const show = (k: keyof CvContact, v: string, ph: string) => `<span data-cv-show="${k}" data-ph="${esc(ph)}" class="${v ? "" : "is-ph"}">${esc(v || ph)}</span>`;
+
+const printBtn = (id: string, label: string) =>
+  `<button class="btn sm" data-print="${id}">${label}</button>`;
+
+function contactCard(c: CvContact): string {
+  return `<div class="card" style="margin-bottom:14px"><h3 style="font-size:15px">Tes coordonnées</h3>
+    <p class="note">Je ne les écris jamais à ta place. Elles restent sur ce téléphone ou cet ordinateur, et apparaissent sur le CV, la lettre et le PDF.</p>
+    <div class="row2" style="margin-top:10px">${CV_CONTACT_FIELDS.map(([k, l]) => `
+      <div><label for="cvc-${k}">${l}</label><input class="inp" id="cvc-${k}" data-cv-contact="${k}" value="${esc(c[k])}"></div>`).join("")}</div></div>`;
+}
+
+type Cv = {
+  titre: string; profil: string;
+  experiences: { poste: string; structure: string; periode: string; missions: string[] }[];
+  formations: { diplome: string; etablissement: string; periode: string }[];
+  competences: string[]; langues: { langue: string; niveau: string }[]; extras: string[]; aCompleter: string[];
+};
+type Lettre = { objet: string; salutation: string; paragraphes: string[]; formule: string; aCompleter: string[] };
+
+function cvDoc(cv: Cv, c: CvContact): string {
+  const sec = (title: string, body: string) => body ? `<section><h4>${title}</h4>${body}</section>` : "";
+  return `<article class="doc-page cv-doc" id="cv-doc">
+    <header><h2>${show("nom", c.nom, "Ton nom")}</h2><p class="doc-sub">${esc(cv.titre)}</p>
+      <p class="doc-contact">${show("tel", c.tel, "Ton téléphone")} · ${show("email", c.email, "Ton email")} · ${show("ville", c.ville, "Ta ville")}</p></header>
+    ${sec("Profil", `<p>${esc(cv.profil)}</p>`)}
+    ${sec("Expériences", cv.experiences.map(x => `<div class="doc-item"><div class="doc-row"><b>${esc(x.poste)}</b><span>${esc(x.periode)}</span></div>
+      ${x.structure ? `<small>${esc(x.structure)}</small>` : ""}<ul>${x.missions.map(m => `<li>${esc(m)}</li>`).join("")}</ul></div>`).join(""))}
+    ${sec("Formation", cv.formations.map(f => `<div class="doc-item"><div class="doc-row"><b>${esc(f.diplome)}</b><span>${esc(f.periode)}</span></div>
+      ${f.etablissement ? `<small>${esc(f.etablissement)}</small>` : ""}</div>`).join(""))}
+    ${sec("Compétences", `<p>${cv.competences.map(esc).join(" · ")}</p>`)}
+    ${sec("Langues", cv.langues.length ? `<p>${cv.langues.map(l => `${esc(l.langue)}${l.niveau ? ` (${esc(l.niveau.toLowerCase())})` : ""}`).join(" · ")}</p>` : "")}
+    ${sec("Activités", cv.extras.length ? `<ul>${cv.extras.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "")}
+  </article>`;
+}
+
+function lettreDoc(l: Lettre, c: CvContact, p: Project): string {
+  const today = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  return `<article class="doc-page lettre-doc" id="lettre-doc">
+    <div class="doc-from">${show("nom", c.nom, "Ton nom")}<br>${show("tel", c.tel, "Ton téléphone")}<br>${show("email", c.email, "Ton email")}</div>
+    ${p.techEntreprise ? `<div class="doc-to">${esc(p.techEntreprise)}</div>` : ""}
+    <p class="doc-date">${show("ville", c.ville, "Ta ville")}, le ${today}</p>
+    <p><b>Objet : ${esc(l.objet)}</b></p>
+    <p>${esc(l.salutation)}</p>
+    ${l.paragraphes.map(x => `<p>${esc(x)}</p>`).join("")}
+    <p>${esc(l.formule)}</p>
+    <p class="doc-sign">${show("nom", c.nom, "Ton nom")}</p>
+  </article>`;
+}
+
+function toComplete(p: Project, prefix: string, items: string[]): string {
+  return items.length ? `${H("Pour le rendre plus fort", "ce qui manque, à toi de l'ajouter si c'est vrai")}
+    <div class="card">${items.map((a, i) => chk(p, `${prefix}:${i}`, a)).join("")}</div>` : "";
+}
+
+function application(p: Project): string {
+  const m = p.modules, c = cvContact();
+  if (state.tab === "lettre") {
+    const l = m.lettre as Lettre | undefined;
+    if (!l) return `<p class="note">La lettre n'a pas pu être générée : régénère-la.</p>`;
+    return `
+    ${H("Lettre de motivation", p.techPoste ? esc(p.techPoste) : "prête à envoyer")}
+    ${contactCard(c)}
+    <div class="card" style="margin-bottom:14px">${cardHead("Ta lettre", "Relis-la et mets-la à ta voix : c'est toi qui la signes.", ["tech-lettre"])}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${printBtn("lettre-doc", "Télécharger en PDF")}
+        <button class="btn ghost sm" data-copy="lettre-doc" data-copy-toast="Lettre copiée, colle-la dans ton email">Copier le texte</button></div></div>
+    ${lettreDoc(l, c, p)}
+    ${toComplete(p, "l", l.aCompleter)}`;
+  }
+  const cv = m.cv as Cv | undefined;
+  if (!cv) return `<p class="note">Le CV n'a pas pu être généré : régénère-le.</p>`;
+  return `
+    ${H("Ton CV", p.techPoste ? esc(p.techPoste) : "prêt à envoyer")}
+    <div class="tile" style="height:180px;margin-bottom:14px">${photo(p, "desk", `Espace de travail pour préparer ta candidature${p.techPoste ? ` de ${p.techPoste}` : ""}`)}<b>Ta candidature</b></div>
+    ${contactCard(c)}
+    <div class="card" style="margin-bottom:14px">${cardHead("Ton CV", "Tout vient de ce que tu as écrit. Une date ou un lieu absent reste vide : je ne l'invente pas.", ["tech-cv"])}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${printBtn("cv-doc", "Télécharger en PDF")}</div></div>
+    ${cvDoc(cv, c)}
+    ${toComplete(p, "cv", cv.aCompleter)}`;
+}
+
 export function PanelTech(p: Project): string {
-  return p.type === "etude-de-cas" ? caseStudy(p) : interview(p);
+  return p.type === "candidature" ? application(p) : p.type === "etude-de-cas" ? caseStudy(p) : interview(p);
 }

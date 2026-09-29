@@ -71,7 +71,7 @@ export const FX: Record<string, FxDef> = {
   "beauty-body": regenFx("Autre soin corps", "bodyCare", "Soin corps renouvelé."),
   "beauty-selfcare": regenFx("Autres rituels", "selfCare", "Rituels bien-être renouvelés."),
 
-  /* ----- Tech ----- */
+  /* ----- Carrière (clé « tech ») ----- */
   "tech-skills": regenFx("Revoir les compétences", "skills", "Compétences revues, planning recalculé."),
   "tech-questions": regenFx("Autres questions", "questions", "Nouvelles questions."),
   "tech-exercises": regenFx("Autres exercices", "exercises", "Nouveaux exercices."),
@@ -80,6 +80,8 @@ export const FX: Record<string, FxDef> = {
   "tech-story": regenFx("Réécrire", "story", "Étude de cas réécrite."),
   "tech-pitch": regenFx("Autre version", "pitch", "Nouvelle version orale."),
   "tech-linkedin": regenFx("Autre post", "linkedin", "Nouveau post."),
+  "tech-cv": regenFx("Réécrire le CV", "cv", "CV réécrit."),
+  "tech-lettre": regenFx("Réécrire la lettre", "lettre", "Lettre réécrite."),
 };
 
 export async function runFx(p: Project | undefined, id: string): Promise<void> {

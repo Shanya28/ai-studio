@@ -48,11 +48,13 @@ export const STUDIOS: StudioDef[] = [
   { id: "event", name: "Event Studio", desc: "Organiser un événement de A à Z." },
   { id: "brand", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },
   { id: "beauty", name: "Beauty Studio", desc: "Routine, looks et préparation." },
-  { id: "tech", name: "Tech Studio", desc: "Préparer un entretien, présenter un projet." },
+  { id: "tech", name: "Carrière Studio", desc: "CV, lettre, entretien, projet à présenter." },
 ];
 
-/** Les deux entrées de Tech Studio, miroir de backend/src/domain/techPrep.ts TECH_TYPES. */
+/** Les trois entrées de Carrière Studio (clé interne « tech »), miroir de
+    backend/src/domain/techPrep.ts TECH_TYPES. */
 export const TECH_TYPES: TypeDef[] = [
+  { id: "candidature", label: "Écrire ma candidature", hint: "CV et lettre de motivation" },
   { id: "entretien", label: "Préparer un entretien", hint: "questions, exercices, planning" },
   { id: "etude-de-cas", label: "Présenter un projet", hint: "étude de cas, pitch, LinkedIn" },
 ];
@@ -143,15 +145,20 @@ export const STUDIO_COPY: Record<StudioId, StudioCopy> = {
   // Tech : le libellé et l'exemple changent selon l'entrée (voir TECH_COPY), ceux-ci servent
   // tant qu'aucune n'est choisie.
   tech: {
-    h: "Qu'est-ce que tu prépares ?", p: "Rien n'est inventé sur toi : tout part de ce que tu écris.",
+    h: "Qu'est-ce que tu prépares ?", p: "Pour tous les métiers. Rien n'est inventé sur toi : tout part de ce que tu écris.",
     label: "Parle-moi de ton parcours", ph: "", chips: [],
   },
 };
 
 export const TECH_COPY: Record<string, { label: string; ph: string; chips: string[] }> = {
+  candidature: {
+    label: "Ton parcours : études, expériences, langues, avec tes vraies dates",
+    ph: "Ex : BTS en commerce obtenu en 2023, stage de 3 mois chez MTN en 2024, j'aide ma tante dans sa boutique de pagnes depuis 2022, je parle fon et français, je sais utiliser Excel.",
+    chips: ["mon premier emploi", "reconversion", "stage", "job étudiant", "bénévolat"],
+  },
   entretien: {
     label: "Ton parcours, avec tes vrais chiffres",
-    ph: "Ex : licence en informatique à l'UAC, deux projets React dont un site pour une association de 40 membres, un stage de 3 mois en support technique.",
+    ph: "Ex : licence en gestion à l'UAC, un stage de 3 mois au service client d'une banque, responsable des finances de mon association de 40 membres.",
     chips: ["mon premier poste", "reconversion", "stage", "alternance", "entretien en ligne"],
   },
   "etude-de-cas": {
@@ -183,14 +190,16 @@ export const GEN_MODULES: Record<StudioId, [string, string][]> = {
   ],
   tech: [
     ["skills", "Compétences"], ["questions", "Questions"], ["exercises", "Exercices"], ["askBack", "Tes questions"],
-    ["jourj", "Jour J"], ["story", "Étude de cas"], ["pitch", "Pitch"], ["linkedin", "LinkedIn"], ["images", "Photos"],
+    ["jourj", "Jour J"], ["story", "Étude de cas"], ["pitch", "Pitch"], ["linkedin", "LinkedIn"],
+    ["cv", "CV"], ["lettre", "Lettre"], ["images", "Photos"],
   ],
 };
 
 /** Sous-ensemble de GEN_MODULES.tech réellement généré pour une entrée : voir backend
     orchestrator.ts, specsFor(). */
 export function techModulesFor(type: string | null): [string, string][] {
-  const wanted = type === "etude-de-cas" ? ["story", "pitch", "linkedin", "images"] : ["skills", "questions", "exercises", "askBack", "jourj", "images"];
+  const wanted = type === "candidature" ? ["cv", "lettre", "images"]
+    : type === "etude-de-cas" ? ["story", "pitch", "linkedin", "images"] : ["skills", "questions", "exercises", "askBack", "jourj", "images"];
   return GEN_MODULES.tech.filter(([name]) => wanted.includes(name!));
 }
 

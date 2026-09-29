@@ -1,7 +1,7 @@
 import type { AppState, Project, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment } from "./types";
 import { api, authToken } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, fcfa } from "./lib/palettes";
-import { ZONES, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS } from "./lib/zones";
+import { ZONES, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE } from "./lib/zones";
 
 const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin-paiements"]);
 
@@ -174,7 +174,7 @@ const BEAUTY_ZONE_MODULE: Record<string, string | null> = {
 
 export const zonesOf = (p: Project) => {
   if (p.studio === "brand") return ZONES_BRAND;
-  if (p.studio === "tech") return p.type === "etude-de-cas" ? ZONES_TECH_CAS : ZONES_TECH_ENTRETIEN;
+  if (p.studio === "tech") return p.type === "candidature" ? ZONES_TECH_CANDIDATURE : p.type === "etude-de-cas" ? ZONES_TECH_CAS : ZONES_TECH_ENTRETIEN;
   if (p.studio !== "beauty") return ZONES;
   return ZONES_BEAUTY.filter(([id]) => {
     const mod = BEAUTY_ZONE_MODULE[id];
@@ -190,6 +190,7 @@ export function subtitleOf(p: Project): string {
   }
   if (p.studio === "tech") {
     if (p.type === "etude-de-cas") return p.modules.story?.accroche || "Étude de cas";
+    if (p.type === "candidature") return `Candidature${p.techPoste ? ` · ${p.techPoste}` : ""}${p.techEntreprise ? ` · ${p.techEntreprise}` : ""}`;
     const when = p.date ? ` · le ${new Date(p.date).toLocaleDateString("fr-FR")}` : "";
     return `Entretien${p.techPoste ? ` · ${p.techPoste}` : ""}${when}`;
   }

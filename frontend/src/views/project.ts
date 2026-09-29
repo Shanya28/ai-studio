@@ -29,6 +29,7 @@ function heroSummary(p: ProjectType): { desc: string; mood: string[] } {
   }
   if (p.studio === "tech") {
     if (p.type === "etude-de-cas") return { desc: p.modules.story?.accroche || "", mood: [] };
+    if (p.type === "candidature") return { desc: p.modules.cv?.profil || "", mood: (p.modules.cv?.competences ?? []).slice(0, 3) };
     return { desc: "", mood: (p.modules.skills?.skills ?? []).slice(0, 3).map((s: any) => s.name) };
   }
   if (p.studio === "beauty") {
@@ -60,6 +61,10 @@ export function Cover(p: ProjectType): string {
       <button class="cv ced-inv txt" data-tab="oral"><span>Version entretien</span><p>${timing ? `${Math.round(timing.totalSeconds / 60)} min à l'oral` : "Pitch"}</p></button>
       <button class="cv ced-detail full txt" data-tab="histoire"><span>Le problème</span><p>${esc((m.story?.probleme || "").slice(0, 140))}</p></button></div>`;
     }
+    if (p.type === "candidature") return `<div class="cover-ed">
+      <button class="cv ced-mood" data-tab="cv">${photo(p, "desk", "Espace de travail pour préparer ta candidature", { regen: false })}<b>${esc(p.techPoste || "Ta candidature")}</b></button>
+      <button class="cv ced-inv txt" data-tab="lettre"><span>Lettre</span><p>${m.lettre ? esc(m.lettre.objet) : "À venir"}</p></button>
+      <button class="cv ced-detail full txt" data-tab="cv"><span>Ton profil</span><p>${esc((m.cv?.profil || "").slice(0, 140))}</p></button></div>`;
     const plan = m.revisionPlan;
     return `<div class="cover-ed">
     <button class="cv ced-mood" data-tab="evaluation">${photo(p, "desk", "Espace de travail pour préparer l'entretien", { regen: false })}<b>${esc(p.techPoste || "Ton entretien")}</b></button>
@@ -164,13 +169,15 @@ export function Project(): string {
       : p.studio === "tech"
         ? (p.type === "etude-de-cas"
           ? ["Étude de cas", "Pitch de deux minutes", "Post LinkedIn"]
+          : p.type === "candidature"
+          ? [p.techPoste || "Candidature", "CV et lettre", p.techEntreprise || "toutes structures"]
           : [p.techPoste || "Entretien", p.date ? `le ${new Date(p.date).toLocaleDateString("fr-FR")}` : "date à confirmer", p.techEntreprise || "entreprise non précisée"])
       : [p.modules.profile?.style || p.vibe,
         p.beautyFocus.includes("peau") ? `Peau ${(p.modules.profile?.peau || "").toLowerCase()}` : p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(", "),
         fcfa(p.budget)];
   const sugg = p.studio === "brand" ? ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"]
     : p.studio === "beauty" ? ["Routine plus courte", "Look plus naturel", "Budget 15 000 FCFA"]
-      : p.studio === "tech" ? (p.type === "etude-de-cas" ? ["Réécris le post LinkedIn", "Refais la version orale"] : ["Refais les questions", "Propose d'autres exercices"])
+      : p.studio === "tech" ? (p.type === "etude-de-cas" ? ["Réécris le post LinkedIn", "Refais la version orale"] : p.type === "candidature" ? ["Réécris la lettre", "Réécris le CV"] : ["Refais les questions", "Propose d'autres exercices"])
       : ["Je n'ai que 100 000 FCFA", "Ajoute 5 invitées", "Passe la palette en sauge"];
   const { desc } = heroSummary(p);
   return `<div class="shell">${Side("projects")}<main class="main">

@@ -58,7 +58,7 @@ export interface Project {
       nail art soit peint sur ses ongles à elle. Absente sur les anciens projets et hors focus
       "ongles". Voir backend/src/domain/imageInput.ts pour les bornes. */
   onglesPhoto?: string | null;
-  /** Tech Studio : type vaut "entretien" ou "etude-de-cas", date porte la date de
+  /** Carrière Studio (clé « tech ») : type vaut "entretien", "etude-de-cas" ou "candidature", date porte la date de
       l'entretien. Voir backend/src/ai/orchestrator.ts. Absents hors studio "tech". */
   techPoste?: string | null;
   techEntreprise?: string | null;
@@ -139,7 +139,7 @@ export interface DraftState {
       override, ou null si elle n'en a pas donné. */
   onglesPhoto: string | null;
   beautyDelegated: string[];
-  /** Tech Studio : poste, entreprise, temps de révision par jour (id de STUDY_TIME_OPTIONS)
+  /** Carrière Studio : poste, entreprise, temps de révision par jour (id de STUDY_TIME_OPTIONS)
       et capture d'écran déjà réduite par le navigateur. La date de l'entretien va dans date. */
   techPoste: string;
   techEntreprise: string;

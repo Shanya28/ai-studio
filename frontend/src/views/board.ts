@@ -31,6 +31,11 @@ function creationTiles(p: ProjectType): string {
       m.story ? `<div class="tile txt"><b class="tile-lab">Le problème</b><p>${esc(m.story.probleme)}</p></div>` : "",
       m.pitch ? `<div class="tile txt"><b class="tile-lab">Version orale</b>${m.pitch.parts.map((x: any) => `<div class="pv-tl"><u>·</u>${esc(x.label)}</div>`).join("")}</div>` : "",
     ].filter(Boolean).join("");
+    if (p.type === "candidature") return [
+      m.cv ? `<div class="tile big">${photo(p, "desk", "Espace de travail pour préparer ta candidature")}<b>${esc(p.techPoste || "Candidature")}</b></div>` : "",
+      m.cv ? `<div class="tile txt"><b class="tile-lab">Compétences</b>${m.cv.competences.slice(0, 4).map((s: string) => `<div class="pv-tl"><u>·</u>${esc(s)}</div>`).join("")}</div>` : "",
+      m.lettre ? `<div class="tile txt"><b class="tile-lab">Lettre</b><p>${esc(m.lettre.objet)}</p></div>` : "",
+    ].filter(Boolean).join("");
     return [
       m.skills ? `<div class="tile big">${photo(p, "desk", "Espace de travail pour préparer l'entretien")}<b>${esc(p.techPoste || "Entretien")}</b></div>` : "",
       m.skills ? `<div class="tile txt"><b class="tile-lab">Ce qu'ils évaluent</b>${m.skills.skills.slice(0, 4).map((s: any) => `<div class="pv-tl"><u>·</u>${esc(s.name)}</div>`).join("")}</div>` : "",

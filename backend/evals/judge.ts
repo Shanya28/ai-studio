@@ -28,6 +28,9 @@ function summarize(p: Project): string {
     const s = p.modules.strategy, social = p.modules.social;
     return `Positionnement : ${s?.positionnement ?? "(absent)"}\nBio Instagram : ${social?.bio ?? "(absent)"}`;
   }
+  if (p.studio === "tech" && p.type === "candidature") {
+    return `Profil du CV : ${p.modules.cv?.profil ?? "(absent)"}\nLettre : ${(p.modules.lettre?.paragraphes ?? []).join(" ") || "(absent)"}`;
+  }
   if (p.studio === "tech") {
     return p.type === "etude-de-cas"
       ? `Étude de cas : ${p.modules.story?.probleme ?? "(absent)"}\nPitch : ${(p.modules.pitch?.parts ?? []).map((x: any) => x.script).join(" ") || "(absent)"}`

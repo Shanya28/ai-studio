@@ -72,10 +72,10 @@ export function Landing(): string {
       ${heroPreview(state.hero || "event")}</div>
     <div><h1>Dream it. Create it.<br><em>Make it yours.</em></h1>
       <p class="hero-tag">du concret, pas une réponse</p>
-      <p class="lede">Un atelier créatif où tes idées deviennent des projets concrets : événements, marques, routines beauté, entretiens tech et bien plus. Tout au même endroit, tout modifiable.</p>
+      <p class="lede">Un atelier créatif où tes idées deviennent des projets concrets : événements, marques, routines beauté, CV et entretiens, et bien plus. Tout au même endroit, tout modifiable.</p>
       <div class="hero-actions"><button class="btn" data-go="create">Commencer à créer →</button>
         <button class="btn ghost" data-go="dashboard">Voir un exemple</button></div>
-      <div class="proof-list">Event · Brand · Beauty · Tech</div>
+      <div class="proof-list">Event · Brand · Beauty · Carrière</div>
       <div class="proof"><div><b>4</b>studios à explorer</div><div><b>14+</b>outils de création</div></div></div>
   </header>
   <section class="band" id="how-it-works"><h2>L'IA ne te répond pas. Elle construit avec toi.</h2>
@@ -93,8 +93,8 @@ export function Landing(): string {
         <p>De « j'ai une idée de marque » à un nom, un logo, des prix, un packaging et un plan de lancement.</p><span class="tail">Créer ma marque</span></button>
       <button class="studio-card" data-studio="beauty"><span class="pill">Disponible</span><h3>Beauty Studio</h3>
         <p>Profil, routines matin et soir, looks, ongles, liste de produits et plan de préparation.</p><span class="tail">Créer mon look</span></button>
-      <button class="studio-card" data-studio="tech"><span class="pill">Disponible</span><h3>Tech Studio</h3>
-        <p>Un entretien à préparer ou un projet à présenter : questions, exercices, planning de révision, étude de cas et pitch. Rien d'inventé sur toi.</p><span class="tail">Préparer mon entretien</span></button>
+      <button class="studio-card" data-studio="tech"><span class="pill">Disponible</span><h3>Carrière Studio</h3>
+        <p>Pour tous les métiers : ton CV et ta lettre de motivation, ton entretien à préparer, ton projet à présenter. Rien d'inventé sur toi.</p><span class="tail">Préparer ma candidature</span></button>
     </div></section>
   ${Footer()}`;
 }

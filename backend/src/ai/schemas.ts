@@ -346,6 +346,42 @@ export function buildCaseLinkedinSchema(allowed: Set<string>) {
   }), allowed);
 }
 
+/* ----- Entrée « Candidature » : CV et lettre, tous métiers ----- */
+/** Le CV ne reprend que ce qu'elle a écrit. Une période qu'elle n'a pas donnée reste vide
+    (une année inventée est un chiffre de 10 ou plus, refusé par honest) ; ce qui manque va
+    dans aCompleter. Pas de coordonnées : l'interface les laisse à remplir par elle. */
+export function buildCvSchema(allowed: Set<string>) {
+  return honest(z.object({
+    titre: z.string().min(2).max(80),
+    profil: z.string().min(40).max(420),
+    experiences: z.array(z.object({
+      poste: z.string().min(2).max(80),
+      structure: z.string().max(80),
+      periode: z.string().max(40),
+      missions: z.array(z.string().max(180)).min(1).max(4),
+    })).min(0).max(6),
+    formations: z.array(z.object({
+      diplome: z.string().min(2).max(100),
+      etablissement: z.string().max(100),
+      periode: z.string().max(40),
+    })).min(0).max(4),
+    competences: z.array(z.string().min(2).max(50)).min(2).max(10),
+    langues: z.array(z.object({ langue: z.string().max(30), niveau: z.string().max(40) })).min(0).max(4),
+    /** Bénévolat, associations, centres d'intérêt : seulement ceux de son texte. */
+    extras: z.array(z.string().max(120)).min(0).max(4),
+    aCompleter: z.array(z.string().max(200)).min(0).max(4),
+  }), allowed);
+}
+export function buildLettreSchema(allowed: Set<string>) {
+  return honest(z.object({
+    objet: z.string().min(10).max(140),
+    salutation: z.string().min(5).max(60),
+    paragraphes: z.array(z.string().min(80).max(700)).min(3).max(4),
+    formule: z.string().min(20).max(300),
+    aCompleter: z.array(z.string().max(200)).min(0).max(3),
+  }), allowed);
+}
+
 /* ---------- 6. Assistant : le modèle renvoie des opérations, pas du texte ---------- */
 export const PatchOpSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("setBudget"), value: z.number().int().min(0) }),

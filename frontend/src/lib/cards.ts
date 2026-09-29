@@ -156,9 +156,10 @@ export function studioIcon(id: string): string {
     beauty: `<path d="M9.6 9h4.8l-.9 3.8h-3l-.9-3.8Z" fill="currentColor" opacity=".8"/>
       <rect x="8.6" y="12.8" width="6.8" height="6.6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.2"/>
       <path d="M9.1 12.8h5.8" stroke="currentColor" stroke-width=".9"/>`,
-    tech: `<rect x="4.5" y="6" width="15" height="10" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/>
-      <path d="M10 9.4 8.2 11l1.8 1.6M14 9.4l1.8 1.6-1.8 1.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M3 18.6h18" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`,
+    // Carrière (clé « tech ») : une mallette, valable pour tous les métiers.
+    tech: `<rect x="4" y="8" width="16" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <path d="M9.2 8V6.4c0-.8.6-1.4 1.4-1.4h2.8c.8 0 1.4.6 1.4 1.4V8" fill="none" stroke="currentColor" stroke-width="1.2"/>
+      <path d="M4 12.6h16" stroke="currentColor" stroke-width="1.1"/><rect x="10.8" y="11.6" width="2.4" height="2" rx=".5" fill="currentColor"/>`,
   };
   return `<svg viewBox="0 0 24 24" width="15" height="15" xmlns="http://www.w3.org/2000/svg">${body[id] || body.event}</svg>`;
 }

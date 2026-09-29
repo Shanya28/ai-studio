@@ -1,19 +1,22 @@
-/** Tech Studio : tout ce qui est compté, daté ou vérifié. Même règle que money.ts : le modèle
+/** Carrière Studio (clé interne « tech », gardée pour les projets existants) : tout ce qui est compté, daté ou vérifié. Même règle que money.ts : le modèle
     donne des parts (poids d'une compétence, part d'une partie du pitch), jamais des minutes,
     des secondes ou des dates, et c'est ici que l'arithmétique se fait. */
 
 /* ---------- Entrées du wizard, normalisées avant d'atteindre un prompt ---------- */
 
-/** Deux entrées dans le même studio : préparer un entretien, ou raconter un projet. */
-export const TECH_TYPES = ["entretien", "etude-de-cas"] as const;
+/** Trois entrées dans le même studio, pour tous les métiers : préparer un entretien, raconter
+    un projet, ou écrire sa candidature (CV et lettre de motivation). */
+export const TECH_TYPES = ["entretien", "etude-de-cas", "candidature"] as const;
 export type TechType = (typeof TECH_TYPES)[number];
 
 /** Le type vient du wizard (id exact) ou du brief lu par le modèle (texte libre, « Make it
-    real ») : tout ce qui parle de projet ou de portfolio devient une étude de cas, le reste
-    un entretien, qui est l'entrée la plus fréquente. */
+    real ») : CV, lettre ou candidature donnent une candidature, projet ou portfolio une étude
+    de cas, le reste un entretien, qui est l'entrée la plus fréquente. */
 export function parseTechType(value: unknown): TechType {
-  if (value === "entretien" || value === "etude-de-cas") return value;
-  return typeof value === "string" && /cas|projet|portfolio|case/i.test(value) ? "etude-de-cas" : "entretien";
+  if ((TECH_TYPES as readonly unknown[]).includes(value)) return value as TechType;
+  if (typeof value !== "string") return "entretien";
+  if (/\bcv\b|lettre|candidature|motivation|curriculum/i.test(value)) return "candidature";
+  return /cas|projet|portfolio|case/i.test(value) ? "etude-de-cas" : "entretien";
 }
 
 /** Temps de révision par jour, liste fermée (wizard, étape Entretien). */

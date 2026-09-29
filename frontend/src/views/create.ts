@@ -22,19 +22,25 @@ function dnaPreview(styleDNA: string | null): string {
       <span>${esc(pal.name)}</span></div></div>`;
 }
 
-/** Champs propres à Tech Studio, sous le texte libre. Entretien : ce qui fait le planning
-    (date, temps par jour) et ce qui oriente les questions (poste, entreprise). Étude de cas :
-    la capture d'écran, que Gemini pose sur un écran pour la photo du projet. */
+/** Champs propres à Carrière Studio (clé « tech »), sous le texte libre. Entretien : ce qui
+    fait le planning (date, temps par jour) et ce qui oriente les questions (poste, entreprise).
+    Candidature : poste et entreprise, qui orientent le CV et la lettre. Étude de cas : la
+    capture d'écran, que Gemini pose sur un écran pour la photo du projet. */
 function techFields(): string {
   const d = state.draft;
+  const posteField = `<div><label for="f-tech-poste">Poste visé</label><input class="inp" id="f-tech-poste" data-draft="techPoste" value="${esc(d.techPoste)}" placeholder="Assistante comptable, vendeuse, infirmière..."></div>`;
+  const entrepriseField = `<div><label for="f-tech-entreprise">Entreprise <small style="color:var(--gris);font-weight:400">(facultatif)</small></label><input class="inp" id="f-tech-entreprise" data-draft="techEntreprise" value="${esc(d.techEntreprise)}" placeholder="Si tu la connais"></div>`;
+  if (d.type === "candidature") return `
+    <div class="row2">${posteField}${entrepriseField}</div>
+    <p class="sub" style="margin-top:-4px;font-size:13px">Sans entreprise, la lettre reste valable pour toutes les structures du secteur.</p>`;
   if (d.type === "etude-de-cas") return `
     <div class="field"><label>Une capture d'écran de ton projet <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
       ${photoPick(d.techCapture, "draft", "techCapture")}
       <p class="sub" style="margin-top:8px;font-size:13px">Elle est posée telle quelle sur un écran d'ordinateur pour la photo de ton étude de cas. Sans elle, l'écran montre une interface neutre, jamais une fausse appli qui passerait pour la tienne.</p></div>`;
   return `
     <div class="row2">
-      <div><label for="f-tech-poste">Poste visé</label><input class="inp" id="f-tech-poste" data-draft="techPoste" value="${esc(d.techPoste)}" placeholder="Développeuse front-end junior"></div>
-      <div><label for="f-tech-entreprise">Entreprise <small style="color:var(--gris);font-weight:400">(facultatif)</small></label><input class="inp" id="f-tech-entreprise" data-draft="techEntreprise" value="${esc(d.techEntreprise)}" placeholder="Si tu la connais"></div>
+      ${posteField}
+      ${entrepriseField}
       <div><label for="f-date">Date de l'entretien <small style="color:var(--gris);font-weight:400">(facultatif)</small></label><input class="inp" id="f-date" data-draft="date" type="date" value="${esc(d.date)}"></div>
     </div>
     <div class="field"><label>Combien de temps peux-tu réviser par jour ?</label>
@@ -119,7 +125,7 @@ export async function runGeneration(text: string, overrides: Record<string, unkn
     go("project", zonesOf(project)[0]![0]);
     toast(project.studio === "brand" ? "Marque structurée, à toi de choisir le nom"
       : project.studio === "beauty" ? "Ton espace beauté est prêt"
-        : project.studio === "tech" ? (project.type === "etude-de-cas" ? "Ton étude de cas est prête" : "Ta préparation est prête")
+        : project.studio === "tech" ? (project.type === "etude-de-cas" ? "Ton étude de cas est prête" : project.type === "candidature" ? "Ton CV et ta lettre sont prêts" : "Ta préparation est prête")
           : "Projet créé, ton lien d'invitation est prêt");
   } catch (err: any) {
     go(overrides.studio ? "create" : "dashboard");
@@ -151,8 +157,10 @@ export async function submitCreate(): Promise<void> {
     } else {
       if (d.techPoste.trim()) overrides.techPoste = d.techPoste.trim();
       if (d.techEntreprise.trim()) overrides.techEntreprise = d.techEntreprise.trim();
-      if (d.date) overrides.date = d.date;
-      if (d.techTemps) overrides.techTemps = d.techTemps;
+      if (d.type === "entretien") {
+        if (d.date) overrides.date = d.date;
+        if (d.techTemps) overrides.techTemps = d.techTemps;
+      }
     }
   }
   return runGeneration(d.text, overrides);

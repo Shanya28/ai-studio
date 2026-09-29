@@ -19,7 +19,7 @@ function authVisual(): string {
       <div class="auth-card ac-1">${invitationCard(demo, 92, undefined, UI_PHOTO.invitation)}<b>Event</b></div>
       <div class="auth-card ac-2">${logoCard("Lunora", c, "wordmark", 150, UI_PHOTO.brand)}<b>Brand</b></div>
       <div class="auth-card ac-3">${uiPhoto(UI_PHOTO.beauty, "Nail art, exemple de look")}<b>Beauty</b></div>
-      <div class="auth-card ac-4">${uiPhoto(UI_PHOTO.tech, "Bureau prêt pour un entretien")}<b>Tech</b></div>
+      <div class="auth-card ac-4">${uiPhoto(UI_PHOTO.tech, "Bureau prêt pour un entretien")}<b>Carrière</b></div>
     </div>
   </div>`;
 }

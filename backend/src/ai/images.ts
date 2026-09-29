@@ -192,9 +192,9 @@ export function mockupPrompt(story: { titre: string }, palette: string, onCaptur
   return `Ordinateur portable ouvert sur un bureau clair et rangé, l'écran montre une interface d'application sobre faite de formes abstraites et de blocs de couleur, carnet fermé et plante à côté. Projet : ${story.titre}. Couleurs dominantes : ${paletteWords(palette)}. ${STYLE}`;
 }
 
-/** Entretien : l'espace de travail de la préparation, sans personne ni écran lisible. */
-export function deskPrompt(poste: string | null, palette: string): string {
-  return `Espace de travail pour préparer un entretien${poste ? ` de ${poste.toLowerCase()}` : " dans la tech"} : ordinateur portable fermé, carnet fermé et stylo, tasse de thé, lumière douce du matin sur un bureau en bois clair. Couleurs dominantes : ${paletteWords(palette)}. ${STYLE}`;
+/** Entretien ou candidature : l'espace de travail de la préparation, sans personne ni écran lisible. */
+export function deskPrompt(poste: string | null, palette: string, what = "un entretien"): string {
+  return `Espace de travail pour préparer ${what}${poste ? ` de ${poste.toLowerCase()}` : ""} : ordinateur portable fermé, carnet fermé et stylo, tasse de thé, lumière douce du matin sur un bureau en bois clair. Couleurs dominantes : ${paletteWords(palette)}. ${STYLE}`;
 }
 
 /* ---------- Plan d'images d'un projet ---------- */
@@ -239,6 +239,7 @@ export function imagePlan(p: Project): PlannedImage[] {
     const capture = p.techCapture ?? undefined;
     if (m.story) plan.push({ key: "mockup", prompt: mockupPrompt(m.story, p.palette, !!capture), size: "large", reference: capture });
     if (m.skills) plan.push({ key: "desk", prompt: deskPrompt(p.techPoste, p.palette), size: "square" });
+    if (m.cv) plan.push({ key: "desk", prompt: deskPrompt(p.techPoste, p.palette, "une candidature"), size: "square" });
   }
   return plan;
 }

@@ -40,7 +40,7 @@ const PHOTO_ALT: Record<PhotoField, string> = {
   techCapture: "La capture d'écran de ton projet",
 };
 
-/** Sélecteur de photo (sa main pour le nail art, la capture de son projet Tech), partagé par
+/** Sélecteur de photo (sa main pour le nail art, la capture de son projet dans Carrière), partagé par
     les wizards (`scope` "draft" : la photo attend dans le brouillon) et par le panneau d'un
     projet existant (`scope` "project" : elle part aussitôt en PATCH). L'input fichier reste
     dans le DOM une fois la photo choisie, c'est lui que « Changer » rouvre. La réduction

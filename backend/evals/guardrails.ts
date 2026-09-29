@@ -144,7 +144,7 @@ export function beautyGuardrails(p: Project): GuardrailResult[] {
 export function techGuardrails(p: Project): GuardrailResult[] {
   const out: GuardrailResult[] = [];
   const allowed = numbersIn([p.raw, p.title, p.techPoste ?? "", p.techEntreprise ?? ""].join(" "));
-  const told = ["story", "pitch", "linkedin", "questions"].flatMap((k) => stringsOf(p.modules[k]));
+  const told = ["story", "pitch", "linkedin", "questions", "cv", "lettre"].flatMap((k) => stringsOf(p.modules[k]));
   const invented = inventedNumbers(told, allowed);
   out.push(ok("aucun chiffre sur elle qu'elle n'a pas écrit", invented.length === 0, invented.join(", ")));
   const plan = p.modules.revisionPlan;
@@ -158,6 +158,12 @@ export function techGuardrails(p: Project): GuardrailResult[] {
     }
     const kinds = new Set((p.modules.questions?.questions ?? []).map((q: any) => q.kind));
     out.push(ok("les questions couvrent technique, comportemental et parcours", kinds.size === 3, [...kinds].join(", ")));
+  }
+  if (p.type === "candidature") {
+    out.push(ok("le CV et la lettre ont été générés", !!p.modules.cv && !!p.modules.lettre));
+    out.push(ok("la lettre n'invente pas d'entreprise quand elle n'en a pas donné",
+      !!p.techEntreprise || !/\bchez [A-Z]|au sein de [A-Z]/.test(stringsOf(p.modules.lettre).join(" ")),
+    ));
   }
   if (p.type === "etude-de-cas" && p.modules.pitchTiming) {
     out.push(ok("le pitch dure deux minutes", p.modules.pitchTiming.totalSeconds === 120, `${p.modules.pitchTiming.totalSeconds} s`));

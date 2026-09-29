@@ -561,3 +561,32 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opac
 /* Tech Studio : indice d'exercice replié, jour de révision en cours. */
 .tech-hint summary{cursor:pointer;font-size:13px;color:var(--bois-fonce)}
 .card.tech-today{border-color:var(--bois)}
+
+/* ---------- Carrière : CV et lettre, à l'écran comme une page, seuls à l'impression ---------- */
+.doc-page{background:#fff;color:var(--prune);border:1px solid var(--trait);border-radius:10px;padding:34px 38px;max-width:760px;margin:0 auto 18px;font-size:14px;line-height:1.55;box-shadow:0 20px 40px -32px rgba(58,42,45,.45)}
+.doc-page header{border-bottom:1px solid var(--trait);padding-bottom:12px;margin-bottom:14px}
+.doc-page h2{font-family:"Fraunces",serif;font-weight:400;font-size:28px;margin:0}
+.doc-sub{margin:2px 0 0;color:var(--bois-fonce);font-size:15px}
+.doc-contact{margin:6px 0 0;color:var(--gris);font-size:12.5px}
+.doc-page section{margin-top:14px}
+.doc-page h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--bois-fonce);margin:0 0 6px}
+.doc-page p{margin:0 0 10px}
+.doc-page ul{margin:4px 0 0;padding-left:18px}
+.doc-item{margin-bottom:10px}
+.doc-item small{color:var(--gris)}
+.doc-row{display:flex;justify-content:space-between;gap:12px}
+.doc-row span{color:var(--gris);font-size:12.5px;white-space:nowrap}
+.doc-from{font-size:13px;margin-bottom:18px}
+.doc-to{text-align:right;font-size:13px;margin-bottom:10px}
+.doc-date{text-align:right;color:var(--gris)}
+.doc-sign{margin-top:22px}
+@media(max-width:600px){.doc-page{padding:22px 18px}.doc-page h2{font-size:23px}}
+#print-root{display:none}
+@media print{
+  body.printing>*:not(#print-root){display:none !important}
+  body.printing{background:#fff !important}
+  #print-root{display:block}
+  #print-root .doc-page{border:0;box-shadow:none;border-radius:0;max-width:none;margin:0;padding:0}
+  @page{margin:16mm}
+}
+.doc-page .is-ph{color:var(--bois);font-style:italic}
