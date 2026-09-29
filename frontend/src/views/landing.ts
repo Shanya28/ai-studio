@@ -37,14 +37,12 @@ function heroPreview(studio: StudioId): string {
     <div class="pv-tile pad" style="--d:2.9s"><span>Collection</span>
       ${[["Collier Étoile", "18 000"], ["Boucles Pétale", "12 500"], ["Bague Fine", "9 500"]].map(([n, pr]) => `<div class="pv-tl"><span style="flex:1;text-transform:none;letter-spacing:0;font-size:10.5px;color:var(--gris)">${n}</span><u>${pr}</u></div>`).join("")}</div>
     <div class="pv-tile pad" style="--d:3s"><span>Bio Instagram</span><em style="margin-top:6px">Lunora · bijoux en petite série<br>Cotonou, livraison Bénin<br>Commande par WhatsApp</em></div>`;
-  // Tech : que du texte, comme ce que le studio produit surtout (questions, planning).
   else if (studio === "tech") tiles = `
-    <div class="pv-tile wide pad" style="--d:2.8s"><span>Question probable</span><em style="margin-top:6px">« Raconte une analyse qui a changé une décision. »<br>Piste : ton stage, les rapports que tu as automatisés.</em></div>
-    <div class="pv-tile pad" style="--d:2.9s"><span>Planning</span>
+    <div class="pv-tile wide" style="--d:2.8s">${uiPhoto(UI_PHOTO.tech, "Bureau prêt pour un entretien en visio")}<b>Jour J</b></div>
+    <div class="pv-tile pad" style="--d:2.9s"><span>Question probable</span><em style="margin-top:6px">« Raconte une analyse qui a changé une décision. »</em></div>
+    <div class="pv-tile pad" style="--d:3s"><span>Planning</span>
       ${[["SQL", 90], ["Statistiques", 62], ["Dataviz", 44]].map(([l, v]) => `<div class="pv-bar"><u>${l}</u><i style="width:${v}%"></i></div>`).join("")}
-      <em>1 h par jour</em></div>
-    <div class="pv-tile pad" style="--d:3s"><span>Jour J</span>
-      ${[["Tester la connexion", 1], ["Relire mon pitch", 1], ["Couper les notifications", 0]].map(([l, d]) => `<div class="pv-ck ${d ? "ok" : ""}"><i></i>${l}</div>`).join("")}</div>`;
+      <em>1 h par jour</em></div>`;
   else tiles = `
     <div class="pv-tile wide" style="--d:2.8s">${uiPhoto(UI_PHOTO.beauty, "Nail art, exemple de look")}<b>Nail art</b></div>
     <div class="pv-tile pad" style="--d:2.9s"><span>Look</span><em style="margin-top:6px">Soft glam : peau lumineuse, ombres cuivrées, lèvres nude</em></div>

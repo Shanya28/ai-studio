@@ -26,6 +26,7 @@ const UI: Job[] = [
   { file: "ui/event.jpg", size: "square", prompt: `Table de fête dressée, nappe claire, bougies fines, composition florale, guirlande lumineuse. Couleurs dominantes : ${BRAND}. ${STYLE}` },
   { file: "ui/brand.jpg", size: "square", prompt: `Image d'ambiance de marque artisanale : matières nobles, papier kraft, tissu, lumière rasante, centre calme et uni. Couleurs dominantes : ${BRAND}. ${STYLE}` },
   { file: "ui/beauty.jpg", size: "square", prompt: `Gros plan de mains soignées, ongles en amande avec un motif floral peint à la main, peau noire, lumière douce, fond uni. Couleurs dominantes : ${BRAND}. Photographie beauté professionnelle.` },
+  { file: "ui/tech.jpg", size: "square", prompt: `Bureau calme prêt pour un entretien en visio : ordinateur portable ouvert, écran vierge, carnet et stylo, tasse, plante, lumière douce du matin, fond uni. Couleurs dominantes : ${BRAND}, prune. ${STYLE}` },
   { file: "ui/invitation.jpg", size: "portrait", prompt: `Arrière-plan de papeterie de fête, texture de papier fin, fleurs et feuillages délicats sur les bords, centre uni et calme. Couleurs dominantes : ${BRAND}. ${STYLE}` },
 ];
 

@@ -181,8 +181,9 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
 .auth-card svg{width:100%;height:auto;border-radius:8px;display:block}
 .auth-card b{display:block;font-family:"Fraunces",serif;font-weight:400;font-size:12px;margin-top:6px;color:var(--bois-fonce)}
 .ac-1{left:0;top:10px;transform:rotate(-8deg);z-index:1}
-.ac-2{left:120px;top:60px;transform:rotate(4deg);z-index:2}
-.ac-3{left:240px;top:0;transform:rotate(9deg);z-index:3;width:110px}
+.ac-2{left:84px;top:62px;transform:rotate(4deg);z-index:2}
+.ac-3{left:168px;top:0;transform:rotate(9deg);z-index:3;width:110px}
+.ac-4{left:250px;top:58px;transform:rotate(-4deg);z-index:4;width:110px}
 
 /* SHELL */
 .shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}

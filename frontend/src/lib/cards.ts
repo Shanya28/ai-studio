@@ -173,6 +173,7 @@ export const UI_PHOTO = {
   event: "/images/ui/event.jpg",
   brand: "/images/ui/brand.jpg",
   beauty: "/images/ui/beauty.jpg",
+  tech: "/images/ui/tech.jpg",
   invitation: "/images/ui/invitation.jpg",
 };
 /** Aperçu d'une palette (écran de création, profil) : une photo par clé de palette. */
