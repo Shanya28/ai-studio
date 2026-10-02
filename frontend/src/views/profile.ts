@@ -42,6 +42,7 @@ export function Profile(): string {
 
     <div class="card" style="margin-top:28px"><h3>Compte & Paramètres</h3>
       <div class="kv"><span>Mon offre</span><button class="btn ghost sm" data-go="subscription">${state.billing?.plan === "creator" ? "Créatrice (Actif)" : "Passer à Créatrice"}</button></div>
+      <div class="kv"><span>Administration</span><button class="btn ghost sm" data-go="admin-paiements">Valider les paiements MoMo</button></div>
       ${whatsappUrl() ? `<div class="kv"><span>Besoin d'aide ?</span><a href="${whatsappUrl("Bonjour, j'ai besoin d'aide sur AI Studio for Girls.")}" target="_blank" rel="noopener" class="btn ghost sm" style="text-decoration:none">Aide WhatsApp</a></div>` : ""}
       <div class="kv"><span>Légal</span><span style="display:flex;gap:12px;font-size:13.5px"><a href="#/cgu" data-go="cgu">CGU</a> · <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a></span></div>
       <div class="kv"><span>Session</span><button class="btn ghost sm" data-act="logout">Se déconnecter</button></div>
