@@ -38,17 +38,22 @@ export const recordUsage = (row: UsageRow) => record(row);
 
 const GEMINI_URL = (model: string) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
-/** Appel REST brut à generateContent : pas de SDK, un fetch suffit et garde le même motif
-    que le reste du backend. Lève une Error au message lisible dans les journaux sur un refus
-    HTTP (clé invalide, quota, facturation absente), sans jamais retenter seul. */
-export async function geminiCall(model: string, body: unknown): Promise<any> {
-  const res = await fetch(GEMINI_URL(model), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`Gemini ${model} a refusé l'appel (${res.status}) : ${(await res.text().catch(() => "")).slice(0, 300)}`);
-  return res.json();
+/** Appel REST brut à generateContent avec retry sur indisponibilité temporaire (503 / 429). */
+export async function geminiCall(model: string, body: unknown, retries = 2): Promise<any> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const res = await fetch(GEMINI_URL(model), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return res.json();
+    const text = await res.text().catch(() => "");
+    if ((res.status === 503 || res.status === 429) && attempt < retries) {
+      await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+      continue;
+    }
+    throw new Error(`Gemini ${model} a refusé l'appel (${res.status}) : ${text.slice(0, 300)}`);
+  }
 }
 
 /** Conversion Zod vers JSON Schema, limitée aux formes que nous utilisons réellement. */

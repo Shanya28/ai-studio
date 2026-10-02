@@ -41,7 +41,7 @@ export function Pricing(): string {
   const cfg = state.pricingConfig;
   const period = state.checkout.period || "monthly";
   return `
-  <div class="nav"><a href="#" class="logo" data-go="landing"><b>AI Studio</b><span>for Girls</span></a>
+  <div class="nav"><a href="#" class="logo" data-go="landing"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="34" height="34"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></a>
     <nav class="nav-links"><a href="#" data-go="landing">Accueil</a></nav>
     <button class="btn sm" data-go="dashboard">Ouvrir mon studio</button></div>
   <section class="studios-sec">

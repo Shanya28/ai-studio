@@ -63,7 +63,7 @@ function heroPreview(studio: StudioId): string {
 
 export function Landing(): string {
   return `
-  <div class="nav"><a href="#" class="logo" data-go="landing"><b>AI Studio</b><span>for Girls</span></a>
+  <div class="nav"><a href="#" class="logo" data-go="landing"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="34" height="34"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></a>
     <nav class="nav-links"><a href="#studios">Studios</a><a href="#how-it-works">Comment ça marche</a><a href="#" data-go="pricing">Tarifs</a></nav>
     <button class="btn sm" data-go="dashboard">Ouvrir mon studio</button></div>
   <header class="hero">

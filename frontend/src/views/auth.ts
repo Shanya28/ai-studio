@@ -40,14 +40,14 @@ function forgotPanel(): string {
 export function Auth(): string {
   const a = state.auth;
   if (a.mode === "forgot") return `<div class="auth-wrap"><main class="auth-form">
-    <div class="logo" style="margin-bottom:26px"><b>AI Studio</b><span>for Girls</span></div>
+    <div class="logo" style="margin-bottom:26px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="AI Studio" width="44" height="44"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
     <h1 class="hi">Mot de passe oublié</h1>
     <p class="sub">On t'envoie un lien pour en choisir un nouveau.</p>
     ${forgotPanel()}
   </main>${authVisual()}</div>`;
 
   return `<div class="auth-wrap"><main class="auth-form">
-    <div class="logo" style="margin-bottom:26px"><b>AI Studio</b><span>for Girls</span></div>
+    <div class="logo" style="margin-bottom:26px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="AI Studio" width="44" height="44"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
     <h1 class="hi">${a.mode === "login" ? "Content de te revoir" : "Créer ton compte"}</h1>
     <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes projets." : "Un espace pour transformer tes idées en créations concrètes."}</p>
 

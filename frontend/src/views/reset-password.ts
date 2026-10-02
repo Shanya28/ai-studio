@@ -13,7 +13,7 @@ export function ResetPassword(): string {
     <p class="sub">Ton mot de passe a été changé. Tu peux te connecter avec le nouveau.</p>
     <button class="btn" style="margin-top:18px" data-go="auth">Se connecter</button></main></div>`;
   return `<div class="auth-wrap"><main class="auth-form">
-    <div class="logo" style="margin-bottom:26px"><b>AI Studio</b><span>for Girls</span></div>
+    <div class="logo" style="margin-bottom:26px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="AI Studio" width="44" height="44"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
     <h1 class="hi">Choisis un nouveau mot de passe</h1>
     <div class="field">
       <label for="rp-pass">Mot de passe</label>
