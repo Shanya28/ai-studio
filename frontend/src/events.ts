@@ -13,7 +13,7 @@ import { submitPublicRsvp } from "./views/public";
 import { submitInviteRsvp } from "./views/invite";
 import { submitResetPassword } from "./views/reset-password";
 import type { PaymentMethod, BoardNote } from "./types";
-import { PALETTES } from "./lib/palettes";
+import { PALETTES, DEFAULT_CEREMONY_TEMPS } from "./lib/palettes";
 import { cvContact, saveCvContact, type CvContact } from "./panels/tech";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
@@ -48,14 +48,22 @@ document.addEventListener("click", async e => {
       ...state.draft, studio, type: null, text: "", title: "",
       beautyStep: 0, beautyFocus: ["peau"], peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
       tempsMatin: null, tempsSoir: null, tempsCheveux: null, onglesForme: null, onglesEnvie: "", onglesPhoto: null, beautyDelegated: [],
-      techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, date: "",
+      techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, ceremonyTemps: [], date: "",
       budget: studio === "beauty" ? 25000 : state.draft.budget,
     };
     return go("create");
   }
   if ((n = el("[data-hero]"))) { state.hero = n.dataset.hero as any; state.heroLock = true; return renderFn(); }
   if ((n = el("[data-pm]"))) { state.checkout.method = n.dataset.pm as PaymentMethod; return renderFn(); }
-  if ((n = el("[data-type]"))) { state.draft.type = n.dataset.type!; return renderFn(); }
+  if ((n = el("[data-type]"))) { state.draft.type = n.dataset.type!; state.draft.ceremonyTemps = []; return renderFn(); }
+  if ((n = el("[data-ctemps]"))) {
+    // Première touche : on part des temps par défaut de la cérémonie, déjà cochés à l'écran.
+    const d = state.draft, id = n.dataset.ctemps!;
+    const cur = d.ceremonyTemps.length ? d.ceremonyTemps : DEFAULT_CEREMONY_TEMPS[d.type ?? ""] ?? [];
+    const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+    if (!next.length) return toast("Garde au moins un temps");
+    d.ceremonyTemps = next; return renderFn();
+  }
   if ((n = el("[data-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.dna ? null : n.dataset.dna!; return renderFn(); }
   if ((n = el("[data-wiz]"))) {
     const field = n.dataset.wiz! as keyof typeof state.draft, val = n.dataset.wizValue!;
@@ -190,6 +198,11 @@ document.addEventListener("click", async e => {
   }
   if ((n = el("[data-print]"))) { printDoc(n.dataset.print!); return; }
   if ((n = el("[data-ai]"))) { const f = $("#ai-in") as HTMLInputElement | null; if (f) f.value = n.dataset.ai!; return sendAI(); }
+  if ((n = el("[data-cotis-del]"))) {
+    if (!p?.ceremony) return;
+    const id = n.dataset.cotisDel;
+    return patchCeremony(p, { cotisations: p.ceremony.cotisations.filter(c => c.id !== id) }, "Ligne retirée");
+  }
   if ((n = el("[data-next-create]"))) {
     if (!p) return;
     try {
@@ -267,10 +280,22 @@ document.addEventListener("click", async e => {
       return renderFn();
     }
     if (a === "preview") { state.rsvpDone = false; return go("public"); }
+    if (a === "share-whatsapp" || a === "share-link") {
+      if (!p) return;
+      const slug = (p.link || "").replace(/^i\//, "");
+      const url = `${location.origin}${location.pathname}#/i/${slug}`;
+      const text = `Coucou ! Tu es invitée à : ${p.title} ✨\nDécouvre ton invitation et confirme ta présence ici : ${url}`;
+      if (a === "share-link" && (navigator as any).share) {
+        (navigator as any).share({ title: p.title, text: `Tu es invitée à : ${p.title}`, url }).catch(() => {});
+        return;
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+      return;
+    }
     if (a === "copy-link") {
       const slug = (p!.link || "").replace(/^i\//, "");
       navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/i/${slug}`);
-      return toast("Lien copié, envoie-le sur WhatsApp");
+      return toast("Lien copié dans le presse-papier");
     }
     if (a === "simulate") {
       if (!p) return;
@@ -325,6 +350,14 @@ document.addEventListener("click", async e => {
         busy: false, error: null,
       };
       return go("checkout");
+    }
+    if (a === "cotis-add") {
+      if (!p?.ceremony) return;
+      const name = ($("#cotis-name") as HTMLInputElement | null)?.value.trim() || "";
+      if (!name) return toast("Écris le nom de la personne");
+      const num = (id: string) => Math.max(0, Number(($(id) as HTMLInputElement | null)?.value) || 0);
+      const cotisations = [...p.ceremony.cotisations, { id: Math.random().toString(36).slice(2, 10), name, promised: num("#cotis-promised"), given: num("#cotis-given") }];
+      return patchCeremony(p, { cotisations }, "Cotisation ajoutée");
     }
     if (a === "unlock-project") {
       if (!p) return;
@@ -410,6 +443,14 @@ document.addEventListener("click", async e => {
   }
 });
 
+/** Cérémonie : chaque clé envoyée remplace la précédente en entier, le serveur normalise et
+    recalcule (backend/src/domain/ceremony.ts). */
+async function patchCeremony(p: Project, ceremony: Record<string, unknown>, ok?: string): Promise<void> {
+  try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { ceremony } })); if (ok) toast(ok); }
+  catch (err: any) { toast(err.message); }
+  renderFn();
+}
+
 document.addEventListener("change", async e => {
   const p = cur();
   const target = e.target as HTMLElement;
@@ -468,6 +509,30 @@ document.addEventListener("change", async e => {
     try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes } })); }
     catch (err: any) { toast(err.message); }
     return;
+  }
+  const cer = p?.ceremony;
+  const td = target.closest("[data-temps-date],[data-temps-time]") as HTMLInputElement | null;
+  if (td && p && cer) {
+    const kind = td.dataset.tempsDate ?? td.dataset.tempsTime!, field = td.dataset.tempsDate ? "date" : "time";
+    const temps = cer.temps.map(t => t.kind === kind ? { ...t, [field]: td.value || null } : t);
+    return patchCeremony(p, { temps }, "Enregistré");
+  }
+  const pg = target.closest("[data-pagne]") as HTMLInputElement | null;
+  if (pg && p && cer) {
+    const n = Math.round(Number(pg.value));
+    return patchCeremony(p, { pagne: { ...cer.pagne, [pg.dataset.pagne!]: pg.value.trim() && n > 0 ? n : null } });
+  }
+  const ct = target.closest("[data-cotis]") as HTMLInputElement | null;
+  if (ct && p && cer) {
+    const id = ct.dataset.cotis!, field = ct.dataset.cotisField as "promised" | "given";
+    const cotisations = cer.cotisations.map(c => c.id === id ? { ...c, [field]: Math.max(0, Number(ct.value) || 0) } : c);
+    return patchCeremony(p, { cotisations });
+  }
+  const as = target.closest("[data-assign]") as HTMLInputElement | null;
+  if (as && p && cer) {
+    const assignees = { ...cer.assignees };
+    if (as.value.trim()) assignees[as.dataset.assign!] = as.value.trim(); else delete assignees[as.dataset.assign!];
+    return patchCeremony(p, { assignees }, as.value.trim() ? `Tâches attribuées à ${as.value.trim()}` : "Rôle libéré");
   }
   const ge = target.closest("[data-guest-email]") as HTMLInputElement | null;
   if (ge && p) {

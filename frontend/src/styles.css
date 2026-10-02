@@ -185,23 +185,116 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
 .ac-3{left:168px;top:0;transform:rotate(9deg);z-index:3;width:110px}
 .ac-4{left:250px;top:58px;transform:rotate(-4deg);z-index:4;width:110px}
 
-/* SHELL */
+/* SHELL & NAVIGATION */
 .shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.mobile-topbar{display:none}
+.mobile-bottom-bar{display:none}
+
 .side{border-right:1px solid var(--trait);padding:22px 16px;display:flex;flex-direction:column;gap:6px;background:#fff}
-/* min-width:0 sur les deux enfants de la grille : sans ça, un élément de largeur "auto" par
-   défaut (ici .side, dont le contenu ne tient pas sur une ligne une fois passé en rangée
-   horizontale) force toute la piste de grille, donc toute la page, plus large que l'écran,
-   au lieu de rester dans la colonne 1fr et de scroller lui-même via overflow-x. C'est ce qui
-   rendait tout "pas centré" sur téléphone : la page entière débordait vers la droite. */
-@media(max-width:860px){.shell{grid-template-columns:1fr}.side,.main{min-width:0}
-  .side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--trait);padding:12px;gap:4px;position:sticky;top:0;z-index:20}.side .logo,.side-foot{display:none}}
-.side .logo{margin-bottom:22px;padding:0 8px}
+.side .logo{margin-bottom:22px;padding:0 8px;cursor:pointer}
 .side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--gris);font-size:14.5px;text-decoration:none;white-space:nowrap}
 .side a:hover{background:var(--porcelaine);color:var(--encre)}
 .side a.on{background:var(--blush);color:var(--prune);font-weight:500}
 .side a[data-act="logout"]{margin-top:12px;padding-top:15px;border-top:1px solid var(--trait)}
 .side-foot{margin-top:auto;background:linear-gradient(150deg,#FBEFEA,#F1DED7);border-radius:14px;padding:14px;font-size:13px;color:var(--prune)}
+
 .main{padding:clamp(20px,3.4vw,40px) clamp(18px,3.4vw,44px) 70px;max-width:1180px}
+
+@media(max-width:860px){
+  .shell{display:block;min-height:100vh;width:100%}
+  .desktop-sidebar{display:none !important}
+  
+  /* Topbar mobile épurée */
+  .mobile-topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    position:sticky;
+    top:0;
+    z-index:40;
+    height:54px;
+    padding:0 16px;
+    background:rgba(252,248,246,.95);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--trait);
+  }
+  .mobile-topbar .logo{cursor:pointer}
+  .mobile-topbar .logo b{font-size:17.5px}
+  .mobile-topbar .logo span{font-size:13px;margin-left:6px}
+  .mobile-topbar-actions{display:flex;align-items:center;gap:10px}
+  .mobile-wa-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    background:#E8F8EE;
+    color:#1B9E4B;
+    border:1px solid rgba(27,158,75,.2);
+    transition:transform .15s;
+    text-decoration:none;
+  }
+  .mobile-wa-btn:active{transform:scale(.92)}
+
+  /* Main : padding bas pour ne jamais chevaucher la Bottom Bar */
+  .main{
+    padding:16px 14px calc(76px + env(safe-area-inset-bottom, 0px));
+    min-width:0;
+    max-width:100%;
+  }
+
+  /* Bottom Navigation Bar mobile */
+  .mobile-bottom-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-around;
+    position:fixed;
+    bottom:0;
+    left:0;
+    right:0;
+    z-index:90;
+    height:calc(60px + env(safe-area-inset-bottom, 0px));
+    padding-bottom:env(safe-area-inset-bottom, 0px);
+    background:rgba(255,255,255,.96);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    border-top:1px solid var(--trait);
+    box-shadow:0 -4px 20px rgba(58,42,45,.06);
+  }
+  .mob-tab{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    flex:1;
+    height:100%;
+    color:var(--gris);
+    text-decoration:none;
+    font-size:11px;
+    font-weight:500;
+    cursor:pointer;
+    background:none;
+    border:0;
+    padding:4px 0;
+    transition:color .15s, transform .1s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mob-tab svg{stroke:currentColor;transition:transform .15s, stroke .15s}
+  .mob-tab:active{transform:scale(.92)}
+  .mob-tab.on{color:var(--prune);font-weight:600}
+  .mob-tab.on svg{stroke:var(--bois-fonce);stroke-width:2.2}
+  .mob-tab.on::after{
+    content:"";
+    width:4px;
+    height:4px;
+    border-radius:50%;
+    background:var(--bois-fonce);
+    margin-top:-1px;
+  }
+}
 .topline{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
 .mir-card{background:linear-gradient(160deg,#fff,var(--porcelaine));border:1px solid var(--trait);border-radius:var(--r);padding:20px;margin-bottom:30px}
 .mir-card textarea{border-color:var(--trait)}
@@ -382,6 +475,8 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 .tile{border-radius:14px;position:relative;overflow:hidden}
 .tile.big{grid-column:span 2;grid-row:span 2}
 .tile .scene{width:100%;height:100%;display:block;object-fit:cover}
+.pagne-photo{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;margin-bottom:8px}
+.pagne-photo .scene{width:100%;height:100%;display:block;object-fit:cover}
 .tile b{position:absolute;left:10px;bottom:9px;color:#fff;font-size:12.5px;font-weight:500;text-shadow:0 1px 10px rgba(0,0,0,.5)}
 .inv-wrap{display:grid;grid-template-columns:1fr 300px;gap:18px}
 @media(max-width:900px){.inv-wrap{grid-template-columns:1fr}}

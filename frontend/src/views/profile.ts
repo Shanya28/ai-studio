@@ -1,5 +1,6 @@
 import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
+import { whatsappUrl } from "../lib/whatsapp";
 import { state, esc } from "../state";
 import { Side } from "./side";
 
@@ -38,6 +39,13 @@ export function Profile(): string {
       <div class="kv"><span>Taille d'événement</span><b>${d.guests} personnes</b></div></div>
 
     <button class="btn" style="margin-top:18px" id="pf-save">Enregistrer</button>
+
+    <div class="card" style="margin-top:28px"><h3>Compte & Paramètres</h3>
+      <div class="kv"><span>Mon offre</span><button class="btn ghost sm" data-go="subscription">${state.billing?.plan === "creator" ? "Créatrice (Actif)" : "Passer à Créatrice"}</button></div>
+      ${whatsappUrl() ? `<div class="kv"><span>Besoin d'aide ?</span><a href="${whatsappUrl("Bonjour, j'ai besoin d'aide sur AI Studio for Girls.")}" target="_blank" rel="noopener" class="btn ghost sm" style="text-decoration:none">Aide WhatsApp</a></div>` : ""}
+      <div class="kv"><span>Légal</span><span style="display:flex;gap:12px;font-size:13.5px"><a href="#/cgu" data-go="cgu">CGU</a> · <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a></span></div>
+      <div class="kv"><span>Session</span><button class="btn ghost sm" data-act="logout">Se déconnecter</button></div>
+    </div>
 
     <div class="card" style="margin-top:34px;border-color:#E7B9B9"><h3 style="color:#A6555E">Zone dangereuse</h3>
       ${!state.accountDelete.confirming ? `

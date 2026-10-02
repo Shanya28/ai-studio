@@ -1,13 +1,51 @@
-import { whatsappLink } from "../lib/whatsapp";
+import { whatsappLink, whatsappUrl } from "../lib/whatsapp";
+import { state } from "../state";
 
 export function Side(a: string): string {
   const it = (k: string, l: string) => `<a href="#" class="${a === k ? "on" : ""}" data-go="${k}">${l}</a>`;
-  return `<aside class="side"><div class="logo"><b>AI Studio</b><span>for Girls</span></div>
+  const wa = whatsappUrl("Bonjour, j'ai besoin d'aide sur AI Studio for Girls.");
+
+  const icons: Record<string, string> = {
+    dashboard: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20v-9.5Z"/><path d="M9 21v-7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v7"/></svg>`,
+    create: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.5 5.5L20 11l-4.5 4 1.5 6-5-3.5-5 3.5 1.5-6L4 11l5.5-2.5L12 3Z"/></svg>`,
+    projects: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4.5a2 2 0 0 1 1.4.6L12.5 6H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"/></svg>`,
+    assets: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3" ry="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`,
+    profile: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>`,
+  };
+
+  const mobTab = (k: string, label: string) => `
+    <button class="mob-tab ${a === k ? "on" : ""}" data-go="${k}">
+      ${icons[k]}
+      <span>${label}</span>
+    </button>`;
+
+  return `
+  <!-- HEADER MOBILE (en haut sur smartphone) -->
+  <header class="mobile-topbar">
+    <div class="logo" data-go="dashboard"><b>AI Studio</b><span>for Girls</span></div>
+    <div class="mobile-topbar-actions">
+      ${state.billing?.plan === "creator" ? '<span class="pill" style="font-size:11px">Créatrice</span>' : ""}
+      ${wa ? `<a href="${wa}" target="_blank" rel="noopener" class="mobile-wa-btn" title="Aide WhatsApp" aria-label="Aide sur WhatsApp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></a>` : ""}
+    </div>
+  </header>
+
+  <!-- SIDEBAR DESKTOP (à gauche sur grand écran) -->
+  <aside class="side desktop-sidebar"><div class="logo" data-go="dashboard"><b>AI Studio</b><span>for Girls</span></div>
     ${it("dashboard", "Accueil")}${it("create", "Studios")}${it("projects", "Mes projets")}
     ${it("assets", "Mes créations")}${it("profile", "Profil")}${it("subscription", "Abonnement")}
     ${whatsappLink("Aide sur WhatsApp", "Bonjour, j'ai besoin d'aide sur AI Studio for Girls.")}
     <a href="#" data-act="logout">Déconnexion</a>
     <div class="side-foot"><b style="font-family:Fraunces,serif;font-weight:400">Astuce</b><br>Ouvre le ✦ en haut d'un projet pour demander un changement en une phrase à l'assistant.</div>
     <div style="font-size:11.5px;color:var(--gris);padding:0 12px;display:flex;gap:10px;flex-wrap:wrap">
-      <a href="#/cgu" data-go="cgu" style="padding:0">CGU</a><a href="#/confidentialite" data-go="confidentialite" style="padding:0">Confidentialité</a></div></aside>`;
+      <a href="#/cgu" data-go="cgu" style="padding:0">CGU</a><a href="#/confidentialite" data-go="confidentialite" style="padding:0">Confidentialité</a></div></aside>
+
+  <!-- BOTTOM BAR MOBILE (en bas sur smartphone) -->
+  <nav class="mobile-bottom-bar" aria-label="Navigation mobile">
+    ${mobTab("dashboard", "Accueil")}
+    ${mobTab("create", "Studios")}
+    ${mobTab("projects", "Projets")}
+    ${mobTab("assets", "Créations")}
+    ${mobTab("profile", "Profil")}
+  </nav>`;
 }
+

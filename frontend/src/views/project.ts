@@ -1,5 +1,5 @@
 import type { Project as ProjectType } from "../types";
-import { PALETTES, fcfa, priceFcfa, BRAND_TYPES, GEN_MODULES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
+import { PALETTES, fcfa, priceFcfa, BRAND_TYPES, GEN_MODULES, CEREMONY_MODULES, CEREMONY_TYPES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
 import { invitationCard, logoCard } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
@@ -139,7 +139,7 @@ function nextStepPanel(p: ProjectType): string {
   // Même règle pour Tech : une entrée (entretien ou étude de cas) ne génère jamais les
   // modules de l'autre.
   const relevant = ([k]: [string, string]) => (p.studio !== "beauty" && p.studio !== "tech") || p.modules[k] !== undefined || p.failed.includes(k);
-  const modules = GEN_MODULES[p.studio].filter(([k]) => k !== "images").filter(relevant);
+  const modules = (p.ceremony ? CEREMONY_MODULES : GEN_MODULES[p.studio]).filter(([k]) => k !== "images").filter(relevant);
   const isDone = (k: string) => p.modules[k] != null && !p.failed.includes(k);
   const done = modules.filter(([k]) => isDone(k));
   const next = modules.find(([k]) => !isDone(k));
@@ -159,7 +159,7 @@ export function Project(): string {
   const S = studioOf(p), Z = zonesOf(p);
   if (!Z.some(z => z[0] === state.tab)) state.tab = Z[0]![0]!;
   const meta = p.studio === "event"
-    ? [p.modules.theme?.name || p.title, `${p.guestList.filter(g => g.status === "Vient").length}/${p.guests ?? "?"} confirmées`, fcfa(p.budget), p.date ? new Date(p.date).toLocaleDateString("fr-FR") : "date à confirmer"]
+    ? [p.ceremony ? CEREMONY_TYPES.find(t => t.id === p.ceremony!.kind)?.label ?? "Cérémonie" : p.modules.theme?.name || p.title, `${p.guestList.filter(g => g.status === "Vient").length}/${p.guests ?? "?"} confirmées`, fcfa(p.budget), p.date ? new Date(p.date).toLocaleDateString("fr-FR") : "date à confirmer"]
     : p.studio === "brand"
       ? [(BRAND_TYPES.find(t => t.id === p.type) || { label: "" }).label, `${p.modules.products?.products?.length || p.teaser?.products.length || 0} pièces`, PALETTES[p.palette].name]
       // "Peau X" n'a rien à faire ici si "peau" n'est pas dans le focus choisi (voir
@@ -178,6 +178,7 @@ export function Project(): string {
   const sugg = p.studio === "brand" ? ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"]
     : p.studio === "beauty" ? ["Routine plus courte", "Look plus naturel", "Budget 15 000 FCFA"]
       : p.studio === "tech" ? (p.type === "etude-de-cas" ? ["Réécris le post LinkedIn", "Refais la version orale"] : p.type === "candidature" ? ["Réécris la lettre", "Réécris le CV"] : ["Refais les questions", "Propose d'autres exercices"])
+      : p.ceremony ? ["Donne plus à la réception", "Ajoute 20 invités", "Passe la palette en bordeaux"]
       : ["Je n'ai que 100 000 FCFA", "Ajoute 5 invitées", "Passe la palette en sauge"];
   const { desc } = heroSummary(p);
   return `<div class="shell">${Side("projects")}<main class="main">
@@ -187,7 +188,7 @@ export function Project(): string {
       <div class="p-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div></div>
       <div style="display:flex;gap:8px;align-items:center">
         <span style="text-align:center" title="Avancement de la checklist et des réponses reçues, différent de la progression de création plus bas"><span class="pct">${progress(p)}%</span><small style="display:block;font-size:10px;color:var(--gris);margin-top:-3px">Checklist</small></span>
-        ${p.access && !p.access.unlocked ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>` : p.studio === "event" ? `<button class="btn sm" data-act="copy-link">Partager le lien</button>` : `<button class="btn ghost sm" data-act="export">Exporter</button>`}
+        ${p.access && !p.access.unlocked ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>` : p.studio === "event" ? `<button class="btn sm" data-act="share-whatsapp" style="background:#25D366;color:#fff">Inviter WhatsApp</button>` : `<button class="btn ghost sm" data-act="export">Exporter</button>`}
         <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Demander un changement en une phrase">✦</button></div></div>
     ${Cover(p)}
     ${state.askOpen ? `<div class="ask"><span>✦</span>

@@ -5,6 +5,7 @@ import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
 import { state, esc, progress } from "../state";
 import { cardHead } from "../fx";
+import { CeremonyPanel } from "./ceremony";
 
 function chk(p: Project, k: string, l: string): string {
   return `<label class="check ${p.checked[k] ? "done" : ""}"><input type="checkbox" data-check="${esc(k)}" ${p.checked[k] ? "checked" : ""}><span>${esc(l)}</span></label>`;
@@ -22,6 +23,7 @@ function toDatetimeLocal(iso: string): string {
 
 export function Panel(p: Project): string {
   const z = state.tab, P = PALETTES[p.palette];
+  if (p.ceremony) { const own = CeremonyPanel(p); if (own != null) return own; }
   const yes = p.guestList.filter(g => g.status === "Vient").length, wait = p.guestList.filter(g => g.status === "Peut-être").length;
 
   if (z === "apercu") {
@@ -39,7 +41,9 @@ export function Panel(p: Project): string {
       <div class="card" style="grid-column:1/-1">${cardHead("Prochaines actions", "Les trois choses qui débloquent le reste.")}
         <div class="kv"><span>Envoyer le lien d'invitation</span><button class="btn rose sm" data-act="copy-link">Copier le lien</button></div>
         <div class="kv"><span>Voir la page que tes invitées reçoivent</span><button class="btn ghost sm" data-act="preview">Aperçu</button></div>
-        <div class="kv"><span>Faire les courses</span><button class="btn ghost sm" data-tab="logistique">Voir la liste</button></div></div></div>`;
+        ${p.ceremony ? `<div class="kv"><span>Poster l'appel à cotisation dans le groupe de la famille</span><button class="btn ghost sm" data-tab="cotisations">Voir le message</button></div>
+        <div class="kv"><span>Écrire qui tient chaque rôle</span><button class="btn ghost sm" data-tab="roles">Répartir</button></div>`
+        : `<div class="kv"><span>Faire les courses</span><button class="btn ghost sm" data-tab="logistique">Voir la liste</button></div>`}</div></div>`;
   }
 
   if (z === "vision") {
@@ -85,11 +89,14 @@ export function Panel(p: Project): string {
           <p class="note" style="margin:6px 0 0">${photoUrl(p, "invitation") ? "Photo de fond" : "Photo de fond non générée"} : <button class="btn ghost sm" data-regen-image="invitation">${photoUrl(p, "invitation") ? "Autre photo" : "Régénérer"}</button></p>
           <label>Couleurs</label><div class="styles">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[0]},${v.c[3]})"></button>`).join("")}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
+            <button class="btn sm" data-act="share-whatsapp" style="background:#25D366;color:#fff">Envoyer sur WhatsApp</button>
             <button class="btn rose sm" data-act="download-inv">Télécharger</button>
             <button class="btn ghost sm" data-act="copy-link">Copier le lien</button></div></div></div></div>
       ${H("Lien d'invitation", "une page web, pas un fichier à envoyer")}
       <div class="card">${cardHead("Ta page d'invitation", "Tes invitées répondent sans installer quoi que ce soit.")}
-        <div class="linkbox"><code>${location.origin}${location.pathname}#/i/${(p.link || "").replace(/^i\//, "")}</code><button class="btn sm" data-act="copy-link" style="margin-left:auto;flex:none">Copier</button></div>
+        <div class="linkbox"><code>${location.origin}${location.pathname}#/i/${(p.link || "").replace(/^i\//, "")}</code>
+          <button class="btn sm" data-act="share-whatsapp" style="background:#25D366;color:#fff;margin-left:auto;flex:none">WhatsApp</button>
+          <button class="btn ghost sm" data-act="copy-link" style="flex:none">Copier</button></div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost sm" data-act="preview">Voir la page</button>
           <button class="btn ghost sm" data-act="simulate">Simuler 3 réponses</button></div></div>
@@ -125,7 +132,7 @@ export function Panel(p: Project): string {
     const budget = p.modules.budget, shoppingList = p.modules.shoppingList, food = p.modules.food, timeline = p.modules.timeline;
     return `
       ${H("Budget", `réparti pour ${p.guests ?? "?"} personnes`)}
-      <div class="card">${cardHead(fcfa(p.budget), budget ? `Estimé ${fcfa(budget.estimated)} · dépensé ${fcfa(budget.spent)} · restant ${fcfa(budget.remaining)}` : "", ["budget-optimize", "budget-cut"])}
+      <div class="card">${cardHead(fcfa(p.budget), budget ? `Estimé ${fcfa(budget.estimated)} · dépensé ${fcfa(budget.spent)} · restant ${fcfa(budget.remaining)}` : "", [p.ceremony ? "temps-again" : "budget-optimize", "budget-cut"])}
         ${budget ? `<table class="table"><thead><tr><th>Catégorie</th><th>Prévu</th><th>Réel</th></tr></thead><tbody>
         ${budget.lines.map((l: any) => `<tr><td>${esc(l.cat)}</td><td class="money" style="text-align:right">${fcfa(l.est)}</td>
           <td style="text-align:right"><input class="spend" type="number" min="0" step="500" value="${l.real || ""}" data-spend="${esc(l.cat)}" placeholder="0"></td></tr>`).join("")}
@@ -138,9 +145,9 @@ export function Panel(p: Project): string {
       <div class="card">${cardHead("Ce qu'on mange", "Adapté au budget et au nombre.", ["food-eco"])}
         ${food ? `<div class="grid2">${food.sections.map((s: any) => `<div><h4 style="font-size:13px;color:var(--bois-fonce);margin-bottom:6px">${esc(s.name)}</h4>
           ${s.items.map((i: string) => `<div class="kv"><span>${esc(i)}</span></div>`).join("")}</div>`).join("")}</div>` : `<p class="note">Indisponible.</p>`}</div>
-      ${H("Planning", `arrivée à ${p.time || "18:00"}`)}
+      ${p.ceremony ? "" : `${H("Planning", `arrivée à ${p.time || "18:00"}`)}
       <div class="card">${cardHead("Déroulé", "Les horaires suivent l'heure d'arrivée.", ["sched-tight"])}
-        ${timeline ? `<div class="timeline">${timeline.map((s: any) => `<div class="tl"><b>${s.time}</b><span>${esc(s.label)}</span></div>`).join("")}</div>` : `<p class="note">Indisponible.</p>`}</div>`;
+        ${timeline ? `<div class="timeline">${timeline.map((s: any) => `<div class="tl"><b>${s.time}</b><span>${esc(s.label)}</span></div>`).join("")}</div>` : `<p class="note">Indisponible.</p>`}</div>`}`;
   }
 
   if (z === "jourj") {

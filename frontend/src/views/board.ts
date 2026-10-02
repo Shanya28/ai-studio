@@ -16,7 +16,7 @@ function creationTiles(p: ProjectType): string {
   if (p.studio === "brand") {
     const m = p.modules, logo = m.visual?.logo || "wordmark";
     return [
-      m.strategy ? `<div class="tile big txt"><b class="tile-lab">Positionnement</b><p>${esc(m.strategy.positioning || m.strategy.pitch || "")}</p></div>` : "",
+      m.strategy ? `<div class="tile big txt"><b class="tile-lab">Positionnement</b><p>${esc(m.strategy.positionnement || m.strategy.cible || "")}</p></div>` : "",
       `<div class="tile" style="background:#fff;display:grid;place-items:center">${logoCard(p.title, c, logo, 260, photoUrl(p, "brand"))}</div>`,
       m.packaging ? `<div class="tile">${photo(p, "packaging", `Packaging de ${p.title}`)}<b>Packaging</b></div>` : "",
       m.products?.products?.[0] ? `<div class="tile">${photo(p, "product", `Photo produit : ${m.products.products[0].name}`)}<b>${esc(m.products.products[0].name)}</b></div>` : "",
