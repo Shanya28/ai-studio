@@ -1,7 +1,7 @@
 import { generate, AiError } from "./client.js";
 import * as S from "./schemas.js";
 import { BRIEF_SYSTEM, briefUser } from "./prompts/brief.js";
-import { EVENT_PROMPTS } from "./prompts/event.js";
+import { EVENT_PROMPTS, CEREMONY_PROMPTS } from "./prompts/event.js";
 import { BRAND_PROMPTS } from "./prompts/brand.js";
 import { BEAUTY_PROMPTS } from "./prompts/beauty.js";
 import { TECH_PROMPTS, techContext } from "./prompts/tech.js";
@@ -19,6 +19,10 @@ import { parseNailShape, parseNailWish, nailShapeWords, type NailShape } from ".
 import { parsePhoto } from "../domain/imageInput.js";
 import { buildEveryDay, buildThisWeek } from "../domain/beautyPlanning.js";
 import { parseTechType, parseStudyTime, parseShortText, studyMinutes, numbersIn, buildRevisionPlan, buildPitchTiming, type StudyTime } from "../domain/techPrep.js";
+import {
+  parseCeremony, newCeremony, buildTemps, buildPagne, cotisationTotals, buildRoles, tempsBudgetCat,
+  CEREMONY_LABEL, TEMPS_LABEL, TEMPS_START, type Ceremony,
+} from "../domain/ceremony.js";
 
 export type Project = {
   id: string;
@@ -94,6 +98,12 @@ export type Project = {
   techEntreprise: string | null;
   techTemps: StudyTime | null;
   techCapture: string | null;
+  /** Cérémonie d'Event Studio (mariage, dot, baptême), null pour une fête ordinaire et hors
+      Event. Porte ce qui vient d'elle et pas du modèle (temps choisis et leurs dates, pagne,
+      cotisations, rôles attribués), hors de modules pour survivre aux régénérations. Décide
+      des modules générés (specsFor) et du prix du projet (domain/billing.ts). Absent sur les
+      anciens projets. */
+  ceremony?: Ceremony | null;
   /** Historique court (5 versions max) : un instantané des champs créatifs juste avant
       chaque régénération ou modification, pour pouvoir revenir en arrière. Pas une timeline
       figée en étapes inventées, seulement ce qui s'est réellement passé, dans l'ordre. */
@@ -112,11 +122,23 @@ export const readBrief = (text: string, userId?: string) =>
 const ctx = (p: Project) =>
   briefContext({ title: p.title, type: p.type, guests: p.guests, budget: p.budget, palette: p.palette, vibe: p.vibe, date: p.date, time: p.time, place: p.place, raw: p.raw, styleDNA: p.styleDNA });
 
+/** Cérémonie : le contexte commun, plus le type et les temps qu'elle a choisis. La ligne des
+    temps ne porte que leurs ids, sans autre texte : ai/mock.ts la relit telle quelle, et c'est
+    la liste exacte que le schéma des temps impose (buildTempsSchema). */
+const ceremonyCtx = (p: Project) => {
+  const c = p.ceremony!;
+  const when = c.temps.map((t) => `${TEMPS_LABEL[t.kind]} : ${t.date ?? p.date ?? "date à fixer"} à ${t.time ?? TEMPS_START[t.kind]}`).join(" ; ");
+  return `${ctx(p)}
+Cérémonie : ${CEREMONY_LABEL[c.kind]}.
+Temps de la cérémonie : ${c.temps.map((t) => t.kind).join(", ")}
+Dates prévues : ${when}.`;
+};
+
 /** Tech a son propre contexte (techContext) : invitées, budget et heure n'y ont pas de sens. */
 const userCtx = (p: Project) =>
   p.studio === "tech"
     ? techContext({ raw: p.raw, type: p.type, title: p.title, techPoste: p.techPoste, techEntreprise: p.techEntreprise, date: p.date, styleDNA: p.styleDNA })
-    : ctx(p);
+    : p.ceremony ? ceremonyCtx(p) : ctx(p);
 
 /** Les seuls chiffres qu'un texte Tech a le droit d'écrire sur elle : ceux qu'elle a écrits. */
 const techAllowedNumbers = (p: Project) => numbersIn([p.raw, p.title, p.techPoste ?? "", p.techEntreprise ?? ""].join(" "));
@@ -195,6 +217,21 @@ function specsFor(p: Project): ModuleSpec[] {
     { name: "packaging", schema: S.BrandPackagingSchema, system: BRAND_PROMPTS.packaging },
     { name: "social", schema: S.BrandSocialSchema, system: BRAND_PROMPTS.social, maxTokens: 2500 },
     { name: "launch", schema: S.BrandLaunchSchema, system: BRAND_PROMPTS.launch },
+  ];
+  // Cérémonie : les temps remplacent le budget et le déroulé uniques, les rôles de la famille
+  // remplacent la checklist, le pagne et les cotisations s'ajoutent.
+  if (p.ceremony) return [
+    { name: "theme", schema: S.ThemeSchema, system: EVENT_PROMPTS.theme },
+    { name: "mood", schema: S.MoodSchema, system: EVENT_PROMPTS.mood },
+    { name: "temps", schema: S.buildTempsSchema(p.ceremony.temps.map((t) => t.kind)), system: CEREMONY_PROMPTS.temps, maxTokens: 3500 },
+    { name: "pagne", schema: S.PagneSchema, system: CEREMONY_PROMPTS.pagne },
+    { name: "cotisations", schema: S.CotisationsSchema, system: CEREMONY_PROMPTS.cotisations, maxTokens: 2000 },
+    { name: "roles", schema: S.RolesSchema, system: CEREMONY_PROMPTS.roles, maxTokens: 3000 },
+    { name: "shopping", schema: S.ShoppingSchema, system: EVENT_PROMPTS.shopping, maxTokens: 2500 },
+    { name: "food", schema: S.FoodSchema, system: EVENT_PROMPTS.food },
+    { name: "playlist", schema: S.PlaylistSchema, system: EVENT_PROMPTS.playlist },
+    { name: "messages", schema: S.MessagesSchema, system: EVENT_PROMPTS.messages },
+    { name: "invitation", schema: S.InvitationSchema, system: EVENT_PROMPTS.invitation },
   ];
   return [
     { name: "theme", schema: S.ThemeSchema, system: EVENT_PROMPTS.theme },
@@ -428,10 +465,12 @@ export function derive(p: Project) {
     }
     if (m.shopping?.groups) m.shoppingList = buildShopping(m.shopping.groups, p.guests ?? 1);
     if (m.schedule?.steps) m.timeline = buildSchedule(p.time ?? "18:00", m.schedule.steps);
+    if (p.ceremony) deriveCeremony(p);
     if (!p.link) p.link = `i/${slugify(p.title)}-${p.id.slice(0, 5)}`;
     p.checkTotal =
       (m.checklist?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
-      (m.shoppingList ?? []).reduce((n: number, g: any) => n + g.items.length, 0);
+      (m.shoppingList ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
+      (m.rolesPlan?.roles ?? []).reduce((n: number, r: any) => n + r.tasks.length, 0);
   }
   if (p.studio === "brand") {
     if (m.names?.names?.length && p.title === "Ma marque") p.title = m.names.names[0].name;
@@ -463,6 +502,28 @@ export function derive(p: Project) {
   return p;
 }
 
+/** Cérémonie : enveloppes et postes de chaque temps, horaires, pagne, cotisations, rôles.
+    Le budget par temps est aussi posé à plat dans m.budget (« Réception · Boissons ») : la
+    table Budget, les dépenses réelles (PATCH spent) et l'assistant le lisent sans cas à part. */
+function deriveCeremony(p: Project) {
+  const m = p.modules, c = p.ceremony!;
+  if (m.temps?.temps) {
+    m.tempsPlan = buildTemps(m.temps.temps, c.temps, { budget: p.budget, date: p.date });
+    if (p.budget != null) {
+      const previous: BudgetLine[] = m.budget?.lines ?? [];
+      const lines: BudgetLine[] = m.tempsPlan.flatMap((t: ReturnType<typeof buildTemps>[number]) => t.lines.map((l) => {
+        const cat = tempsBudgetCat(t.label, l.cat);
+        return { cat, share: p.budget ? l.est / p.budget : 0, why: l.why, est: l.est, real: previous.find((x) => x.cat === cat)?.real ?? 0 };
+      }));
+      const ph = perHead(p.budget, p.guests ?? 1);
+      m.budget = { total: p.budget, lines, ...budgetTotals(lines, p.budget), perHead: ph, tier: tierOf(ph) };
+    }
+  }
+  if (m.pagne) m.pagnePlan = buildPagne(m.pagne, p.guests ?? 1, c.pagne, p.date);
+  m.cotisationTotals = cotisationTotals(c.cotisations, p.budget);
+  if (m.roles?.roles) m.rolesPlan = buildRoles(m.roles.roles, c.assignees, p.date);
+}
+
 /** Le projet tel qu'il existe avant tout module : le brief lu par le modèle, puis les choix
     explicites du wizard (overrides) qui l'emportent sur lui. */
 function newProject(userId: string, text: string, brief: S.Brief, overrides: Partial<Project>): Project {
@@ -490,6 +551,11 @@ function newProject(userId: string, text: string, brief: S.Brief, overrides: Par
   // Le type Tech décide des modules générés : jamais une valeur hors des trois entrées, qu'il
   // vienne du wizard ou du texte libre lu par le brief (« Make it real »).
   if (p.studio === "tech") p.type = parseTechType(p.type);
+  // La cérémonie se lit dans le type (wizard ou brief), jamais dans un objet envoyé tel quel
+  // par le client : elle décide du prix du projet.
+  const ceremonyKind = p.studio === "event" ? parseCeremony(p.type) : null;
+  p.ceremony = ceremonyKind ? newCeremony(ceremonyKind, o.ceremonyTemps) : null;
+  if (ceremonyKind) p.type = ceremonyKind;
   return p;
 }
 
@@ -581,6 +647,7 @@ export async function ask(p: Project, message: string) {
     studio: p.studio, title: p.title, guests: p.guests, budget: p.budget, palette: p.palette,
     categories: (p.modules.budget?.lines ?? []).map((l: any) => l.cat),
     invitation: p.modules.invitation?.template, logo: p.modules.visual?.logo,
+    ...(p.ceremony ? { ceremonie: CEREMONY_LABEL[p.ceremony.kind], temps: p.ceremony.temps.map((t) => TEMPS_LABEL[t.kind]) } : {}),
     modules: Object.keys(p.modules),
   };
   const out = await generate({
@@ -600,6 +667,20 @@ const OP_LABELS: Record<string, string> = {
 const labelForOps = (ops: S.PatchOp[]): string =>
   ops.length === 1 ? `Avant : ${OP_LABELS[ops[0]!.op] ?? "modification"}` : `Avant : ${ops.length} changements`;
 
+/** Cérémonie : « la réception » agrandit l'enveloppe d'un temps, « Réception · Boissons » ou
+    « Boissons » un poste dans son temps (dans tous les temps qui l'ont, pour le nom seul). */
+function scaleTemps(p: Project, cat: string, factor: number) {
+  const want = cat.toLowerCase().trim();
+  for (const t of p.modules.temps.temps as { kind: keyof typeof TEMPS_LABEL; share: number; lines: { cat: string; share: number }[] }[]) {
+    const label = TEMPS_LABEL[t.kind].toLowerCase();
+    if (want === label || want === t.kind) { t.share = Math.min(0.9, Math.max(0.05, t.share * factor)); continue; }
+    for (const l of t.lines) {
+      const full = tempsBudgetCat(TEMPS_LABEL[t.kind], l.cat).toLowerCase();
+      if (want === full || want === l.cat.toLowerCase()) l.share = Math.min(0.9, Math.max(0.01, l.share * factor));
+    }
+  }
+}
+
 export async function applyOps(p: Project, ops: S.PatchOp[]) {
   if (ops.length) snapshot(p, labelForOps(ops));
   for (const op of ops) {
@@ -617,6 +698,7 @@ export async function applyOps(p: Project, ops: S.PatchOp[]) {
       case "scaleCategory": {
         const line = p.modules.budgetSplit?.lines?.find((l: any) => l.cat.toLowerCase() === op.cat.toLowerCase());
         if (line) line.share = Math.max(0.01, line.share * op.factor);
+        if (p.modules.temps?.temps) scaleTemps(p, op.cat, op.factor);
         break;
       }
       case "scalePrices":

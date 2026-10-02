@@ -19,7 +19,7 @@ function summary(): { title: string; sub: string; price: string } {
     const price = c.amountFcfa ?? (c.projectStudio && cfg ? cfg.projectPrices[c.projectStudio] : null);
     return {
       title: c.projectTitle ? `« ${c.projectTitle} »` : "Projet",
-      sub: `Débloquer ce projet ${c.projectStudio === "brand" ? "Brand" : "Event"}`,
+      sub: c.projectStudio === "brand" ? "Débloquer ce projet Brand" : state.projects.find(x => x.id === c.projectId)?.ceremony ? "Débloquer cette cérémonie" : "Débloquer ce projet Event",
       price: price != null ? priceFcfa(price) : "",
     };
   }

@@ -18,10 +18,10 @@ const writeLimit = rateLimit(120, 60 * 1000);
     de n'afficher que les moyens de paiement réellement câblés (voir checkout.ts : en mode
     momo_manual, seul MTN MoMo est proposé, pas Moov Money ni carte). */
 billingRoutes.get("/config", asyncRoute(async (_req, res) => {
-  const { plans, projectPrices, freeFullProjects } = getPricingConfig();
+  const { plans, projectPrices, ceremonyPrice, freeFullProjects } = getPricingConfig();
   res.json({
     plans: plans.map((p) => ({ ...p, yearlySavingsFcfa: yearlySavingsFcfa(p), yearlySavingsPercent: yearlySavingsPercent(p) })),
-    projectPrices, freeFullProjects,
+    projectPrices, ceremonyPrice, freeFullProjects,
     paymentProvider,
   });
 }));
@@ -76,9 +76,9 @@ billingRoutes.post("/checkout", writeLimit, asyncRoute(async (req: AuthedRequest
     if (!project) return res.status(404).json({ error: "Projet introuvable" });
     const access = await accessFor(req.userId!, project);
     if (access.unlocked) return res.status(400).json({ error: "Ce projet est déjà débloqué" });
-    amountFcfa = projectPrice(project.studio);
+    amountFcfa = projectPrice(project.studio, !!project.ceremony);
     projectId = project.id;
-    description = `Projet ${project.studio === "event" ? "Event" : "Brand"} « ${project.title} »`;
+    description = `${project.ceremony ? "Cérémonie" : `Projet ${project.studio === "event" ? "Event" : "Brand"}`} « ${project.title} »`;
   }
 
   const payment = await store.createPayment({

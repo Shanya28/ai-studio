@@ -1,7 +1,7 @@
 import { createProject } from "../src/ai/orchestrator.js";
 import { aiMode } from "../src/env.js";
 import { CASES } from "./cases.js";
-import { budgetGuardrails, brandGuardrails, beautyGuardrails, techGuardrails, beautyCatalogGuardrails, quantityScalingGuardrail, toneHints, type GuardrailResult } from "./guardrails.js";
+import { budgetGuardrails, ceremonyGuardrails, pagneScalingGuardrail, brandGuardrails, beautyGuardrails, techGuardrails, beautyCatalogGuardrails, quantityScalingGuardrail, toneHints, type GuardrailResult } from "./guardrails.js";
 import { judge } from "./judge.js";
 
 function summarizeText(p: Awaited<ReturnType<typeof createProject>>): string {
@@ -41,8 +41,10 @@ async function main() {
 
     const results = c.studio === "brand" ? brandGuardrails(p) : c.studio === "beauty" ? beautyGuardrails(p) : c.studio === "tech" ? techGuardrails(p) : budgetGuardrails(p);
     if (c.studio === "event") {
-      const bigger = await createProject("eval", c.text, { guests: Math.max(30, (p.guests ?? 15) * 3) });
+      // Mêmes choix du wizard (type, temps de cérémonie), seul le nombre d'invitées change.
+      const bigger = await createProject("eval", c.text, { ...c.overrides, guests: Math.max(30, (p.guests ?? 15) * 3) });
       results.push(...quantityScalingGuardrail(p, bigger));
+      if (p.ceremony) results.push(...ceremonyGuardrails(p), ...pagneScalingGuardrail(p, bigger));
     }
     failures += report(results);
 

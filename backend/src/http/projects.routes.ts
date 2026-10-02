@@ -5,6 +5,7 @@ import { asyncRoute, auth, rateLimit, type AuthedRequest } from "./middleware.js
 import { createProject, createProjectStreaming, regenerate, ask, applyOps, derive, restoreVersion } from "../ai/orchestrator.js";
 import { PatchOpSchema } from "../ai/schemas.js";
 import { checkPhoto } from "../domain/imageInput.js";
+import { parseTemps, parsePagneOverrides, parseCotisations, parseAssignees } from "../domain/ceremony.js";
 import { getUsage, onUsage, AiError } from "../ai/client.js";
 import { accessFor, presentProject, serveProject, requireUnlocked } from "../billing/index.js";
 import type { ProjectAccess } from "../domain/billing.js";
@@ -127,6 +128,28 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       y: z.number().min(0).max(100),
       color: z.string().max(20),
     })).max(30).optional(),
+    /** Cérémonie (voir domain/ceremony.ts) : ce qu'elle saisit elle-même. Chaque clé présente
+        remplace la précédente en entier (même motif que guestList), normalisée par le domaine.
+        Les temps ne changent que de date ou d'heure : en ajouter ou en retirer changerait ce
+        que le modèle a réparti, c'est une nouvelle génération, pas une édition. */
+    ceremony: z.object({
+      temps: z.array(z.object({
+        kind: z.string().max(20),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+        time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide (HH:MM)").nullable(),
+      })).max(6).optional(),
+      pagne: z.object({
+        wearers: z.number().int().min(1).max(2000).nullable(),
+        piecePrice: z.number().int().min(500).max(1_000_000).nullable(),
+      }).optional(),
+      cotisations: z.array(z.object({
+        id: z.string().max(40).optional(),
+        name: z.string().min(1).max(60),
+        promised: z.number().min(0).max(100_000_000),
+        given: z.number().min(0).max(100_000_000),
+      })).max(200).optional(),
+      assignees: z.record(z.string().max(60)).optional(),
+    }).optional(),
   }).parse(req.body);
   for (const value of [body.onglesPhoto, body.techCapture]) {
     if (typeof value !== "string") continue;
@@ -157,6 +180,17 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     p.techCapture = body.techCapture ? body.techCapture.trim() : null;
     // Même règle que la photo de main : l'ancienne photo est retirée, pas relancée.
     if (p.modules.images) delete p.modules.images.mockup;
+  }
+  if (body.ceremony) {
+    if (!p.ceremony) return res.status(400).json({ error: "Ce projet n'est pas une cérémonie" });
+    const c = body.ceremony;
+    if (c.temps?.length) {
+      const edits = parseTemps(c.temps, p.ceremony.kind);
+      p.ceremony.temps = p.ceremony.temps.map((t) => edits.find((e) => e.kind === t.kind) ?? t);
+    }
+    if (c.pagne) p.ceremony.pagne = parsePagneOverrides(c.pagne);
+    if (c.cotisations) p.ceremony.cotisations = parseCotisations(c.cotisations);
+    if (c.assignees) p.ceremony.assignees = parseAssignees(c.assignees);
   }
   if (body.spent && p.modules.budget?.lines)
     for (const line of p.modules.budget.lines) if (body.spent[line.cat] != null) line.real = body.spent[line.cat]!;

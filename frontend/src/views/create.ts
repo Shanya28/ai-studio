@@ -1,9 +1,9 @@
 import { apiStream } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
-import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, TECH_COPY, STUDY_TIME_OPTIONS, GEN_MODULES, techModulesFor, DNA_STYLES, DNA_PALETTE, PALETTES } from "../lib/palettes";
+import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, TECH_COPY, STUDY_TIME_OPTIONS, GEN_MODULES, techModulesFor, eventModulesFor, DNA_STYLES, DNA_PALETTE, PALETTES, CEREMONY_TYPES, CEREMONY_TEMPS_OPTIONS, DEFAULT_CEREMONY_TEMPS, CEREMONY_COPY, isCeremonyType, priceFcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { photoPick } from "../lib/photo";
-import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn } from "../state";
+import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn, loadPricingConfig } from "../state";
 import { Side } from "./side";
 import { BeautyWizard } from "./createBeautyWizard";
 
@@ -48,6 +48,23 @@ function techFields(): string {
       <p class="sub" style="margin-top:8px;font-size:13px">Le planning est calculé jour par jour jusqu'à la veille de ton entretien, dans ce temps-là. Sans réponse, une heure par jour.</p></div>`;
 }
 
+/** Cérémonie : les temps qu'elle organise (chacun reçoit son déroulé et son enveloppe), et le
+    prix, annoncé avant de générer plutôt que découvert après. */
+function ceremonyFields(): string {
+  const d = state.draft;
+  const chosen = d.ceremonyTemps.length ? d.ceremonyTemps : DEFAULT_CEREMONY_TEMPS[d.type ?? ""] ?? [];
+  return `
+    <div class="field"><label>Les temps de la cérémonie</label>
+      <div class="chips">${CEREMONY_TEMPS_OPTIONS.map(o => `<button class="chip ${chosen.includes(o.id) ? "on" : ""}" data-ctemps="${o.id}">${o.label}</button>`).join("")}</div>
+      <p class="sub" style="margin-top:8px;font-size:13px">Chaque temps reçoit son déroulé et sa part du budget. Leurs dates se règlent ensuite, une par une, si elles ne tombent pas le même jour.</p></div>`;
+}
+
+function ceremonyPriceNote(): string {
+  loadPricingConfig();
+  const price = state.pricingConfig?.ceremonyPrice;
+  return `<p class="sub" style="margin-top:10px;font-size:13px">Une cérémonie se débloque à ${price ? priceFcfa(price) : "l'unité"} le projet, ou avec l'offre Créatrice. Tu vois le thème et le moodboard avant de payer.</p>`;
+}
+
 /* ---------- ONBOARDING ---------- */
 export function Create(): string {
   const d = state.draft;
@@ -59,18 +76,21 @@ export function Create(): string {
         <h3>${x.name}</h3><p>${x.desc}</p><span class="tail">Commencer</span></button>`).join("")}</div>
   </div></main></div>`;
   if (d.studio === "beauty") return BeautyWizard();
-  const tech = d.studio === "tech";
-  const C = tech && d.type ? { ...STUDIO_COPY.tech, ...TECH_COPY[d.type] } : STUDIO_COPY[d.studio];
+  const tech = d.studio === "tech", ceremony = d.studio === "event" && isCeremonyType(d.type);
+  const C = tech && d.type ? { ...STUDIO_COPY.tech, ...TECH_COPY[d.type] } : ceremony ? { ...STUDIO_COPY.event, ...CEREMONY_COPY } : STUDIO_COPY[d.studio];
   const types = d.studio === "event" ? EVENT_TYPES : d.studio === "brand" ? BRAND_TYPES : tech ? TECH_TYPES : BEAUTY_TYPES;
-  const kit = tech ? techModulesFor(d.type) : GEN_MODULES[d.studio];
+  const kit = tech ? techModulesFor(d.type) : d.studio === "event" ? eventModulesFor(d.type) : GEN_MODULES[d.studio];
+  const typeButton = (t: { id: string; label: string; hint: string }) => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
+      <b>${t.label}</b><small>${t.hint}</small></button>`;
   return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
     ${wizProgress(2)}
     <button class="chip" data-act="back-studio" style="margin-bottom:16px">‹ Changer de studio</button>
     <h1 class="hi">${C.h}</h1><p class="sub">${C.p}</p>
 
     <p class="wiz-sec">01 · Direction</p>
-    <div class="types">${types.map(t => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
-      <b>${t.label}</b><small>${t.hint}</small></button>`).join("")}</div>
+    <div class="types">${types.map(typeButton).join("")}</div>
+    ${d.studio === "event" ? `<p class="note" style="margin:14px 0 8px">Cérémonies en famille : temps, pagne commun, cotisations, rôles</p>
+    <div class="types">${CEREMONY_TYPES.map(typeButton).join("")}</div>` : ""}
 
     <p class="wiz-sec">02 · Creative DNA</p>
     <div class="kit-panel">
@@ -99,6 +119,7 @@ export function Create(): string {
         <div><label for="f-date">Date</label><input class="inp" id="f-date" type="date" value="${d.date}"></div>
         <div><label for="f-time">Heure</label><input class="inp" id="f-time" type="time" value="${d.time}"></div>` : ""}</div>
       ${tech ? techFields() : ""}
+      ${ceremony ? ceremonyFields() + ceremonyPriceNote() : ""}
       <button class="btn" id="go-generate" style="margin-top:18px">Rendre ça réel</button></div>
   </div></main></div>`;
 }
@@ -125,6 +146,7 @@ export async function runGeneration(text: string, overrides: Record<string, unkn
     go("project", zonesOf(project)[0]![0]);
     toast(project.studio === "brand" ? "Marque structurée, à toi de choisir le nom"
       : project.studio === "beauty" ? "Ton espace beauté est prêt"
+        : project.ceremony ? (project.access?.unlocked ? "Ta cérémonie est prête" : "Ta cérémonie est prête, découvre-la avant de la débloquer")
         : project.studio === "tech" ? (project.type === "etude-de-cas" ? "Ton étude de cas est prête" : project.type === "candidature" ? "Ton CV et ta lettre sont prêts" : "Ta préparation est prête")
           : "Projet créé, ton lien d'invitation est prêt");
   } catch (err: any) {
@@ -150,6 +172,7 @@ export async function submitCreate(): Promise<void> {
     if (d.place.trim()) overrides.place = d.place.trim();
     if (d.date) overrides.date = d.date;
     if (d.time) overrides.time = d.time;
+    if (isCeremonyType(d.type) && d.ceremonyTemps.length) overrides.ceremonyTemps = d.ceremonyTemps;
   }
   if (d.studio === "tech") {
     if (d.type === "etude-de-cas") {

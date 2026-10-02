@@ -17,10 +17,11 @@ export class ProjectLockedError extends Error {
 
 /** Position d'un projet parmi ceux du même studio de la même utilisatrice, par ordre de
     création. Pour un projet pas encore sauvegardé (création en cours), c'est le nombre de
-    projets existants du studio : il sera le suivant. */
+    projets existants du studio : il sera le suivant. Les cérémonies ne comptent pas : elles ne
+    sont jamais offertes, elles ne prennent donc pas la place de l'Event gratuit. */
 async function rankOf(userId: string, project: Pick<Project, "id" | "studio" | "createdAt">): Promise<number> {
   const siblings = (await store.listProjects(userId))
-    .filter((p) => p.studio === project.studio && p.id !== project.id)
+    .filter((p) => p.studio === project.studio && p.id !== project.id && !p.ceremony)
     .filter((p) => p.createdAt < project.createdAt || (p.createdAt === project.createdAt && p.id < project.id));
   return siblings.length;
 }
@@ -28,7 +29,7 @@ async function rankOf(userId: string, project: Pick<Project, "id" | "studio" | "
 export async function accessFor(userId: string, project: Project): Promise<ProjectAccess> {
   const premium = await isPremium(userId);
   const rank = premium ? 0 : await rankOf(userId, project);
-  return projectAccess({ studio: project.studio, rank, paid: !!project.paidAt, premium });
+  return projectAccess({ studio: project.studio, rank, paid: !!project.paidAt, premium, ceremony: !!project.ceremony });
 }
 
 /** Aperçu d'un projet verrouillé : la structure de ce qui est prêt (catégories, libellés,
@@ -49,6 +50,10 @@ export type ProjectTeaser = {
   captionsCount: number;
   launchPhases: string[];
   photos: number;
+  /** Cérémonie seulement : les temps, le nombre de rôles, et si le pagne est prêt. */
+  temps: string[];
+  rolesCount: number;
+  pagne: boolean;
 };
 export function teaserOf(project: Project): ProjectTeaser {
   const m = project.modules;
@@ -68,6 +73,9 @@ export function teaserOf(project: Project): ProjectTeaser {
     captionsCount: count(m.social?.captions),
     launchPhases: (m.launch?.groups ?? []).map((g: { group: string }) => g.group),
     photos: Object.values(m.images ?? {}).filter(Boolean).length,
+    temps: (m.tempsPlan ?? []).map((t: { label: string }) => t.label),
+    rolesCount: count(m.roles?.roles),
+    pagne: !!m.pagne,
   };
 }
 

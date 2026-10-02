@@ -43,6 +43,11 @@ export const FX: Record<string, FxDef> = {
   "acts-new": regenFx("Autres idées", "activities", "Nouvelles activités."),
   "msg-again": regenFx("Autres messages", "messages", "Messages renouvelés."),
   "check-again": regenFx("Autre checklist", "checklist", "Checklist renouvelée."),
+  /* Cérémonie : les chiffres saisis par elle (cotisations, prix du pagne, attributions) restent. */
+  "temps-again": regenFx("Autre répartition", "temps", "Temps, enveloppes et déroulés recalculés."),
+  "pagne-again": regenFx("Autre pagne", "pagne", "Nouveau pagne proposé."),
+  "cotis-again": regenFx("Autres messages", "cotisations", "Messages à la famille renouvelés."),
+  "roles-again": regenFx("Autres rôles", "roles", "Rôles renouvelés, attributions gardées pour les mêmes noms."),
 
   /* ----- Brand ----- */
   "brand-premium": opsFx("Monter en gamme", [{ op: "scalePrices", factor: 1.3 }], "Prix remontés de 30 %."),

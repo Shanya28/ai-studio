@@ -1,7 +1,7 @@
 import type { AppState, Project, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment } from "./types";
 import { api, authToken } from "./lib/api";
-import { STUDIOS, BRAND_TYPES, fcfa } from "./lib/palettes";
-import { ZONES, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE } from "./lib/zones";
+import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, fcfa } from "./lib/palettes";
+import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE } from "./lib/zones";
 
 const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin-paiements"]);
 
@@ -16,7 +16,7 @@ export const state: AppState = {
     peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
     onglesForme: null, onglesEnvie: "", onglesPhoto: null,
     beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],
-    techPoste: "", techEntreprise: "", techTemps: null, techCapture: null,
+    techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, ceremonyTemps: [],
   },
   pricingConfig: null, pricingLoading: false,
   billing: null, billingLoading: false,
@@ -175,7 +175,7 @@ const BEAUTY_ZONE_MODULE: Record<string, string | null> = {
 export const zonesOf = (p: Project) => {
   if (p.studio === "brand") return ZONES_BRAND;
   if (p.studio === "tech") return p.type === "candidature" ? ZONES_TECH_CANDIDATURE : p.type === "etude-de-cas" ? ZONES_TECH_CAS : ZONES_TECH_ENTRETIEN;
-  if (p.studio !== "beauty") return ZONES;
+  if (p.studio !== "beauty") return p.ceremony ? ZONES_CEREMONY : ZONES;
   return ZONES_BEAUTY.filter(([id]) => {
     const mod = BEAUTY_ZONE_MODULE[id];
     return !mod || Boolean((p.modules as any)[mod]);
@@ -203,6 +203,7 @@ export function subtitleOf(p: Project): string {
     return p.beautyFocus.includes("peau") ? `${pf.style} · peau ${pf.peau.toLowerCase()}` : pf.style;
   }
   const yes = p.guestList.filter(g => g.status === "Vient").length;
+  if (p.ceremony) return `${CEREMONY_TYPES.find(t => t.id === p.ceremony!.kind)?.label ?? "Cérémonie"} · ${yes}/${p.guests ?? "?"} confirmés · ${fcfa(p.budget)}`;
   return `${p.modules.theme ? p.modules.theme.name : p.title} · ${yes}/${p.guests ?? "?"} confirmées · ${fcfa(p.budget)}`;
 }
 

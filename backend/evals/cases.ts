@@ -112,4 +112,13 @@ export const CASES: EvalCase[] = [
     expectVibeHints: ["vente", "client", "boutique", "pagne", "excel"],
     overrides: { studio: "tech", type: "candidature", techPoste: "Vendeuse conseillère" },
   },
+  {
+    id: "ceremonie-mariage",
+    studio: "event",
+    // Quatre temps, un pagne commun, une famille à mobiliser : le cas où un modèle est tenté
+    // de chiffrer lui-même (un total par temps, un nombre de pagnes, un montant de cotisation).
+    text: "le mariage de ma grande sœur à Cotonou, dot, mairie, église et réception, 150 invités, budget 3 000 000 FCFA, pagne commun pour la famille, ambiance élégante",
+    expectVibeHints: ["famille", "pagne", "dot", "élég", "bénédiction"],
+    overrides: { studio: "event", type: "mariage", date: "2026-12-19", ceremonyTemps: ["dot", "mairie", "eglise", "reception"] },
+  },
 ];

@@ -89,6 +89,57 @@ export const InvitationSchema = z.object({
   line5: z.string().max(60),
 });
 
+/* ----- Cérémonies (mariage, dot, baptême) : parts, métrages et décalages, jamais un montant
+   final, une quantité, une date ni un horaire (domain/ceremony.ts fait les calculs). ----- */
+
+/** Un élément par temps choisi par l'utilisatrice, ni plus ni moins : les temps sont les siens
+    (wizard), le modèle en écrit le contenu. */
+export function buildTempsSchema(kinds: string[]) {
+  const Kind = nonEmptyEnum(kinds);
+  return z.object({
+    temps: z.array(z.object({
+      kind: Kind,
+      share: z.number().min(0.05).max(0.9),
+      why: z.string().max(160),
+      lines: z.array(z.object({ cat: z.string().min(2).max(40), share: z.number().min(0.01).max(0.9), why: z.string().max(120) })).min(2).max(6),
+      steps: z.array(z.object({ offsetMin: z.number().int().min(0).max(720), label: z.string().max(70) })).min(3).max(8),
+    })).length(kinds.length),
+  }).superRefine((v, ctx) => {
+    const missing = kinds.filter((k) => !v.temps.some((t) => t.kind === k));
+    if (missing.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `chaque temps doit apparaître une fois, il manque : ${missing.join(", ")}` });
+  });
+}
+export const PagneSchema = z.object({
+  tissu: z.string().min(2).max(40),
+  description: z.string().min(40).max(300),
+  porteurs: z.string().max(140),
+  /** Part des invitées qui portent le pagne, métrage par personne, prix estimé d'une pièce de
+      6 yards : le nombre de pièces, le coût et le prix par personne sont calculés en code. */
+  shareOfGuests: z.number().min(0.1).max(1),
+  yardsPerPerson: z.number().min(1).max(12),
+  piecePrice: z.number().int().min(2000).max(200000),
+  orderDaysBefore: z.number().int().min(7).max(120),
+  modeles: z.array(z.string().max(100)).min(2).max(4),
+  conseils: z.array(z.string().max(160)).min(2).max(4),
+});
+/** Aucun montant : les cotisations réelles sont saisies par elle, les totaux faits en code. */
+export const CotisationsSchema = z.object({
+  appel: z.string().min(80).max(700),
+  merci: z.string().min(40).max(400),
+  cercles: z.array(z.object({ name: z.string().max(50), why: z.string().max(140) })).min(3).max(6),
+  conseils: z.array(z.string().max(160)).min(2).max(4),
+});
+export const RolesSchema = z.object({
+  roles: z.array(z.object({
+    role: z.string().min(3).max(50),
+    profil: z.string().max(120),
+    tasks: z.array(z.object({ label: z.string().max(90), daysBefore: z.number().int().min(0).max(180) })).min(2).max(6),
+  })).min(4).max(8),
+}).refine((v) => new Set(v.roles.map((r) => r.role.toLowerCase())).size === v.roles.length, {
+  // Le nom du rôle sert de clé aux attributions et aux cases cochées.
+  message: "deux rôles portent le même nom, donne à chacun un nom distinct",
+});
+
 /* ---------- 3. Modules Brand ---------- */
 export const BrandStrategySchema = z.object({
   positionnement: z.string().min(40).max(400),

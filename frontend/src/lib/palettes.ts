@@ -19,6 +19,24 @@ export const EVENT_TYPES: TypeDef[] = [
   { id: "other", label: "Autre chose", hint: "décris-le toi-même" },
 ];
 
+/** Cérémonies familiales : un projet à part (prix CEREMONY_PRICE côté serveur), miroir de
+    backend/src/domain/ceremony.ts CEREMONY_KINDS. */
+export const CEREMONY_TYPES: TypeDef[] = [
+  { id: "mariage", label: "Mariage", hint: "dot, mairie, église, réception" },
+  { id: "dot", label: "Dot", hint: "cérémonie traditionnelle" },
+  { id: "bapteme", label: "Baptême", hint: "église ou mosquée, réception" },
+];
+export const isCeremonyType = (type: string | null | undefined): boolean => CEREMONY_TYPES.some(t => t.id === type);
+/** Miroir de TEMPS_KINDS / DEFAULT_TEMPS (backend/src/domain/ceremony.ts), dans l'ordre du déroulé. */
+export const CEREMONY_TEMPS_OPTIONS: { id: string; label: string }[] = [
+  { id: "veillee", label: "Veillée" }, { id: "dot", label: "Dot" }, { id: "mairie", label: "Mairie" },
+  { id: "eglise", label: "Église" }, { id: "mosquee", label: "Mosquée" }, { id: "reception", label: "Réception" },
+];
+export const DEFAULT_CEREMONY_TEMPS: Record<string, string[]> = {
+  mariage: ["dot", "mairie", "eglise", "reception"], dot: ["dot", "reception"], bapteme: ["eglise", "reception"],
+};
+export const tempsLabel = (id: string): string => CEREMONY_TEMPS_OPTIONS.find(o => o.id === id)?.label ?? id;
+
 export const fcfa = (n: number | null | undefined): string =>
   new Intl.NumberFormat("fr-FR").format(Math.round((n || 0) / 500) * 500) + " FCFA";
 
@@ -150,6 +168,13 @@ export const STUDIO_COPY: Record<StudioId, StudioCopy> = {
   },
 };
 
+/** Texte du wizard pour une cérémonie : les invitées deviennent des invités, la famille entre. */
+export const CEREMONY_COPY: Omit<StudioCopy, "h" | "p"> = {
+  label: "Raconte-moi la cérémonie",
+  ph: "Ex : le mariage de ma grande sœur à Cotonou, la dot en novembre puis mairie, église et réception le 19 décembre, 150 invités, budget 3 000 000 FCFA, pagne commun pour la famille.",
+  chips: ["150 invités", "budget 3 000 000 FCFA", "pagne commun", "les deux familles", "ambiance élégante"],
+};
+
 export const TECH_COPY: Record<string, { label: string; ph: string; chips: string[] }> = {
   candidature: {
     label: "Ton parcours : études, expériences, langues, avec tes vraies dates",
@@ -194,6 +219,14 @@ export const GEN_MODULES: Record<StudioId, [string, string][]> = {
     ["cv", "CV"], ["lettre", "Lettre"], ["images", "Photos"],
   ],
 };
+
+/** Modules d'une cérémonie : voir backend orchestrator.ts, specsFor(). */
+export const CEREMONY_MODULES: [string, string][] = [
+  ["theme", "Thème"], ["mood", "Moodboard"], ["temps", "Les temps"], ["pagne", "Pagne"],
+  ["cotisations", "Cotisations"], ["roles", "Rôles"], ["shopping", "Courses"], ["food", "Menu"],
+  ["playlist", "Playlist"], ["messages", "Messages"], ["invitation", "Invitation"], ["images", "Photos"],
+];
+export const eventModulesFor = (type: string | null | undefined): [string, string][] => isCeremonyType(type) ? CEREMONY_MODULES : GEN_MODULES.event;
 
 /** Sous-ensemble de GEN_MODULES.tech réellement généré pour une entrée : voir backend
     orchestrator.ts, specsFor(). */

@@ -53,6 +53,35 @@ function eventLocked(p: Project, t: ProjectTeaser): string {
     ${cta(p, "Tout ça est déjà généré pour ta fête. Une invitation imprimée coûte 200 à 500 FCFA par invitée : ici, le projet complet avec sa page de réponse.")}`;
 }
 
+/** Cérémonie : le thème et la première photo du moodboard sont visibles, puis la structure de
+    ce qui est prêt (les temps, le pagne, les rôles) sans un montant ni un texte. */
+function ceremonyLocked(p: Project, t: ProjectTeaser): string {
+  const c = PALETTES[p.palette].c, mood = p.modules.mood?.tiles || [], theme = p.modules.theme;
+  return `
+    ${theme ? `${H(esc(theme.name), "le thème de ta cérémonie")}<div class="card"><p style="font-size:14.5px;margin:0">${esc(theme.concept)}</p></div>` : ""}
+    ${H("Moodboard", `${mood.length} vignettes, ${t.photos} photos générées`)}
+    <div class="card"><div class="mood">${mood.slice(0, 4).map((tile: any, i: number) =>
+      i === 0 ? `<div class="tile big">${photo(p, "mood0", `Moodboard de ${p.title}`, { regen: false })}<b>${esc(tile.label)}</b></div>` : lockedTile(tile.label, c)).join("")}</div></div>
+
+    ${H("Les temps", `${t.temps.length} temps, chacun avec son déroulé et son enveloppe`)}
+    <div class="card">${t.temps.map(x => `<div class="kv"><span>${esc(x)}</span><b>${blur(70)}</b></div>`).join("")}</div>
+
+    ${H("Pagne, cotisations, rôles", "ce qui fait tenir une cérémonie en famille")}
+    <div class="card">
+      <div class="kv"><span>Pagne commun : tissu, pièces à acheter, prix par personne</span><b>${t.pagne ? blur(90) : "indisponible"}</b></div>
+      <div class="kv"><span>Suivi des cotisations : promis, donné, reste</span><b>${blur(90)}</b></div>
+      <div class="kv"><span>Appel à cotisation et remerciement pour le groupe de la famille</span><b>${blur(120)}</b></div>
+      <div class="kv"><span>Rôles de la famille, checklist répartie par personne</span><b>${t.rolesCount} rôles</b></div></div>
+
+    ${H("Invitation, courses, menu", "comme pour toutes les fêtes")}
+    <div class="card">
+      <div class="kv"><span>Carte d'invitation et page de réponse</span><b>${blur(120)}</b></div>
+      <div class="kv"><span>Liste de courses</span><b>${t.shoppingGroups.reduce((n, g) => n + g.count, 0)} articles</b></div>
+      <div class="kv"><span>Menu</span><b>${t.foodSections.length} sections</b></div>
+      <div class="kv"><span>Musique</span><b>${t.playlistMoments.map(esc).join(" · ")}</b></div></div>
+    ${cta(p, "Tout est déjà préparé pour ta cérémonie. Une invitation avec page de réponse chez une freelance coûte 3 500 FCFA et plus, sans les temps, le pagne, les cotisations ni les rôles.")}`;
+}
+
 function brandLocked(p: Project, t: ProjectTeaser): string {
   const c = PALETTES[p.palette].c;
   return `
@@ -77,5 +106,5 @@ function brandLocked(p: Project, t: ProjectTeaser): string {
 export function LockedPanel(p: Project): string {
   const t = p.teaser;
   if (!t) return "";
-  return `<div class="locked-panel">${p.studio === "brand" ? brandLocked(p, t) : eventLocked(p, t)}</div>`;
+  return `<div class="locked-panel">${p.studio === "brand" ? brandLocked(p, t) : p.ceremony ? ceremonyLocked(p, t) : eventLocked(p, t)}</div>`;
 }

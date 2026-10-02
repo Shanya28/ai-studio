@@ -30,12 +30,19 @@ export const PLANS: PlanDef[] = [
   },
   {
     code: "creator", label: "Créatrice", priceMonthlyFcfa: 4900, priceYearlyFcfa: 49000,
-    features: ["Projets Event et Brand illimités", "Pages d'invitation sans mention", "Toutes les photos régénérables à volonté", "Accès complet à tous les studios"],
+    features: ["Projets Event, cérémonies et Brand illimités", "Pages d'invitation sans mention", "Toutes les photos régénérables à volonté", "Accès complet à tous les studios"],
   },
 ];
 
 /** Prix d'un projet à l'unité, par studio. Beauty et Tech n'ont pas de prix : toujours gratuits. */
 export const PROJECT_PRICES: Record<StudioId, number | null> = { event: 1500, brand: 3000, beauty: null, tech: null };
+
+/** Cérémonie d'Event Studio (mariage, dot, baptême, voir domain/ceremony.ts) : un seul prix,
+    quelle que soit la cérémonie. Jamais comptée dans l'Event gratuit, et ne le consomme pas :
+    le premier projet Event offert reste une fête ordinaire (voir billing/access.ts, rankOf).
+    Repère : une invitation avec RSVP chez une freelance coûte 3 500 à 15 000 FCFA, sans les
+    temps, le pagne, les cotisations ni les rôles. */
+export const CEREMONY_PRICE = 3000;
 
 /** Nombre de projets complets offerts sans payer, par studio, dans l'ordre de création.
     Brand : 0 projet complet, mais l'aperçu (positionnement, noms) reste visible sur tous. */
@@ -51,7 +58,8 @@ export function planByCode(code: PlanCode): PlanDef {
   return p;
 }
 
-export function projectPrice(studio: StudioId): number {
+export function projectPrice(studio: StudioId, ceremony = false): number {
+  if (studio === "event" && ceremony) return CEREMONY_PRICE;
   const price = PROJECT_PRICES[studio];
   if (price == null) throw new Error(`Le studio ${studio} n'a pas de projet payant`);
   return price;
@@ -60,5 +68,5 @@ export function projectPrice(studio: StudioId): number {
 /** Point d'accès unique pour le frontend (GET /billing/config) : jamais les constantes brutes
     directement, pour garder un seul endroit à faire évoluer vers une vraie table plus tard. */
 export function getPricingConfig() {
-  return { plans: PLANS, projectPrices: PROJECT_PRICES, freeFullProjects: { event: FREE_FULL_PROJECTS.event, brand: FREE_FULL_PROJECTS.brand } };
+  return { plans: PLANS, projectPrices: PROJECT_PRICES, ceremonyPrice: CEREMONY_PRICE, freeFullProjects: { event: FREE_FULL_PROJECTS.event, brand: FREE_FULL_PROJECTS.brand } };
 }

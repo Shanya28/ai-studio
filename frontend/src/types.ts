@@ -65,6 +65,9 @@ export interface Project {
   techTemps?: string | null;
   /** Capture d'écran de son projet (étude de cas), mêmes bornes que onglesPhoto. */
   techCapture?: string | null;
+  /** Cérémonie (mariage, dot, baptême) d'Event Studio, null ou absent pour une fête ordinaire.
+      Tout ce qu'elle saisit elle-même : voir backend/src/domain/ceremony.ts. */
+  ceremony?: Ceremony | null;
   /** 5 dernières versions, la plus récente en tête. Voir backend/src/ai/orchestrator.ts. */
   history: ProjectVersion[];
   /** Décidé par le serveur (backend/src/domain/billing.ts, projectAccess) et joint à chaque
@@ -76,6 +79,18 @@ export interface Project {
   teaser?: ProjectTeaser;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CeremonyTemps { kind: string; date: string | null; time: string | null; }
+export interface Cotisation { id: string; name: string; promised: number; given: number; }
+export interface Ceremony {
+  kind: "mariage" | "dot" | "bapteme";
+  temps: CeremonyTemps[];
+  /** null = estimation du modèle, sinon le chiffre qu'elle a saisi. */
+  pagne: { wearers: number | null; piecePrice: number | null };
+  cotisations: Cotisation[];
+  /** Nom du rôle → personne qui le tient. */
+  assignees: Record<string, string>;
 }
 
 export interface ProjectVersion {
@@ -145,6 +160,8 @@ export interface DraftState {
   techEntreprise: string;
   techTemps: string | null;
   techCapture: string | null;
+  /** Cérémonie : les temps cochés (ids de CEREMONY_TEMPS_OPTIONS). Vide = ceux par défaut. */
+  ceremonyTemps: string[];
   /** Catégories choisies à l'étape "Sur quoi veux-tu travailler ?" (sous-ensemble de
       "peau"/"cheveux"/"levres"/"dents"/"corps"/"ongles"/"bien-etre"). Jamais vide
       (["peau"] par défaut) : seuls les modules correspondants sont générés côté serveur. */
@@ -205,6 +222,9 @@ export interface ProjectTeaser {
   captionsCount: number;
   launchPhases: string[];
   photos: number;
+  temps: string[];
+  rolesCount: number;
+  pagne: boolean;
 }
 
 export interface ProjectAccess {
@@ -218,6 +238,8 @@ export interface PricingConfig {
   plans: PlanDef[];
   /** Prix d'un projet à l'unité par studio, null pour Beauty (toujours gratuit). */
   projectPrices: Record<StudioId, number | null>;
+  /** Prix d'une cérémonie (mariage, dot, baptême), jamais offerte. */
+  ceremonyPrice: number;
   /** Projets complets offerts sans payer, par studio (Event 1, Brand 0 : aperçu seulement). */
   freeFullProjects: { event: number; brand: number };
   /** "momo_manual" restreint le choix de moyen de paiement à MTN MoMo, voir views/checkout.ts. */

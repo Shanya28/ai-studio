@@ -107,6 +107,9 @@ const EVENT_TYPE_KEYWORDS: [string, RegExp][] = [
   ["grad", /graduation|dipl[ôo]me|fin d'[ée]tudes/i],
   ["dinner", /d[îi]ner|repas assis/i],
   ["girls", /entre filles|pyjama|soir[ée]e filles/i],
+  ["bapteme", /bapt[êe]me/i],
+  ["dot", /\bdot\b/i],
+  ["mariage", /(?<!anniversaire de )(?<!avant le )mariage/i],
   ["birthday", /anniversaire|ans\b/i],
 ];
 const detectEventType = (raw: string) => EVENT_TYPE_KEYWORDS.find(([, re]) => re.test(raw))?.[0] ?? "other";
@@ -129,6 +132,9 @@ const THEME_NAMES: Record<string, string[]> = {
   brunch: ["Matinée Pastel", "Table au Soleil", "Dimanche Lent"],
   grad: ["Chapitre Suivant", "Bravo à Moi", "Encre et Confettis"],
   dinner: ["Table de Velours", "Dîner Ambré", "Service Doux"],
+  mariage: ["Un Oui en Famille", "Deux Familles, Une Fête", "Le Grand Jour"],
+  dot: ["La Parole Donnée", "Au Nom des Familles", "Promesse Tenue"],
+  bapteme: ["Un Nom, Une Lumière", "Bienvenue Petit Cœur", "Premier Jour de Fête"],
   other: ["Studio Rose", "Soirée Signature", "Carte Blanche"],
 };
 const DRESS_BY_VIBE: [RegExp, string][] = [
@@ -277,7 +283,57 @@ const TECH_SKILLS: [RegExp, [string, number, string][]][] = [
 const TECH_SKILLS_DEFAULT: [string, number, string][] = [["Connaître le métier et la structure", 0.3, "Montrer que tu sais où tu mets les pieds"], ["Raconter ton parcours", 0.25, "Relier ce que tu as fait à ce poste"], ["Organisation et fiabilité", 0.25, "Ce que tout employeur cherche d'abord"], ["Travail en équipe", 0.2, "S'intégrer vite dans une équipe existante"]];
 const isTechJob = (poste: string | null) => /d[ée]v|front|back|web|logiciel|informatique|data|donn[ée]es|code|python|javascript|react/i.test(poste ?? "");
 
+/* ---------- Cérémonies : contenu par temps, relu dans la ligne « Temps de la cérémonie »
+   écrite par ceremonyCtx() (ai/orchestrator.ts). ---------- */
+const TEMPS_MOCK: Record<string, { share: number; why: string; lines: [string, number, string][]; steps: [number, string][] }> = {
+  veillee: { share: 0.1, why: "Une soirée en famille, surtout des boissons et un repas simple", lines: [["Repas", 0.5, "Un plat unique pour la famille proche"], ["Boissons", 0.3, "Sucreries et eau pour la soirée"], ["Musique", 0.2, "Une sono ou un groupe de chants"]], steps: [[0, "Arrivée de la famille"], [45, "Chants et prières"], [120, "Repas partagé"], [180, "Fin de la veillée"]] },
+  dot: { share: 0.3, why: "Les présents pour la belle-famille pèsent le plus lourd", lines: [["Présents de la dot", 0.45, "Pagnes, bijoux, boissons demandés par la famille"], ["Boissons", 0.25, "Sodabi, sucreries, eau pour les deux familles"], ["Repas", 0.2, "Un repas pour les délégations"], ["Imprévu", 0.1, "Une demande de dernière minute arrive toujours"]], steps: [[0, "Arrivée de la délégation du marié"], [20, "Présentation des familles par les porte-parole"], [60, "Remise et vérification de la dot"], [110, "Bénédiction des parents"], [140, "Repas des deux familles"]] },
+  mairie: { share: 0.08, why: "Une cérémonie courte, quelques frais et un rafraîchissement", lines: [["Frais d'état civil", 0.4, "Dossier et célébration"], ["Transport", 0.35, "Voitures du cortège"], ["Rafraîchissement", 0.25, "Boissons à la sortie"]], steps: [[0, "Arrivée des mariés et des témoins"], [30, "Célébration du mariage civil"], [60, "Signature des registres"], [75, "Photos sur les marches"]] },
+  eglise: { share: 0.15, why: "Décoration de l'église, chorale et quête", lines: [["Décoration", 0.4, "Fleurs et rubans sur les bancs"], ["Chorale", 0.3, "Les chants de la célébration"], ["Offrande et quête", 0.15, "Pour la paroisse"], ["Photos", 0.15, "Photographe pendant la messe"]], steps: [[0, "Accueil des invités"], [15, "Entrée des mariés"], [30, "Célébration"], [90, "Échange des consentements et des alliances"], [120, "Sortie sous les applaudissements"]] },
+  mosquee: { share: 0.12, why: "Une cérémonie sobre, surtout des dons et des boissons", lines: [["Dons", 0.4, "Pour la mosquée et les imams"], ["Boissons et collation", 0.35, "Pour l'assistance"], ["Transport", 0.25, "Déplacement des familles"]], steps: [[0, "Arrivée des familles"], [20, "Prières et bénédictions"], [60, "Annonce publique"], [80, "Collation"]] },
+  reception: { share: 0.45, why: "Le repas et la salle font l'essentiel du budget", lines: [["Traiteur", 0.4, "Le repas de tous les invités"], ["Salle et chaises", 0.2, "Location et bâches"], ["Boissons", 0.15, "Prévoir large"], ["Décoration", 0.1, "Table d'honneur et centres de table"], ["DJ et sono", 0.08, "La musique de la soirée"], ["Imprévu", 0.07, "Toujours prévu, toujours utilisé"]], steps: [[0, "Accueil des invités"], [45, "Entrée des mariés"], [75, "Discours des familles"], [105, "Repas"], [180, "Ouverture du bal"], [300, "Fin de la réception"]] },
+};
+const tempsOf = (user: string) => (user.match(/^Temps de la c[ée]r[ée]monie\s*:\s*(.+)$/m)?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
 const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
+  temps: (user) => ({
+    temps: tempsOf(user).map((kind) => {
+      const t = TEMPS_MOCK[kind] ?? TEMPS_MOCK.reception!;
+      return { kind, share: t.share, why: t.why, lines: t.lines.map(([cat, share, why]) => ({ cat, share, why })), steps: t.steps.map(([offsetMin, label]) => ({ offsetMin, label })) };
+    }),
+  }),
+  pagne: (user) => {
+    const { vibe } = parseCtx(user);
+    return {
+      tissu: /l[ée]gant|chic/i.test(vibe) ? "Bazin riche" : "Wax",
+      description: "Un fond ivoire traversé de grandes fleurs stylisées dans les couleurs de la palette, avec un fin liseré doré qui se voit sur les photos de groupe.",
+      porteurs: "La famille proche des deux côtés et les amies de la mariée",
+      shareOfGuests: 0.4, yardsPerPerson: 6, piecePrice: 18000, orderDaysBefore: 45,
+      modeles: ["Kaba ajusté avec manches ballon", "Ensemble jupe droite et haut péplum", "Chemise homme col officier", "Foulard assorti pour les aînées"],
+      conseils: ["Achète tout le métrage le même jour chez la même vendeuse : deux lots n'ont jamais tout à fait la même teinte", "Demande un échantillon pour la couturière avant de payer le reste"],
+    };
+  },
+  cotisations: () => ({
+    appel: "Chère famille, comme vous le savez, la cérémonie approche et nous voulons la préparer ensemble, dans la joie. Chacun peut participer selon ses moyens : envoyez-moi en privé le montant que vous pouvez promettre, je tiens une liste claire que je partagerai avec les responsables de la famille. Merci d'avance pour votre soutien.",
+    merci: "Merci à chacun pour sa participation. Grâce à vous, la cérémonie a été belle et digne de notre famille. Que Dieu vous le rende.",
+    cercles: [
+      { name: "Famille paternelle", why: "Les oncles et tantes qui portent traditionnellement la cérémonie" },
+      { name: "Famille maternelle", why: "Ils veulent aussi marquer leur présence" },
+      { name: "Frères, sœurs et cousins", why: "Souvent prêts à aider, même avec de petits montants" },
+      { name: "Amies proches", why: "Elles participent volontiers, surtout pour le pagne" },
+    ],
+    conseils: ["Note chaque promesse le jour même, avec la date", "Partage le point des cotisations aux responsables de la famille chaque semaine", "Remercie en privé chaque personne dès que son don arrive"],
+  }),
+  roles: () => ({
+    roles: [
+      { role: "Porte-parole de la famille", profil: "Un oncle respecté, à l'aise pour parler en public", tasks: [{ label: "Rencontrer le porte-parole de l'autre famille", daysBefore: 60 }, { label: "Préparer la liste de la dot avec les aînés", daysBefore: 45 }, { label: "Présenter la famille le jour de la cérémonie", daysBefore: 0 }] },
+      { role: "Trésorière des cotisations", profil: "Une tante organisée et de confiance", tasks: [{ label: "Poster l'appel à cotisation dans le groupe familial", daysBefore: 60 }, { label: "Faire le point des cotisations reçues", daysBefore: 14 }, { label: "Payer le solde du traiteur", daysBefore: 3 }] },
+      { role: "Responsable du pagne", profil: "Une cousine qui connaît les vendeuses de Dantokpa", tasks: [{ label: "Acheter tout le métrage du pagne", daysBefore: 45 }, { label: "Distribuer le pagne et encaisser les paiements", daysBefore: 30 }] },
+      { role: "Accueil des invités", profil: "Deux amies souriantes de la mariée", tasks: [{ label: "Préparer le plan de table", daysBefore: 7 }, { label: "Accueillir et placer les invités", daysBefore: 0 }] },
+      { role: "Cuisine et boissons", profil: "Une tante qui a déjà géré de grandes réceptions", tasks: [{ label: "Choisir et réserver le traiteur", daysBefore: 45 }, { label: "Acheter les boissons", daysBefore: 5 }, { label: "Surveiller le service", daysBefore: 0 }] },
+    ],
+  }),
+
   /* ----- Tech : chaque texte ne reprend que des chiffres de son propre texte, comme exigé
      par le schéma (honest, ai/schemas.ts) : c'est ce qui rend la maquette valide. ----- */
   skills: (user) => {

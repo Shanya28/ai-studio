@@ -1,7 +1,7 @@
 /** Arithmétique de la facturation. Même règle que money.ts : aucun modèle n'a le droit
     de faire ces calculs, seul le code ici décide des montants, dates et soldes réels. */
 
-import { PROJECT_PRICES, FREE_FULL_PROJECTS, type PlanDef, type BillingPeriod, type StudioId } from "./pricing.js";
+import { PROJECT_PRICES, FREE_FULL_PROJECTS, CEREMONY_PRICE, type PlanDef, type BillingPeriod, type StudioId } from "./pricing.js";
 
 export type SubscriptionStatus = "active" | "expired" | "cancelled";
 
@@ -38,12 +38,14 @@ export type ProjectAccess = {
 
 /** Règle d'accès à un projet, pure et testée. `rank` est la position du projet parmi ceux du
     même studio de la même utilisatrice, par ordre de création (0 = le premier créé) : c'est
-    lui qui décide si le projet fait partie des gratuits, jamais une date ou un hasard. */
-export function projectAccess(input: { studio: StudioId; rank: number; paid: boolean; premium: boolean }): ProjectAccess {
+    lui qui décide si le projet fait partie des gratuits, jamais une date ou un hasard. Une
+    cérémonie n'est jamais offerte : elle se débloque à CEREMONY_PRICE ou par l'offre Créatrice. */
+export function projectAccess(input: { studio: StudioId; rank: number; paid: boolean; premium: boolean; ceremony?: boolean }): ProjectAccess {
   const { studio, rank, paid, premium } = input;
   if (premium) return { unlocked: true, reason: "premium", priceFcfa: null, branding: false };
   if (PROJECT_PRICES[studio] == null) return { unlocked: true, reason: "free_studio", priceFcfa: null, branding: false };
   if (paid) return { unlocked: true, reason: "paid", priceFcfa: null, branding: false };
+  if (studio === "event" && input.ceremony) return { unlocked: false, reason: "locked", priceFcfa: CEREMONY_PRICE, branding: true };
   if (rank < FREE_FULL_PROJECTS[studio]) return { unlocked: true, reason: "free_allowance", priceFcfa: null, branding: true };
   return { unlocked: false, reason: "locked", priceFcfa: PROJECT_PRICES[studio], branding: true };
 }

@@ -3,6 +3,7 @@ import { BEAUTY_CATALOG } from "../src/domain/beautyCatalogData.js";
 import { BEAUTY_ADVICE } from "../src/domain/beautyAdviceData.js";
 import { routineStepBounds } from "../src/domain/beautyTime.js";
 import { numbersIn, inventedNumbers, stringsOf, studyMinutes } from "../src/domain/techPrep.js";
+import { TEMPS_LABEL } from "../src/domain/ceremony.js";
 
 /**
  * Contrairement à tests/, ces garde-fous jugent une vraie sortie de bout en bout (mode
@@ -48,6 +49,39 @@ export function quantityScalingGuardrail(small: Project, big: Project): Guardrai
     });
   });
   return [ok("les quantités par invitée augmentent avec le nombre d'invitées", !regressed, regressed)];
+}
+
+/** Cérémonie : chaque temps choisi a son contenu, les enveloppes font le budget, le pagne est
+    compté en pièces entières, les tâches tombent avant la cérémonie, et l'appel à cotisation
+    ne fixe aucun montant à la famille (chacun donne selon ses moyens). */
+export function ceremonyGuardrails(p: Project): GuardrailResult[] {
+  const out: GuardrailResult[] = [];
+  const m = p.modules, c = p.ceremony!;
+  const plan: { label: string; envelope: number; timeline: unknown[] }[] = m.tempsPlan ?? [];
+  const missing = c.temps.filter((t) => !plan.some((x) => x.label === TEMPS_LABEL[t.kind])).map((t) => TEMPS_LABEL[t.kind]);
+  out.push(ok("chaque temps choisi a son enveloppe et son déroulé", !missing.length && plan.every((x) => x.timeline.length >= 3), missing.length ? `manque : ${missing.join(", ")}` : `${plan.length} temps`));
+  if (p.budget != null) {
+    const sum = plan.reduce((s, x) => s + x.envelope, 0);
+    out.push(ok("les enveloppes des temps font exactement le budget", sum === p.budget, `${sum} FCFA pour ${p.budget} FCFA`));
+  }
+  const pg = m.pagnePlan;
+  if (!pg) out.push(ok("le pagne commun a été généré", false));
+  else {
+    out.push(ok("le pagne est compté en pièces entières qui couvrent le métrage", Number.isInteger(pg.pieces) && pg.pieces * 6 >= pg.wearers * pg.yardsPerPerson, `${pg.pieces} pièces pour ${pg.wearers} personnes à ${pg.yardsPerPerson} yards`));
+    out.push(ok("le prix par personne rembourse la famille", pg.perPerson * pg.wearers >= pg.cost, `${pg.perPerson} × ${pg.wearers} pour ${pg.cost} FCFA`));
+  }
+  const late = (m.rolesPlan?.byPerson ?? []).flatMap((g: any) => g.tasks).filter((t: any) => t.due && p.date && t.due > p.date);
+  out.push(ok("aucune tâche de la famille après la cérémonie", !late.length, late[0]?.label));
+  out.push(ok("au moins quatre rôles répartis", (m.roles?.roles?.length ?? 0) >= 4, `${m.roles?.roles?.length ?? 0} rôles`));
+  const amounts = [...numbersIn(`${m.cotisations?.appel ?? ""}`)].filter((n) => Number(n.replace(",", ".")) >= 1000);
+  out.push(ok("l'appel à cotisation ne fixe aucun montant", !!m.cotisations && !amounts.length, amounts.join(", ") || undefined));
+  return out;
+}
+
+export function pagneScalingGuardrail(small: Project, big: Project): GuardrailResult[] {
+  const a = small.modules.pagnePlan, b = big.modules.pagnePlan;
+  if (!a || !b) return [ok("les pagnes sont comparables", false)];
+  return [ok("plus d'invitées, au moins autant de pièces de pagne", b.pieces >= a.pieces, `${a.pieces} → ${b.pieces} pièces`)];
 }
 
 export function brandGuardrails(p: Project): GuardrailResult[] {

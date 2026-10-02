@@ -1,5 +1,5 @@
 import type { StudioId } from "../types";
-import { GEN_MODULES, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, beautyModulesFor, techModulesFor } from "../lib/palettes";
+import { GEN_MODULES, EVENT_TYPES, CEREMONY_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, beautyModulesFor, techModulesFor, eventModulesFor } from "../lib/palettes";
 import { state, esc } from "../state";
 import { Side } from "./side";
 
@@ -7,6 +7,7 @@ import { Side } from "./side";
     wizard (voir Project.beautyFocus côté serveur), jamais les dix systématiquement. */
 function modulesFor(studio: StudioId): [string, string][] {
   if (studio === "tech") return techModulesFor(state.draft.type);
+  if (studio === "event") return eventModulesFor(state.draft.type);
   return studio === "beauty" ? beautyModulesFor(state.draft.beautyFocus) : GEN_MODULES[studio];
 }
 
@@ -40,7 +41,7 @@ export function Generating(): string {
   const label = d.studio === "brand" ? (BRAND_TYPES.find(t => t.id === d.type) || ({} as any)).label
     : d.studio === "beauty" ? (BEAUTY_TYPES.find(t => t.id === d.type) || ({} as any)).label
     : d.studio === "tech" ? (TECH_TYPES.find(t => t.id === d.type) || ({} as any)).label
-      : (EVENT_TYPES.find(t => t.id === d.type) || ({} as any)).label;
+      : ([...EVENT_TYPES, ...CEREMONY_TYPES].find(t => t.id === d.type) || ({} as any)).label;
   const modules = modulesFor(studio);
   const done = modules.filter(([key]) => state.genStatus[key]).length;
 

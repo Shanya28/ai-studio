@@ -197,6 +197,12 @@ export function deskPrompt(poste: string | null, palette: string, what = "un ent
   return `Espace de travail pour préparer ${what}${poste ? ` de ${poste.toLowerCase()}` : ""} : ordinateur portable fermé, carnet fermé et stylo, tasse de thé, lumière douce du matin sur un bureau en bois clair. Couleurs dominantes : ${paletteWords(palette)}. ${STYLE}`;
 }
 
+/** Pagne commun d'une cérémonie : le tissu seul, plié et déroulé, pour le montrer à une
+    vendeuse ou à la famille. Le motif vient de la description du modèle. */
+export function pagnePrompt(pagne: { tissu: string; description: string }, palette: string): string {
+  return `Pièce de tissu ${pagne.tissu.toLowerCase()} pliée et en partie déroulée sur une table en bois clair, gros plan sur le motif : ${pagne.description} Lumière naturelle douce. Couleurs dominantes : ${paletteWords(palette)}. Photographie textile professionnelle.`;
+}
+
 /* ---------- Plan d'images d'un projet ---------- */
 
 /** `reference` : la photo de l'utilisatrice à donner au modèle en image d'entrée pour cette
@@ -220,6 +226,7 @@ export function imagePlan(p: Project): PlannedImage[] {
       });
     }
     if (m.theme) plan.push({ key: "invitation", prompt: invitationPrompt(m.theme, p.palette), size: "portrait" });
+    if (m.pagne) plan.push({ key: "pagne", prompt: pagnePrompt(m.pagne, p.palette), size: "square" });
   }
   if (p.studio === "brand") {
     const type = p.type ? BRAND_TYPE_WORDS[p.type] ?? null : null;
@@ -256,6 +263,7 @@ export const IMAGE_KEYS_BY_MODULE: Record<string, string[]> = {
   visual: ["brand"],
   looks: ["nail0", "nail1", "look"],
   story: ["mockup"],
+  pagne: ["pagne"],
 };
 
 /**

@@ -12,6 +12,7 @@ function studioTable(): string {
   const rows: [string, string, string, string][] = [
     ["Beauty Studio", "Complet : routines, looks, nail art, liste de produits", "", "Inclus"],
     ["Event Studio", `${cfg.freeFullProjects.event} projet complet, page d'invitation avec la mention « Créé avec AI Studio for Girls »`, `${priceFcfa(event)} le projet, sans mention`, "Illimité, sans mention"],
+    ["Cérémonies", "Aperçu : thème et moodboard", `${priceFcfa(cfg.ceremonyPrice)} le projet : mariage, dot ou baptême, avec temps, pagne, cotisations et rôles`, "Illimité, sans mention"],
     ["Brand Studio", "Aperçu : positionnement et noms", `${priceFcfa(brand)} le projet complet`, "Illimité"],
   ];
   return `<div class="card" style="margin:26px auto 0;max-width:900px;overflow:auto">
