@@ -192,32 +192,82 @@ type Cv = {
 type Lettre = { objet: string; salutation: string; paragraphes: string[]; formule: string; aCompleter: string[] };
 
 function cvDoc(cv: Cv, c: CvContact): string {
-  const sec = (title: string, body: string) => body ? `<section><h4>${title}</h4>${body}</section>` : "";
-  return `<article class="doc-page cv-doc" id="cv-doc">
-    <header><h2>${show("nom", c.nom, "Ton nom")}</h2><p class="doc-sub">${esc(cv.titre)}</p>
-      <p class="doc-contact">${show("tel", c.tel, "Ton téléphone")} · ${show("email", c.email, "Ton email")} · ${show("ville", c.ville, "Ta ville")}</p></header>
-    ${sec("Profil", `<p>${esc(cv.profil)}</p>`)}
-    ${sec("Expériences", cv.experiences.map(x => `<div class="doc-item"><div class="doc-row"><b>${esc(x.poste)}</b><span>${esc(x.periode)}</span></div>
-      ${x.structure ? `<small>${esc(x.structure)}</small>` : ""}<ul>${x.missions.map(m => `<li>${esc(m)}</li>`).join("")}</ul></div>`).join(""))}
-    ${sec("Formation", cv.formations.map(f => `<div class="doc-item"><div class="doc-row"><b>${esc(f.diplome)}</b><span>${esc(f.periode)}</span></div>
-      ${f.etablissement ? `<small>${esc(f.etablissement)}</small>` : ""}</div>`).join(""))}
-    ${sec("Compétences", `<p>${cv.competences.map(esc).join(" · ")}</p>`)}
-    ${sec("Langues", cv.langues.length ? `<p>${cv.langues.map(l => `${esc(l.langue)}${l.niveau ? ` (${esc(l.niveau.toLowerCase())})` : ""}`).join(" · ")}</p>` : "")}
-    ${sec("Activités", cv.extras.length ? `<ul>${cv.extras.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "")}
+  const sec = (title: string, body: string) => body ? `<section><h4 class="word-sec-title">${title}</h4>${body}</section>` : "";
+  return `<article class="doc-page cv-doc word-style" id="cv-doc">
+    <header class="word-cv-header">
+      <h2 class="word-name">${show("nom", c.nom, "Prénom NOM")}</h2>
+      <div class="word-job-title">${esc(cv.titre)}</div>
+      <div class="word-contact-bar">
+        <span>📞 ${show("tel", c.tel, "+229 XX XX XX XX")}</span>
+        <span class="sep">•</span>
+        <span>✉️ ${show("email", c.email, "email@domaine.com")}</span>
+        <span class="sep">•</span>
+        <span>📍 ${show("ville", c.ville, "Cotonou")}, Bénin</span>
+      </div>
+    </header>
+    ${sec("Profil Professionnel", `<p class="word-p">${esc(cv.profil)}</p>`)}
+    ${sec("Expériences Professionnelles", cv.experiences.map(x => `
+      <div class="doc-item">
+        <div class="doc-row"><span class="doc-poste">${esc(x.poste)}</span><span class="doc-date">${esc(x.periode)}</span></div>
+        ${x.structure ? `<div class="doc-structure">${esc(x.structure)}</div>` : ""}
+        <ul class="word-missions">${x.missions.map(m => `<li>${esc(m)}</li>`).join("")}</ul>
+      </div>`).join(""))}
+    ${sec("Formation & Diplômes", cv.formations.map(f => `
+      <div class="doc-item">
+        <div class="doc-row"><span class="doc-diplome">${esc(f.diplome)}</span><span class="doc-date">${esc(f.periode)}</span></div>
+        ${f.etablissement ? `<div class="doc-structure">${esc(f.etablissement)}</div>` : ""}
+      </div>`).join(""))}
+    ${sec("Compétences Clés", `<div class="word-skills-grid">${cv.competences.map(k => `<span class="word-skill-pill">${esc(k)}</span>`).join("")}</div>`)}
+    ${sec("Langues", cv.langues.length ? `<p class="word-p">${cv.langues.map(l => `<strong>${esc(l.langue)}</strong>${l.niveau ? ` (${esc(l.niveau.toLowerCase())})` : ""}`).join(" &nbsp;•&nbsp; ")}</p>` : "")}
+    ${sec("Centres d'Intérêt & Activités", cv.extras.length ? `<ul class="word-missions">${cv.extras.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "")}
   </article>`;
 }
 
 function lettreDoc(l: Lettre, c: CvContact, p: Project): string {
   const today = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  return `<article class="doc-page lettre-doc" id="lettre-doc">
-    <div class="doc-from">${show("nom", c.nom, "Ton nom")}<br>${show("tel", c.tel, "Ton téléphone")}<br>${show("email", c.email, "Ton email")}</div>
-    ${p.techEntreprise ? `<div class="doc-to">${esc(p.techEntreprise)}</div>` : ""}
-    <p class="doc-date">${show("ville", c.ville, "Ta ville")}, le ${today}</p>
-    <p><b>Objet : ${esc(l.objet)}</b></p>
-    <p>${esc(l.salutation)}</p>
-    ${l.paragraphes.map(x => `<p>${esc(x)}</p>`).join("")}
-    <p>${esc(l.formule)}</p>
-    <p class="doc-sign">${show("nom", c.nom, "Ton nom")}</p>
+  return `<article class="doc-page lettre-doc benin-style" id="lettre-doc">
+    <div class="lettre-top-grid">
+      <div class="lettre-from">
+        <div class="lettre-sender-name"><b>${show("nom", c.nom, "Prénom NOM")}</b></div>
+        <div class="lettre-sender-line">${esc(p.techPoste || "Candidate")}</div>
+        <div class="lettre-sender-line">Tél : ${show("tel", c.tel, "+229 XX XX XX XX")}</div>
+        <div class="lettre-sender-line">Email : ${show("email", c.email, "email@domaine.com")}</div>
+        <div class="lettre-sender-line">${show("ville", c.ville, "Cotonou")}, Bénin</div>
+      </div>
+      <div class="lettre-to">
+        <div class="lettre-dest-titre"><b>À l'attention de la Direction des Ressources Humaines</b></div>
+        <div class="lettre-dest-company">${p.techEntreprise ? `<b>${esc(p.techEntreprise)}</b>` : "Entreprise / Direction"}</div>
+        <div class="lettre-dest-city">Cotonou - BÉNIN</div>
+      </div>
+    </div>
+
+    <div class="lettre-date">
+      ${show("ville", c.ville, "Cotonou")}, le ${today}
+    </div>
+
+    <div class="lettre-objet">
+      <u><b>Objet : ${esc(l.objet.startsWith("Candidature") ? l.objet : `Candidature au poste de ${l.objet}`)}</b></u>
+      <div class="lettre-ref"><small style="font-weight:normal;color:var(--gris)">Réf : Candidature spontanée / Offre de recrutement</small></div>
+    </div>
+
+    <div class="lettre-salutation">
+      ${esc(l.salutation || "Monsieur le Directeur,")}
+    </div>
+
+    <div class="lettre-body">
+      ${l.paragraphes.map(x => `<p class="lettre-p">${esc(x)}</p>`).join("")}
+    </div>
+
+    <p class="lettre-formule">${esc(l.formule)}</p>
+
+    <div class="lettre-sign-block">
+      <div class="lettre-sign-title">La postulante,</div>
+      <div class="lettre-sign-name">${show("nom", c.nom, "Prénom NOM")}</div>
+    </div>
+
+    <div class="lettre-pj">
+      <b>P.J. :</b> Curriculum Vitae (CV)
+    </div>
   </article>`;
 }
 
@@ -234,8 +284,10 @@ function application(p: Project): string {
     return `
     ${H("Lettre de motivation", p.techPoste ? esc(p.techPoste) : "prête à envoyer")}
     ${contactCard(c)}
-    <div class="card" style="margin-bottom:14px">${cardHead("Ta lettre", "Relis-la et mets-la à ta voix : c'est toi qui la signes.", ["tech-lettre"])}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${printBtn("lettre-doc", "Télécharger en PDF")}
+    <div class="card" style="margin-bottom:14px">${cardHead("Ta lettre (Format Bénin)", "Mise en page selon les normes administratives et professionnelles au Bénin.", ["tech-lettre"])}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        ${printBtn("lettre-doc", "Télécharger en PDF")}
+        <button class="btn sm" data-export-word="lettre-doc" data-word-filename="Lettre_Motivation_${esc(c.nom || 'Candidat')}" style="background:#2B579A;border-color:#2B579A;color:#fff">📄 Télécharger pour Word (.doc)</button>
         <button class="btn ghost sm" data-copy="lettre-doc" data-copy-toast="Lettre copiée, colle-la dans ton email">Copier le texte</button>
         <button class="btn sm" data-share-msg="lettre-doc" style="background:#25D366;border-color:#25D366;color:#fff">Partager pour relecture (WhatsApp)</button></div></div>
     ${lettreDoc(l, c, p)}
@@ -247,8 +299,10 @@ function application(p: Project): string {
     ${H("Ton CV", p.techPoste ? esc(p.techPoste) : "prêt à envoyer")}
     <div class="tile" style="height:180px;margin-bottom:14px">${photo(p, "desk", `Espace de travail pour préparer ta candidature${p.techPoste ? ` de ${p.techPoste}` : ""}`)}<b>Ta candidature</b></div>
     ${contactCard(c)}
-    <div class="card" style="margin-bottom:14px">${cardHead("Ton CV", "Tout vient de ce que tu as écrit. Une date ou un lieu absent reste vide : je ne l'invente pas.", ["tech-cv"])}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${printBtn("cv-doc", "Télécharger en PDF")}
+    <div class="card" style="margin-bottom:14px">${cardHead("Ton CV (Format Word)", "Mise en page A4 professionnelle conforme aux modèles Microsoft Word.", ["tech-cv"])}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        ${printBtn("cv-doc", "Télécharger en PDF")}
+        <button class="btn sm" data-export-word="cv-doc" data-word-filename="CV_${esc(c.nom || 'Candidat')}" style="background:#2B579A;border-color:#2B579A;color:#fff">📄 Télécharger pour Word (.doc)</button>
         <button class="btn ghost sm" data-copy="cv-doc" data-copy-toast="CV copié">Copier le texte</button>
         <button class="btn sm" data-share-msg="cv-doc" style="background:#25D366;border-color:#25D366;color:#fff">Partager pour relecture (WhatsApp)</button></div></div>
     ${cvDoc(cv, c)}

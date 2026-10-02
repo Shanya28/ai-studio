@@ -4,7 +4,7 @@ import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, type PhotoField } from "./lib/photo";
 import { readPhotoFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
-import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadBillingState, loadAdminPending } from "./state";
+import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadBillingState, loadAdminPending, resetDraft } from "./state";
 import { runFx } from "./fx";
 import { submitAuth, submitForgotPassword } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
@@ -14,6 +14,7 @@ import { submitInviteRsvp } from "./views/invite";
 import { submitResetPassword } from "./views/reset-password";
 import type { PaymentMethod, BoardNote } from "./types";
 import { PALETTES, DEFAULT_CEREMONY_TEMPS, fcfa } from "./lib/palettes";
+import { exportToWord } from "./lib/wordExport";
 import { cvContact, saveCvContact, type CvContact } from "./panels/tech";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
@@ -40,7 +41,12 @@ document.addEventListener("click", async e => {
   const p = cur(), el = (t: string) => target.closest(t) as HTMLElement | null;
   let n: HTMLElement | null;
 
-  if ((n = el("[data-go]"))) { e.preventDefault(); return go(n.dataset.go!, n.dataset.go === "project" ? state.tab : undefined); }
+  if ((n = el("[data-go]"))) {
+    e.preventDefault();
+    const dest = n.dataset.go!;
+    if (dest === "create") resetDraft();
+    return go(dest, dest === "project" ? state.tab : undefined);
+  }
   if ((n = el("[data-open]"))) { state.current = n.dataset.open!; return go("project", n.dataset.tab || "apercu"); }
   if ((n = el("[data-studio]"))) {
     const studio = n.dataset.studio as any;
@@ -210,6 +216,10 @@ document.addEventListener("click", async e => {
     return toast(n.dataset.copyToast || "Copié, colle-le dans WhatsApp");
   }
   if ((n = el("[data-print]"))) { printDoc(n.dataset.print!); return; }
+  if ((n = el("[data-export-word]"))) {
+    exportToWord(n.dataset.exportWord!, n.dataset.wordFilename || "document");
+    return toast("Fichier Word (.doc) prêt et téléchargé !");
+  }
   if ((n = el("[data-ai]"))) { const f = $("#ai-in") as HTMLInputElement | null; if (f) f.value = n.dataset.ai!; return sendAI(); }
   if ((n = el("[data-cotis-del]"))) {
     if (!p?.ceremony) return;
@@ -284,10 +294,10 @@ document.addEventListener("click", async e => {
     }
     if (a === "ai-send") return sendAI();
     if (a === "toggle-ask") { state.askOpen = !state.askOpen; renderFn(); if (state.askOpen) ($("#ai-in") as HTMLInputElement | null)?.focus(); return; }
-    if (a === "back-studio") { state.draft = { ...state.draft, studio: null, type: null }; return renderFn(); }
+    if (a === "back-studio") { resetDraft(); return renderFn(); }
     if (a === "beauty-wizard-next") { state.draft.beautyStep = Math.min(stepsFor(state.draft.beautyFocus).length - 1, state.draft.beautyStep + 1); return renderFn(); }
     if (a === "beauty-wizard-back") {
-      if (state.draft.beautyStep === 0) { state.draft = { ...state.draft, studio: null, type: null }; return renderFn(); }
+      if (state.draft.beautyStep === 0) { resetDraft(); return renderFn(); }
       state.draft.beautyStep = Math.max(0, state.draft.beautyStep - 1);
       return renderFn();
     }

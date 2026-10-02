@@ -2,8 +2,17 @@
 // et un usage hors ligne basique. Ne touche jamais aux appels vers l'API (autre origine en
 // production, voir VITE_API_BASE dans lib/api.ts) : ceux-ci ne passent jamais par respondWith()
 // et suivent donc le chemin réseau normal du navigateur.
-const CACHE = "aistudio-shell-v1";
-const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "aistudio-shell-v2";
+const SHELL = [
+  "/",
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/favicon.png",
+  "/apple-touch-icon.png",
+  "/icons/logo-mark.png",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png"
+];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

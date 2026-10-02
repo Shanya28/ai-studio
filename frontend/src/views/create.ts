@@ -3,7 +3,7 @@ import type { Project, StreamEvent } from "../types";
 import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, TECH_COPY, STUDY_TIME_OPTIONS, GEN_MODULES, techModulesFor, eventModulesFor, DNA_STYLES, DNA_PALETTE, PALETTES, CEREMONY_TYPES, CEREMONY_TEMPS_OPTIONS, DEFAULT_CEREMONY_TEMPS, CEREMONY_COPY, isCeremonyType, priceFcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { photoPick } from "../lib/photo";
-import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn, loadPricingConfig } from "../state";
+import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn, loadPricingConfig, resetDraft } from "../state";
 import { Side } from "./side";
 import { BeautyWizard } from "./createBeautyWizard";
 
@@ -178,6 +178,7 @@ export async function runGeneration(text: string, overrides: Record<string, unkn
     const project = result.project;
     if (!project) throw new Error("La génération a échoué, réessaie");
     replaceProject(project); state.current = project.id;
+    resetDraft();
     go("project", zonesOf(project)[0]![0]);
     toast(project.studio === "brand" ? "Marque structurée, à toi de choisir le nom"
       : project.studio === "beauty" ? "Ton espace beauté est prêt"

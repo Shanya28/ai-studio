@@ -37,6 +37,19 @@ export const root = (): HTMLElement => document.getElementById("root")!;
 export const esc = (s: unknown): string => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
 export const cur = (): Project | undefined => state.projects.find(x => x.id === state.current);
 
+export function resetDraft(): void {
+  const prefs = (state.user?.prefs ?? {}) as Record<string, any>;
+  state.draft = {
+    studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000,
+    palette: prefs.palette ?? "rose-or", vibe: prefs.vibe ?? "Élégant", host: prefs.host ?? state.user?.name ?? "Shanya", styleDNA: prefs.styleDNA ?? null,
+    peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
+    onglesForme: null, onglesEnvie: "", onglesPhoto: null,
+    beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],
+    techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, ceremonyTemps: [],
+    ceremonyTresorierNom: "", ceremonyTresorierMomo: "", eventFormatLieu: null,
+  };
+}
+
 /** "il y a 2h", "hier", ou une date : jamais une horloge qui tourne, un texte recalculé
     à chaque rendu à partir d'une vraie date, pour rester honnête sur ce qui a changé. */
 export function relativeTime(iso: string): string {

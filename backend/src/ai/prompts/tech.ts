@@ -33,7 +33,15 @@ Les résultats ne reprennent que ce que son texte dit : si elle ne donne aucun r
   cv: base(`Tu écris son CV pour ce poste, en français, sobre et professionnel, prêt à mettre en page. Un titre (le poste visé ou son métier), un profil de deux à trois phrases qui relie son parcours réel au poste, ses expériences (stages, emplois, jobs, bénévolat qui compte comme une expérience), de la plus récente à la plus ancienne, avec deux à quatre missions chacune écrites avec un verbe d'action, ses formations, ses compétences, ses langues et, s'il y en a, ses activités à côté.
 Tu ne reprends que ce qu'elle a écrit : un poste, une structure, un diplôme, une langue ou une compétence absente de son texte n'apparaît pas. Tu peux reformuler une mission pour la rendre plus claire, jamais l'agrandir. periode reprend exactement les dates qu'elle a données ; si elle n'en a pas donné, periode est une chaîne vide. structure est vide si elle ne l'a pas nommée. N'écris ni nom, ni téléphone, ni email, ni adresse : elle les ajoute elle-même.
 Tout ce qui renforcerait le CV mais manque (des dates, le nom d'une structure, un résultat chiffré réel, une langue, un logiciel maîtrisé) va dans aCompleter, formulé comme une suggestion.`),
-  lettre: base(`Tu écris sa lettre de motivation pour ce poste, à la première personne, en français, sur un ton sincère et direct, sans formules creuses ni flatterie excessive. objet nomme le poste. salutation est « Madame, Monsieur, » sauf si son texte donne le nom du recruteur. Trois ou quatre paragraphes : pourquoi ce poste et cette structure, ce qu'elle apporte en s'appuyant sur une ou deux expériences réelles de son texte, ce qu'elle veut apprendre ou construire ici, puis la demande d'entretien. formule est la phrase de politesse finale, courte et courante.
+  lettre: base(`Tu écris sa lettre de motivation pour ce poste, à la première personne, en français, dans le format respectueux et rigoureux des correspondances professionnelles et administratives au Bénin et en Afrique de l'Ouest.
+objet commence par « Candidature au poste de [Intitulé du poste] ».
+salutation est « Monsieur le Directeur, » (ou « Madame, Monsieur, » si l'interlocuteur n'est pas précisé).
+Le corps compte quatre paragraphes soignés :
+1. Introduction et déclaration solennelle de candidature au poste visé au sein de l'entreprise ou structure.
+2. Adéquation du profil : diplômes, compétences et réalisations concrètes tirées de son texte réel.
+3. Valeur ajoutée : ce qu'elle apporte concrètement aux objectifs et au développement de la structure.
+4. Sollicitation d'un entretien pour exposer de vive voix ses motivations et ambitions.
+formule est une formule de politesse officielle et distinguée (ex: « Je vous prie d'agréer, Monsieur le Directeur, l'expression de ma considération distinguée. »).
 Si l'entreprise n'est pas précisée, la lettre reste valable pour toute structure du secteur, sans nom inventé. Ce qui rendrait la lettre plus forte mais manque (ce qui l'attire dans cette structure, une réalisation précise) va dans aCompleter.`),
 } as const;
 
