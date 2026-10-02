@@ -33,7 +33,11 @@ function interview(p: Project): string {
   if (z === "questions") {
     const qs = (m.questions?.questions ?? []) as { kind: string; question: string; piste: string }[];
     return `
-    <div class="card" style="margin-bottom:14px">${cardHead("Questions probables", "Les pistes partent de ton parcours. Quand une piste te demande de chercher un exemple, c'est qu'il manquait dans ce que tu as écrit : je n'en ai pas inventé.", ["tech-questions"])}</div>
+    <div class="card" style="margin-bottom:14px">${cardHead("Questions probables", "Les pistes partent de ton parcours. Quand une piste te demande de chercher un exemple, c'est qu'il manquait dans ce que tu as écrit : je n'en ai pas inventé.", ["tech-questions"])}
+      <div style="margin-top:10px">
+        <button class="btn ghost sm" data-act="copy-tech-questions">Copier toutes les questions</button>
+      </div>
+    </div>
     ${["parcours", "technique", "comportementale"].map(kind => {
       const list = qs.filter(q => q.kind === kind);
       if (!list.length) return "";
@@ -62,6 +66,10 @@ function interview(p: Project): string {
       : "Pas de date d'entretien : une semaine pour tout couvrir une fois.";
     return `
     ${H("Planning de révision", `${plan.days.length} jours · ${duration(plan.minutesPerDay)} par jour`)}
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <button class="btn sm" data-act="share-tech-planning" style="background:#25D366;border-color:#25D366;color:#fff">Partager mon planning sur WhatsApp</button>
+      <button class="btn ghost sm" data-act="copy-tech-planning">Copier le planning</button>
+    </div>
     <p class="note" style="margin:-4px 0 14px">${intro} Les compétences les plus importantes passent en premier.</p>
     <div class="grid2">${plan.days.map(d => `
       <div class="card ${d.date === today ? "tech-today" : ""}"><h3 style="font-size:16px;text-transform:capitalize">${esc(dayLabel(d.date))}${d.date === today ? ` <small class="note">aujourd'hui</small>` : ""}</h3>
@@ -103,7 +111,10 @@ function caseStudy(p: Project): string {
     <div class="card">${cardHead("« Parle-moi d'un projet dont tu es fière »", "Entraîne-toi à voix haute avec un minuteur : le temps de chaque partie est indiqué.", ["tech-pitch"])}
       <div class="timeline" id="pitch">${parts.map((x, i) => `<div class="tl"><b>${timing ? sec(timing.parts[i]?.seconds ?? 0) : ""}</b>
         <span><strong>${esc(x.label)}</strong><br>${esc(x.script)}</span></div>`).join("")}</div>
-      ${parts.length ? copyBtn("pitch") : ""}</div>`;
+      ${parts.length ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn ghost sm" data-copy="pitch" data-copy-toast="Pitch oral copié">Copier</button>
+        <button class="btn sm" data-share-msg="pitch" style="background:#25D366;border-color:#25D366;color:#fff">Partager sur WhatsApp</button>
+      </div>` : ""}</div>`;
   }
 
   if (z === "linkedin") {
@@ -111,7 +122,11 @@ function caseStudy(p: Project): string {
     return `
     ${H("LinkedIn", "prêt à publier")}
     <div class="card">${cardHead("Ton post", "Relis-le et mets-le à ta voix avant de publier.", ["tech-linkedin"])}
-      ${li ? `<div class="msg" id="li-post" style="white-space:pre-line">${esc(li.post)}\n\n${esc(li.hashtags.join(" "))}</div>${copyBtn("li-post", "Copié, colle-le dans LinkedIn")}` : `<p class="note">Indisponible pour le moment.</p>`}</div>
+      ${li ? `<div class="msg" id="li-post" style="white-space:pre-line">${esc(li.post)}\n\n${esc(li.hashtags.join(" "))}</div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn ghost sm" data-copy="li-post" data-copy-toast="Copié pour LinkedIn">Copier pour LinkedIn</button>
+        <button class="btn sm" data-share-msg="li-post" style="background:#25D366;border-color:#25D366;color:#fff">Partager sur WhatsApp</button>
+      </div>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
     ${hasPhoto(p, "mockup") ? `<div class="tile" style="height:240px;margin-top:14px">${photo(p, "mockup", `Ton projet ${m.story?.titre ?? ""} sur un écran`)}<b>Photo à joindre au post</b></div>` : ""}`;
   }
 
@@ -221,7 +236,8 @@ function application(p: Project): string {
     ${contactCard(c)}
     <div class="card" style="margin-bottom:14px">${cardHead("Ta lettre", "Relis-la et mets-la à ta voix : c'est toi qui la signes.", ["tech-lettre"])}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${printBtn("lettre-doc", "Télécharger en PDF")}
-        <button class="btn ghost sm" data-copy="lettre-doc" data-copy-toast="Lettre copiée, colle-la dans ton email">Copier le texte</button></div></div>
+        <button class="btn ghost sm" data-copy="lettre-doc" data-copy-toast="Lettre copiée, colle-la dans ton email">Copier le texte</button>
+        <button class="btn sm" data-share-msg="lettre-doc" style="background:#25D366;border-color:#25D366;color:#fff">Partager pour relecture (WhatsApp)</button></div></div>
     ${lettreDoc(l, c, p)}
     ${toComplete(p, "l", l.aCompleter)}`;
   }
@@ -232,7 +248,9 @@ function application(p: Project): string {
     <div class="tile" style="height:180px;margin-bottom:14px">${photo(p, "desk", `Espace de travail pour préparer ta candidature${p.techPoste ? ` de ${p.techPoste}` : ""}`)}<b>Ta candidature</b></div>
     ${contactCard(c)}
     <div class="card" style="margin-bottom:14px">${cardHead("Ton CV", "Tout vient de ce que tu as écrit. Une date ou un lieu absent reste vide : je ne l'invente pas.", ["tech-cv"])}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${printBtn("cv-doc", "Télécharger en PDF")}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${printBtn("cv-doc", "Télécharger en PDF")}
+        <button class="btn ghost sm" data-copy="cv-doc" data-copy-toast="CV copié">Copier le texte</button>
+        <button class="btn sm" data-share-msg="cv-doc" style="background:#25D366;border-color:#25D366;color:#fff">Partager pour relecture (WhatsApp)</button></div></div>
     ${cvDoc(cv, c)}
     ${toComplete(p, "cv", cv.aCompleter)}`;
 }

@@ -465,6 +465,32 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
       return;
     }
+    if (a === "share-tech-planning" || a === "copy-tech-planning") {
+      if (!p) return;
+      const plan = p.modules.revisionPlan as any;
+      if (!plan?.days?.length) return toast("Planning indisponible");
+
+      const dayFmt = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" });
+      let text = `Mon planning de révision entretien - ${p.title} ✨\nDurée : ${plan.days.length} jours · ${plan.minutesPerDay} min par jour\n\n`;
+      for (const d of plan.days) {
+        text += `📅 ${dayFmt(d.date)} :\n${d.tasks.map((t: any) => `- ${t.skill} (${t.minutes} min)`).join("\n")}\n\n`;
+      }
+
+      if (a === "copy-tech-planning") {
+        navigator.clipboard?.writeText(text);
+        return toast("Planning copié dans le presse-papier");
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+      return;
+    }
+    if (a === "copy-tech-questions") {
+      if (!p) return;
+      const qs = (p.modules.questions?.questions ?? []) as any[];
+      if (!qs.length) return toast("Questions indisponibles");
+      const text = `Questions d'entretien - ${p.title} ✨\n\n` + qs.map((q, i) => `${i + 1}. [${q.kind}] ${q.question}\n   Piste : ${q.piste}`).join("\n\n");
+      navigator.clipboard?.writeText(text);
+      return toast("Questions d'entretien copiées");
+    }
     if (a === "export") return toast("Export prêt : PDF et PNG dans la version complète");
     if (a === "copy-playlist") {
       const pl = p?.modules?.playlist;
