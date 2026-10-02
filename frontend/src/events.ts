@@ -415,6 +415,56 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
       } catch (err: any) { toast(err.message); }
       return renderFn();
     }
+    if (a === "share-beauty-planning" || a === "copy-beauty-planning") {
+      if (!p) return;
+      const everyDay = p.modules.everyDay;
+      const thisWeek = p.modules.thisWeek as any[];
+      const selfCare = p.modules.selfCare;
+      const daysWithTasks = (thisWeek ?? []).filter((d: any) => d.tasks?.length > 0);
+
+      let text = `Mon planning beauté - ${p.title} ✨\n\n`;
+      if (everyDay?.matin?.length) {
+        text += `☀️ CHAQUE MATIN :\n${everyDay.matin.map((t: any) => `- ${t.label} (${Math.round(t.minutes)} min)`).join("\n")}\n\n`;
+      }
+      if (everyDay?.soir?.length) {
+        text += `🌙 CHAQUE SOIR :\n${everyDay.soir.map((t: any) => `- ${t.label} (${Math.round(t.minutes)} min)`).join("\n")}\n\n`;
+      }
+      if (daysWithTasks.length) {
+        text += `📅 CETTE SEMAINE :\n${daysWithTasks.map((d: any) => `${d.day} : ${d.tasks.map((t: any) => `${t.label} (${Math.round(t.minutes)} min)`).join(", ")}`).join("\n")}\n\n`;
+      }
+      if (selfCare?.rituals?.length) {
+        text += `💆 RITUELS BIEN-ÊTRE :\n${selfCare.rituals.map((r: any, i: number) => `${i + 1}. ${r.step}`).join("\n")}\n`;
+      }
+
+      if (a === "copy-beauty-planning") {
+        navigator.clipboard?.writeText(text);
+        return toast("Planning copié dans le presse-papier");
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+      return;
+    }
+    if (a === "share-beauty-shopping" || a === "copy-beauty-shopping") {
+      if (!p) return;
+      const shopping = p.modules.shopping;
+      if (!shopping) return toast("Liste shopping indisponible");
+
+      let text = `Ma liste shopping beauté - ${p.title} ✨\nBudget estimé : ${fcfa(shopping.total)}\n\n`;
+      for (const g of (shopping.groups || [])) {
+        text += `🛍️ ${g.group.toUpperCase()} :\n`;
+        for (const item of (g.items || [])) {
+          const avg = Math.round((item.priceMinFcfa + item.priceMaxFcfa) / 2);
+          text += `- ${item.brand} : ${item.product} (~ ${fcfa(avg)})\n  Où trouver : ${item.whereToFind}\n`;
+        }
+        text += `\n`;
+      }
+
+      if (a === "copy-beauty-shopping") {
+        navigator.clipboard?.writeText(text);
+        return toast("Liste shopping copiée dans le presse-papier");
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+      return;
+    }
     if (a === "export") return toast("Export prêt : PDF et PNG dans la version complète");
     if (a === "copy-playlist") {
       const pl = p?.modules?.playlist;

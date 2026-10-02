@@ -56,7 +56,11 @@ export function PanelBeauty(p: Project): string {
     const selfCare = p.modules.selfCare as BeautySelfCareView | undefined;
     const daysWithTasks = (thisWeek ?? []).filter((d) => d.tasks.length > 0);
     return `
-      ${H("Chaque jour", "les gestes quotidiens de tous tes modules, réunis")}
+      ${H("Mon planning de soins", "les gestes réunis pour ne rien oublier")}
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+        <button class="btn sm" data-act="share-beauty-planning" style="background:#25D366;border-color:#25D366;color:#fff">Partager mon planning sur WhatsApp</button>
+        <button class="btn ghost sm" data-act="copy-beauty-planning">Copier le planning</button>
+      </div>
       <div class="grid2">
         <div class="card"><h3>Matin</h3>
           ${everyDay?.matin.length ? everyDay.matin.map(planTask).join("") : `<p class="note">Rien de prévu le matin.</p>`}</div>
@@ -141,12 +145,22 @@ export function PanelBeauty(p: Project): string {
         <p class="note" style="margin-top:8px">${p.onglesPhoto ? "Les nail arts sont peints sur ta main. Après un changement de photo, régénère chaque case pour la voir." : "Ajoute une photo de ta main pour voir chaque nail art sur tes ongles à toi."} Elle reste dans ton projet, jamais sur une page publique.</p></div></div>
     <div class="grid2">${looks.nails.slice(0, 2).map((n: any, i: number) => `
       <div class="card" style="padding:0;overflow:hidden"><div class="tile" style="height:220px;border-radius:0">${photo(p, `nail${i}`, `Nail art ${n.name}`)}</div>
-        <div style="padding:12px 16px"><b style="font-size:14.5px">${esc(n.name)}</b>${n.desc ? `<p class="note" style="margin-top:4px">${esc(n.desc)}</p>` : ""}</div></div>`).join("")}</div>
+        <div style="padding:12px 16px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <b style="font-size:14.5px">${esc(n.name)}</b>
+            <button class="btn ghost sm" data-regen-image="nail${i}" title="Générer une autre variante" style="padding:4px 8px;font-size:12px">Autre photo</button>
+          </div>
+          ${n.desc ? `<p class="note" style="margin-top:4px">${esc(n.desc)}</p>` : ""}
+        </div></div>`).join("")}</div>
     ${looks.nails.length > 2 ? `<div style="margin-top:12px">${looks.nails.slice(2).map((n: any) => `<div class="kv"><span>${esc(n.name)}</span>${n.desc ? `<b style="font-weight:400;text-align:right;max-width:70%">${esc(n.desc)}</b>` : ""}</div>`).join("")}</div>` : ""}` : `<p class="note">Indisponible.</p>`}`;
 
   // Zone "shopping" (défaut) : le board façon Pinterest, une carte réelle par produit.
   return `
     ${H("Liste de produits", `budget indicatif ${fcfa(p.budget)}`)}
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <button class="btn sm" data-act="share-beauty-shopping" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer la liste sur WhatsApp</button>
+      <button class="btn ghost sm" data-act="copy-beauty-shopping">Copier la liste</button>
+    </div>
     <div class="card-head" style="margin-bottom:10px">${cardHead("Produits", shopping ? `Total estimé ${fcfa(shopping.total)}, des marques réelles trouvables à Cotonou ou en ligne.` : "", ["beauty-eco"])}</div>
     ${shopping ? `<div class="masonry">${shopping.groups.flatMap((g) => g.items.map((item, ix) => `
       <div class="card pin">
