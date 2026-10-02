@@ -56,7 +56,26 @@ function ceremonyFields(): string {
   return `
     <div class="field"><label>Les temps de la cérémonie</label>
       <div class="chips">${CEREMONY_TEMPS_OPTIONS.map(o => `<button class="chip ${chosen.includes(o.id) ? "on" : ""}" data-ctemps="${o.id}">${o.label}</button>`).join("")}</div>
-      <p class="sub" style="margin-top:8px;font-size:13px">Chaque temps reçoit son déroulé et sa part du budget. Leurs dates se règlent ensuite, une par une, si elles ne tombent pas le même jour.</p></div>`;
+      <p class="sub" style="margin-top:6px;font-size:13px">Chaque temps reçoit son déroulé et sa part du budget. Leurs dates se règlent ensuite, une par une, si elles ne tombent pas le même jour.</p></div>
+
+    <div class="field" style="margin-top:14px"><label>Cadre du lieu de réception</label>
+      <div class="chips">
+        ${[
+          ["cour_familiale", "Cour familiale"],
+          ["salle_fetes", "Salle des fêtes"],
+          ["plein_air", "Plein air / Jardin"],
+          ["a_domicile", "À domicile"],
+        ].map(([id, label]) => `<button class="chip ${d.eventFormatLieu === id ? "on" : ""}" data-format-lieu="${id}">${label}</button>`).join("")}
+      </div>
+      <p class="sub" style="margin-top:6px;font-size:13px">Aide à calibrer l'éclairage, la bâche, la sono et la logistique.</p></div>
+
+    <div class="field" style="margin-top:14px">
+      <label>Trésorière ou contact MoMo de la famille <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
+      <div class="row2">
+        <div><label for="f-tresorier-nom" style="font-size:12px;color:var(--gris)">Nom ou lien</label><input class="inp" id="f-tresorier-nom" data-draft="ceremonyTresorierNom" value="${esc(d.ceremonyTresorierNom || "")}" placeholder="Ex : Maman, Tantie Chantal"></div>
+        <div><label for="f-tresorier-momo" style="font-size:12px;color:var(--gris)">Numéro MoMo</label><input class="inp" id="f-tresorier-momo" data-draft="ceremonyTresorierMomo" value="${esc(d.ceremonyTresorierMomo || "")}" placeholder="Ex : 97 XX XX XX"></div>
+      </div>
+      <p class="sub" style="margin-top:6px;font-size:13px">Ce numéro sera automatiquement mentionné dans les messages WhatsApp d'appel à cotisation et du pagne pour que les proches sachent où envoyer leur contribution.</p></div>`;
 }
 
 function ceremonyPriceNote(): string {
@@ -88,9 +107,25 @@ export function Create(): string {
     <h1 class="hi">${C.h}</h1><p class="sub">${C.p}</p>
 
     <p class="wiz-sec">01 · Direction</p>
-    <div class="types">${types.map(typeButton).join("")}</div>
-    ${d.studio === "event" ? `<p class="note" style="margin:14px 0 8px">Cérémonies en famille : temps, pagne commun, cotisations, rôles</p>
-    <div class="types">${CEREMONY_TYPES.map(typeButton).join("")}</div>` : ""}
+    ${d.studio === "event" ? `
+      <div style="display:grid;gap:12px;margin-bottom:8px">
+        <div class="card" style="padding:14px;background:#fff">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <b style="font-size:15px">🎉 Fêtes & Événements privés</b>
+            <span class="pill" style="font-size:11px">1er projet offert</span>
+          </div>
+          <p class="note" style="margin:0 0 10px;font-size:12.5px">Anniversaire, soirée entre copines, dîner : ambiance, menu, invitation RSVP et musique.</p>
+          <div class="types">${EVENT_TYPES.map(typeButton).join("")}</div>
+        </div>
+        <div class="card" style="padding:14px;background:linear-gradient(160deg,#fff,#FCF8F6);border-color:var(--bois)">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <b style="font-size:15px">👑 Cérémonies familiales & traditionnelles</b>
+            <span class="pill" style="font-size:11px;background:var(--champagne)">3 000 FCFA</span>
+          </div>
+          <p class="note" style="margin:0 0 10px;font-size:12.5px">Mariage, dot, baptême : pagne en pièces de 6 yards, déroulé par temps, cotisations MoMo et rôles.</p>
+          <div class="types">${CEREMONY_TYPES.map(typeButton).join("")}</div>
+        </div>
+      </div>` : `<div class="types">${types.map(typeButton).join("")}</div>`}
 
     <p class="wiz-sec">02 · Creative DNA</p>
     <div class="kit-panel">
@@ -172,7 +207,14 @@ export async function submitCreate(): Promise<void> {
     if (d.place.trim()) overrides.place = d.place.trim();
     if (d.date) overrides.date = d.date;
     if (d.time) overrides.time = d.time;
-    if (isCeremonyType(d.type) && d.ceremonyTemps.length) overrides.ceremonyTemps = d.ceremonyTemps;
+    if (d.eventFormatLieu) overrides.eventFormatLieu = d.eventFormatLieu;
+    if (isCeremonyType(d.type)) {
+      if (d.ceremonyTemps.length) overrides.ceremonyTemps = d.ceremonyTemps;
+      const tn = ($("#f-tresorier-nom") as HTMLInputElement | null)?.value.trim();
+      const tm = ($("#f-tresorier-momo") as HTMLInputElement | null)?.value.trim();
+      if (tn) overrides.ceremonyTresorierNom = tn;
+      if (tm) overrides.ceremonyTresorierMomo = tm;
+    }
   }
   if (d.studio === "tech") {
     if (d.type === "etude-de-cas") {

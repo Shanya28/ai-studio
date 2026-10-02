@@ -273,8 +273,23 @@ export type Ceremony = {
   pagne: PagneOverrides;
   cotisations: Cotisation[];
   assignees: Assignees;
+  tresorierNom?: string | null;
+  tresorierMomo?: string | null;
 };
 
-export function newCeremony(kind: CeremonyKind, temps: unknown): Ceremony {
-  return { kind, temps: parseTemps(temps, kind), pagne: { wearers: null, piecePrice: null }, cotisations: [], assignees: {} };
+export function newCeremony(
+  kind: CeremonyKind,
+  temps: unknown,
+  tresorierNom?: unknown,
+  tresorierMomo?: unknown,
+): Ceremony {
+  return {
+    kind,
+    temps: parseTemps(temps, kind),
+    pagne: { wearers: null, piecePrice: null },
+    cotisations: [],
+    assignees: {},
+    tresorierNom: typeof tresorierNom === "string" ? parseShortText(tresorierNom, 60) : null,
+    tresorierMomo: typeof tresorierMomo === "string" ? parseShortText(tresorierMomo, 40) : null,
+  };
 }

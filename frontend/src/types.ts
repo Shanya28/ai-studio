@@ -68,6 +68,7 @@ export interface Project {
   /** Cérémonie (mariage, dot, baptême) d'Event Studio, null ou absent pour une fête ordinaire.
       Tout ce qu'elle saisit elle-même : voir backend/src/domain/ceremony.ts. */
   ceremony?: Ceremony | null;
+  eventFormatLieu?: string | null;
   /** 5 dernières versions, la plus récente en tête. Voir backend/src/ai/orchestrator.ts. */
   history: ProjectVersion[];
   /** Décidé par le serveur (backend/src/domain/billing.ts, projectAccess) et joint à chaque
@@ -91,6 +92,8 @@ export interface Ceremony {
   cotisations: Cotisation[];
   /** Nom du rôle → personne qui le tient. */
   assignees: Record<string, string>;
+  tresorierNom?: string | null;
+  tresorierMomo?: string | null;
 }
 
 export interface ProjectVersion {
@@ -162,6 +165,9 @@ export interface DraftState {
   techCapture: string | null;
   /** Cérémonie : les temps cochés (ids de CEREMONY_TEMPS_OPTIONS). Vide = ceux par défaut. */
   ceremonyTemps: string[];
+  ceremonyTresorierNom: string;
+  ceremonyTresorierMomo: string;
+  eventFormatLieu: string | null;
   /** Catégories choisies à l'étape "Sur quoi veux-tu travailler ?" (sous-ensemble de
       "peau"/"cheveux"/"levres"/"dents"/"corps"/"ongles"/"bien-etre"). Jamais vide
       (["peau"] par défaut) : seuls les modules correspondants sont générés côté serveur. */

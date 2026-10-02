@@ -149,6 +149,8 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
         given: z.number().min(0).max(100_000_000),
       })).max(200).optional(),
       assignees: z.record(z.string().max(60)).optional(),
+      tresorierNom: z.string().max(60).nullable().optional(),
+      tresorierMomo: z.string().max(40).nullable().optional(),
     }).optional(),
   }).parse(req.body);
   for (const value of [body.onglesPhoto, body.techCapture]) {
@@ -191,6 +193,8 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     if (c.pagne) p.ceremony.pagne = parsePagneOverrides(c.pagne);
     if (c.cotisations) p.ceremony.cotisations = parseCotisations(c.cotisations);
     if (c.assignees) p.ceremony.assignees = parseAssignees(c.assignees);
+    if (c.tresorierNom !== undefined) p.ceremony.tresorierNom = c.tresorierNom ? c.tresorierNom.trim() : null;
+    if (c.tresorierMomo !== undefined) p.ceremony.tresorierMomo = c.tresorierMomo ? c.tresorierMomo.trim() : null;
   }
   if (body.spent && p.modules.budget?.lines)
     for (const line of p.modules.budget.lines) if (body.spent[line.cat] != null) line.real = body.spent[line.cat]!;

@@ -49,6 +49,8 @@ function pagneZone(p: Project): string {
   const g = p.modules.pagne, c = p.modules.pagnePlan;
   if (!g || !c) return `${H("Pagne commun", "")}<div class="card">${cardHead("Pagne", "", ["pagne-again"])}${unavailable}</div>`;
   const est = (on: boolean) => on ? ` <small style="color:var(--gris)">(estimation)</small>` : "";
+  const pagneMsg = `Annonce Pagne Cérémonie - ${p.title} ✨\n\nTissu choisi : ${g.tissu}\nDescription : ${g.description}\n\n👗 Modèles conseillés :\n${g.modeles.map((m: string) => `- ${m}`).join("\n")}\n\n💰 Prix par personne : ${priceFcfa(c.perPerson)} (${c.yardsPerPerson} yards)\n📅 Date limite de commande : ${c.orderBy ? day(c.orderBy) : "au plus tôt"}${p.ceremony?.tresorierNom ? `\n\nContact pour le paiement : ${p.ceremony.tresorierNom}${p.ceremony.tresorierMomo ? ` (MoMo : ${p.ceremony.tresorierMomo})` : ""}` : ""}`;
+
   return `
     ${H("Pagne commun", "le tissu de la famille, compté en pièces de 6 yards")}
     <div class="grid2">
@@ -65,6 +67,14 @@ function pagneZone(p: Project): string {
         <div class="kv"><span>Prix à annoncer par personne</span><b class="money">${priceFcfa(c.perPerson)}</b></div>
         ${c.surplus > 0 ? `<p class="note" style="margin-top:8px">Arrondi au 500 supérieur : ${priceFcfa(c.surplus)} de marge si tout le monde paie, pour les retouches ou un pagne en plus.</p>` : ""}
         <p class="note" style="margin-top:8px">Change le nombre ou le prix négocié chez la vendeuse : tout se recalcule.</p></div></div>
+    <div class="card" style="margin-top:14px">
+      ${cardHead("Message d'annonce du pagne à la famille", "Prêt à envoyer sur le groupe WhatsApp")}
+      <div class="msg" id="pagne-ann">${esc(pagneMsg)}</div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn ghost sm" data-copy="pagne-ann">Copier</button>
+        <button class="btn sm" data-share-msg="pagne-ann" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+      </div>
+    </div>
     <div class="grid2" style="margin-top:14px">
       <div class="card"><h3 style="font-size:17px">Modèles à demander à la couturière</h3>${g.modeles.map((m: string) => `<div class="kv"><span>${esc(m)}</span></div>`).join("")}</div>
       <div class="card"><h3 style="font-size:17px">Conseils d'achat</h3>${g.conseils.map((m: string) => `<div class="kv"><span>${esc(m)}</span></div>`).join("")}</div></div>`;
@@ -73,8 +83,19 @@ function pagneZone(p: Project): string {
 function cotisationsZone(p: Project): string {
   const g = p.modules.cotisations, t = p.modules.cotisationTotals;
   const rows = (t?.rows ?? []) as any[];
+  const cer = p.ceremony;
+  const pointMsg = t ? `Point cotisations - ${p.title} ✨\n\nPromesses totales : ${priceFcfa(t.promised)}\nTotal déjà reçu : ${priceFcfa(t.given)}\nEncore attendu : ${priceFcfa(t.outstanding)}${cer?.tresorierNom ? `\nTrésorier(e) : ${cer.tresorierNom}${cer?.tresorierMomo ? ` (MoMo : ${cer.tresorierMomo})` : ""}` : ""}\n\nMerci à toute la famille pour votre solidarité !` : "";
+
   return `
     ${H("Cotisations", "qui a promis, qui a donné, ce qui reste")}
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-head"><div><h3 style="font-size:16px">Trésorier(e) MoMo de la famille</h3><small style="color:var(--gris)">Coordonnées pour centraliser les paiements</small></div></div>
+      <p class="note" style="margin:4px 0 10px">Ces informations s'insèrent dans tes messages WhatsApp à la famille pour faciliter les virements.</p>
+      <div class="grid2">
+        <div class="kv"><span>Nom du / de la responsable</span><b><input class="kv-edit" type="text" data-ceremony-field="tresorierNom" value="${esc(cer?.tresorierNom || "")}" placeholder="Ex: Tante Solange" style="max-width:180px"></b></div>
+        <div class="kv"><span>Numéro MoMo / Wave</span><b><input class="kv-edit" type="tel" data-ceremony-field="tresorierMomo" value="${esc(cer?.tresorierMomo || "")}" placeholder="Ex: +229 97 00 00 00" style="max-width:180px"></b></div>
+      </div>
+    </div>
     <div class="card">${cardHead(t ? `${priceFcfa(t.given)} reçus` : "Cotisations", t ? `${priceFcfa(t.promised)} promis · ${priceFcfa(t.outstanding)} encore attendus${t.coveredPct != null ? ` · ${t.coveredPct} % du budget reçu` : ""}` : "")}
       ${t && t.gapToBudget != null ? `<div class="bar" style="max-width:none;margin:4px 0 12px"><i style="width:${t.coveredPct ?? 0}%"></i></div>
         <p class="note" style="margin:0 0 12px">${t.gapToBudget > 0 ? `Il manque ${priceFcfa(t.gapToBudget)} pour couvrir le budget de ${fcfa(p.budget)}.` : "Le budget est couvert."}</p>` : ""}
@@ -96,9 +117,29 @@ function cotisationsZone(p: Project): string {
     ${H("Messages à la famille", "prêts à coller dans le groupe WhatsApp")}
     <div class="grid2">
       <div class="card">${cardHead("Appel à cotisation", "Sans montant : chacun promet selon ses moyens.", ["cotis-again"])}
-        <div class="msg" id="cm0">${esc(g.appel)}</div><button class="btn ghost sm" style="margin-top:12px" data-copy="cm0">Copier</button></div>
+        <div class="msg" id="cm0">${esc(g.appel)}${cer?.tresorierNom ? `\n\nTrésorier(e) : ${esc(cer.tresorierNom)}${cer?.tresorierMomo ? ` (MoMo : ${esc(cer.tresorierMomo)})` : ""}` : ""}</div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn ghost sm" data-copy="cm0">Copier</button>
+          <button class="btn sm" data-share-msg="cm0" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+        </div>
+      </div>
       <div class="card"><h3 style="font-size:17px">Remerciement</h3>
-        <div class="msg" style="margin-top:10px" id="cm1">${esc(g.merci)}</div><button class="btn ghost sm" style="margin-top:12px" data-copy="cm1">Copier</button></div></div>
+        <div class="msg" style="margin-top:10px" id="cm1">${esc(g.merci)}</div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn ghost sm" data-copy="cm1">Copier</button>
+          <button class="btn sm" data-share-msg="cm1" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+        </div>
+      </div>
+    </div>
+    ${pointMsg ? `
+    <div class="card" style="margin-top:14px">
+      <h3 style="font-size:17px">Point d'avancement pour le groupe WhatsApp</h3>
+      <div class="msg" style="margin-top:10px" id="cm-point">${esc(pointMsg)}</div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn ghost sm" data-copy="cm-point">Copier</button>
+        <button class="btn sm" data-share-msg="cm-point" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+      </div>
+    </div>` : ""}
     <div class="grid2" style="margin-top:14px">
       <div class="card"><h3 style="font-size:17px">Qui solliciter</h3>${g.cercles.map((c: any) => `<div class="kv"><b>${esc(c.name)}</b><span style="text-align:right;max-width:60%">${esc(c.why)}</span></div>`).join("")}</div>
       <div class="card"><h3 style="font-size:17px">Pour une collecte sans malaise</h3>${g.conseils.map((c: string) => `<div class="kv"><span>${esc(c)}</span></div>`).join("")}</div></div>` : ""}`;
@@ -114,8 +155,17 @@ function rolesZone(p: Project): string {
       ${plan.roles.map((r: any) => `<div class="kv"><span><b>${esc(r.role)}</b><br><small style="color:var(--gris)">${esc(r.profil)}</small></span>
         <b><input type="text" class="kv-edit" data-assign="${esc(r.role)}" placeholder="Qui ?" value="${esc(r.who || "")}" style="max-width:170px"></b></div>`).join("")}</div>
     ${H("Checklist par personne", `${Object.values(p.checked).filter(Boolean).length} éléments cochés`)}
-    <div class="grid2">${plan.byPerson.map((g: any) => `<div class="card"><h3 style="font-size:17px">${esc(g.who)}</h3>
-      ${g.tasks.map((t: any) => chk(p, t.key, t.label, `${due(t.due)} <small style="color:var(--gris)">· ${esc(t.role)}</small>`)).join("")}</div>`).join("")}</div>`;
+    <div class="grid2">${plan.byPerson.map((g: any, idx: number) => {
+      const roleText = `${g.who} - Rôle pour ${p.title} ✨\n\nTes missions :\n${g.tasks.map((t: any) => `- [${p.checked[t.key] ? "Fait" : "À faire"}] ${t.label}${t.due ? ` (avant le ${shortDay(t.due)})` : ""}`).join("\n")}`;
+      const msgId = `role-msg-${idx}`;
+      return `<div class="card"><h3 style="font-size:17px">${esc(g.who)}</h3>
+      ${g.tasks.map((t: any) => chk(p, t.key, t.label, `${due(t.due)} <small style="color:var(--gris)">· ${esc(t.role)}</small>`)).join("")}
+      <div style="display:none" id="${msgId}">${esc(roleText)}</div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn ghost sm" data-copy="${msgId}" data-copy-toast="Missions de ${esc(g.who)} copiées">Copier ses missions</button>
+        <button class="btn sm" data-share-msg="${msgId}" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer par WhatsApp</button>
+      </div></div>`;
+    }).join("")}</div>`;
 }
 
 /** L'onglet d'une cérémonie, ou null si l'onglet est commun à tous les projets Event. */

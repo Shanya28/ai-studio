@@ -17,6 +17,7 @@ export const state: AppState = {
     onglesForme: null, onglesEnvie: "", onglesPhoto: null,
     beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],
     techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, ceremonyTemps: [],
+    ceremonyTresorierNom: "", ceremonyTresorierMomo: "", eventFormatLieu: null,
   },
   pricingConfig: null, pricingLoading: false,
   billing: null, billingLoading: false,

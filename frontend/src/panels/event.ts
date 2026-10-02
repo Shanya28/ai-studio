@@ -106,12 +106,19 @@ export function Panel(p: Project): string {
         <input class="inp" id="g-email" type="email" placeholder="Email (optionnel)" style="flex:1;min-width:160px">
         <button class="btn sm" data-act="add-guest">Ajouter</button></div>
         <table class="table"><tbody>${rows || `<tr><td style="color:var(--gris)">Personne pour l'instant. Envoie le lien, la liste se remplit toute seule.</td></tr>`}</tbody></table></div>
-      ${H("Messages", "prêts à coller")}
+      ${H("Messages", "prêts à coller ou partager directement")}
       <div class="card">${cardHead("Invitation WhatsApp", "Le message qui accompagne le lien.", ["msg-again"])}
-        ${msgs ? `<div class="msg" id="m0">${esc(msgs.whatsapp)}</div><button class="btn ghost sm" style="margin-top:12px" data-copy="m0">Copier</button>` : `<p class="note">Indisponible.</p>`}</div>
+        ${msgs ? `<div class="msg" id="m0">${esc(msgs.whatsapp)}</div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn ghost sm" data-copy="m0">Copier</button>
+          <button class="btn sm" data-share-msg="m0" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+        </div>` : `<p class="note">Indisponible.</p>`}</div>
       ${msgs ? `<div class="grid2" style="margin-top:14px">${[["Rappel (J-2)", msgs.reminder, "m1"], ["Caption Instagram", msgs.caption, "m2"], ["Remerciement", msgs.thanks, "m3"]].map(([k, v, id]) => `
         <div class="card"><h3 style="font-size:17px">${k}</h3><div class="msg" style="margin-top:10px" id="${id}">${esc(v)}</div>
-          <button class="btn ghost sm" style="margin-top:12px" data-copy="${id}">Copier</button></div>`).join("")}</div>` : ""}
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn ghost sm" data-copy="${id}">Copier</button>
+            ${id !== "m2" ? `<button class="btn sm" data-share-msg="${id}" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>` : ""}
+          </div></div>`).join("")}</div>` : ""}
       ${H("Rappel automatique par email", "pas WhatsApp ni Instagram : ces réseaux n'ont pas d'API ouverte pour envoyer à ta place")}
       <div class="card">${cardHead("Programmer l'envoi",
         `${withEmail} invitée${withEmail > 1 ? "s" : ""} avec un email sur ${p.guestList.length || 0}`)}

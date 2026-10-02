@@ -104,6 +104,8 @@ export type Project = {
       des modules générés (specsFor) et du prix du projet (domain/billing.ts). Absent sur les
       anciens projets. */
   ceremony?: Ceremony | null;
+  /** Format ou typologie du lieu pour Event / Cérémonie (ex: cour familiale, salle, plein air). */
+  eventFormatLieu?: string | null;
   /** Historique court (5 versions max) : un instantané des champs créatifs juste avant
       chaque régénération ou modification, pour pouvoir revenir en arrière. Pas une timeline
       figée en étapes inventées, seulement ce qui s'est réellement passé, dans l'ordre. */
@@ -128,10 +130,17 @@ const ctx = (p: Project) =>
 const ceremonyCtx = (p: Project) => {
   const c = p.ceremony!;
   const when = c.temps.map((t) => `${TEMPS_LABEL[t.kind]} : ${t.date ?? p.date ?? "date à fixer"} à ${t.time ?? TEMPS_START[t.kind]}`).join(" ; ");
+  let extra = "";
+  if (p.eventFormatLieu) {
+    extra += `\nFormat du lieu : ${p.eventFormatLieu}. Adapte l'ambiance, les modèles et conseils à ce type d'espace.`;
+  }
+  if (c.tresorierNom || c.tresorierMomo) {
+    extra += `\nTrésorier(e) de la famille pour les cotisations : ${c.tresorierNom || "désigné(e)"}${c.tresorierMomo ? ` (numéro MoMo : ${c.tresorierMomo})` : ""}. Tu peux mentionner ces coordonnées dans l'appel aux cotisations.`;
+  }
   return `${ctx(p)}
 Cérémonie : ${CEREMONY_LABEL[c.kind]}.
 Temps de la cérémonie : ${c.temps.map((t) => t.kind).join(", ")}
-Dates prévues : ${when}.`;
+Dates prévues : ${when}.${extra}`;
 };
 
 /** Tech a son propre contexte (techContext) : invitées, budget et heure n'y ont pas de sens. */
@@ -554,8 +563,9 @@ function newProject(userId: string, text: string, brief: S.Brief, overrides: Par
   // La cérémonie se lit dans le type (wizard ou brief), jamais dans un objet envoyé tel quel
   // par le client : elle décide du prix du projet.
   const ceremonyKind = p.studio === "event" ? parseCeremony(p.type) : null;
-  p.ceremony = ceremonyKind ? newCeremony(ceremonyKind, o.ceremonyTemps) : null;
+  p.ceremony = ceremonyKind ? newCeremony(ceremonyKind, o.ceremonyTemps, o.ceremonyTresorierNom, o.ceremonyTresorierMomo) : null;
   if (ceremonyKind) p.type = ceremonyKind;
+  if (o.eventFormatLieu) (p as any).eventFormatLieu = parseShortText(o.eventFormatLieu, 40);
   return p;
 }
 

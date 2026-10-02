@@ -64,6 +64,19 @@ document.addEventListener("click", async e => {
     if (!next.length) return toast("Garde au moins un temps");
     d.ceremonyTemps = next; return renderFn();
   }
+  if ((n = el("[data-format-lieu]"))) {
+    const id = n.dataset.formatLieu!;
+    state.draft.eventFormatLieu = state.draft.eventFormatLieu === id ? null : id;
+    return renderFn();
+  }
+  if ((n = el("[data-share-msg]"))) {
+    const id = n.dataset.shareMsg!;
+    const text = document.getElementById(id)?.innerText || "";
+    if (text) {
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    }
+    return;
+  }
   if ((n = el("[data-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.dna ? null : n.dataset.dna!; return renderFn(); }
   if ((n = el("[data-wiz]"))) {
     const field = n.dataset.wiz! as keyof typeof state.draft, val = n.dataset.wizValue!;
@@ -533,6 +546,11 @@ document.addEventListener("change", async e => {
     const assignees = { ...cer.assignees };
     if (as.value.trim()) assignees[as.dataset.assign!] = as.value.trim(); else delete assignees[as.dataset.assign!];
     return patchCeremony(p, { assignees }, as.value.trim() ? `Tâches attribuées à ${as.value.trim()}` : "Rôle libéré");
+  }
+  const cf = target.closest("[data-ceremony-field]") as HTMLInputElement | null;
+  if (cf && p && cer) {
+    const field = cf.dataset.ceremonyField as "tresorierNom" | "tresorierMomo";
+    return patchCeremony(p, { [field]: cf.value.trim() || null }, "Enregistré");
   }
   const ge = target.closest("[data-guest-email]") as HTMLInputElement | null;
   if (ge && p) {
