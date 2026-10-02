@@ -703,7 +703,10 @@ export async function applyOps(p: Project, ops: S.PatchOp[]) {
         forgetImages(p, Object.keys(p.modules.images ?? {}));
         break;
       case "setInvitationTemplate": p.modules.invitation = { ...(p.modules.invitation ?? {}), template: op.value }; break;
-      case "setTitle": p.title = op.value; break;
+      case "setTitle":
+        p.title = op.value;
+        if (p.studio === "brand") forgetImages(p, ["brand", "packaging"]);
+        break;
       case "setLogo": if (p.modules.visual) p.modules.visual.logo = op.value; break;
       case "scaleCategory": {
         const line = p.modules.budgetSplit?.lines?.find((l: any) => l.cat.toLowerCase() === op.cat.toLowerCase());

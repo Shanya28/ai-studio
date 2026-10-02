@@ -17,14 +17,17 @@ export function PanelBrand(p: Project): string {
   const strat = p.modules.strategy, names = p.modules.names, visual = p.modules.visual,
     products = p.modules.products?.products, packaging = p.modules.packaging, social = p.modules.social, launch = p.modules.launch;
 
-  if (z === "identite") return `
+    if (z === "identite") return `
     ${H("Stratégie", "ce que la marque promet et à qui")}
     <div class="grid2">
       <div class="card">${cardHead("Positionnement", "Généré depuis ta description.", ["brand-premium", "brand-access"])}
         ${strat ? `<p style="font-size:14.5px">${esc(strat.positionnement)}</p>
         <div class="kv"><span>Cible</span><b style="max-width:60%;text-align:right">${esc(strat.cible)}</b></div>
         <div class="kv"><span>Promesse</span><b style="max-width:60%;text-align:right">${esc(strat.promesse)}</b></div>
-        <div class="kv"><span>Différence</span><b style="max-width:60%;text-align:right">${esc(strat.differenciation)}</b></div>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
+        <div class="kv"><span>Différence</span><b style="max-width:60%;text-align:right">${esc(strat.differenciation)}</b></div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn ghost sm" data-act="export-brandkit">Exporter la fiche Brand Kit</button>
+        </div>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
       <div class="card"><h3>Personnalité</h3><p class="note">Le ton à garder partout.</p>
         ${strat ? `<div class="chips">${strat.personnalite.map((v: string) => `<span class="chip">${esc(v)}</span>`).join("")}</div>
         <p class="note" style="margin-top:18px">Valeurs</p>
@@ -47,6 +50,10 @@ export function PanelBrand(p: Project): string {
     <div class="grid3">${["wordmark", "monogramme", "embleme"].map(k => `
       <button class="card logo-card ${visual && visual.logo === k ? "on" : ""}" data-act="pick-logo" data-logo="${k}">
         ${logoCard(p.title, P.c, k, 200, photoUrl(p, "brand"))}<div style="padding-top:10px;font-size:13.5px">${k}</div></button>`).join("")}</div>
+    <div style="display:flex;gap:8px;margin:14px 0 20px;flex-wrap:wrap">
+      <button class="btn sm" data-act="download-logo">Télécharger le logo (SVG)</button>
+      <button class="btn ghost sm" data-act="export-brandkit">Copier la charte Brand Kit</button>
+    </div>
     ${H("Palette et typographie", "la base de tout le reste")}
     <div class="grid2">
       <div class="card"><h3>${esc(P.name)}</h3><p class="note">Change la palette, le logo et le packaging suivent.</p>
@@ -60,13 +67,22 @@ export function PanelBrand(p: Project): string {
   if (z === "produits") {
     const avg = products && products.length ? Math.round(products.reduce((s: number, x: any) => s + x.price, 0) / products.length) : 0;
     return `
-    ${H("Première collection", "quatre pièces pour démarrer")}
+    ${H("Première collection", "pièces personnalisables pour démarrer")}
     ${products?.[0] ? `<div class="tile" style="height:220px;margin-bottom:14px">${photo(p, "product", `Photo produit : ${products[0].name}`)}<b>${esc(products[0].name)}</b></div>` : ""}
     <div class="card">${cardHead("Première collection", products ? `Panier moyen ${fcfa(avg)}` : "", ["brand-premium", "brand-access"])}
-      ${products ? `<table class="table"><thead><tr><th>Pièce</th><th>Prix conseillé</th></tr></thead><tbody>
-      ${products.map((x: any) => `<tr><td>${esc(x.name)}</td><td class="money" style="text-align:right">${fcfa(x.price)}</td></tr>`).join("")}
+      ${products ? `<table class="table"><thead><tr><th>Pièce</th><th style="text-align:right">Prix conseillé</th><th></th></tr></thead><tbody>
+      ${products.map((x: any, ix: number) => `<tr>
+        <td><input class="spend" type="text" data-prod-idx="${ix}" data-prod-field="name" value="${esc(x.name)}" style="text-align:left;max-width:200px" placeholder="Nom de la pièce"></td>
+        <td style="text-align:right"><input class="spend" type="number" min="100" step="500" data-prod-idx="${ix}" data-prod-field="price" value="${x.price}" style="text-align:right;max-width:110px"></td>
+        <td style="text-align:right"><button class="chip" data-prod-del="${ix}" title="Retirer">Retirer</button></td>
+      </tr>`).join("")}
       </tbody></table>
-      <p class="note" style="margin:14px 0 0">Panier moyen estimé : ${fcfa(avg)}</p>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <input class="inp" id="new-prod-name" placeholder="Ajouter une pièce (ex: Robe Wax)" style="flex:2;min-width:140px">
+        <input class="inp" id="new-prod-price" type="number" min="100" step="500" placeholder="Prix (FCFA)" style="flex:1;min-width:100px">
+        <button class="btn sm" data-act="add-product">Ajouter</button>
+      </div>
+      <p class="note" style="margin:14px 0 0">Panier moyen estimé : ${fcfa(avg)}. Modifie les prix et noms librement, tout se recalcule automatiquement.</p>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
     ${H("Packaging", "ce que la cliente ouvre")}
     ${packaging ? `<div class="tile" style="height:260px;margin-bottom:14px">${photo(p, "packaging", `Packaging de ${p.title}`)}<b>Packaging</b></div>` : ""}
     <div class="grid2">
@@ -76,16 +92,22 @@ export function PanelBrand(p: Project): string {
   }
 
   return `
-    ${H("Instagram", "bio et contenu de lancement")}
+    ${H("Instagram & Réseaux", "bio et contenu de lancement prêts à poster")}
     <div class="grid2">
-      <div class="card"><h3 style="font-size:17px">Bio</h3><div class="msg" id="bio">${social ? esc(social.bio) : ""}</div>
-        <button class="btn ghost sm" style="margin-top:12px" data-copy="bio">Copier</button>
+      <div class="card"><h3 style="font-size:17px">Bio Instagram</h3><div class="msg" id="bio">${social ? esc(social.bio) : ""}</div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn ghost sm" data-copy="bio">Copier</button>
+          <button class="btn sm" data-share-msg="bio" style="background:#25D366;border-color:#25D366;color:#fff">Partager sur WhatsApp</button>
+        </div>
         ${social ? `<div class="tile" style="height:200px;margin-top:14px">${photo(p, "social", `Visuel de publication : ${social.calendar[0]?.idea || ""}`)}<b>Première publication</b></div>` : ""}</div>
       <div class="card">${cardHead("Calendrier", "Six publications pour commencer.", ["brand-captions"])}
         ${social ? social.calendar.map((c: any) => `<div class="kv"><b>${esc(c.day)}</b><span style="text-align:right;max-width:60%">${esc(c.idea)}</span></div>`).join("") : ""}</div></div>
     ${social ? `<div class="grid2" style="margin-top:14px">${social.captions.map((c: string, ix: number) => `
       <div class="card"><div class="msg" id="cap${ix}">${esc(c)}</div>
-        <button class="btn ghost sm" style="margin-top:12px" data-copy="cap${ix}">Copier</button></div>`).join("")}</div>` : ""}
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn ghost sm" data-copy="cap${ix}">Copier</button>
+          <button class="btn sm" data-share-msg="cap${ix}" style="background:#25D366;border-color:#25D366;color:#fff">Partager sur WhatsApp</button>
+        </div></div>`).join("")}</div>` : ""}
     ${H("Plan de lancement", launch ? `${launch.groups.length} phases` : "")}
     <div class="card">${cardHead("Étapes", `${Object.values(p.checked).filter(Boolean).length} tâches faites`, ["brand-launch"])}
       ${launch ? launch.groups.map((g: any) => `<div class="list-group"><h4>${esc(g.group)}</h4>

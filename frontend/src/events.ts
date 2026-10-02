@@ -1,6 +1,6 @@
 import { api, ApiError, setAuthToken } from "./lib/api";
 import type { GuestStatus, PaletteKey, Project } from "./types";
-import { invitationCard } from "./lib/cards";
+import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, type PhotoField } from "./lib/photo";
 import { readPhotoFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
@@ -13,7 +13,7 @@ import { submitPublicRsvp } from "./views/public";
 import { submitInviteRsvp } from "./views/invite";
 import { submitResetPassword } from "./views/reset-password";
 import type { PaymentMethod, BoardNote } from "./types";
-import { PALETTES, DEFAULT_CEREMONY_TEMPS } from "./lib/palettes";
+import { PALETTES, DEFAULT_CEREMONY_TEMPS, fcfa } from "./lib/palettes";
 import { cvContact, saveCvContact, type CvContact } from "./panels/tech";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
@@ -216,6 +216,17 @@ document.addEventListener("click", async e => {
     const id = n.dataset.cotisDel;
     return patchCeremony(p, { cotisations: p.ceremony.cotisations.filter(c => c.id !== id) }, "Ligne retirée");
   }
+  if ((n = el("[data-prod-del]"))) {
+    if (!p || p.studio !== "brand") return;
+    const ix = Number(n.dataset.prodDel);
+    const list = (p.modules.products?.products || []).filter((_: any, i: number) => i !== ix);
+    if (!list.length) return toast("Garde au moins une pièce dans ta collection");
+    try {
+      replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { brandProducts: list } }));
+      toast("Pièce retirée");
+    } catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
   if ((n = el("[data-next-create]"))) {
     if (!p) return;
     try {
@@ -347,6 +358,62 @@ document.addEventListener("click", async e => {
       const u = URL.createObjectURL(b), l = document.createElement("a");
       l.href = u; l.download = `invitation-${(p.link || "projet").split("/").pop()}.svg`; l.click(); URL.revokeObjectURL(u);
       return toast("Invitation téléchargée");
+    }
+    if (a === "download-logo") {
+      if (!p) return;
+      const P = PALETTES[p.palette];
+      const visual = p.modules.visual;
+      const svg = logoCard(p.title, P.c, visual?.logo || "wordmark", 600, photoUrl(p, "brand"));
+      const b = new Blob([svg], { type: "image/svg+xml" });
+      const u = URL.createObjectURL(b), l = document.createElement("a");
+      l.href = u; l.download = `logo-${p.title.toLowerCase().replace(/[^a-z0-9]/g, "-")}.svg`; l.click(); URL.revokeObjectURL(u);
+      return toast("Logo téléchargé (SVG)");
+    }
+    if (a === "export-brandkit") {
+      if (!p) return;
+      const P = PALETTES[p.palette];
+      const strat = p.modules.strategy, visual = p.modules.visual;
+      const prods = p.modules.products?.products || [];
+      const text = `BRAND KIT : ${p.title}
+======================================
+Positionnement : ${strat?.positionnement || ""}
+Cible : ${strat?.cible || ""}
+Promesse : ${strat?.promesse || ""}
+Différence : ${strat?.differenciation || ""}
+Valeurs : ${(strat?.valeurs || []).join(", ")}
+Personnalité : ${(strat?.personnalite || []).join(", ")}
+
+CHARTE VISUELLE
+---------------
+Palette : ${P.name}
+Codes couleurs : ${P.c.join("  |  ")}
+Gabarit logo : ${visual?.logo || "wordmark"}
+Typographies conseillées : ${(visual?.typo || []).join("  +  ")}
+Direction artistique : ${visual?.direction || ""}
+
+COLLECTION DE LANCEMENT
+-----------------------
+${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non définie"}
+`;
+      navigator.clipboard?.writeText(text);
+      return toast("Charte Brand Kit copiée dans le presse-papier");
+    }
+    if (a === "add-product") {
+      if (!p || p.studio !== "brand") return;
+      const nameInp = $("#new-prod-name") as HTMLInputElement | null;
+      const priceInp = $("#new-prod-price") as HTMLInputElement | null;
+      const name = nameInp?.value.trim();
+      const price = Number(priceInp?.value);
+      if (!name) return toast("Écris le nom de la pièce");
+      if (!price || price < 100) return toast("Renseigne un prix valide en FCFA");
+      const list = [...(p.modules.products?.products || []), { name, price, note: "" }];
+      try {
+        replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { brandProducts: list } }));
+        if (nameInp) nameInp.value = "";
+        if (priceInp) priceInp.value = "";
+        toast("Pièce ajoutée à la collection");
+      } catch (err: any) { toast(err.message); }
+      return renderFn();
     }
     if (a === "export") return toast("Export prêt : PDF et PNG dans la version complète");
     if (a === "copy-playlist") {
@@ -558,6 +625,28 @@ document.addEventListener("change", async e => {
     const guestList = p.guestList.map((g, i) => i === ix ? { ...g, email: ge.value.trim() || null } : g);
     try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { guestList } })); renderFn(); }
     catch (err: any) { toast(err.message); renderFn(); }
+  }
+  const pf = target.closest("[data-prod-field]") as HTMLInputElement | null;
+  if (pf && p && p.studio === "brand") {
+    const ix = Number(pf.dataset.prodIdx);
+    const field = pf.dataset.prodField as "name" | "price";
+    const list = [...(p.modules.products?.products || [])];
+    if (list[ix]) {
+      if (field === "name") {
+        const val = pf.value.trim();
+        if (!val) return toast("Le nom ne peut pas être vide");
+        list[ix] = { ...list[ix], name: val };
+      } else {
+        const val = Number(pf.value);
+        if (!val || val < 100) return toast("Prix invalide en FCFA");
+        list[ix] = { ...list[ix], price: Math.round(val / 100) * 100 };
+      }
+      try {
+        replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { brandProducts: list } }));
+        toast("Enregistré");
+      } catch (err: any) { toast(err.message); }
+      return renderFn();
+    }
   }
 });
 

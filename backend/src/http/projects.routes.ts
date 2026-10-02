@@ -152,6 +152,11 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       tresorierNom: z.string().max(60).nullable().optional(),
       tresorierMomo: z.string().max(40).nullable().optional(),
     }).optional(),
+    brandProducts: z.array(z.object({
+      name: z.string().min(1).max(60),
+      price: z.number().int().min(100).max(10_000_000),
+      note: z.string().max(160).optional(),
+    })).min(1).max(30).optional(),
   }).parse(req.body);
   for (const value of [body.onglesPhoto, body.techCapture]) {
     if (typeof value !== "string") continue;
@@ -195,6 +200,17 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     if (c.assignees) p.ceremony.assignees = parseAssignees(c.assignees);
     if (c.tresorierNom !== undefined) p.ceremony.tresorierNom = c.tresorierNom ? c.tresorierNom.trim() : null;
     if (c.tresorierMomo !== undefined) p.ceremony.tresorierMomo = c.tresorierMomo ? c.tresorierMomo.trim() : null;
+  }
+  if (body.brandProducts) {
+    if (p.studio === "brand") {
+      p.modules.products = {
+        products: body.brandProducts.map(b => ({
+          name: b.name.trim(),
+          price: Math.round(b.price / 100) * 100,
+          note: b.note?.trim() || "",
+        })),
+      };
+    }
   }
   if (body.spent && p.modules.budget?.lines)
     for (const line of p.modules.budget.lines) if (body.spent[line.cat] != null) line.real = body.spent[line.cat]!;
