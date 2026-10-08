@@ -11,7 +11,7 @@ const SKIN_TYPES: [SkinType, ...SkinType[]] = ["Sèche", "Mixte", "Mixte à gras
    ========================================================================= */
 
 export const PaletteKey = z.enum(["rose-argent", "rose-or", "sauge", "bordeaux", "lavande"]);
-export const StudioId = z.enum(["event", "brand", "beauty", "tech"]);
+export const StudioId = z.enum(["event", "brand", "beauty", "tech", "money"]);
 
 /* ---------- 1. Lecture de la demande (remplace les expressions régulières) ---------- */
 export const BriefSchema = z.object({
@@ -453,3 +453,61 @@ export const AssistantSchema = z.object({
 });
 export type AssistantOut = z.infer<typeof AssistantSchema>;
 export type PatchOp = z.infer<typeof PatchOpSchema>;
+
+/* ---------- 7. Modules Money Studio ---------- */
+export const MoneyBudgetSchema = z.object({
+  revenuEstime: z.number().int().min(0).max(100000000),
+  partBesoins: z.number().min(0).max(1),
+  partEnvies: z.number().min(0).max(1),
+  partEpargne: z.number().min(0).max(1),
+  postes: z.array(z.object({
+    categorie: z.enum(["besoins", "envies", "epargne"]),
+    label: z.string().min(2).max(60),
+    montant: z.number().int().min(0).max(50000000),
+    part: z.number().min(0).max(1),
+    conseil: z.string().max(160),
+  })).min(3).max(10),
+  enveloppes: z.array(z.object({
+    nom: z.string().min(2).max(40),
+    canal: z.enum(["MoMo / Mobile Money", "Cash / Espèces", "Compte bancaire / Épargne"]),
+    plafondMensuel: z.number().int().min(0),
+    frequence: z.string().max(40),
+  })).min(2).max(6),
+  conseilsOptimisation: z.array(z.string().min(10).max(250)).min(2).max(5),
+});
+export type MoneyBudget = z.infer<typeof MoneyBudgetSchema>;
+
+export const MoneyBusinessSchema = z.object({
+  activite: z.string().min(2).max(80),
+  produitOuPrestation: z.string().min(2).max(80),
+  coutRevientUnitaire: z.number().int().min(0),
+  prixVenteConseille: z.number().int().min(0),
+  margeUnitaireFcfa: z.number().int(),
+  tauxMargePourcent: z.number().min(0).max(100),
+  chargesFixesEstimees: z.number().int().min(0),
+  pointMortUnitesParMois: z.number().int().min(0),
+  chiffreAffairesSeuil: z.number().int().min(0),
+  postesDeCouts: z.array(z.object({
+    element: z.string().min(2).max(50),
+    montant: z.number().int().min(0),
+    type: z.enum(["variable", "fixe"]),
+  })).min(2).max(8),
+  leviersRentabilite: z.array(z.string().min(10).max(250)).min(2).max(5),
+});
+export type MoneyBusiness = z.infer<typeof MoneyBusinessSchema>;
+
+export const MoneySavingsSchema = z.object({
+  objectif: z.string().min(2).max(80),
+  montantCible: z.number().int().min(1000),
+  dureeMois: z.number().int().min(1).max(60),
+  effortMensuel: z.number().int().min(500),
+  coussinSecuriteConseille: z.number().int().min(0),
+  challenge: z.array(z.object({
+    etape: z.string().min(2).max(40),
+    montantPeriode: z.number().int().min(100),
+    totalCumule: z.number().int().min(100),
+    victoire: z.string().max(100),
+  })).min(3).max(12),
+  reglesAntiDepenses: z.array(z.string().min(10).max(250)).min(2).max(5),
+});
+export type MoneySavings = z.infer<typeof MoneySavingsSchema>;

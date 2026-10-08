@@ -5,6 +5,7 @@ import { EVENT_PROMPTS, CEREMONY_PROMPTS } from "./prompts/event.js";
 import { BRAND_PROMPTS } from "./prompts/brand.js";
 import { BEAUTY_PROMPTS } from "./prompts/beauty.js";
 import { TECH_PROMPTS, techContext } from "./prompts/tech.js";
+import { MONEY_PROMPTS, moneyContext } from "./prompts/money.js";
 import { ASSISTANT_SYSTEM, assistantUser } from "./prompts/assistant.js";
 import { briefContext } from "./prompts/common.js";
 import { buildBudget, budgetTotals, perHead, tierOf, type BudgetLine } from "../domain/money.js";
@@ -27,7 +28,7 @@ import {
 export type Project = {
   id: string;
   userId: string;
-  studio: "event" | "brand" | "beauty" | "tech";
+  studio: "event" | "brand" | "beauty" | "tech" | "money";
   type: string;
   title: string;
   palette: S.Brief["palette"];
@@ -143,9 +144,11 @@ Temps de la cérémonie : ${c.temps.map((t) => t.kind).join(", ")}
 Dates prévues : ${when}.${extra}`;
 };
 
-/** Tech a son propre contexte (techContext) : invitées, budget et heure n'y ont pas de sens. */
+/** Tech et Money ont leur propre contexte : invitées et heure n'y ont pas de sens. */
 const userCtx = (p: Project) =>
-  p.studio === "tech"
+  p.studio === "money"
+    ? moneyContext({ raw: p.raw, type: p.type, title: p.title, budget: p.budget, currency: p.currency })
+    : p.studio === "tech"
     ? techContext({ raw: p.raw, type: p.type, title: p.title, techPoste: p.techPoste, techEntreprise: p.techEntreprise, date: p.date, styleDNA: p.styleDNA })
     : p.ceremony ? ceremonyCtx(p) : ctx(p);
 
@@ -200,6 +203,17 @@ function snapshot(p: Project, label: string) {
 type ModuleSpec = { name: string; schema: any; system: string; maxTokens?: number };
 
 function specsFor(p: Project): ModuleSpec[] {
+  if (p.studio === "money") {
+    if (p.type === "business") return [
+      { name: "businessPlan", schema: S.MoneyBusinessSchema, system: MONEY_PROMPTS.businessPlan, maxTokens: 2500 },
+    ];
+    if (p.type === "savings") return [
+      { name: "savingsPlan", schema: S.MoneySavingsSchema, system: MONEY_PROMPTS.savingsPlan, maxTokens: 2500 },
+    ];
+    return [
+      { name: "budgetPlan", schema: S.MoneyBudgetSchema, system: MONEY_PROMPTS.budgetPlan, maxTokens: 2500 },
+    ];
+  }
   if (p.studio === "tech") {
     const allowed = techAllowedNumbers(p);
     if (p.type === "candidature") return [
@@ -507,6 +521,12 @@ export function derive(p: Project) {
       (m.story?.aCompleter?.length ?? 0) +
       (m.cv?.aCompleter?.length ?? 0) + (m.lettre?.aCompleter?.length ?? 0);
   }
+  if (p.studio === "money") {
+    p.checkTotal =
+      (m.budgetPlan?.postes?.length ?? 0) +
+      (m.businessPlan?.postesDeCouts?.length ?? 0) +
+      (m.savingsPlan?.challenge?.length ?? 0);
+  }
   p.progress = progress(p.checked, p.checkTotal, p.guestList.length > 0);
   return p;
 }
@@ -568,6 +588,11 @@ function newProject(userId: string, text: string, brief: S.Brief, overrides: Par
   // Le type Tech décide des modules générés : jamais une valeur hors des trois entrées, qu'il
   // vienne du wizard ou du texte libre lu par le brief (« Make it real »).
   if (p.studio === "tech") p.type = parseTechType(p.type);
+  if (p.studio === "money") {
+    if (!["budget", "business", "savings"].includes(p.type)) {
+      p.type = /business|rentab|marge|vente|commerce/i.test(p.raw) ? "business" : /epargne|urgence|econom|challenge|fonds/i.test(p.raw) ? "savings" : "budget";
+    }
+  }
   // La cérémonie se lit dans le type (wizard ou brief), jamais dans un objet envoyé tel quel
   // par le client : elle décide du prix du projet.
   const ceremonyKind = p.studio === "event" ? parseCeremony(p.type) : null;

@@ -13,3 +13,9 @@ export const ZONES_BEAUTY: [string, string][] = [
   ["profil", "Profil"], ["planning", "Mon planning"], ["routines", "Routines"], ["cheveux", "Soin cheveux"],
   ["levres", "Lèvres"], ["dents", "Dents"], ["corps", "Corps"], ["looks", "Looks"], ["shopping", "Shopping"], ["board", "Board"],
 ];
+
+/** Money Studio : onglets adaptés par parcours (budget, business, épargne). */
+export const ZONES_MONEY_BUDGET: [string, string][] = [["repartition", "Répartition 50/30/20"], ["enveloppes", "Enveloppes MoMo/Cash"], ["conseils", "Conseils & Actions"], ["board", "Board"]];
+export const ZONES_MONEY_BUSINESS: [string, string][] = [["rentabilite", "Prix & Marges"], ["seuil", "Point Mort"], ["leviers", "Leviers de rentabilité"], ["board", "Board"]];
+export const ZONES_MONEY_SAVINGS: [string, string][] = [["objectif", "Mon Objectif"], ["challenge", "Challenge d'Épargne"], ["regles", "Règles anti-dépenses"], ["board", "Board"]];
+

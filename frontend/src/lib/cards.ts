@@ -160,6 +160,9 @@ export function studioIcon(id: string): string {
     tech: `<rect x="4" y="8" width="16" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/>
       <path d="M9.2 8V6.4c0-.8.6-1.4 1.4-1.4h2.8c.8 0 1.4.6 1.4 1.4V8" fill="none" stroke="currentColor" stroke-width="1.2"/>
       <path d="M4 12.6h16" stroke="currentColor" stroke-width="1.1"/><rect x="10.8" y="11.6" width="2.4" height="2" rx=".5" fill="currentColor"/>`,
+    // Money Studio : cercle financier & devise sobre
+    money: `<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <path d="M12 7.2v9.6M9.5 9.6c.6-.7 1.4-1 2.5-1 1.6 0 2.6.8 2.6 1.9 0 2.2-5.2 1.6-5.2 3.8 0 1.1 1 1.9 2.6 1.9 1.1 0 2-.4 2.6-1.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>`,
   };
   return `<svg viewBox="0 0 24 24" width="15" height="15" xmlns="http://www.w3.org/2000/svg">${body[id] || body.event}</svg>`;
 }
@@ -170,11 +173,12 @@ export function studioIcon(id: string): string {
    les couleurs de la marque ou de chaque palette (backend/scripts/generate-static-images.ts),
    servies depuis frontend/public/images. Ce ne sont pas des images de banque : elles sont
    produites par nous et régénérables par le même script. */
-export const UI_PHOTO = {
+export const UI_PHOTO: Record<"event" | "brand" | "beauty" | "tech" | "money" | "invitation", string> = {
   event: "/images/ui/event.jpg",
   brand: "/images/ui/brand.jpg",
   beauty: "/images/ui/beauty.jpg",
   tech: "/images/ui/tech.jpg",
+  money: "/images/ui/tech.jpg",
   invitation: "/images/ui/invitation.jpg",
 };
 /** Aperçu d'une palette (écran de création, profil) : une photo par clé de palette. */

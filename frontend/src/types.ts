@@ -1,5 +1,5 @@
 export type PaletteKey = "rose-argent" | "rose-or" | "sauge" | "bordeaux" | "lavande";
-export type StudioId = "event" | "brand" | "beauty" | "tech";
+export type StudioId = "event" | "brand" | "beauty" | "tech" | "money";
 export type GuestStatus = "Vient" | "Peut-être" | "Ne vient pas";
 
 export interface Palette {
@@ -449,3 +449,66 @@ export interface BeautySelfCareView { rituals: BeautyRoutineStepView[]; }
 export interface BeautyPlanTask { category: string; label: string; minutes: number; }
 export interface BeautyDayPlan { day: string; tasks: BeautyPlanTask[]; }
 export interface BeautyEveryDayView { matin: BeautyPlanTask[]; soir: BeautyPlanTask[]; }
+
+/* ---------- Modules Money Studio ---------- */
+export interface MoneyPosteView {
+  categorie: "besoins" | "envies" | "epargne";
+  label: string;
+  montant: number;
+  part: number;
+  conseil: string;
+}
+
+export interface MoneyEnveloppeView {
+  nom: string;
+  canal: string;
+  plafondMensuel: number;
+  frequence: string;
+}
+
+export interface MoneyBudgetView {
+  revenuEstime: number;
+  partBesoins: number;
+  partEnvies: number;
+  partEpargne: number;
+  postes: MoneyPosteView[];
+  enveloppes: MoneyEnveloppeView[];
+  conseilsOptimisation: string[];
+}
+
+export interface MoneyPosteCoutView {
+  element: string;
+  montant: number;
+  type: "variable" | "fixe";
+}
+
+export interface MoneyBusinessView {
+  activite: string;
+  produitOuPrestation: string;
+  coutRevientUnitaire: number;
+  prixVenteConseille: number;
+  margeUnitaireFcfa: number;
+  tauxMargePourcent: number;
+  chargesFixesEstimees: number;
+  pointMortUnitesParMois: number;
+  chiffreAffairesSeuil: number;
+  postesDeCouts: MoneyPosteCoutView[];
+  leviersRentabilite: string[];
+}
+
+export interface MoneyChallengeStepView {
+  etape: string;
+  montantPeriode: number;
+  totalCumule: number;
+  victoire: string;
+}
+
+export interface MoneySavingsView {
+  objectif: string;
+  montantCible: number;
+  dureeMois: number;
+  effortMensuel: number;
+  coussinSecuriteConseille: number;
+  challenge: MoneyChallengeStepView[];
+  reglesAntiDepenses: string[];
+}

@@ -9,6 +9,7 @@ import { Panel } from "../panels/event";
 import { PanelBrand } from "../panels/brand";
 import { PanelBeauty } from "../panels/beauty";
 import { PanelTech, duration } from "../panels/tech";
+import { PanelMoney } from "../panels/money";
 import { Dashboard } from "./dashboard";
 import { Board } from "./board";
 import { LockedPanel } from "./locked";
@@ -16,13 +17,25 @@ import { LockedPanel } from "./locked";
 function panelOf(p: ProjectType): string {
   if (p.access && !p.access.unlocked) return LockedPanel(p);
   if (state.tab === "board") return Board(p);
-  return p.studio === "brand" ? PanelBrand(p) : p.studio === "beauty" ? PanelBeauty(p) : p.studio === "tech" ? PanelTech(p) : Panel(p);
+  return p.studio === "brand" ? PanelBrand(p) : p.studio === "beauty" ? PanelBeauty(p) : p.studio === "tech" ? PanelTech(p) : p.studio === "money" ? PanelMoney(p) : Panel(p);
 }
 
 /** Résumé du brief : jamais un nouveau texte inventé pour l'occasion, seulement une
     description déjà générée et validée (theme.concept, strategy.positionnement...),
     juste mise en avant en haut de page plutôt qu'enfouie dans un onglet. */
 function heroSummary(p: ProjectType): { desc: string; mood: string[] } {
+  if (p.studio === "money") {
+    if (p.type === "business") {
+      const m = p.modules.businessPlan;
+      return { desc: `Rentabilité : seuil de ${m?.pointMortUnitesParMois ?? 0} ventes/mois pour amortir les charges.`, mood: ["Prix conseillé", "Marges nettes", "Point mort"] };
+    }
+    if (p.type === "savings") {
+      const m = p.modules.savingsPlan;
+      return { desc: `Objectif : réunir ${fcfa(m?.montantCible)} avec un effort de ${fcfa(m?.effortMensuel)}/mois.`, mood: ["Épargne", "Fonds d'urgence", "Discipline"] };
+    }
+    const m = p.modules.budgetPlan;
+    return { desc: `Budget 50/30/20 équilibré basé sur un revenu de ${fcfa(m?.revenuEstime)}.`, mood: ["Besoins 50%", "Plaisirs 30%", "Épargne 20%"] };
+  }
   if (p.studio === "brand") {
     const s = p.modules.strategy;
     return { desc: s?.positionnement || "", mood: s?.personnalite || [] };
@@ -43,6 +56,27 @@ function heroSummary(p: ProjectType): { desc: string; mood: string[] } {
     juste composés comme une page de moodboard plutôt qu'une grille SaaS uniforme. */
 export function Cover(p: ProjectType): string {
   const c = PALETTES[p.palette].c;
+  if (p.studio === "money") {
+    if (p.type === "business") {
+      const m = p.modules.businessPlan;
+      return `<div class="cover-ed">
+      <button class="cv ced-mood txt" data-tab="rentabilite"><span>Marge unitaire</span><p style="font-size:22px;color:var(--vert, #2e7d32);font-weight:700">+${m ? fcfa(m.margeUnitaireFcfa) : ""}</p></button>
+      <button class="cv ced-inv txt" data-tab="seuil"><span>Point mort</span><p style="font-size:20px;font-weight:700">${m ? `${m.pointMortUnitesParMois} ventes/mois` : ""}</p></button>
+      <button class="cv ced-detail full txt" data-tab="rentabilite"><span>Prix conseillé</span><p style="font-size:18px;font-weight:700">${m ? fcfa(m.prixVenteConseille) : ""}</p></button></div>`;
+    }
+    if (p.type === "savings") {
+      const m = p.modules.savingsPlan;
+      return `<div class="cover-ed">
+      <button class="cv ced-mood txt" data-tab="objectif"><span>Cible</span><p style="font-size:22px;font-weight:700;color:var(--bois)">${m ? fcfa(m.montantCible) : ""}</p></button>
+      <button class="cv ced-inv txt" data-tab="objectif"><span>Effort mensuel</span><p style="font-size:20px;font-weight:700">${m ? `${fcfa(m.effortMensuel)} / mois` : ""}</p></button>
+      <button class="cv ced-detail full txt" data-tab="challenge"><span>Challenge</span><p>${m?.challenge?.length ? `${m.challenge.length} étapes vers l'objectif` : "Plan d'épargne"}</p></button></div>`;
+    }
+    const m = p.modules.budgetPlan;
+    return `<div class="cover-ed">
+    <button class="cv ced-mood txt" data-tab="repartition"><span>50% Besoins</span><p style="font-size:22px;font-weight:700;color:var(--bois)">${m ? fcfa(Math.round(m.revenuEstime * m.partBesoins)) : ""}</p></button>
+    <button class="cv ced-inv txt" data-tab="repartition"><span>20% Épargne</span><p style="font-size:20px;font-weight:700;color:var(--vert, #2e7d32)">${m ? fcfa(Math.round(m.revenuEstime * m.partEpargne)) : ""}</p></button>
+    <button class="cv ced-detail full txt" data-tab="enveloppes"><span>Enveloppes MoMo / Cash</span><p>${m?.enveloppes?.length ? `${m.enveloppes.length} enveloppes configurées` : "Gestion budgétaire"}</p></button></div>`;
+  }
   if (p.studio === "brand") {
     const logo = p.modules.visual?.logo || "wordmark", locked = !!p.access && !p.access.unlocked;
     const names = p.modules.names?.names || [];
@@ -138,7 +172,7 @@ function nextStepPanel(p: ProjectType): string {
   // resterait bloquée sous 100% pour un focus étroit qui a pourtant tout généré avec succès.
   // Même règle pour Tech : une entrée (entretien ou étude de cas) ne génère jamais les
   // modules de l'autre.
-  const relevant = ([k]: [string, string]) => (p.studio !== "beauty" && p.studio !== "tech") || p.modules[k] !== undefined || p.failed.includes(k);
+  const relevant = ([k]: [string, string]) => (p.studio !== "beauty" && p.studio !== "tech" && p.studio !== "money") || p.modules[k] !== undefined || p.failed.includes(k);
   const modules = (p.ceremony ? CEREMONY_MODULES : GEN_MODULES[p.studio]).filter(([k]) => k !== "images").filter(relevant);
   const isDone = (k: string) => p.modules[k] != null && !p.failed.includes(k);
   const done = modules.filter(([k]) => isDone(k));
@@ -158,25 +192,28 @@ export function Project(): string {
   const p = cur(); if (!p) return Dashboard();
   const S = studioOf(p), Z = zonesOf(p);
   if (!Z.some(z => z[0] === state.tab)) state.tab = Z[0]![0]!;
-  const meta = p.studio === "event"
-    ? [p.ceremony ? CEREMONY_TYPES.find(t => t.id === p.ceremony!.kind)?.label ?? "Cérémonie" : p.modules.theme?.name || p.title, `${p.guestList.filter(g => g.status === "Vient").length}/${p.guests ?? "?"} confirmées`, fcfa(p.budget), p.date ? new Date(p.date).toLocaleDateString("fr-FR") : "date à confirmer"]
-    : p.studio === "brand"
-      ? [(BRAND_TYPES.find(t => t.id === p.type) || { label: "" }).label, `${p.modules.products?.products?.length || p.teaser?.products.length || 0} pièces`, PALETTES[p.palette].name]
-      // "Peau X" n'a rien à faire ici si "peau" n'est pas dans le focus choisi (voir
-      // state.ts, subtitleOf, et panels/beauty.ts, l'onglet Profil : même règle) : le champ
-      // peau existe toujours dans profile mais ne doit s'afficher que si l'utilisatrice l'a
-      // réellement demandé. Sinon on affiche les catégories réellement choisies.
-      : p.studio === "tech"
-        ? (p.type === "etude-de-cas"
-          ? ["Étude de cas", "Pitch de deux minutes", "Post LinkedIn"]
-          : p.type === "candidature"
-          ? [p.techPoste || "Candidature", "CV et lettre", p.techEntreprise || "toutes structures"]
-          : [p.techPoste || "Entretien", p.date ? `le ${new Date(p.date).toLocaleDateString("fr-FR")}` : "date à confirmer", p.techEntreprise || "entreprise non précisée"])
-      : [p.modules.profile?.style || p.vibe,
-        p.beautyFocus.includes("peau") ? `Peau ${(p.modules.profile?.peau || "").toLowerCase()}` : p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(", "),
-        fcfa(p.budget)];
+  const meta = p.studio === "money"
+    ? (p.type === "business"
+      ? [p.modules.businessPlan?.activite || "Activité", `Marge ${p.modules.businessPlan?.tauxMargePourcent ?? 0}%`, `Point mort ${p.modules.businessPlan?.pointMortUnitesParMois ?? 0} ventes`]
+      : p.type === "savings"
+      ? [p.modules.savingsPlan?.objectif || "Épargne", `Cible ${fcfa(p.modules.savingsPlan?.montantCible)}`, `${p.modules.savingsPlan?.dureeMois ?? 0} mois`]
+      : ["Budget 50/30/20", `Revenu ${fcfa(p.modules.budgetPlan?.revenuEstime)}`, `${p.modules.budgetPlan?.postes?.length ?? 0} postes`])
+    : p.studio === "event"
+      ? [p.ceremony ? CEREMONY_TYPES.find(t => t.id === p.ceremony!.kind)?.label ?? "Cérémonie" : p.modules.theme?.name || p.title, `${p.guestList.filter(g => g.status === "Vient").length}/${p.guests ?? "?"} confirmées`, fcfa(p.budget), p.date ? new Date(p.date).toLocaleDateString("fr-FR") : "date à confirmer"]
+      : p.studio === "brand"
+        ? [(BRAND_TYPES.find(t => t.id === p.type) || { label: "" }).label, `${p.modules.products?.products?.length || p.teaser?.products.length || 0} pièces`, PALETTES[p.palette].name]
+        : p.studio === "tech"
+          ? (p.type === "etude-de-cas"
+            ? ["Étude de cas", "Pitch de deux minutes", "Post LinkedIn"]
+            : p.type === "candidature"
+            ? [p.techPoste || "Candidature", "CV et lettre", p.techEntreprise || "toutes structures"]
+            : [p.techPoste || "Entretien", p.date ? `le ${new Date(p.date).toLocaleDateString("fr-FR")}` : "date à confirmer", p.techEntreprise || "entreprise non précisée"])
+        : [p.modules.profile?.style || p.vibe,
+          p.beautyFocus.includes("peau") ? `Peau ${(p.modules.profile?.peau || "").toLowerCase()}` : p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(", "),
+          fcfa(p.budget)];
   if (p.access?.reason === "launch_free") meta.push("✦ Offert (Lancement)");
-  const sugg = p.studio === "brand" ? ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"]
+  const sugg = p.studio === "money" ? ["Ajuste l'épargne à 25%", "Calcule avec un loyer plus bas", "Propose d'autres leviers de rentabilité"]
+    : p.studio === "brand" ? ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"]
     : p.studio === "beauty" ? ["Routine plus courte", "Look plus naturel", "Budget 15 000 FCFA"]
       : p.studio === "tech" ? (p.type === "etude-de-cas" ? ["Réécris le post LinkedIn", "Refais la version orale"] : p.type === "candidature" ? ["Réécris la lettre", "Réécris le CV"] : ["Refais les questions", "Propose d'autres exercices"])
       : p.ceremony ? ["Donne plus à la réception", "Ajoute 20 invités", "Passe la palette en bordeaux"]
@@ -197,7 +234,7 @@ export function Project(): string {
       <button class="btn sm" data-act="ai-send">Appliquer</button></div>
       <div class="chips" style="margin:-8px 0 18px">${sugg.map(c => `<button class="chip" data-ai="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
     ${lockPanel(p)}
-    ${p.access && !p.access.unlocked ? "" : p.studio === "beauty" || p.studio === "tech" ? `<div class="next-grid">${nextStepPanel(p)}</div>` : `<div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>`}
+    ${p.access && !p.access.unlocked ? "" : p.studio === "beauty" || p.studio === "tech" || p.studio === "money" ? `<div class="next-grid">${nextStepPanel(p)}</div>` : `<div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>`}
     ${p.access && !p.access.unlocked ? "" : `<div class="tabs">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>`}
     ${panelOf(p)}</main></div>`;
 }

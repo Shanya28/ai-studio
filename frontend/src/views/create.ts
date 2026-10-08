@@ -1,6 +1,6 @@
 import { apiStream } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
-import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, TECH_COPY, STUDY_TIME_OPTIONS, GEN_MODULES, techModulesFor, eventModulesFor, DNA_STYLES, DNA_PALETTE, PALETTES, CEREMONY_TYPES, CEREMONY_TEMPS_OPTIONS, DEFAULT_CEREMONY_TEMPS, CEREMONY_COPY, isCeremonyType, priceFcfa } from "../lib/palettes";
+import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, TECH_COPY, MONEY_TYPES, MONEY_COPY, moneyModulesFor, STUDY_TIME_OPTIONS, GEN_MODULES, techModulesFor, eventModulesFor, DNA_STYLES, DNA_PALETTE, PALETTES, CEREMONY_TYPES, CEREMONY_TEMPS_OPTIONS, DEFAULT_CEREMONY_TEMPS, CEREMONY_COPY, isCeremonyType, priceFcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { photoPick } from "../lib/photo";
 import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn, loadPricingConfig, resetDraft } from "../state";
@@ -95,10 +95,10 @@ export function Create(): string {
         <h3>${x.name}</h3><p>${x.desc}</p><span class="tail">Commencer</span></button>`).join("")}</div>
   </div></main></div>`;
   if (d.studio === "beauty") return BeautyWizard();
-  const tech = d.studio === "tech", ceremony = d.studio === "event" && isCeremonyType(d.type);
-  const C = tech && d.type ? { ...STUDIO_COPY.tech, ...TECH_COPY[d.type] } : ceremony ? { ...STUDIO_COPY.event, ...CEREMONY_COPY } : STUDIO_COPY[d.studio];
-  const types = d.studio === "event" ? EVENT_TYPES : d.studio === "brand" ? BRAND_TYPES : tech ? TECH_TYPES : BEAUTY_TYPES;
-  const kit = tech ? techModulesFor(d.type) : d.studio === "event" ? eventModulesFor(d.type) : GEN_MODULES[d.studio];
+  const tech = d.studio === "tech", money = d.studio === "money", ceremony = d.studio === "event" && isCeremonyType(d.type);
+  const C = tech && d.type ? { ...STUDIO_COPY.tech, ...TECH_COPY[d.type] } : money && d.type ? { ...STUDIO_COPY.money, ...MONEY_COPY[d.type] } : ceremony ? { ...STUDIO_COPY.event, ...CEREMONY_COPY } : STUDIO_COPY[d.studio];
+  const types = d.studio === "event" ? EVENT_TYPES : d.studio === "brand" ? BRAND_TYPES : tech ? TECH_TYPES : money ? MONEY_TYPES : BEAUTY_TYPES;
+  const kit = tech ? techModulesFor(d.type) : money ? moneyModulesFor(d.type) : d.studio === "event" ? eventModulesFor(d.type) : GEN_MODULES[d.studio];
   const typeButton = (t: { id: string; label: string; hint: string }) => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
       <b>${t.label}</b><small>${t.hint}</small></button>`;
   return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
@@ -148,8 +148,10 @@ export function Create(): string {
 
       <p class="wiz-sec">03 · Projet</p>
       <div class="row2">
-        <div><label for="f-title">${d.studio === "brand" ? "Nom de la marque" : "Nom du projet"} <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
-          <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="${d.studio === "brand" ? "Je peux en proposer trois" : "Je peux en choisir un"}"></div>
+        <div><label for="f-title">${d.studio === "brand" ? "Nom de la marque" : d.studio === "money" ? "Titre ou activité" : "Nom du projet"} <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
+          <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="${d.studio === "brand" ? "Je peux en proposer trois" : d.studio === "money" ? "Ex : Mon budget 2026, Vente de sacs" : "Je peux en choisir un"}"></div>
+        ${d.studio === "money" ? `<div><label for="f-budget">Montant estimé (revenu mensuel, objectif ou capital en FCFA) <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
+          <input class="inp" id="f-budget" type="number" value="${d.budget || ""}" placeholder="Ex : 150000" data-draft="budget"></div>` : ""}
         ${d.studio === "event" ? `<div><label for="f-place">Lieu</label><input class="inp" id="f-place" value="${esc(d.place)}" placeholder="Chez moi, Cotonou"></div>
         <div><label for="f-date">Date</label><input class="inp" id="f-date" type="date" value="${d.date}"></div>
         <div><label for="f-time">Heure</label><input class="inp" id="f-time" type="time" value="${d.time}"></div>` : ""}</div>
@@ -182,9 +184,10 @@ export async function runGeneration(text: string, overrides: Record<string, unkn
     go("project", zonesOf(project)[0]![0]);
     toast(project.studio === "brand" ? "Marque structurée, à toi de choisir le nom"
       : project.studio === "beauty" ? "Ton espace beauté est prêt"
-        : project.ceremony ? (project.access?.unlocked ? "Ta cérémonie est prête" : "Ta cérémonie est prête, découvre-la avant de la débloquer")
-        : project.studio === "tech" ? (project.type === "etude-de-cas" ? "Ton étude de cas est prête" : project.type === "candidature" ? "Ton CV et ta lettre sont prêts" : "Ta préparation est prête")
-          : "Projet créé, ton lien d'invitation est prêt");
+      : project.studio === "money" ? (project.type === "business" ? "Ton plan de rentabilité est prêt" : project.type === "savings" ? "Ton plan d'épargne est prêt" : "Ton budget est prêt")
+      : project.ceremony ? (project.access?.unlocked ? "Ta cérémonie est prête" : "Ta cérémonie est prête, découvre-la avant de la débloquer")
+      : project.studio === "tech" ? (project.type === "etude-de-cas" ? "Ton étude de cas est prête" : project.type === "candidature" ? "Ton CV et ta lettre sont prêts" : "Ta préparation est prête")
+        : "Projet créé, ton lien d'invitation est prêt");
   } catch (err: any) {
     go(overrides.studio ? "create" : "dashboard");
     toast(err.message || "La génération a échoué, réessaie");
@@ -195,6 +198,10 @@ export async function submitCreate(): Promise<void> {
   const d = state.draft;
   d.text = ($("#brief") as HTMLTextAreaElement).value;
   d.title = ($("#f-title") as HTMLInputElement).value;
+  if (d.studio === "money") {
+    const bInp = $("#f-budget") as HTMLInputElement | null;
+    if (bInp && bInp.value) d.budget = Number(bInp.value);
+  }
   if (d.studio === "event") {
     d.place = ($("#f-place") as HTMLInputElement | null)?.value || "";
     d.date = ($("#f-date") as HTMLInputElement | null)?.value || "";
@@ -203,6 +210,7 @@ export async function submitCreate(): Promise<void> {
   if (d.text.trim().length < 10) return toast("Écris une phrase un peu plus longue pour que je comprenne ton projet");
   const overrides: Record<string, unknown> = {};
   if (d.studio) overrides.studio = d.studio;
+  if (d.studio === "money" && d.budget) overrides.budget = d.budget;
   // Ne transmet le type que si l'utilisatrice l'a explicitement sélectionné dans l'interface.
   // Sinon, c'est l'IA (readBrief) qui déduit librement et intelligemment la catégorie à partir du texte.
   if (d.type) overrides.type = d.type;

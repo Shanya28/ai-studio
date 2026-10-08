@@ -460,15 +460,18 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
   },
 
   brief: (user) => {
+    const isEvent = /anniversaire|f[êe]te|mariage|bapt[êe]me|\bdot\b|soir[ée]e|invit|personne|baby shower|bridal|brunch|d[îi]ner/i.test(user);
+    const isMoney = !isEvent && /finance|salaire|marge|rentabilit[ée]|prix de vente|co[ûu]t de revient|fonds d'urgence|[ée]pargn|budget (mensuel|perso|foyer)|g[ée]rer mon argent/i.test(user);
     const isTech = /entretien|[ée]tude de cas|case study|portfolio|recrut|d[ée]velopp|stage en (dev|data|tech)|\bcv\b|lettre de motivation|candidature|emploi/i.test(user);
-    const isBrand = /marq|business|logo|vendre|boutique|maraque|produit|collection|commerce|gamme/i.test(user);
+    const isBrand = /marq|logo|boutique|maraque|collection|gamme/i.test(user);
     const isBeauty = /peau|routine|maquillage|ongles|cheveux/i.test(user);
-    const studio = isTech ? "tech" : isBrand ? "brand" : isBeauty ? "beauty" : "event";
-    const type = studio === "tech" ? (/\bcv\b|lettre de motivation|candidature/i.test(user) ? "candidature" : /[ée]tude de cas|case study|portfolio|mon projet/i.test(user) ? "etude-de-cas" : "entretien")
+    const studio = isMoney ? "money" : isTech ? "tech" : isBrand ? "brand" : isBeauty ? "beauty" : "event";
+    const type = studio === "money" ? (/business|rentab|marge|vente|commerce/i.test(user) ? "business" : /epargne|urgence|econom|challenge|fonds/i.test(user) ? "savings" : "budget")
+      : studio === "tech" ? (/\bcv\b|lettre de motivation|candidature/i.test(user) ? "candidature" : /[ée]tude de cas|case study|portfolio|mon projet/i.test(user) ? "etude-de-cas" : "entretien")
       : studio === "brand" ? detectBrandCategory(user) : studio === "event" ? detectEventType(user) : "routine";
     return {
       studio, type,
-      title: studio === "brand" ? "Ma marque" : "Mon projet",
+      title: studio === "money" ? (type === "business" ? "Rentabilité de mon activité" : type === "savings" ? "Mon objectif d'épargne" : "Mon budget mensuel") : studio === "brand" ? "Ma marque" : "Mon projet",
       guests: Number(user.match(/(\d{1,3})\s*(personnes|invit|filles|amies)/i)?.[1] ?? 15),
       budget: Number((user.match(/(\d[\d\s.]{2,})\s*(f\s?cfa|fcfa|xof)/i)?.[1] ?? "150000").replace(/[\s.]/g, "")),
       currency: "XOF",
@@ -834,6 +837,73 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     }
     return { reply: "Je peux changer le budget, la palette, le nombre d'invitées ou l'invitation.", focus: null, ops: [] };
   },
+  budgetPlan: () => ({
+    revenuEstime: 150000,
+    partBesoins: 0.5,
+    partEnvies: 0.3,
+    partEpargne: 0.2,
+    postes: [
+      { categorie: "besoins", label: "Loyer & charges de maison", montant: 45000, part: 0.30, conseil: "Priorité absolue en tout début de mois." },
+      { categorie: "besoins", label: "Courses & nourriture du marché", montant: 20000, part: 0.13, conseil: "Planifier ses achats au marché une fois par semaine." },
+      { categorie: "besoins", label: "Transport & déplacements (Zem/Taxi)", montant: 10000, part: 0.07, conseil: "Garder une réserve dédiée sur MoMo." },
+      { categorie: "envies", label: "Sorties & pauses plaisir", montant: 25000, part: 0.17, conseil: "Se faire plaisir sans dépasser l'enveloppe allouée." },
+      { categorie: "envies", label: "Shopping personnel & beauté", montant: 20000, part: 0.13, conseil: "Espacer les achats coup de cœur." },
+      { categorie: "epargne", label: "Fonds de sécurité & urgences", montant: 20000, part: 0.13, conseil: "À mettre de côté dès réception des revenus." },
+      { categorie: "epargne", label: "Projet futur & investissement", montant: 10000, part: 0.07, conseil: "Faire fructifier régulièrement." },
+    ],
+    enveloppes: [
+      { nom: "Charges fixes & factures", canal: "MoMo / Mobile Money", plafondMensuel: 55000, frequence: "Début de mois" },
+      { nom: "Courses du marché & quotidien", canal: "Cash / Espèces", plafondMensuel: 30000, frequence: "Hebdomadaire" },
+      { nom: "Plaisirs & imprévus légers", canal: "MoMo / Mobile Money", plafondMensuel: 35000, frequence: "Au fil de l'eau" },
+      { nom: "Épargne intouchable", canal: "Compte bancaire / Épargne", plafondMensuel: 30000, frequence: "Virement immédiat" },
+    ],
+    conseilsOptimisation: [
+      "Paye-toi en premier : isole les 20% d'épargne dès que l'argent arrive sur ton compte.",
+      "Sépare le MoMo de dépenses courantes de ton numéro ou compte de réserve.",
+      "Fais la liste de courses avant d'aller au grand marché pour éviter les achats d'impulsion.",
+    ],
+  }),
+  businessPlan: () => ({
+    activite: "Commerce & Vente",
+    produitOuPrestation: "Pack Produit Vedette",
+    coutRevientUnitaire: 3500,
+    prixVenteConseille: 7500,
+    margeUnitaireFcfa: 4000,
+    tauxMargePourcent: 53.3,
+    chargesFixesEstimees: 40000,
+    pointMortUnitesParMois: 10,
+    chiffreAffairesSeuil: 75000,
+    postesDeCouts: [
+      { element: "Achat matières / produit brut", montant: 2500, type: "variable" },
+      { element: "Emballage & sac kraft soigné", montant: 500, type: "variable" },
+      { element: "Frais de livraison moyenne", montant: 500, type: "variable" },
+      { element: "Forfait internet & visibilité WhatsApp/Insta", montant: 15000, type: "fixe" },
+      { element: "Transport professionnel", montant: 25000, type: "fixe" },
+    ],
+    leviersRentabilite: [
+      "Propose un pack de 2 ou 3 articles avec une remise légère pour doubler le panier moyen.",
+      "Négocie le coût unitaire des emballages en achetant en lot de 50 ou 100.",
+      "Fais payer les frais de livraison aux clientes plutôt que de les déduire de ta marge.",
+    ],
+  }),
+  savingsPlan: () => ({
+    objectif: "Constitution d'un coussin de sécurité",
+    montantCible: 200000,
+    dureeMois: 4,
+    effortMensuel: 50000,
+    coussinSecuriteConseille: 250000,
+    challenge: [
+      { etape: "Mois 1 - Lancement", montantPeriode: 50000, totalCumule: 50000, victoire: "Bravo ! Le premier quart de ton objectif est sécurisé !" },
+      { etape: "Mois 2 - Constance", montantPeriode: 50000, totalCumule: 100000, victoire: "La barre des 100 000 FCFA est franchie !" },
+      { etape: "Mois 3 - Accélération", montantPeriode: 50000, totalCumule: 150000, victoire: "Plus que 50 000 FCFA, tu as fait le plus dur !" },
+      { etape: "Mois 4 - Victoire", montantPeriode: 50000, totalCumule: 200000, victoire: "Objectif atteint ! Tu as ton fonds de sécurité prêt !" },
+    ],
+    reglesAntiDepenses: [
+      "Applique la règle des 48 heures : si tu veux un article non prévu, attends 2 jours complets.",
+      "Active le masquage de solde sur ton application pour ne pas être tentée de dépenser.",
+      "Célèbre chaque fin de mois réussie avec un petit plaisir gratuit ou à petit budget.",
+    ],
+  }),
 };
 
 export async function mockGenerate<T extends z.ZodTypeAny>(module: string, schema: T, user: string): Promise<z.infer<T>> {

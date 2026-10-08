@@ -13,7 +13,7 @@
 
 export type PlanCode = "free" | "creator";
 export type BillingPeriod = "monthly" | "yearly";
-export type StudioId = "event" | "brand" | "beauty" | "tech";
+export type StudioId = "event" | "brand" | "beauty" | "tech" | "money";
 
 export type PlanDef = {
   code: PlanCode;
@@ -26,7 +26,7 @@ export type PlanDef = {
 export const PLANS: PlanDef[] = [
   {
     code: "free", label: "Gratuit", priceMonthlyFcfa: 0, priceYearlyFcfa: 0,
-    features: ["Beauty Studio complet", "Tech Studio complet", "Un projet Event complet, avec sa page d'invitation", "Brand Studio : positionnement et noms", "Projets sauvegardés"],
+    features: ["Beauty Studio complet", "Tech Studio complet", "Money Studio complet", "Un projet Event complet, avec sa page d'invitation", "Brand Studio : positionnement et noms", "Projets sauvegardés"],
   },
   {
     code: "creator", label: "Créatrice", priceMonthlyFcfa: 4900, priceYearlyFcfa: 49000,
@@ -34,8 +34,8 @@ export const PLANS: PlanDef[] = [
   },
 ];
 
-/** Prix d'un projet à l'unité, par studio. Beauty et Tech n'ont pas de prix : toujours gratuits. */
-export const PROJECT_PRICES: Record<StudioId, number | null> = { event: 1500, brand: 3000, beauty: null, tech: null };
+/** Prix d'un projet à l'unité, par studio. Beauty, Tech et Money sont gratuits. */
+export const PROJECT_PRICES: Record<StudioId, number | null> = { event: 1500, brand: 3000, beauty: null, tech: null, money: null };
 
 /** Cérémonie d'Event Studio (mariage, dot, baptême, voir domain/ceremony.ts) : un seul prix,
     quelle que soit la cérémonie. Jamais comptée dans l'Event gratuit, et ne le consomme pas :
@@ -46,7 +46,7 @@ export const CEREMONY_PRICE = 3000;
 
 /** Nombre de projets complets offerts sans payer, par studio, dans l'ordre de création.
     Brand : 0 projet complet, mais l'aperçu (positionnement, noms) reste visible sur tous. */
-export const FREE_FULL_PROJECTS: Record<StudioId, number> = { event: 1, brand: 0, beauty: Infinity, tech: Infinity };
+export const FREE_FULL_PROJECTS: Record<StudioId, number> = { event: 1, brand: 0, beauty: Infinity, tech: Infinity, money: Infinity };
 
 /** Modules Brand visibles sans payer : de quoi juger si la direction plaît, pas de quoi lancer
     la marque (pas de produits chiffrés, de packaging, de contenu Instagram ni de photos). */

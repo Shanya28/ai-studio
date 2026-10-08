@@ -38,6 +38,36 @@ export function assetsOf(p: Project): AssetTile[] {
       ...(nails[1] ? [tile(nails[1].name, "Nail art", "nail1", "looks", `Nail art ${nails[1].name}`)] : []),
     ];
   }
+  if (p.studio === "money") {
+    if (m.budgetPlan) {
+      return [{
+        n: "Budget Répartition",
+        s: p.title,
+        v: `<div style="display:grid;place-items:center;height:100%;background:linear-gradient(135deg,${c[0]},${c[1]});color:#fff;font-weight:600;font-size:13px;text-align:center;padding:12px"><span>${esc(m.budgetPlan.regle)}<br><small style="font-weight:400;opacity:.9">${esc(m.budgetPlan.revenuTotal)}</small></span></div>`,
+        id: p.id,
+        tab: "budget",
+      }];
+    }
+    if (m.businessPlan) {
+      return [{
+        n: "Rentabilité Business",
+        s: p.title,
+        v: `<div style="display:grid;place-items:center;height:100%;background:linear-gradient(135deg,${c[0]},${c[1]});color:#fff;font-weight:600;font-size:13px;text-align:center;padding:12px"><span>Marge ${esc(m.businessPlan.margeUnitaire)}<br><small style="font-weight:400;opacity:.9">${m.businessPlan.pourcentageMarge}%</small></span></div>`,
+        id: p.id,
+        tab: "business",
+      }];
+    }
+    if (m.savingsPlan) {
+      return [{
+        n: "Objectif Épargne",
+        s: p.title,
+        v: `<div style="display:grid;place-items:center;height:100%;background:linear-gradient(135deg,${c[0]},${c[1]});color:#fff;font-weight:600;font-size:13px;text-align:center;padding:12px"><span>${esc(m.savingsPlan.objectif)}<br><small style="font-weight:400;opacity:.9">${esc(m.savingsPlan.montantCible)}</small></span></div>`,
+        id: p.id,
+        tab: "savings",
+      }];
+    }
+    return [];
+  }
   const mood = m.mood?.tiles || [];
   return [
     { n: "Invitation", s: p.title, v: `<div style="display:grid;place-items:center;height:100%;background:linear-gradient(150deg,${c[0]},${c[2]})">${invitationCard({ invitation: invitationView(p) }, 78, undefined, photoUrl(p, "invitation"))}</div>`, id: p.id, tab: "invitees" },
@@ -74,6 +104,7 @@ export function Dashboard(): string {
         <button class="chip" data-mir-fill="Organiser mon anniversaire, je n'ai pas encore d'idée de thème précise">Anniversaire</button>
         <button class="chip" data-mir-fill="Lancer une petite marque, je n'ai pas encore de nom">Lancer une marque</button>
         <button class="chip" data-mir-fill="Un nouveau look pour une occasion à venir">Nouveau look</button>
+        <button class="chip" data-mir-fill="Gérer mon budget mensuel ou calculer la rentabilité de mon business">Budget & Rentabilité</button>
       </div>
     </div>
 

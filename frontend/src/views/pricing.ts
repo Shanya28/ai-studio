@@ -8,7 +8,7 @@ function launchBanner(): string {
     <span class="pill" style="background:var(--prune);color:#fff;font-weight:600;padding:4px 12px">✨ Offre de Lancement</span>
     <h3 style="font-size:22px;margin:10px 0 6px;color:var(--bois-fonce);font-family:Fraunces,serif">Accès 100% Offert & Illimité</h3>
     <p style="font-size:14.5px;color:var(--gris);margin:0 auto;max-width:56ch;line-height:1.5">
-      Pour célébrer le lancement, tous les studios (Beauty, Event, Cérémonies, Brand, Carrière) sont en accès illimité et totalement offerts. Profites-en dès maintenant pour tester et donner vie à tous tes projets sans frais !
+      Pour célébrer le lancement, tous les studios (Beauty, Event, Cérémonies, Brand, Carrière, Money Studio) sont en accès illimité et totalement offerts. Profites-en dès maintenant pour tester et donner vie à tous tes projets sans frais !
     </p>
   </div>`;
 }
@@ -21,6 +21,8 @@ function studioTable(): string {
   const event = cfg.projectPrices.event ?? 0, brand = cfg.projectPrices.brand ?? 0;
   const rows: [string, string, string, string][] = [
     ["Beauty Studio", "Complet : routines, looks, nail art, liste de produits", "", "Inclus"],
+    ["Money Studio", "Complet : budget 50/30/20, rentabilité micro-business, objectifs épargne & fonds d'urgence", "", "Inclus"],
+    ["Carrière & Tech", "Complet : études de cas, candidatures, préparation d'entretiens", "", "Inclus"],
     ["Event Studio", `${cfg.freeFullProjects.event} projet complet, page d'invitation avec la mention « Créé avec AI Studio for Girls »`, `${priceFcfa(event)} le projet, sans mention`, "Illimité, sans mention"],
     ["Cérémonies", "Aperçu : thème et moodboard", `${priceFcfa(cfg.ceremonyPrice)} le projet : mariage, dot ou baptême, avec temps, pagne, cotisations et rôles`, "Illimité, sans mention"],
     ["Brand Studio", "Aperçu : positionnement et noms", `${priceFcfa(brand)} le projet complet`, "Illimité"],

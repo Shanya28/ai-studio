@@ -51,6 +51,36 @@ function creationTiles(p: ProjectType): string {
       m.routine ? `<div class="tile txt"><b class="tile-lab">Routine matin</b>${(m.routine.matin || []).slice(0, 3).map((s: any) => `<div class="pv-tl"><u>·</u>${esc(typeof s === "string" ? s : s.step)}</div>`).join("")}</div>` : "",
     ].filter(Boolean).join("");
   }
+  if (p.studio === "money") {
+    const m = p.modules;
+    if (p.type === "budget" && m.budgetPlan) {
+      return [
+        `<div class="tile big txt"><b class="tile-lab">Répartition Budget</b><p style="font-size:16px;font-weight:600">${esc(m.budgetPlan.regle)}</p><p style="margin-top:4px">Revenu mensuel : ${esc(m.budgetPlan.revenuTotal)}</p></div>`,
+        `<div class="tile txt"><b class="tile-lab">Besoins (${m.budgetPlan.besoins.pourcentage}%)</b><p>${esc(m.budgetPlan.besoins.montant)}</p><div class="pv-tl"><u>·</u>${esc(m.budgetPlan.besoins.postes.slice(0, 2).map((x: any) => x.nom).join(", "))}</div></div>`,
+        `<div class="tile txt"><b class="tile-lab">Épargne (${m.budgetPlan.epargne.pourcentage}%)</b><p>${esc(m.budgetPlan.epargne.montant)}</p><div class="pv-tl"><u>·</u>${esc(m.budgetPlan.epargne.postes.slice(0, 2).map((x: any) => x.nom).join(", "))}</div></div>`,
+        m.budgetPlan.conseilCle ? `<div class="tile txt"><b class="tile-lab">Conseil clé</b><p>${esc(m.budgetPlan.conseilCle)}</p></div>` : "",
+        swatchTile("Palette"),
+      ].filter(Boolean).join("");
+    }
+    if (p.type === "business" && m.businessPlan) {
+      return [
+        `<div class="tile big txt"><b class="tile-lab">Rentabilité Business</b><p style="font-size:16px;font-weight:600">${esc(m.businessPlan.activite)}</p><p style="margin-top:4px">Prix conseillé : ${esc(m.businessPlan.prixVenteConseille)}</p></div>`,
+        `<div class="tile txt"><b class="tile-lab">Marge unitaire</b><p style="font-size:16px;font-weight:700;color:var(--rose)">${esc(m.businessPlan.margeUnitaire)} (${m.businessPlan.pourcentageMarge}%)</p></div>`,
+        `<div class="tile txt"><b class="tile-lab">Point mort</b><p>${esc(m.businessPlan.pointMortUnites)} ventes / mois</p><p style="font-size:11.5px;color:var(--gris)">CA min : ${esc(m.businessPlan.pointMortChiffreAffaires)}</p></div>`,
+        m.businessPlan.verdict ? `<div class="tile txt"><b class="tile-lab">Verdict</b><p>${esc(m.businessPlan.verdict)}</p></div>` : "",
+        swatchTile("Palette"),
+      ].filter(Boolean).join("");
+    }
+    if (p.type === "savings" && m.savingsPlan) {
+      return [
+        `<div class="tile big txt"><b class="tile-lab">Objectif Épargne</b><p style="font-size:16px;font-weight:600">${esc(m.savingsPlan.objectif)}</p><p style="margin-top:4px">Cible : ${esc(m.savingsPlan.montantCible)} en ${esc(m.savingsPlan.delaiMois)}</p></div>`,
+        `<div class="tile txt"><b class="tile-lab">Effort mensuel</b><p style="font-size:16px;font-weight:700;color:var(--rose)">${esc(m.savingsPlan.effortMensuel)}</p></div>`,
+        `<div class="tile txt"><b class="tile-lab">Coussin sécurité</b><p>${esc(m.savingsPlan.coussinSecurite.cible)}</p><p style="font-size:11.5px;color:var(--gris)">${esc(m.savingsPlan.coussinSecurite.conseil)}</p></div>`,
+        m.savingsPlan.reglesAntiDepenses?.length ? `<div class="tile txt"><b class="tile-lab">Règle d'or</b><p>${esc(m.savingsPlan.reglesAntiDepenses[0])}</p></div>` : "",
+        swatchTile("Palette"),
+      ].filter(Boolean).join("");
+    }
+  }
   const m = p.modules, mood = m.mood?.tiles || [];
   return [
     mood[0] ? `<div class="tile big">${photo(p, "mood0", `Moodboard de ${p.title} : ${mood[0].label || ""}`)}<b>${esc(mood[0].label || "Moodboard")}</b></div>` : "",

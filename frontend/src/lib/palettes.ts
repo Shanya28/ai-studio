@@ -67,6 +67,13 @@ export const STUDIOS: StudioDef[] = [
   { id: "brand", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },
   { id: "beauty", name: "Beauty Studio", desc: "Routine, looks et préparation." },
   { id: "tech", name: "Carrière Studio", desc: "CV, lettre, entretien, projet à présenter." },
+  { id: "money", name: "Money Studio", desc: "Budget perso, rentabilité micro-business & challenge d'épargne." },
+];
+
+export const MONEY_TYPES: TypeDef[] = [
+  { id: "budget", label: "Mon Budget Mensuel", hint: "répartition 50/30/20, enveloppes MoMo/Cash" },
+  { id: "business", label: "Rentabilité Business", hint: "prix de vente, marges, seuil de rentabilité" },
+  { id: "savings", label: "Objectif Épargne", hint: "challenge par paliers, fonds d'urgence" },
 ];
 
 /** Les trois entrées de Carrière Studio (clé interne « tech »), miroir de
@@ -166,6 +173,12 @@ export const STUDIO_COPY: Record<StudioId, StudioCopy> = {
     h: "Qu'est-ce que tu prépares ?", p: "Pour tous les métiers. Rien n'est inventé sur toi : tout part de ce que tu écris.",
     label: "Parle-moi de ton parcours", ph: "", chips: [],
   },
+  money: {
+    h: "Que veux-tu piloter ?", p: "Budget 50/30/20, rentabilité de ton activité ou challenge d'épargne. Des chiffres clairs et bienveillants.",
+    label: "Décris ta situation financière ou ton projet",
+    ph: "Ex : mon budget avec un salaire de 150 000 FCFA à Cotonou, je veux épargner pour mon fonds d'urgence sans me priver sur mes repas.",
+    chips: ["revenu 150 000 FCFA", "loyer 45 000 FCFA", "commerce de sacs", "fonds d'urgence", "challenge 200 000 FCFA"],
+  },
 };
 
 /** Texte du wizard pour une cérémonie : les invitées deviennent des invités, la famille entre. */
@@ -190,6 +203,24 @@ export const TECH_COPY: Record<string, { label: string; ph: string; chips: strin
     label: "Raconte ton projet : le problème, ce que tu as fait, les résultats réels",
     ph: "Ex : une appli pour gérer la tontine de mon association, faite en React et Firebase, utilisée par 30 membres. Le plus dur a été la synchronisation hors ligne.",
     chips: ["projet d'école", "projet perso", "projet en équipe", "en ligne", "encore en cours"],
+  },
+};
+
+export const MONEY_COPY: Record<string, { label: string; ph: string; chips: string[] }> = {
+  budget: {
+    label: "Tes revenus et tes dépenses principales (loyer, transport, courses)",
+    ph: "Ex : je gagne environ 180 000 FCFA par mois, mon loyer est de 50 000 FCFA, je dépense beaucoup en Zem et au marché sans savoir où part l'argent.",
+    chips: ["revenu 150 000 FCFA", "loyer 40 000 FCFA", "courses au marché", "dépenses MoMo", "épargne 20%"],
+  },
+  business: {
+    label: "Ton activité : ce que tu vends, ce que ça te coûte et ce que tu souhaites gagner",
+    ph: "Ex : je vends des coffrets de soins faits main, chaque coffret me coûte 3 500 FCFA à fabriquer, je veux fixer mon prix et savoir combien en vendre par mois.",
+    chips: ["vente de vêtements", "pâtisserie maison", "prestation coiffure", "marge 50%", "charges fixes internet"],
+  },
+  savings: {
+    label: "Ton objectif : montant cible, délai ou projet à financer",
+    ph: "Ex : je veux mettre 200 000 FCFA de côté en 4 mois pour constituer mon fonds d'urgence et me sentir sereine.",
+    chips: ["fonds d'urgence 3 mois", "achat matériel", "caution loyer", "challenge mensuel", "MoMo sécurisé"],
   },
 };
 
@@ -218,6 +249,9 @@ export const GEN_MODULES: Record<StudioId, [string, string][]> = {
     ["jourj", "Jour J"], ["story", "Étude de cas"], ["pitch", "Pitch"], ["linkedin", "LinkedIn"],
     ["cv", "CV"], ["lettre", "Lettre"], ["images", "Photos"],
   ],
+  money: [
+    ["budgetPlan", "Budget 50/30/20"], ["businessPlan", "Rentabilité & Marges"], ["savingsPlan", "Challenge Épargne"],
+  ],
 };
 
 /** Modules d'une cérémonie : voir backend orchestrator.ts, specsFor(). */
@@ -234,6 +268,12 @@ export function techModulesFor(type: string | null): [string, string][] {
   const wanted = type === "candidature" ? ["cv", "lettre", "images"]
     : type === "etude-de-cas" ? ["story", "pitch", "linkedin", "images"] : ["skills", "questions", "exercises", "askBack", "jourj", "images"];
   return GEN_MODULES.tech.filter(([name]) => wanted.includes(name!));
+}
+
+/** Sous-ensemble de GEN_MODULES.money réellement généré pour un parcours donné. */
+export function moneyModulesFor(type: string | null): [string, string][] {
+  const mod = type === "business" ? "businessPlan" : type === "savings" ? "savingsPlan" : "budgetPlan";
+  return GEN_MODULES.money.filter(([name]) => name === mod);
 }
 
 /** Sous-ensemble de GEN_MODULES.beauty réellement généré pour un focus donné : profile,

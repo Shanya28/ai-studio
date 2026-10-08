@@ -1,7 +1,7 @@
 import type { AppState, Project, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment } from "./types";
 import { api, authToken } from "./lib/api";
-import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, fcfa } from "./lib/palettes";
-import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE } from "./lib/zones";
+import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, MONEY_TYPES, fcfa } from "./lib/palettes";
+import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE, ZONES_MONEY_BUDGET, ZONES_MONEY_BUSINESS, ZONES_MONEY_SAVINGS } from "./lib/zones";
 
 const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin-paiements"]);
 
@@ -187,6 +187,7 @@ const BEAUTY_ZONE_MODULE: Record<string, string | null> = {
 };
 
 export const zonesOf = (p: Project) => {
+  if (p.studio === "money") return p.type === "business" ? ZONES_MONEY_BUSINESS : p.type === "savings" ? ZONES_MONEY_SAVINGS : ZONES_MONEY_BUDGET;
   if (p.studio === "brand") return ZONES_BRAND;
   if (p.studio === "tech") return p.type === "candidature" ? ZONES_TECH_CANDIDATURE : p.type === "etude-de-cas" ? ZONES_TECH_CAS : ZONES_TECH_ENTRETIEN;
   if (p.studio !== "beauty") return p.ceremony ? ZONES_CEREMONY : ZONES;
@@ -197,6 +198,18 @@ export const zonesOf = (p: Project) => {
 };
 
 export function subtitleOf(p: Project): string {
+  if (p.studio === "money") {
+    if (p.type === "business") {
+      const m = p.modules.businessPlan;
+      return m ? `${m.activite} · Marge ${m.tauxMargePourcent}% · Seuil ${m.pointMortUnitesParMois} ventes` : "Rentabilité Business";
+    }
+    if (p.type === "savings") {
+      const m = p.modules.savingsPlan;
+      return m ? `${m.objectif} · Cible ${fcfa(m.montantCible)}` : "Objectif d'Épargne";
+    }
+    const m = p.modules.budgetPlan;
+    return m ? `Revenu ${fcfa(m.revenuEstime)} · 50% Besoins · 20% Épargne` : "Budget Mensuel";
+  }
   if (p.studio === "brand") {
     const label = (BRAND_TYPES.find(t => t.id === p.type) || { label: "Marque" }).label;
     const n = p.modules.products?.products?.length || 0, tag = p.modules.names?.taglines?.[0];
