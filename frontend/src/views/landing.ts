@@ -13,6 +13,7 @@ export function Landing(): string {
   <header class="app-landing-header">
     <div class="logo"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="30" height="30"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
     <div style="display:flex;gap:10px;align-items:center">
+      <button class="theme-btn" data-act="toggle-theme" title="Changer de thème (mode nuit)" style="background:none;border:none;font-size:18px;cursor:pointer;padding:4px">🌙</button>
       <button class="btn ghost sm" data-go="auth">Connexion</button>
     </div>
   </header>
@@ -24,7 +25,10 @@ export function Landing(): string {
       <h1 class="mir-heading" style="font-size:clamp(22px,4vw,28px);margin:8px 0 6px">Qu'est-ce qu'on crée aujourd'hui ?</h1>
       <p class="mir-sub">Décris ton idée en une phrase, l'IA construit le projet complet avec toi.</p>
       <textarea id="mir-input" rows="2" placeholder="Une soirée d'anniversaire rose gold, ma marque de cosmétiques, mon budget 50/30/20..."></textarea>
-      <div class="mir-row"><button class="btn" id="mir-submit" style="width:100%;padding:13px;font-size:15px">Rendre ça réel →</button></div>
+      <div class="mir-row" style="display:flex;gap:8px;align-items:center">
+        <button class="btn" id="mir-submit" style="flex:1;padding:13px;font-size:15px">Rendre ça réel →</button>
+        <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter ton idée au micro 🎙️">🎙️</button>
+      </div>
       <div class="mir-suggest">
         <button class="chip" data-mir-fill="Organiser mon anniversaire chic pour 15 copines">Anniversaire chic</button>
         <button class="chip" data-mir-fill="Lancer une petite marque de cosmétiques et gloss">Marque cosmétiques</button>

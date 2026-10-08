@@ -18,6 +18,9 @@ import { exportToWord } from "./lib/wordExport";
 import { cvContact, saveCvContact, type CvContact } from "./panels/tech";
 import { copyWhatsAppText, openWhatsAppDirect, exportStoryImage } from "./lib/shareHub";
 import { promptPwaInstall } from "./lib/pwa";
+import { toggleVoiceInput } from "./lib/voiceInput";
+import { toggleTheme } from "./lib/theme";
+import { exportProjectPdf } from "./lib/pdfExport";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
 // que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
@@ -397,6 +400,53 @@ document.addEventListener("click", async e => {
       const refLink = `${location.origin}/?ref=${encodeURIComponent(refCode)}`;
       const waMsg = `Coucou ! 💕 J'utilise AI Studio for Girls pour monter mes projets (événements, marque, budget et soins). C'est magique et super simple !\n\nRejoins l'atelier avec mon lien d'invitation : ${refLink}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, "_blank");
+      return;
+    }
+    if (a === "voice-input") {
+      const targetId = n.dataset.target || "mir-input";
+      toggleVoiceInput(targetId, n);
+      return;
+    }
+    if (a === "toggle-theme") {
+      const isDark = toggleTheme();
+      toast(isDark ? "Mode Nuit Velours activé 🌙" : "Mode Clair activé ☀️");
+      return renderFn();
+    }
+    if (a === "export-pdf") {
+      if (p) exportProjectPdf(p);
+      return;
+    }
+    if (a === "duplicate-project") {
+      if (!p) return;
+      toast("Duplication de ton projet en cours… ⎘");
+      try {
+        const cloneTitle = `${p.title} (Copie)`;
+        const clone = await api<Project>("/projects", {
+          method: "POST",
+          body: {
+            text: `Duplication du projet : ${p.title}`,
+            overrides: {
+              title: cloneTitle,
+              studio: p.studio,
+              type: p.type,
+              palette: p.palette,
+              vibe: p.vibe,
+              budget: p.budget,
+              guests: p.guests,
+              date: p.date,
+              time: p.time,
+              place: p.place,
+              modules: p.modules,
+            },
+          },
+        });
+        state.projects.unshift(clone);
+        state.current = clone.id;
+        go("project", "apercu");
+        toast("Projet dupliqué avec succès ! ✨");
+      } catch (err: any) {
+        toast(err.message || "Impossible de dupliquer le projet");
+      }
       return;
     }
     if (a === "copy-link") {
@@ -818,6 +868,25 @@ document.addEventListener("input", e => {
     const iv = invitationView(p), field = inv.dataset.inv!, val = inv.value;
     const overlay = field === "title" ? { ...iv, line2: val } : { ...iv, [field]: val };
     stage.innerHTML = invitationCard({ invitation: overlay }, 340, undefined, photoUrl(p, "invitation"));
+    return;
+  }
+  const slider = target.closest("#sim-qty-slider") as HTMLInputElement | null;
+  if (slider) {
+    const qty = Number(slider.value);
+    const price = Number(slider.dataset.price || 0);
+    const unitMargin = Number(slider.dataset.unitMargin || 0);
+    const fixedCosts = Number(slider.dataset.fixedCosts || 0);
+    const ca = qty * price;
+    const net = (qty * unitMargin) - fixedCosts;
+    const qtyEl = document.getElementById("sim-qty-val");
+    const caEl = document.getElementById("sim-ca-val");
+    const netEl = document.getElementById("sim-net-val");
+    if (qtyEl) qtyEl.textContent = `${qty} ventes`;
+    if (caEl) caEl.textContent = fcfa(ca);
+    if (netEl) {
+      netEl.textContent = (net >= 0 ? "+" : "") + fcfa(net);
+      netEl.style.color = net >= 0 ? "var(--vert, #2e7d32)" : "#d32f2f";
+    }
     return;
   }
   if ((target as HTMLElement).id === "brief") state.draft.text = (target as HTMLTextAreaElement).value;

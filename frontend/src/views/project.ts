@@ -229,11 +229,14 @@ export function Project(): string {
         ${p.access && !p.access.unlocked
           ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>`
           : `<button class="btn sm" data-act="open-share-hub" style="background:#25D366;color:#fff;border:none;display:flex;align-items:center;gap:6px"><span>Partager 💬</span></button>
-             <button class="btn ghost sm" data-act="export-story-916" title="Générer un visuel Story / Statut format 9:16">📸 Statut 9:16</button>`}
+             <button class="btn ghost sm" data-act="export-pdf" title="Télécharger ou imprimer la fiche PDF officielle">📄 PDF</button>
+             <button class="btn ghost sm" data-act="export-story-916" title="Générer un visuel Story / Statut format 9:16">📸 Statut</button>
+             <button class="btn ghost sm" data-act="duplicate-project" title="Dupliquer ce projet pour tester une variante">⎘ Dupliquer</button>`}
         <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Demander un changement en une phrase">✦</button></div></div>
     ${Cover(p)}
     ${state.askOpen ? `<div class="ask"><span>✦</span>
       <input id="ai-in" placeholder="Une phrase : ce que tu veux changer dans ce projet">
+      <button class="mic-btn" data-act="voice-input" data-target="ai-in" title="Parler au micro 🎙️">🎙️</button>
       <button class="btn sm" data-act="ai-send">Appliquer</button></div>
       <div class="chips" style="margin:-8px 0 18px">${sugg.map(c => `<button class="chip" data-ai="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
     ${lockPanel(p)}

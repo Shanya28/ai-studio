@@ -91,15 +91,19 @@ export function Dashboard(): string {
   return `<div class="shell">${Side("dashboard")}<main class="main">
     <div class="topline"><h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)}</h1>
       <div style="display:flex;gap:10px;align-items:center">
+        <button class="theme-btn" data-act="toggle-theme" title="Changer de thème (mode nuit)" style="background:none;border:none;font-size:18px;cursor:pointer;padding:4px">🌙</button>
         <button class="credit-pill" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
-        <button class="btn ghost sm" data-go="create">Choisir un studio moi-même</button>
+        <button class="btn ghost sm" data-go="create">Studios</button>
       </div></div>
 
     <div class="mir-card mir-hero">
       <h2 class="mir-heading">Qu'est-ce qu'on crée aujourd'hui ?</h2>
       <p class="mir-sub">Décris ton idée, même si elle n'est pas encore claire.</p>
       <textarea id="mir-input" rows="2" placeholder="Une soirée d'anniversaire rose et argent…"></textarea>
-      <div class="mir-row"><button class="btn" id="mir-submit">Rendre ça réel →</button></div>
+      <div class="mir-row" style="display:flex;gap:8px;align-items:center">
+        <button class="btn" id="mir-submit" style="flex:1">Rendre ça réel →</button>
+        <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter ton idée au micro 🎙️">🎙️</button>
+      </div>
       <div class="mir-suggest">
         <button class="chip" data-mir-fill="Organiser mon anniversaire, je n'ai pas encore d'idée de thème précise">Anniversaire</button>
         <button class="chip" data-mir-fill="Lancer une petite marque, je n'ai pas encore de nom">Lancer une marque</button>

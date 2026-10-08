@@ -188,6 +188,34 @@ function businessView(p: Project): string {
         `).join("")}
       </div>
     </div>
+
+    ${H("Simulateur interactif en direct 🎛️", "Fais glisser le curseur pour voir tes bénéfices réels selon ton volume de ventes")}
+    <div class="card" style="background:linear-gradient(135deg, #fff, #FBFBF9);border:1.5px solid var(--bois);padding:20px;border-radius:16px;margin-top:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <div>
+          <b style="font-size:16px;color:var(--bois-fonce)">Volume de ventes mensuel simulé</b>
+          <p class="note" style="margin:2px 0 0">Ajuste pour tester différents objectifs de vente</p>
+        </div>
+        <div style="font-size:22px;font-weight:700;color:var(--bois)" id="sim-qty-val">${Math.max(m.pointMortUnitesParMois * 2, 20)} ventes</div>
+      </div>
+
+      <input type="range" id="sim-qty-slider" min="1" max="${Math.max(m.pointMortUnitesParMois * 5, 200)}" value="${Math.max(m.pointMortUnitesParMois * 2, 20)}" style="width:100%;margin:12px 0;accent-color:var(--bois)" data-price="${m.prixVenteConseille}" data-unit-margin="${m.margeUnitaireFcfa}" data-fixed-costs="${m.chargesFixesEstimees}">
+
+      <div class="grid3" style="margin-top:16px;background:#fff;padding:16px;border-radius:12px;border:1px solid var(--trait);gap:12px">
+        <div>
+          <small style="color:var(--gris);font-size:11px">Chiffre d'Affaires</small>
+          <h3 style="font-size:18px;margin:4px 0" id="sim-ca-val">${fcfa(Math.max(m.pointMortUnitesParMois * 2, 20) * m.prixVenteConseille)}</h3>
+        </div>
+        <div>
+          <small style="color:var(--gris);font-size:11px">Charges Fixes</small>
+          <h3 style="font-size:18px;margin:4px 0">${fcfa(m.chargesFixesEstimees)}</h3>
+        </div>
+        <div>
+          <small style="color:var(--vert, #2e7d32);font-size:11px;font-weight:600">Bénéfice Net dans ta poche</small>
+          <h3 style="font-size:20px;margin:4px 0;color:var(--vert, #2e7d32)" id="sim-net-val">+${fcfa((Math.max(m.pointMortUnitesParMois * 2, 20) * m.margeUnitaireFcfa) - m.chargesFixesEstimees)}</h3>
+        </div>
+      </div>
+    </div>
   `;
 }
 

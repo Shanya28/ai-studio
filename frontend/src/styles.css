@@ -999,3 +999,82 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opac
   color: var(--gris);
   margin-top: 2px;
 }
+
+/* ---------- MICROPHONE / ENREGISTREMENT VOCAL ---------- */
+.mic-btn {
+  background: none;
+  border: none;
+  font-size: 19px;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.mic-btn:hover {
+  background: rgba(185, 131, 122, 0.15);
+  transform: scale(1.1);
+}
+.mic-btn.recording {
+  background: #ff4757 !important;
+  color: #fff !important;
+  animation: mic-pulse 1.2s infinite ease-in-out;
+}
+@keyframes mic-pulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.6); }
+  70% { transform: scale(1.18); box-shadow: 0 0 0 10px rgba(255, 71, 87, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+}
+
+/* ---------- DARK THEME (NUIT VELOURS) ---------- */
+html.theme-dark {
+  --fond: #181113;
+  --fond-carte: #23191c;
+  --encre: #f6eee9;
+  --bois: #e5a499;
+  --bois-fonce: #fcece7;
+  --trait: rgba(255, 255, 255, 0.1);
+  --gris: #a89498;
+  --rose: #e28e83;
+}
+html.theme-dark body {
+  background: var(--fond);
+  color: var(--encre);
+}
+html.theme-dark .card,
+html.theme-dark .modal-card,
+html.theme-dark .app-studio-tile {
+  background: var(--fond-carte) !important;
+  border-color: var(--trait) !important;
+  color: var(--encre) !important;
+}
+html.theme-dark .side {
+  background: #140d0f !important;
+  border-color: var(--trait) !important;
+}
+html.theme-dark .mobile-topbar,
+html.theme-dark .mobile-bottom-bar {
+  background: #181113 !important;
+  border-color: var(--trait) !important;
+}
+html.theme-dark .mir-card {
+  background: #23191c !important;
+  border-color: var(--trait) !important;
+}
+html.theme-dark input,
+html.theme-dark textarea {
+  background: #1c1417 !important;
+  color: var(--encre) !important;
+  border-color: var(--trait) !important;
+}
+html.theme-dark .chip {
+  background: #281c20 !important;
+  color: var(--encre) !important;
+  border-color: var(--trait) !important;
+}
+html.theme-dark .proj {
+  background: var(--fond-carte) !important;
+  border-color: var(--trait) !important;
+}

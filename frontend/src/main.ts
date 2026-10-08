@@ -5,10 +5,12 @@ import type { User } from "./types";
 import { state, restoreFromHash, syncInitialHash, renderFn } from "./state";
 import { render } from "./render";
 import { initPwa } from "./lib/pwa";
+import { initTheme } from "./lib/theme";
 import "./events";
 
 window.addEventListener("popstate", () => { if (restoreFromHash()) renderFn(); });
 
+initTheme();
 initPwa();
 
 // Seulement en build de prod : sous `vite dev`, un service worker qui cache les requêtes
