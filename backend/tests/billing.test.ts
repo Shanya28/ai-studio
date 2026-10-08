@@ -36,6 +36,11 @@ test("règle d'accès : Brand se paie dès le premier projet, un projet payé ou
   assert.deepEqual(projectAccess({ studio: "event", rank: 5, paid: false, premium: true }), { unlocked: true, reason: "premium", priceFcfa: null, branding: false });
 });
 
+test("règle de lancement : tous les studios et cérémonies sont 100% offerts et débloqués (launchFree: true)", () => {
+  assert.deepEqual(projectAccess({ studio: "brand", rank: 10, paid: false, premium: false, launchFree: true }), { unlocked: true, reason: "launch_free", priceFcfa: null, branding: false });
+  assert.deepEqual(projectAccess({ studio: "event", rank: 5, paid: false, premium: false, ceremony: true, launchFree: true }), { unlocked: true, reason: "launch_free", priceFcfa: null, branding: false });
+});
+
 test("l'offre annuelle Créatrice affiche l'économie réelle par rapport au mensuel", () => {
   const creator = planByCode("creator");
   assert.equal(yearlySavingsFcfa(creator), 9800);

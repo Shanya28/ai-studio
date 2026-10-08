@@ -1,6 +1,6 @@
 import { store } from "../store/index.js";
 import { projectAccess, type ProjectAccess } from "../domain/billing.js";
-import { BRAND_PREVIEW_MODULES } from "../domain/pricing.js";
+import { BRAND_PREVIEW_MODULES, isLaunchFreeActive } from "../domain/pricing.js";
 import { isPremium } from "./subscription-service.js";
 import type { Project } from "../ai/orchestrator.js";
 
@@ -29,7 +29,14 @@ async function rankOf(userId: string, project: Pick<Project, "id" | "studio" | "
 export async function accessFor(userId: string, project: Project): Promise<ProjectAccess> {
   const premium = await isPremium(userId);
   const rank = premium ? 0 : await rankOf(userId, project);
-  return projectAccess({ studio: project.studio, rank, paid: !!project.paidAt, premium, ceremony: !!project.ceremony });
+  return projectAccess({
+    studio: project.studio,
+    rank,
+    paid: !!project.paidAt,
+    premium,
+    ceremony: !!project.ceremony,
+    launchFree: isLaunchFreeActive(),
+  });
 }
 
 /** Aperçu d'un projet verrouillé : la structure de ce qui est prêt (catégories, libellés,

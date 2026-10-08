@@ -18,10 +18,14 @@ const writeLimit = rateLimit(120, 60 * 1000);
     de n'afficher que les moyens de paiement réellement câblés (voir checkout.ts : en mode
     momo_manual, seul MTN MoMo est proposé, pas Moov Money ni carte). */
 billingRoutes.get("/config", asyncRoute(async (_req, res) => {
-  const { plans, projectPrices, ceremonyPrice, freeFullProjects } = getPricingConfig();
+  const cfg = getPricingConfig();
   res.json({
-    plans: plans.map((p) => ({ ...p, yearlySavingsFcfa: yearlySavingsFcfa(p), yearlySavingsPercent: yearlySavingsPercent(p) })),
-    projectPrices, ceremonyPrice, freeFullProjects,
+    plans: cfg.plans.map((p) => ({ ...p, yearlySavingsFcfa: yearlySavingsFcfa(p), yearlySavingsPercent: yearlySavingsPercent(p) })),
+    projectPrices: cfg.projectPrices,
+    ceremonyPrice: cfg.ceremonyPrice,
+    freeFullProjects: cfg.freeFullProjects,
+    launchFree: cfg.launchFree,
+    launchFreeUntil: cfg.launchFreeUntil,
     paymentProvider,
   });
 }));

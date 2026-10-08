@@ -175,6 +175,7 @@ export function Project(): string {
       : [p.modules.profile?.style || p.vibe,
         p.beautyFocus.includes("peau") ? `Peau ${(p.modules.profile?.peau || "").toLowerCase()}` : p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(", "),
         fcfa(p.budget)];
+  if (p.access?.reason === "launch_free") meta.push("✦ Offert (Lancement)");
   const sugg = p.studio === "brand" ? ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"]
     : p.studio === "beauty" ? ["Routine plus courte", "Look plus naturel", "Budget 15 000 FCFA"]
       : p.studio === "tech" ? (p.type === "etude-de-cas" ? ["Réécris le post LinkedIn", "Refais la version orale"] : p.type === "candidature" ? ["Réécris la lettre", "Réécris le CV"] : ["Refais les questions", "Propose d'autres exercices"])

@@ -26,7 +26,7 @@ export function isSubscriptionActive(
 }
 
 /** Pourquoi un projet est accessible en entier, ou ne l'est pas. */
-export type AccessReason = "free_studio" | "free_allowance" | "paid" | "premium" | "locked";
+export type AccessReason = "free_studio" | "free_allowance" | "paid" | "premium" | "locked" | "launch_free";
 export type ProjectAccess = {
   unlocked: boolean;
   reason: AccessReason;
@@ -39,9 +39,18 @@ export type ProjectAccess = {
 /** Règle d'accès à un projet, pure et testée. `rank` est la position du projet parmi ceux du
     même studio de la même utilisatrice, par ordre de création (0 = le premier créé) : c'est
     lui qui décide si le projet fait partie des gratuits, jamais une date ou un hasard. Une
-    cérémonie n'est jamais offerte : elle se débloque à CEREMONY_PRICE ou par l'offre Créatrice. */
-export function projectAccess(input: { studio: StudioId; rank: number; paid: boolean; premium: boolean; ceremony?: boolean }): ProjectAccess {
-  const { studio, rank, paid, premium } = input;
+    cérémonie n'est jamais offerte : elle se débloque à CEREMONY_PRICE ou par l'offre Créatrice.
+    Pendant la période de lancement (launchFree: true), tout est 100% offert et ouvert. */
+export function projectAccess(input: {
+  studio: StudioId;
+  rank: number;
+  paid: boolean;
+  premium: boolean;
+  ceremony?: boolean;
+  launchFree?: boolean;
+}): ProjectAccess {
+  const { studio, rank, paid, premium, launchFree = false } = input;
+  if (launchFree) return { unlocked: true, reason: "launch_free", priceFcfa: null, branding: false };
   if (premium) return { unlocked: true, reason: "premium", priceFcfa: null, branding: false };
   if (PROJECT_PRICES[studio] == null) return { unlocked: true, reason: "free_studio", priceFcfa: null, branding: false };
   if (paid) return { unlocked: true, reason: "paid", priceFcfa: null, branding: false };

@@ -65,8 +65,23 @@ export function projectPrice(studio: StudioId, ceremony = false): number {
   return price;
 }
 
+/** Date d'activation des paiements réels MTN MoMo. D'ici là, accès 100% gratuit et illimité pour tester et promouvoir l'application. */
+export const LAUNCH_FREE_UNTIL = "2027-01-01T00:00:00.000Z";
+
+export const isLaunchFreeActive = (now: Date = new Date()): boolean => {
+  if (process.env.NODE_ENV === "test" && process.env.LAUNCH_FREE !== "true") return false;
+  return now.getTime() < new Date(LAUNCH_FREE_UNTIL).getTime();
+};
+
 /** Point d'accès unique pour le frontend (GET /billing/config) : jamais les constantes brutes
     directement, pour garder un seul endroit à faire évoluer vers une vraie table plus tard. */
-export function getPricingConfig() {
-  return { plans: PLANS, projectPrices: PROJECT_PRICES, ceremonyPrice: CEREMONY_PRICE, freeFullProjects: { event: FREE_FULL_PROJECTS.event, brand: FREE_FULL_PROJECTS.brand } };
+export function getPricingConfig(now: Date = new Date()) {
+  return {
+    plans: PLANS,
+    projectPrices: PROJECT_PRICES,
+    ceremonyPrice: CEREMONY_PRICE,
+    freeFullProjects: { event: FREE_FULL_PROJECTS.event, brand: FREE_FULL_PROJECTS.brand },
+    launchFree: isLaunchFreeActive(now),
+    launchFreeUntil: LAUNCH_FREE_UNTIL,
+  };
 }

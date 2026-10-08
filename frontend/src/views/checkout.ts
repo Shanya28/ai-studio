@@ -72,6 +72,15 @@ function paymentPanel(): string {
   return "";
 }
 
+function launchFreePanel(): string {
+  return `<div class="card" style="margin-top:16px;max-width:460px;text-align:center;padding:24px">
+    <span class="pill" style="background:var(--prune);color:#fff;font-weight:600">Offre de Lancement</span>
+    <h3 style="font-size:18px;margin:12px 0 6px;color:var(--bois-fonce)">Accès 100% Offert</h3>
+    <p class="note" style="margin:0 0 16px;line-height:1.5">Pendant toute la période de lancement, tous les projets et studios sont débloqués d'office. Aucun paiement n'est nécessaire !</p>
+    <button class="btn" data-go="${state.checkout.kind === "project" ? "project" : "dashboard"}">Accéder à mon projet →</button>
+  </div>`;
+}
+
 /** La peur de l'arnaque freine le paiement MoMo à distance : une personne joignable rassure. */
 function helpLine(s: { title: string; sub: string; price: string }): string {
   const link = whatsappLink("Écris-moi sur WhatsApp", `Bonjour, j'ai une question sur mon paiement : ${s.sub || "commande"} ${s.title} ${s.price}.`.replace(/\s+/g, " ").trim());
@@ -80,14 +89,15 @@ function helpLine(s: { title: string; sub: string; price: string }): string {
 
 export function Checkout(): string {
   const s = summary();
+  const isLaunch = !!state.pricingConfig?.launchFree;
   return `<div class="shell">${Side("subscription")}<main class="main checkout-page">
     <h1 class="hi">Récapitulatif</h1>
     <div class="card" style="margin-top:22px;max-width:460px">
       <div class="kv"><span>${s.sub || "Commande"}</span><b>${s.title}</b></div>
-      <div class="kv"><span>Montant</span><b class="money">${s.price}</b></div>
+      <div class="kv"><span>Montant</span><b class="money">${isLaunch ? "Offert (0 FCFA)" : s.price}</b></div>
     </div>
-    ${paymentPanel()}
-    ${helpLine(s)}
+    ${isLaunch ? launchFreePanel() : paymentPanel()}
+    ${isLaunch ? "" : helpLine(s)}
     <button class="btn ghost sm" style="margin-top:18px" data-go="${state.checkout.kind === "project" ? "project" : "pricing"}">← Retour</button>
   </main></div>`;
 }

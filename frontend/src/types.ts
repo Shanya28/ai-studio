@@ -235,7 +235,7 @@ export interface ProjectTeaser {
 
 export interface ProjectAccess {
   unlocked: boolean;
-  reason: "free_studio" | "free_allowance" | "paid" | "premium" | "locked";
+  reason: "free_studio" | "free_allowance" | "paid" | "premium" | "locked" | "launch_free";
   priceFcfa: number | null;
   branding: boolean;
 }
@@ -250,6 +250,9 @@ export interface PricingConfig {
   freeFullProjects: { event: number; brand: number };
   /** "momo_manual" restreint le choix de moyen de paiement à MTN MoMo, voir views/checkout.ts. */
   paymentProvider: "sandbox" | "kkiapay" | "momo_manual";
+  /** Offre de lancement gratuit */
+  launchFree?: boolean;
+  launchFreeUntil?: string;
 }
 
 export interface BillingState {
