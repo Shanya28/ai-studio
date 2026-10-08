@@ -3,7 +3,7 @@ import { api, authToken } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, MONEY_TYPES, fcfa } from "./lib/palettes";
 import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE, ZONES_MONEY_BUDGET, ZONES_MONEY_BUSINESS, ZONES_MONEY_SAVINGS } from "./lib/zones";
 
-const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin-paiements"]);
+const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin-paiements", "referral"]);
 
 export const state: AppState = {
   view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, askOpen: false, flash: null, fxBusy: null,
@@ -30,6 +30,11 @@ export const state: AppState = {
   publicInvite: null, publicInviteSlug: null, publicInviteError: null, publicRsvpDone: false,
   resetPassword: { token: null, password: "", busy: false, error: null, done: false },
   accountDelete: { password: "", confirming: false, busy: false, error: null },
+  canInstallPwa: false,
+  pwaInstalled: false,
+  pwaIosModalOpen: false,
+  shareModalProject: null,
+  inspirationsFilter: "all",
 };
 
 export const $ = (s: string): HTMLElement | null => document.querySelector(s);

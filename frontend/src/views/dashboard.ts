@@ -108,6 +108,25 @@ export function Dashboard(): string {
       </div>
     </div>
 
+    <div style="display:flex;gap:12px;margin:24px 0 20px;flex-wrap:wrap">
+      <div class="card" style="flex:1;min-width:260px;padding:16px 20px;border-radius:14px;background:linear-gradient(135deg,#fff,#FFF9F7);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1px solid var(--trait)" data-go="inspirations">
+        <div>
+          <span class="pill" style="font-size:10px;background:var(--rose);color:#fff">✨ Vitrine</span>
+          <b style="display:block;font-size:15px;margin-top:4px;color:var(--bois-fonce)">Inspirations de la communauté</b>
+          <small style="color:var(--gris)">Voir les projets créés par d'autres filles →</small>
+        </div>
+        <span style="font-size:24px">🎨</span>
+      </div>
+      <div class="card" style="flex:1;min-width:260px;padding:16px 20px;border-radius:14px;background:linear-gradient(135deg,#fff,#F7FAF8);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1px solid var(--trait)" data-go="referral">
+        <div>
+          <span class="pill" style="font-size:10px;background:#2e7d32;color:#fff">👭 Duo & Équipe</span>
+          <b style="display:block;font-size:15px;margin-top:4px;color:var(--bois-fonce)">Parrainage & Collaboration</b>
+          <small style="color:var(--gris)">Invite une amie et gagne 1 mois offert →</small>
+        </div>
+        <span style="font-size:24px">🎁</span>
+      </div>
+    </div>
+
     <div class="sec-h"><h2>Mes projets</h2>${state.projects.length ? '<button data-go="projects">Voir tous mes projets →</button>' : ""}</div>
     <div class="proj-list">${list}</div>
   </main></div>`;

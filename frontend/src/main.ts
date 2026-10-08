@@ -4,9 +4,12 @@ import { api, authToken, setAuthToken } from "./lib/api";
 import type { User } from "./types";
 import { state, restoreFromHash, syncInitialHash, renderFn } from "./state";
 import { render } from "./render";
+import { initPwa } from "./lib/pwa";
 import "./events";
 
 window.addEventListener("popstate", () => { if (restoreFromHash()) renderFn(); });
+
+initPwa();
 
 // Seulement en build de prod : sous `vite dev`, un service worker qui cache les requêtes
 // casserait le rechargement à chaud (HMR).

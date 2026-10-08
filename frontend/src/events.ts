@@ -16,6 +16,8 @@ import type { PaymentMethod, BoardNote } from "./types";
 import { PALETTES, DEFAULT_CEREMONY_TEMPS, fcfa } from "./lib/palettes";
 import { exportToWord } from "./lib/wordExport";
 import { cvContact, saveCvContact, type CvContact } from "./panels/tech";
+import { copyWhatsAppText, openWhatsAppDirect, exportStoryImage } from "./lib/shareHub";
+import { promptPwaInstall } from "./lib/pwa";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
 // que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
@@ -81,6 +83,16 @@ document.addEventListener("click", async e => {
     if (text) {
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
     }
+    return;
+  }
+  if ((n = el("[data-insp-filter]"))) {
+    state.inspirationsFilter = n.dataset.inspFilter!;
+    return renderFn();
+  }
+  if ((n = el("[data-use-template]"))) {
+    state.draft.text = n.dataset.useTemplate!;
+    go("create");
+    toast("Modèle inspirant prêt ! Rends-le réel en un clic ✦");
     return;
   }
   if ((n = el("[data-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.dna ? null : n.dataset.dna!; return renderFn(); }
@@ -330,6 +342,61 @@ document.addEventListener("click", async e => {
         return;
       }
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+      return;
+    }
+    if (a === "open-share-hub") {
+      state.shareModalProject = p || null;
+      return renderFn();
+    }
+    if (a === "close-share-modal") {
+      state.shareModalProject = null;
+      return renderFn();
+    }
+    if (a === "copy-wa-text") {
+      if (state.shareModalProject) await copyWhatsAppText(state.shareModalProject);
+      return;
+    }
+    if (a === "open-wa-direct") {
+      if (state.shareModalProject) openWhatsAppDirect(state.shareModalProject);
+      return;
+    }
+    if (a === "export-story-916") {
+      const pr = state.shareModalProject || p;
+      if (pr) await exportStoryImage(pr);
+      return;
+    }
+    if (a === "invite-collaborator") {
+      if (p) {
+        const url = `${location.origin}${location.pathname}#/project/${p.id}/apercu`;
+        const text = `Coucou ! Viens collaborer avec moi sur notre projet « ${p.title} » sur AI Studio for Girls : ${url}`;
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText(text);
+          toast("Lien de collaboration copié ! Envoie-le à ton amie sur WhatsApp 👭");
+        }
+      }
+      return;
+    }
+    if (a === "install-pwa") {
+      await promptPwaInstall();
+      return;
+    }
+    if (a === "close-pwa-modal") {
+      state.pwaIosModalOpen = false;
+      return renderFn();
+    }
+    if (a === "copy-ref-link") {
+      const input = document.getElementById("ref-link-input") as HTMLInputElement | null;
+      if (input && navigator.clipboard) {
+        await navigator.clipboard.writeText(input.value);
+        toast("Lien de parrainage copié dans le presse-papier ! ✨");
+      }
+      return;
+    }
+    if (a === "share-ref-wa") {
+      const refCode = (state.user?.name || "studio").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const refLink = `${location.origin}/?ref=${encodeURIComponent(refCode)}`;
+      const waMsg = `Coucou ! 💕 J'utilise AI Studio for Girls pour monter mes projets (événements, marque, budget et soins). C'est magique et super simple !\n\nRejoins l'atelier avec mon lien d'invitation : ${refLink}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, "_blank");
       return;
     }
     if (a === "copy-link") {

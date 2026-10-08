@@ -21,22 +21,31 @@ import { Cookies } from "./views/legal-cookies";
 import { Refund } from "./views/legal-refund";
 import { ResetPassword } from "./views/reset-password";
 import { AdminPayments } from "./views/admin-payments";
+import { Inspirations } from "./views/inspirations";
+import { Referral } from "./views/referral";
+import { ShareModal } from "./lib/shareHub";
+import { PwaIosModal } from "./lib/pwa";
 import { NotFound } from "./views/not-found";
 
 /* ---------- RENDER ---------- */
 export function render(): void {
   const v = state.view;
   if (state.heroTimer) clearInterval(state.heroTimer);
-  root().innerHTML =
+  const mainHtml =
     v === "landing" ? Landing() : v === "auth" ? Auth() : v === "dashboard" ? Dashboard() : v === "create" ? Create() :
       v === "generating" ? Generating() : v === "projects" ? Projects() : v === "assets" ? Assets() :
-        v === "profile" ? Profile() : v === "public" ? Public() : v === "invite" ? Invite() :
-          v === "pricing" ? Pricing() : v === "checkout" ? Checkout() :
-            v === "checkout-success" ? CheckoutSuccess() : v === "checkout-failure" ? CheckoutFailure() :
-              v === "subscription" ? Subscription() :
-                v === "cgu" ? Terms() : v === "confidentialite" ? Privacy() : v === "cookies" ? Cookies() : v === "remboursement" ? Refund() :
-                  v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? AdminPayments() :
-                    v === "project" ? Project() : NotFound();
+        v === "inspirations" ? Inspirations(state.inspirationsFilter) : v === "referral" ? Referral() :
+          v === "profile" ? Profile() : v === "public" ? Public() : v === "invite" ? Invite() :
+            v === "pricing" ? Pricing() : v === "checkout" ? Checkout() :
+              v === "checkout-success" ? CheckoutSuccess() : v === "checkout-failure" ? CheckoutFailure() :
+                v === "subscription" ? Subscription() :
+                  v === "cgu" ? Terms() : v === "confidentialite" ? Privacy() : v === "cookies" ? Cookies() : v === "remboursement" ? Refund() :
+                    v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? AdminPayments() :
+                      v === "project" ? Project() : NotFound();
+
+  const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}`;
+  root().innerHTML = `${mainHtml}${overlays}`;
+
   if (v === "landing" && !state.heroLock) state.heroTimer = setInterval(() => {
     const o = STUDIOS.map(x => x.id); state.hero = o[(o.indexOf(state.hero || "event") + 1) % o.length]!; render();
   }, 5200);

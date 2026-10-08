@@ -224,9 +224,12 @@ export function Project(): string {
       <h1 class="p-title">${esc(p.title)}</h1>
       ${desc ? `<p class="p-desc">${esc(desc)}</p>` : ""}
       <div class="p-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div></div>
-      <div style="display:flex;gap:8px;align-items:center">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span style="text-align:center" title="Avancement de la checklist et des réponses reçues, différent de la progression de création plus bas"><span class="pct">${progress(p)}%</span><small style="display:block;font-size:10px;color:var(--gris);margin-top:-3px">Checklist</small></span>
-        ${p.access && !p.access.unlocked ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>` : p.studio === "event" ? `<button class="btn sm" data-act="share-whatsapp" style="background:#25D366;color:#fff">Inviter WhatsApp</button>` : `<button class="btn ghost sm" data-act="export">Exporter</button>`}
+        ${p.access && !p.access.unlocked
+          ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>`
+          : `<button class="btn sm" data-act="open-share-hub" style="background:#25D366;color:#fff;border:none;display:flex;align-items:center;gap:6px"><span>Partager 💬</span></button>
+             <button class="btn ghost sm" data-act="export-story-916" title="Générer un visuel Story / Statut format 9:16">📸 Statut 9:16</button>`}
         <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Demander un changement en une phrase">✦</button></div></div>
     ${Cover(p)}
     ${state.askOpen ? `<div class="ask"><span>✦</span>

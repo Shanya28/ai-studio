@@ -903,3 +903,42 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opac
   @page{margin:16mm}
 }
 .doc-page .is-ph{color:var(--bois);font-style:italic}
+
+/* ---------- MODALS (PARTAGE / PWA / COLLAB) ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(43, 31, 34, 0.65);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  z-index: 9999;
+  padding: 16px;
+  animation: modal-fade 0.2s ease-out;
+}
+.modal-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 24px 28px;
+  width: 100%;
+  box-shadow: 0 16px 48px rgba(43, 31, 34, 0.25);
+  border: 1px solid rgba(185, 131, 122, 0.2);
+  animation: modal-scale 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+}
+@keyframes modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-scale {
+  from { transform: scale(0.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.insp-card {
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+.insp-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(43, 31, 34, 0.08);
+}

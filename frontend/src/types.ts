@@ -353,6 +353,17 @@ export interface AppState {
 
   /** Zone dangereuse du profil (suppression de compte) : voir views/profile.ts. */
   accountDelete: { password: string; confirming: boolean; busy: boolean; error: string | null };
+
+  /** PWA & Expérience Mobile */
+  canInstallPwa?: boolean;
+  pwaInstalled?: boolean;
+  pwaIosModalOpen?: boolean;
+
+  /** Modal Partage & WhatsApp */
+  shareModalProject?: Project | null;
+
+  /** Filtre vitrine Inspirations */
+  inspirationsFilter?: string;
 }
 
 export interface ResetPasswordState {
