@@ -33,7 +33,7 @@ export function Side(a: string): string {
   <!-- SIDEBAR DESKTOP (à gauche sur grand écran) -->
   <aside class="side desktop-sidebar"><div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="34" height="34"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
     ${it("dashboard", "Accueil")}${it("create", "Studios")}${it("projects", "Mes projets")}
-    ${it("assets", "Mes créations")}${it("inspirations", "Inspirations ✨")}${it("referral", "Parrainage 👭")}${it("profile", "Profil")}${it("subscription", "Abonnement")}
+    ${it("inspirations", "Inspirations ✨")}${it("referral", "Parrainage 👭")}${it("profile", "Profil")}${it("subscription", "Abonnement")}
     <button class="btn ghost sm" data-act="install-pwa" style="margin:10px 12px;display:flex;align-items:center;gap:6px">📲 Installer l'application</button>
     ${whatsappLink("Aide sur WhatsApp", "Bonjour, j'ai besoin d'aide sur AI Studio for Girls.")}
     <a href="#" data-act="logout">Déconnexion</a>
@@ -46,7 +46,6 @@ export function Side(a: string): string {
     ${mobTab("dashboard", "Accueil")}
     ${mobTab("create", "Studios")}
     ${mobTab("projects", "Projets")}
-    ${mobTab("assets", "Créations")}
     ${mobTab("profile", "Profil")}
   </nav>`;
 }
