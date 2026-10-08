@@ -38,22 +38,34 @@ export const recordUsage = (row: UsageRow) => record(row);
 
 const GEMINI_URL = (model: string) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
-/** Appel REST brut à generateContent avec retry sur indisponibilité temporaire (503 / 429). */
+/** Appel REST brut à generateContent avec retry et basculement automatique en cas de forte charge (503 / 429). */
 export async function geminiCall(model: string, body: unknown, retries = 2): Promise<any> {
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const res = await fetch(GEMINI_URL(model), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
-      body: JSON.stringify(body),
-    });
-    if (res.ok) return res.json();
-    const text = await res.text().catch(() => "");
-    if ((res.status === 503 || res.status === 429) && attempt < retries) {
-      await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
-      continue;
+  const models = [model, "gemini-flash-lite-latest"].filter((m, i, arr) => arr.indexOf(m) === i);
+  let lastErr = "";
+  for (const currentModel of models) {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const res = await fetch(GEMINI_URL(currentModel), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) return res.json();
+      const text = await res.text().catch(() => "");
+      lastErr = `Gemini ${currentModel} a refusé l'appel (${res.status}) : ${text.slice(0, 300)}`;
+      if ((res.status === 503 || res.status === 429) && attempt < retries) {
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+        continue;
+      }
+      if (res.status === 503 && currentModel !== models[models.length - 1]) {
+        // En cas de forte demande temporaire sur le modèle principal, bascule sur gemini-flash-lite-latest
+        break;
+      }
+      if (currentModel === models[models.length - 1]) {
+        throw new Error(lastErr);
+      }
     }
-    throw new Error(`Gemini ${model} a refusé l'appel (${res.status}) : ${text.slice(0, 300)}`);
   }
+  throw new Error(lastErr);
 }
 
 /** Conversion Zod vers JSON Schema, limitée aux formes que nous utilisons réellement. */

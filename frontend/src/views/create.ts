@@ -106,7 +106,7 @@ export function Create(): string {
     <button class="chip" data-act="back-studio" style="margin-bottom:16px">‹ Changer de studio</button>
     <h1 class="hi">${C.h}</h1><p class="sub">${C.p}</p>
 
-    <p class="wiz-sec">01 · Direction</p>
+    <p class="wiz-sec">01 · Direction <small style="color:var(--gris);font-weight:400">(facultatif, l'IA s'adapte aussi à ton texte)</small></p>
     ${d.studio === "event" ? `
       <div style="display:grid;gap:12px;margin-bottom:8px">
         <div class="card" style="padding:14px;background:#fff">
@@ -138,7 +138,7 @@ export function Create(): string {
       <div class="chips dna-chips">${DNA_STYLES.map(s => `<button class="chip ${d.styleDNA === s ? "on" : ""}" data-dna="${s}">${s}</button>`).join("")}</div>
       ${dnaPreview(d.styleDNA)}
     </div>
-    <div class="field" id="brief-zone" ${d.type ? "" : "hidden"}>
+    <div class="field" id="brief-zone">
       <label for="brief">${C.label}</label>
       <textarea id="brief" rows="4" placeholder="${C.ph}">${esc(d.text)}</textarea>
       <div class="chips">${C.chips.map(c => `<button class="chip" data-add="${esc(c)}">${esc(c)}</button>`).join("")}</div>
