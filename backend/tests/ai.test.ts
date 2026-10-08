@@ -60,6 +60,18 @@ test("une sortie hors schéma est rejetée plutôt qu'affichée", () => {
   assert.equal(S.AssistantSchema.safeParse({ reply: "ok", focus: null, ops: [{ op: "inventé", value: 1 }] }).success, false);
 });
 
+test("le studio brand classe correctement une marque de nourriture ou de chaussures, même avec fautes", async () => {
+  const pFood = await createProject("u-food", "une maraque de nourriure à Cotonou");
+  assert.equal(pFood.studio, "brand");
+  assert.equal(pFood.type, "food");
+  assert.ok(pFood.modules.products.products.some((pr: any) => /cake|douceur|box|gourmand|dégustation|cookie/i.test(pr.name)));
+
+  const pShoes = await createProject("u-shoes", "une marque de chaussures féminines et sandales");
+  assert.equal(pShoes.studio, "brand");
+  assert.equal(pShoes.type, "mode");
+  assert.ok(pShoes.modules.products.products.some((pr: any) => /sandale|mule|robe|chaussure/i.test(pr.name)));
+});
+
 test("un projet événement se crée entièrement et ses chiffres sont cohérents", async () => {
   const p = await createProject("u1", "mon anniversaire des 20 ans, 15 personnes, rose et argent, budget 150 000 FCFA");
   assert.equal(p.studio, "event");

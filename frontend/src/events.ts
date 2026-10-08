@@ -161,8 +161,14 @@ document.addEventListener("click", async e => {
     const key = n.dataset.regenImage!;
     state.fxBusy = `image:${key}`; renderFn();
     try {
-      replaceProject(await api<Project>(`/projects/${p.id}/regenerate`, { method: "POST", body: { module: `image:${key}` } }));
-      toast(p.modules.images?.[key] ? "Nouvelle photo" : "Photo générée");
+      const wasPresent = !!p.modules.images?.[key];
+      const updated = await api<Project>(`/projects/${p.id}/regenerate`, { method: "POST", body: { module: `image:${key}` } });
+      replaceProject(updated);
+      if (updated.modules.images?.[key]) {
+        toast(wasPresent ? "Nouvelle photo générée" : "Photo générée avec succès");
+      } else {
+        toast("La génération a échoué (quota de l'API Gemini dépassé ou désactivée)");
+      }
     } catch (err: any) {
       toast(err instanceof ApiError && err.status === 402 ? "Débloque ce projet pour continuer" : err.message || "Une erreur est survenue");
     } finally { state.fxBusy = null; renderFn(); }

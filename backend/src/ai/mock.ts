@@ -115,14 +115,19 @@ const EVENT_TYPE_KEYWORDS: [string, RegExp][] = [
 const detectEventType = (raw: string) => EVENT_TYPE_KEYWORDS.find(([, re]) => re.test(raw))?.[0] ?? "other";
 
 const BRAND_CATEGORY_KEYWORDS: [string, RegExp][] = [
-  ["mode", /mode|v[êe]tement|robe|foulard|tote bag/i],
-  ["beaute", /beaut[ée]|soin|maquillage|cosm[ée]tique/i],
-  ["food", /p[âa]tisserie|g[âa]teau|traiteur|cuisine|cookie/i],
-  ["deco", /bougie|d[ée]co|photophore|diffuseur|maison/i],
-  ["digital", /contenu|agence|formation|digital|community/i],
-  ["bijoux", /bijou|collier|bague|boucle|bracelet/i],
+  ["food", /nourri|aliment|p[âa]tisserie|g[âa]teau|traiteur|cuisine|cookie|food|repas|snack|restau|boisson|jus|plat|manger|chocolat|boulangerie|glace|d[ée]jeuner|d[îi]ner|brunch|saveur|gourmand/i],
+  ["mode", /mode|v[êe]tement|chaussure|sandale|sneaker|talon|botte|robe|foulard|tote bag|sac|couture|textile|accessoire|pr[êe]t-[àa]-porter/i],
+  ["beaute", /beaut[ée]|soin|maquillage|cosm[ée]tique|l[èe]vre|teint|parfum|savon|capillaire|cheveu|ongle|peau/i],
+  ["bijoux", /bijou|collier|bague|boucle|bracelet|joaill|pendentif|or\b|argent\b|perle/i],
+  ["deco", /bougie|d[ée]co|photophore|diffuseur|maison|meuble|int[ée]rieur|linge de maison/i],
+  ["digital", /contenu|agence|formation|digital|community|freelance|marketing|app\b|site web|podcast/i],
 ];
-const detectBrandCategory = (raw: string) => BRAND_CATEGORY_KEYWORDS.find(([, re]) => re.test(raw))?.[0] ?? "bijoux";
+const detectBrandCategory = (raw: string) => {
+  const match = BRAND_CATEGORY_KEYWORDS.find(([, re]) => re.test(raw));
+  if (match) return match[0];
+  if (/nourr|manger|faim|d[ée]lic|go[ûu]t/i.test(raw)) return "food";
+  return "mode";
+};
 
 const THEME_NAMES: Record<string, string[]> = {
   birthday: ["Nuit de velours", "Golden Hour", "Minuit Rosé"],
@@ -157,7 +162,7 @@ const BUDGET_SPLITS: Record<string, [string, number, string][]> = {
   other: [["Décoration", .25, "L'ambiance générale de l'événement"], ["Nourriture", .3, "Le repas ou le buffet"], ["Boissons", .13, "Prévoir large"], ["Animation", .12, "Ce qui occupe les invités"], ["Divers", .1, "Les petits achats qu'on oublie"], ["Imprévu", .1, "Toujours prévu, toujours utilisé"]],
 };
 
-const BRAND_LABEL: Record<string, string> = { bijoux: "bijoux", mode: "mode", beaute: "beauté", food: "pâtisserie", deco: "déco", digital: "digital" };
+const BRAND_LABEL: Record<string, string> = { bijoux: "bijoux", mode: "mode", beaute: "beauté", food: "nourriture et gourmandises", deco: "déco", digital: "digital" };
 const BRAND_NAMES: Record<string, [string, string][]> = {
   bijoux: [["Lunora", "Lune et aura, pour un bijou qui capte la lumière"], ["Fleur d'Éclat", "Direct, évoque les fleurs et la brillance"], ["Selva", "Court, mémorisable, sonne bien à l'oral"]],
   mode: [["Maison Noor", "Noor veut dire lumière, registre couture"], ["Ivoire & Co", "Matière et couleur, facile à retenir"], ["Lisière", "Un mot rare, élégant, disponible partout"]],
@@ -168,9 +173,9 @@ const BRAND_NAMES: Record<string, [string, string][]> = {
 };
 const BRAND_PRODUCTS: Record<string, [string, number][]> = {
   bijoux: [["Collier Étoile", 18000], ["Boucles Pétale", 12500], ["Bague Fine", 9500], ["Bracelet Jonc", 15000]],
-  mode: [["Chemise en lin", 28000], ["Robe midi", 42000], ["Tote bag brodé", 12000], ["Foulard imprimé", 9000]],
+  mode: [["Sandales en cuir", 18500], ["Mules à talon", 24000], ["Robe midi", 35000], ["Tote bag brodé", 12000]],
   beaute: [["Huile visage", 14000], ["Baume lèvres", 4500], ["Gommage sucre", 9500], ["Brume parfumée", 11000]],
-  food: [["Layer cake 12 parts", 25000], ["Boîte de 9 douceurs", 12000], ["Cookies x6", 6000], ["Coffret anniversaire", 35000]],
+  food: [["Layer cake 12 parts", 25000], ["Boîte de 9 douceurs", 12000], ["Box déjeuner gourmand", 15000], ["Plateau dégustation", 30000]],
   deco: [["Bougie 180 g", 12000], ["Photophore", 8000], ["Diffuseur", 18000], ["Coffret trois bougies", 30000]],
   digital: [["Pack contenu mensuel", 75000], ["Audit de compte", 25000], ["Séance photo produit", 60000], ["Formation express", 15000]],
 };
@@ -454,7 +459,7 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
 
   brief: (user) => {
     const isTech = /entretien|[ée]tude de cas|case study|portfolio|recrut|d[ée]velopp|stage en (dev|data|tech)|\bcv\b|lettre de motivation|candidature|emploi/i.test(user);
-    const isBrand = /marque|business|logo|vendre|boutique/i.test(user);
+    const isBrand = /marq|business|logo|vendre|boutique|maraque|produit|collection|commerce|gamme/i.test(user);
     const isBeauty = /peau|routine|maquillage|ongles|cheveux/i.test(user);
     const studio = isTech ? "tech" : isBrand ? "brand" : isBeauty ? "beauty" : "event";
     const type = studio === "tech" ? (/\bcv\b|lettre de motivation|candidature/i.test(user) ? "candidature" : /[ée]tude de cas|case study|portfolio|mon projet/i.test(user) ? "etude-de-cas" : "entretien")

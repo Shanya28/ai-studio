@@ -201,6 +201,13 @@ export async function submitCreate(): Promise<void> {
     d.time = ($("#f-time") as HTMLInputElement | null)?.value || "18:00";
   }
   if (d.text.trim().length < 10) return toast("Écris une phrase un peu plus longue pour que je comprenne ton projet");
+  if (d.studio === "brand") {
+    if (/nourri|aliment|p[âa]tisserie|g[âa]teau|traiteur|cuisine|cookie|food|repas|snack|restau|boisson|jus|plat|manger|chocolat|boulangerie/i.test(d.text)) {
+      d.type = "food";
+    } else if (/chaussure|sandale|sneaker|talon|botte|robe|v[êe]tement|sac|mode|couture|textile/i.test(d.text) && (d.type === "bijoux" || !d.type)) {
+      d.type = "mode";
+    }
+  }
   const overrides: Record<string, unknown> = { studio: d.studio, type: d.type };
   if (d.title.trim()) overrides.title = d.title.trim();
   if (d.styleDNA) overrides.styleDNA = d.styleDNA;
