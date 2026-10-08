@@ -538,10 +538,14 @@ function deriveCeremony(p: Project) {
 function newProject(userId: string, text: string, brief: S.Brief, overrides: Partial<Project>): Project {
   const now = new Date().toISOString();
   const o = overrides as any;
+  const resolvedStudio = (o.studio && typeof o.studio === "string" ? o.studio : brief.studio) as Project["studio"];
+  const resolvedType = (o.type && typeof o.type === "string" ? o.type : brief.type);
+  const resolvedTitle = (o.title && typeof o.title === "string" && o.title.trim() ? o.title.trim() : brief.title);
+  const resolvedPalette = (o.palette ?? brief.palette);
   const p: Project = {
     id: Math.random().toString(36).slice(2, 12),
-    userId, studio: brief.studio, type: brief.type, title: brief.title,
-    palette: brief.palette, vibe: brief.vibe, currency: brief.currency, raw: text,
+    userId,
+    vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
     link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], reminderScheduledAt: null, reminderSentAt: null, notes: [], styleDNA: o.styleDNA ?? null,
     peauChoisie: o.peauChoisie ?? null, cheveuxType: o.cheveuxType ?? null,
@@ -549,11 +553,10 @@ function newProject(userId: string, text: string, brief: S.Brief, overrides: Par
     tempsSoir: o.tempsSoir ?? null, tempsCheveux: o.tempsCheveux ?? null,
     beautyDelegated: o.beautyDelegated ?? [], beautyFocus: o.beautyFocus?.length ? o.beautyFocus : ["peau"], history: [],
     createdAt: now, updatedAt: now, ...overrides,
-    // L'analyse sémantique du brief par l'IA prime si aucun choix explicite n'a été fait par l'utilisatrice
-    studio: (o.studio && typeof o.studio === "string" ? o.studio : brief.studio) as Project["studio"],
-    type: (o.type && typeof o.type === "string" ? o.type : brief.type),
-    title: (o.title && typeof o.title === "string" && o.title.trim() ? o.title.trim() : brief.title),
-    palette: (o.palette ?? brief.palette),
+    studio: resolvedStudio,
+    type: resolvedType,
+    title: resolvedTitle,
+    palette: resolvedPalette,
     // Après ...overrides : ces champs partent tels quels vers un tiers (prompt texte, ou
     // octets envoyés au fournisseur d'images), la valeur normalisée doit gagner sur la valeur
     // brute du client. Une photo invalide est ignorée sans faire échouer la création.
