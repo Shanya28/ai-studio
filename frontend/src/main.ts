@@ -24,7 +24,10 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
       if (state.user.prefs) state.draft = { ...state.draft, ...(state.user.prefs as any) };
     } catch { setAuthToken(null); }
   }
-  restoreFromHash();
+  const restored = restoreFromHash();
+  if (!restored && authToken()) {
+    state.view = "dashboard";
+  }
   syncInitialHash();
   render();
 })();

@@ -1,4 +1,4 @@
-import { apiStream } from "../lib/api";
+import { apiStream, authToken } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
 import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, TECH_COPY, MONEY_TYPES, MONEY_COPY, moneyModulesFor, STUDY_TIME_OPTIONS, GEN_MODULES, techModulesFor, eventModulesFor, DNA_STYLES, DNA_PALETTE, PALETTES, CEREMONY_TYPES, CEREMONY_TEMPS_OPTIONS, DEFAULT_CEREMONY_TEMPS, CEREMONY_COPY, isCeremonyType, priceFcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
@@ -250,5 +250,10 @@ export async function submitIdea(): Promise<void> {
   const text = (ta?.value || "").trim();
   if (text.length < 10) return toast("Écris une phrase un peu plus longue pour que je comprenne ton idée");
   state.draft = { ...state.draft, studio: null, type: null, text };
+  if (!authToken()) {
+    state.authNext = "create";
+    toast("Crée ton compte en 30 secondes pour voir ton projet prendre vie ✨");
+    return go("auth");
+  }
   return runGeneration(text, {});
 }
