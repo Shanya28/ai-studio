@@ -72,6 +72,20 @@ test("le studio brand classe correctement une marque de nourriture ou de chaussu
   assert.ok(pShoes.modules.products.products.some((pr: any) => /sandale|mule|robe|chaussure/i.test(pr.name)));
 });
 
+test("une marque de popcorn au poulet a une cible adaptée (gourmands/snack) et intègre le styleDNA sans stéréotype", async () => {
+  const p = await createProject("u-popcorn", "Je lance une marque de popcorn au poulet à Cotonou", { styleDNA: "Ludique" });
+  assert.equal(p.studio, "brand");
+  assert.equal(p.type, "food");
+  assert.equal(p.styleDNA, "Ludique");
+  // La cible ne doit plus être codée en dur "Femmes 18 à 35 ans"
+  assert.ok(!p.modules.strategy.cible.includes("Femmes 18 à 35 ans"));
+  assert.ok(/street-food|snack|gourmand/i.test(p.modules.strategy.cible));
+  // Le packaging doit être alimentaire
+  assert.ok(p.modules.packaging.items.some((it: any) => /sachet|alimentaire|kraft/i.test(it.name + " " + it.detail)));
+  // Le styleDNA Ludique est intégré dans les valeurs ou personnalité
+  assert.ok(p.modules.strategy.valeurs.includes("Ludique") || p.modules.strategy.personnalite.includes("Ludique"));
+});
+
 test("un projet événement se crée entièrement et ses chiffres sont cohérents", async () => {
   const p = await createProject("u1", "mon anniversaire des 20 ans, 15 personnes, rose et argent, budget 150 000 FCFA");
   assert.equal(p.studio, "event");

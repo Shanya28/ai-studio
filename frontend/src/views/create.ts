@@ -201,14 +201,11 @@ export async function submitCreate(): Promise<void> {
     d.time = ($("#f-time") as HTMLInputElement | null)?.value || "18:00";
   }
   if (d.text.trim().length < 10) return toast("Écris une phrase un peu plus longue pour que je comprenne ton projet");
-  if (d.studio === "brand") {
-    if (/nourri|aliment|p[âa]tisserie|g[âa]teau|traiteur|cuisine|cookie|food|repas|snack|restau|boisson|jus|plat|manger|chocolat|boulangerie/i.test(d.text)) {
-      d.type = "food";
-    } else if (/chaussure|sandale|sneaker|talon|botte|robe|v[êe]tement|sac|mode|couture|textile/i.test(d.text) && (d.type === "bijoux" || !d.type)) {
-      d.type = "mode";
-    }
-  }
-  const overrides: Record<string, unknown> = { studio: d.studio, type: d.type };
+  const overrides: Record<string, unknown> = {};
+  if (d.studio) overrides.studio = d.studio;
+  // Ne transmet le type que si l'utilisatrice l'a explicitement sélectionné dans l'interface.
+  // Sinon, c'est l'IA (readBrief) qui déduit librement et intelligemment la catégorie à partir du texte.
+  if (d.type) overrides.type = d.type;
   if (d.title.trim()) overrides.title = d.title.trim();
   if (d.styleDNA) overrides.styleDNA = d.styleDNA;
   if (d.studio === "event") {

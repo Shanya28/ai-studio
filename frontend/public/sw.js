@@ -2,7 +2,7 @@
 // et un usage hors ligne basique. Ne touche jamais aux appels vers l'API (autre origine en
 // production, voir VITE_API_BASE dans lib/api.ts) : ceux-ci ne passent jamais par respondWith()
 // et suivent donc le chemin réseau normal du navigateur.
-const CACHE = "aistudio-shell-v2";
+const CACHE = "aistudio-shell-v3";
 const SHELL = [
   "/",
   "/manifest.webmanifest",

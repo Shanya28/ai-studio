@@ -90,7 +90,9 @@ function parseCtx(user: string) {
   const type = user.match(/^Type\s*:\s*(.+)$/m)?.[1]?.trim() ?? "";
   const vibe = user.match(/^Ambiance\s*:\s*(.+)$/m)?.[1]?.trim() ?? "";
   const guests = Number(user.match(/^Invit[ée]es\s*:\s*(\d+)/m)?.[1] ?? "15");
-  return { raw, type, vibe, guests, text: `${type} ${vibe} ${raw}`.toLowerCase() };
+  const styleDNA = user.match(/Direction créative \(Style personnel choisi par l'utilisatrice\)\s*:\s*([^.\n]+)/)?.[1]?.trim()
+    ?? user.match(/Style personnel choisi par l'utilisatrice\s*:\s*([^.\n]+)/)?.[1]?.trim() ?? "";
+  return { raw, type, vibe, guests, styleDNA, text: `${type} ${vibe} ${raw}`.toLowerCase() };
 }
 
 /** Un nombre stable à partir d'un texte : choisit toujours la même variante pour la même
@@ -115,7 +117,7 @@ const EVENT_TYPE_KEYWORDS: [string, RegExp][] = [
 const detectEventType = (raw: string) => EVENT_TYPE_KEYWORDS.find(([, re]) => re.test(raw))?.[0] ?? "other";
 
 const BRAND_CATEGORY_KEYWORDS: [string, RegExp][] = [
-  ["food", /nourri|aliment|p[âa]tisserie|g[âa]teau|traiteur|cuisine|cookie|food|repas|snack|restau|boisson|jus|plat|manger|chocolat|boulangerie|glace|d[ée]jeuner|d[îi]ner|brunch|saveur|gourmand/i],
+  ["food", /nourri|aliment|p[âa]tisserie|g[âa]teau|traiteur|cuisine|cookie|food|repas|snack|restau|boisson|jus|plat|manger|chocolat|boulangerie|glace|d[ée]jeuner|d[îi]ner|brunch|saveur|gourmand|popcorn|poulet|viande|grignot|street.?food/i],
   ["mode", /mode|v[êe]tement|chaussure|sandale|sneaker|talon|botte|robe|foulard|tote bag|sac|couture|textile|accessoire|pr[êe]t-[àa]-porter/i],
   ["beaute", /beaut[ée]|soin|maquillage|cosm[ée]tique|l[èe]vre|teint|parfum|savon|capillaire|cheveu|ongle|peau/i],
   ["bijoux", /bijou|collier|bague|boucle|bracelet|joaill|pendentif|or\b|argent\b|perle/i],
@@ -125,7 +127,7 @@ const BRAND_CATEGORY_KEYWORDS: [string, RegExp][] = [
 const detectBrandCategory = (raw: string) => {
   const match = BRAND_CATEGORY_KEYWORDS.find(([, re]) => re.test(raw));
   if (match) return match[0];
-  if (/nourr|manger|faim|d[ée]lic|go[ûu]t/i.test(raw)) return "food";
+  if (/nourr|manger|faim|d[ée]lic|go[ûu]t|popcorn|poulet|viande|snack|burger|sandwich/i.test(raw)) return "food";
   return "mode";
 };
 
@@ -583,15 +585,23 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     };
   },
   strategy: (user) => {
-    const { raw, type } = parseCtx(user);
-    const cat = BRAND_LABEL[detectBrandCategory(`${type} ${raw}`)] ?? "produits";
+    const { raw, type, styleDNA } = parseCtx(user);
+    const catId = detectBrandCategory(`${type} ${raw}`);
+    const cat = BRAND_LABEL[catId] ?? "produits";
+    const isFood = catId === "food";
+    const cible = isFood
+      ? "Amateurs de street-food, gourmands, étudiants et jeunes actifs à la recherche de snacks savoureux et rapides à Cotonou."
+      : `Clients attentifs à la qualité et au design${styleDNA ? `, appréciant le style ${styleDNA}` : ""}, recherchant des produits soignés.`;
+    const positionnement = isFood
+      ? `Une marque gourmande de ${cat} alliant saveur, générosité et fraîcheur locale, à partir de : "${clip(raw, 120)}"`
+      : `Une marque de ${cat} soignée et singulière, pensée pour se démarquer, à partir de : "${clip(raw, 120)}"`;
     return {
-      positionnement: `Une marque de ${cat} pensée pour les femmes de 18 à 35 ans qui veulent du beau sans payer le prix du luxe, à partir de : "${clip(raw, 120)}"`,
-      cible: "Femmes 18 à 35 ans, actives ou étudiantes, sensibles au design, qui achètent surtout via Instagram et WhatsApp.",
-      promesse: "Des pièces soignées, produites en petite série, à un prix qui reste atteignable.",
-      differenciation: "Le niveau de finition et la cohérence visuelle, là où les concurrents locaux vendent sans identité.",
-      valeurs: ["Soin du détail", "Petite série", "Prix honnête"],
-      personnalite: ["Douce", "Sûre d'elle", "Créative"],
+      positionnement,
+      cible,
+      promesse: isFood ? "Des ingrédients soigneusement préparés, des recettes savoureuses et un service rapide." : "Des pièces soignées, produites en petite série, à un prix qui reste atteignable.",
+      differenciation: isFood ? "L'originalité des recettes et la qualité d'exécution face aux snacks standardisés." : "Le niveau de finition et la cohérence visuelle, là où les concurrents locaux vendent sans identité.",
+      valeurs: styleDNA ? [styleDNA, "Qualité", "Authenticité"] : ["Soin du détail", "Petite série", "Prix honnête"],
+      personnalite: styleDNA ? [styleDNA, "Audacieuse", "Chaleureuse"] : ["Douce", "Sûre d'elle", "Créative"],
     };
   },
   names: (user) => {
@@ -600,35 +610,54 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     const pool = BRAND_NAMES[cat] ?? BRAND_NAMES.bijoux!;
     return {
       names: pool.map(([name, why]) => ({ name, why })),
-      taglines: ["Le beau, à ta portée.", "Pensé pour celles qui remarquent les détails.", "Petite série, grande attention."],
+      taglines: cat === "food"
+        ? ["Le goût qui fait l'unanimité.", "Croustillant, savoureux, généreux.", "La pause gourmande par excellence."]
+        : ["Le beau, à ta portée.", "Pensé pour celles qui remarquent les détails.", "Petite série, grande attention."],
     };
   },
   visual: (user) => {
-    const { raw, type } = parseCtx(user);
+    const { raw, type, styleDNA } = parseCtx(user);
     const cat = detectBrandCategory(`${type} ${raw}`);
-    const palette = /argent/i.test(raw) ? "rose-argent" : /sauge|vert/i.test(raw) ? "sauge" : /lavande|violet/i.test(raw) ? "lavande" : /bordeaux|vin/i.test(raw) ? "bordeaux" : "rose-or";
+    const palette = /argent/i.test(raw) ? "rose-argent" : /sauge|vert/i.test(raw) ? "sauge" : /lavande|violet/i.test(raw) ? "lavande" : /bordeaux|vin/i.test(raw) ? "bordeaux" : styleDNA === "Minimal" ? "sauge" : styleDNA === "Coloré" ? "bordeaux" : "rose-or";
     const logo = cat === "mode" || cat === "digital" ? "wordmark" : cat === "bijoux" || cat === "beaute" ? "monogramme" : "embleme";
+    const direction = styleDNA
+      ? `Ambiance ${styleDNA} affirmée, composition soignée, lumière naturelle et mise en valeur des textures.`
+      : "Fonds crème, lumière naturelle rasante, gros plans sur la matière, jamais de fond blanc pur.";
     return {
       palette, logo,
       typo: ["Fraunces pour les titres, un serif doux et contemporain", "Instrument Sans pour les textes, neutre et lisible"],
-      direction: "Fonds crème, lumière naturelle rasante, gros plans sur la matière, jamais de fond blanc pur.",
+      direction,
     };
   },
   products: (user) => {
     const { raw, type } = parseCtx(user);
     const cat = detectBrandCategory(`${type} ${raw}`);
     const pool = BRAND_PRODUCTS[cat] ?? BRAND_PRODUCTS.bijoux!;
-    return { products: pool.map(([name, price]) => ({ name, price, note: "Pièce phare de la première collection" })) };
+    return { products: pool.map(([name, price]) => ({ name, price, note: cat === "food" ? "Formule phare de la carte" : "Pièce phare de la première collection" })) };
   },
-  packaging: () => ({
-    items: [
-      { name: "Boîte", detail: "Carton kraft teinté, fermeture aimantée, intérieur imprimé" },
-      { name: "Pochette", detail: "Coton lavé écru, nom brodé au fil doré" },
-      { name: "Carte", detail: "Format carte postale, message manuscrit imprimé" },
-      { name: "Sceau", detail: "Autocollant rond avec le monogramme" },
-    ],
-    unboxing: ["Sceau à décoller", "Papier de soie plié", "Carte de remerciement", "Pochette avec la pièce", "Petit échantillon surprise"],
-  }),
+  packaging: (user) => {
+    const { raw, type } = parseCtx(user);
+    const isFood = detectBrandCategory(`${type} ${raw}`) === "food";
+    if (isFood) {
+      return {
+        items: [
+          { name: "Sachet kraft hermétique", detail: "Sachet alimentaire refermable, intérieur résistant aux matières grasses" },
+          { name: "Étiquette scellée", detail: "Autocollant rond avec logo, parfum et date de préparation" },
+          { name: "Serviette brandée", detail: "Serviette en papier kraft avec mot de remerciement et contact WhatsApp" },
+        ],
+        unboxing: ["Étiquette de sécurité à rompre", "Odeur gourmande à l'ouverture", "Portion prête à déguster directement"],
+      };
+    }
+    return {
+      items: [
+        { name: "Boîte", detail: "Carton kraft teinté, fermeture aimantée, intérieur imprimé" },
+        { name: "Pochette", detail: "Coton lavé écru, nom brodé au fil doré" },
+        { name: "Carte", detail: "Format carte postale, message manuscrit imprimé" },
+        { name: "Sceau", detail: "Autocollant rond avec le monogramme" },
+      ],
+      unboxing: ["Sceau à décoller", "Papier de soie plié", "Carte de remerciement", "Pochette avec la pièce", "Petit échantillon surprise"],
+    };
+  },
   social: (user) => {
     const { raw, type } = parseCtx(user);
     const cat = BRAND_LABEL[detectBrandCategory(`${type} ${raw}`)] ?? "produits";

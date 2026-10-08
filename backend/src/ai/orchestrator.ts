@@ -549,6 +549,11 @@ function newProject(userId: string, text: string, brief: S.Brief, overrides: Par
     tempsSoir: o.tempsSoir ?? null, tempsCheveux: o.tempsCheveux ?? null,
     beautyDelegated: o.beautyDelegated ?? [], beautyFocus: o.beautyFocus?.length ? o.beautyFocus : ["peau"], history: [],
     createdAt: now, updatedAt: now, ...overrides,
+    // L'analyse sémantique du brief par l'IA prime si aucun choix explicite n'a été fait par l'utilisatrice
+    studio: (o.studio && typeof o.studio === "string" ? o.studio : brief.studio) as Project["studio"],
+    type: (o.type && typeof o.type === "string" ? o.type : brief.type),
+    title: (o.title && typeof o.title === "string" && o.title.trim() ? o.title.trim() : brief.title),
+    palette: (o.palette ?? brief.palette),
     // Après ...overrides : ces champs partent tels quels vers un tiers (prompt texte, ou
     // octets envoyés au fournisseur d'images), la valeur normalisée doit gagner sur la valeur
     // brute du client. Une photo invalide est ignorée sans faire échouer la création.
