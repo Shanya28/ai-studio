@@ -14,7 +14,7 @@ export function initPwa(): void {
     deferredPrompt = null;
     state.canInstallPwa = false;
     state.pwaInstalled = true;
-    toast("AI Studio for Girls est maintenant installé sur ton téléphone ! 📱✨");
+    toast("AI Studio for Girls est maintenant installé sur ton téléphone.");
     renderFn();
   });
 }
@@ -33,7 +33,7 @@ export async function promptPwaInstall(): Promise<void> {
       deferredPrompt.prompt();
       const choiceResult = await deferredPrompt.userChoice;
       if (choiceResult.outcome === "accepted") {
-        toast("Installation en cours… 🎉");
+        toast("Installation en cours…");
       }
       deferredPrompt = null;
       state.canInstallPwa = false;
@@ -50,7 +50,7 @@ export async function promptPwaInstall(): Promise<void> {
     return;
   }
 
-  toast("Pour installer l'app, ouvre le menu de ton navigateur et choisis « Ajouter à l'écran d'accueil » 📲");
+  toast("Pour installer l'app, ouvre le menu de ton navigateur et choisis « Ajouter à l'écran d'accueil »");
 }
 
 export function PwaIosModal(): string {
@@ -58,7 +58,6 @@ export function PwaIosModal(): string {
   return `
     <div class="modal-overlay" id="pwa-ios-modal">
       <div class="modal-card" style="max-width:420px;text-align:center">
-        <div style="font-size:36px;margin-bottom:8px">📲</div>
         <h3 style="font-size:20px;margin:0 0 10px;font-family:Fraunces,serif">Installer sur ton iPhone</h3>
         <p style="font-size:14px;color:var(--gris);line-height:1.5;margin-bottom:16px">
           Pour avoir AI Studio sur ton écran d'accueil comme une vraie application :
@@ -68,7 +67,7 @@ export function PwaIosModal(): string {
           <li>Fais défiler vers le bas et touche <b>« Sur l'écran d'accueil »</b>.</li>
           <li>Touche <b>Ajouter</b> en haut à droite.</li>
         </ol>
-        <button class="btn sm" data-act="close-pwa-modal" style="width:100%">J'ai compris ! ✨</button>
+        <button class="btn sm" data-act="close-pwa-modal" style="width:100%">J'ai compris</button>
       </div>
     </div>
   `;

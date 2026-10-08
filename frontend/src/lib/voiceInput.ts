@@ -10,7 +10,7 @@ export function toggleVoiceInput(targetInputId: string, buttonElement?: HTMLElem
   const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    toast("La saisie vocale n'est pas supportée sur ce navigateur. Tu peux taper ton idée au clavier ✍️");
+    toast("La saisie vocale n'est pas supportée sur ce navigateur. Tu peux taper ton idée au clavier.");
     return;
   }
 
@@ -22,7 +22,7 @@ export function toggleVoiceInput(targetInputId: string, buttonElement?: HTMLElem
     activeRecognition.stop();
     activeRecognition = null;
     if (buttonElement) buttonElement.classList.remove("recording");
-    toast("Saisie vocale terminée ✓");
+    toast("Saisie vocale terminée");
     return;
   }
 
@@ -33,7 +33,7 @@ export function toggleVoiceInput(targetInputId: string, buttonElement?: HTMLElem
     recognition.interimResults = true;
 
     if (buttonElement) buttonElement.classList.add("recording");
-    toast("Je t'écoute… Parle naturellement 🎙️✨");
+    toast("Je t'écoute… Parle naturellement");
 
     const originalText = input.value ? input.value + " " : "";
 
@@ -49,7 +49,7 @@ export function toggleVoiceInput(targetInputId: string, buttonElement?: HTMLElem
       if (buttonElement) buttonElement.classList.remove("recording");
       activeRecognition = null;
       if (event.error === "not-allowed") {
-        toast("Microphone non autorisé. Active le micro dans les réglages de ton navigateur 🎙️");
+        toast("Microphone non autorisé. Active le micro dans les réglages de ton navigateur.");
       } else if (event.error !== "no-speech") {
         toast("Erreur micro, réessaie ou écris au clavier.");
       }

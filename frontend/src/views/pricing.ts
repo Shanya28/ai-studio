@@ -5,7 +5,7 @@ import { Footer } from "./legal";
 
 function launchBanner(): string {
   return `<div class="card" style="margin:20px auto 0;max-width:900px;background:linear-gradient(135deg,rgba(255,243,224,0.85),rgba(252,228,236,0.85));border:1.5px solid var(--prune);text-align:center;padding:22px 24px;border-radius:18px">
-    <span class="pill" style="background:var(--prune);color:#fff;font-weight:600;padding:4px 12px">✨ Offre de Lancement</span>
+    <span class="pill" style="background:var(--prune);color:#fff;font-weight:600;padding:4px 12px">Offre de Lancement</span>
     <h3 style="font-size:22px;margin:10px 0 6px;color:var(--bois-fonce);font-family:Fraunces,serif">Accès 100% Offert & Illimité</h3>
     <p style="font-size:14.5px;color:var(--gris);margin:0 auto;max-width:56ch;line-height:1.5">
       Pour célébrer le lancement, tous les studios (Beauty, Event, Cérémonies, Brand, Carrière, Money Studio) sont en accès illimité et totalement offerts. Profites-en dès maintenant pour tester et donner vie à tous tes projets sans frais !
@@ -30,7 +30,7 @@ function studioTable(): string {
   return `<div class="card" style="margin:26px auto 0;max-width:900px;overflow:auto">
     <table class="table pricing-table"><thead><tr><th></th><th>Gratuit</th><th>À l'unité</th><th>Créatrice</th></tr></thead>
     <tbody>${rows.map(([studio, free, unit, creator]) => `<tr><td><b>${studio}</b></td><td>${free}</td><td>${unit || "<span style='color:var(--gris)'>Gratuit</span>"}</td><td>${creator}</td></tr>`).join("")}</tbody></table>
-    <p class="note" style="margin:12px 0 0">${cfg.launchFree ? "🎉 <b>Période de lancement :</b> Tous les projets et cérémonies sont actuellement 100% offerts et débloqués d'office." : "Un projet débloqué reste à toi : ses textes et ses photos se retravaillent à volonté, sans compteur. Paiement par MTN MoMo."}</p></div>`;
+    <p class="note" style="margin:12px 0 0">${cfg.launchFree ? "<b>Période de lancement :</b> Tous les projets et cérémonies sont actuellement 100% offerts et débloqués d'office." : "Un projet débloqué reste à toi : ses textes et ses photos se retravaillent à volonté, sans compteur. Paiement par MTN MoMo."}</p></div>`;
 }
 
 function planCard(plan: PlanDef, period: BillingPeriod, launchFree = false): string {

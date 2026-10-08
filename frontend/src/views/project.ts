@@ -228,15 +228,15 @@ export function Project(): string {
         <span style="text-align:center" title="Avancement de la checklist et des réponses reçues, différent de la progression de création plus bas"><span class="pct">${progress(p)}%</span><small style="display:block;font-size:10px;color:var(--gris);margin-top:-3px">Checklist</small></span>
         ${p.access && !p.access.unlocked
           ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>`
-          : `<button class="btn sm" data-act="open-share-hub" style="background:#25D366;color:#fff;border:none;display:flex;align-items:center;gap:6px"><span>Partager 💬</span></button>
-             <button class="btn ghost sm" data-act="export-pdf" title="Télécharger ou imprimer la fiche PDF officielle">📄 PDF</button>
-             <button class="btn ghost sm" data-act="export-story-916" title="Générer un visuel Story / Statut format 9:16">📸 Statut</button>
-             <button class="btn ghost sm" data-act="duplicate-project" title="Dupliquer ce projet pour tester une variante">⎘ Dupliquer</button>`}
+          : `<button class="btn sm" data-act="open-share-hub" style="background:#25D366;color:#fff;border:none;display:flex;align-items:center;gap:6px"><span>Partager</span></button>
+             <button class="btn ghost sm" data-act="export-pdf" title="Télécharger ou imprimer la fiche PDF officielle">PDF</button>
+             <button class="btn ghost sm" data-act="export-story-916" title="Générer un visuel Story format 9:16">Statut 9:16</button>
+             <button class="btn ghost sm" data-act="duplicate-project" title="Dupliquer ce projet pour tester une variante">Dupliquer</button>`}
         <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Demander un changement en une phrase">✦</button></div></div>
     ${Cover(p)}
     ${state.askOpen ? `<div class="ask"><span>✦</span>
       <input id="ai-in" placeholder="Une phrase : ce que tu veux changer dans ce projet">
-      <button class="mic-btn" data-act="voice-input" data-target="ai-in" title="Parler au micro 🎙️">🎙️</button>
+      <button class="mic-btn" data-act="voice-input" data-target="ai-in" title="Parler au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
       <button class="btn sm" data-act="ai-send">Appliquer</button></div>
       <div class="chips" style="margin:-8px 0 18px">${sugg.map(c => `<button class="chip" data-ai="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
     ${lockPanel(p)}

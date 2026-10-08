@@ -96,7 +96,7 @@ export function Inspirations(filter = "all"): string {
   return `<div class="shell">${Side("inspirations")}<main class="main">
     <div class="topline">
       <div>
-        <h1 class="hi">Inspirations de la communauté ✨</h1>
+        <h1 class="hi">Inspirations de la communauté</h1>
         <p class="sub">Découvre ce que d'autres créatrices ont imaginé et utilise leurs projets comme tremplin pour le tien.</p>
       </div>
       <button class="btn sm" data-go="create">+ Créer mon projet</button>

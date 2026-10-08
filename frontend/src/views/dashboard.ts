@@ -91,7 +91,8 @@ export function Dashboard(): string {
   return `<div class="shell">${Side("dashboard")}<main class="main">
     <div class="topline"><h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)}</h1>
       <div style="display:flex;gap:10px;align-items:center">
-        <button class="theme-btn" data-act="toggle-theme" title="Changer de thème (mode nuit)" style="background:none;border:none;font-size:18px;cursor:pointer;padding:4px">🌙</button>
+        <button class="sound-btn" data-act="toggle-sound" title="Sons de l'application" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Sons"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
+        <button class="theme-btn" data-act="toggle-theme" title="Changer de thème" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Thème"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
         <button class="credit-pill" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
         <button class="btn ghost sm" data-go="create">Studios</button>
       </div></div>
@@ -102,7 +103,7 @@ export function Dashboard(): string {
       <textarea id="mir-input" rows="2" placeholder="Une soirée d'anniversaire rose et argent…"></textarea>
       <div class="mir-row" style="display:flex;gap:8px;align-items:center">
         <button class="btn" id="mir-submit" style="flex:1">Rendre ça réel →</button>
-        <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter ton idée au micro 🎙️">🎙️</button>
+        <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter ton idée au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
       </div>
       <div class="mir-suggest">
         <button class="chip" data-mir-fill="Organiser mon anniversaire, je n'ai pas encore d'idée de thème précise">Anniversaire</button>
@@ -115,19 +116,17 @@ export function Dashboard(): string {
     <div style="display:flex;gap:12px;margin:24px 0 20px;flex-wrap:wrap">
       <div class="card" style="flex:1;min-width:260px;padding:16px 20px;border-radius:14px;background:linear-gradient(135deg,#fff,#FFF9F7);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1px solid var(--trait)" data-go="inspirations">
         <div>
-          <span class="pill" style="font-size:10px;background:var(--rose);color:#fff">✨ Vitrine</span>
+          <span class="pill" style="font-size:10px;background:var(--rose);color:#fff">Vitrine</span>
           <b style="display:block;font-size:15px;margin-top:4px;color:var(--bois-fonce)">Inspirations de la communauté</b>
           <small style="color:var(--gris)">Voir les projets créés par d'autres filles →</small>
         </div>
-        <span style="font-size:24px">🎨</span>
       </div>
       <div class="card" style="flex:1;min-width:260px;padding:16px 20px;border-radius:14px;background:linear-gradient(135deg,#fff,#F7FAF8);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1px solid var(--trait)" data-go="referral">
         <div>
-          <span class="pill" style="font-size:10px;background:#2e7d32;color:#fff">👭 Duo & Équipe</span>
+          <span class="pill" style="font-size:10px;background:#2e7d32;color:#fff">Duo & Équipe</span>
           <b style="display:block;font-size:15px;margin-top:4px;color:var(--bois-fonce)">Parrainage & Collaboration</b>
           <small style="color:var(--gris)">Invite une amie et gagne 1 mois offert →</small>
         </div>
-        <span style="font-size:24px">🎁</span>
       </div>
     </div>
 

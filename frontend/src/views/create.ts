@@ -6,6 +6,7 @@ import { photoPick } from "../lib/photo";
 import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn, loadPricingConfig, resetDraft } from "../state";
 import { Side } from "./side";
 import { BeautyWizard } from "./createBeautyWizard";
+import { playSparkle } from "../lib/sound";
 
 function wizProgress(phase: 1 | 2 | 3): string {
   const labels = ["Direction", "Creative DNA", "Projet"];
@@ -111,7 +112,7 @@ export function Create(): string {
       <div style="display:grid;gap:12px;margin-bottom:8px">
         <div class="card" style="padding:14px;background:#fff">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-            <b style="font-size:15px">🎉 Fêtes & Événements privés</b>
+            <b style="font-size:15px">Fêtes & Événements privés</b>
             <span class="pill" style="font-size:11px">1er projet offert</span>
           </div>
           <p class="note" style="margin:0 0 10px;font-size:12.5px">Anniversaire, soirée entre copines, dîner : ambiance, menu, invitation RSVP et musique.</p>
@@ -119,7 +120,7 @@ export function Create(): string {
         </div>
         <div class="card" style="padding:14px;background:linear-gradient(160deg,#fff,#FCF8F6);border-color:var(--bois)">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-            <b style="font-size:15px">👑 Cérémonies familiales & traditionnelles</b>
+            <b style="font-size:15px">Cérémonies familiales & traditionnelles</b>
             <span class="pill" style="font-size:11px;background:var(--champagne)">3 000 FCFA</span>
           </div>
           <p class="note" style="margin:0 0 10px;font-size:12.5px">Mariage, dot, baptême : pagne en pièces de 6 yards, déroulé par temps, cotisations MoMo et rôles.</p>
@@ -180,6 +181,7 @@ export async function runGeneration(text: string, overrides: Record<string, unkn
     const project = result.project;
     if (!project) throw new Error("La génération a échoué, réessaie");
     replaceProject(project); state.current = project.id;
+    playSparkle();
     resetDraft();
     go("project", zonesOf(project)[0]![0]);
     toast(project.studio === "brand" ? "Marque structurée, à toi de choisir le nom"
@@ -252,7 +254,7 @@ export async function submitIdea(): Promise<void> {
   state.draft = { ...state.draft, studio: null, type: null, text };
   if (!authToken()) {
     state.authNext = "create";
-    toast("Crée ton compte en 30 secondes pour voir ton projet prendre vie ✨");
+    toast("Crée ton compte en 30 secondes pour voir ton projet prendre vie");
     return go("auth");
   }
   return runGeneration(text, {});

@@ -10,45 +10,45 @@ export function buildWhatsAppMessage(p: Project): string {
   if (p.studio === "event") {
     if (p.ceremony) {
       const pagne = p.modules.pagne;
-      const pagneTxt = pagne ? `\n👗 *Pagne officiel :* ${pagne.nom} (${fcfa(pagne.prixParPersonneFcfa)} par personne)` : "";
+      const pagneTxt = pagne ? `\n*Pagne officiel :* ${pagne.nom} (${fcfa(pagne.prixParPersonneFcfa)} par personne)` : "";
       const momo = p.ceremony?.tresorierMomo;
-      const momoTxt = momo ? `\n💰 *Cotisations & MoMo :* ${p.ceremony?.tresorierNom || "Trésorerie"} au ${momo}` : "";
-      return `✨ *${p.title}* ✨\n\nLa famille se réunit pour un grand moment ! Tout a été préparé sur notre studio en ligne :${pagneTxt}${momoTxt}\n\n👉 Retrouve tous les détails, le déroulé et les rôles ici :\n${link}\n\n_Organisé avec AI Studio for Girls_`;
+      const momoTxt = momo ? `\n*Cotisations & MoMo :* ${p.ceremony?.tresorierNom || "Trésorerie"} au ${momo}` : "";
+      return `*${p.title}*\n\nLa famille se réunit pour un grand moment ! Tout a été préparé sur notre studio en ligne :${pagneTxt}${momoTxt}\n\nRetrouve tous les détails, le déroulé et les rôles ici :\n${link}\n\n_Organisé avec AI Studio for Girls_`;
     }
-    const dateTxt = p.date ? `\n📅 *Date :* ${new Date(p.date).toLocaleDateString("fr-FR")}` : "";
-    const placeTxt = p.place ? `\n📍 *Lieu :* ${p.place}` : "";
-    return `Coucou les filles ! ✨\n\nJ'ai le plaisir de vous inviter à : *${p.title}* !${dateTxt}${placeTxt}\n\n👉 Clique ici pour voir ton invitation et confirmer ta présence :\n${link}\n\nJ'ai hâte de vous retrouver ! 💕\n_AI Studio for Girls_`;
+    const dateTxt = p.date ? `\n*Date :* ${new Date(p.date).toLocaleDateString("fr-FR")}` : "";
+    const placeTxt = p.place ? `\n*Lieu :* ${p.place}` : "";
+    return `Coucou ! J'ai le plaisir de vous inviter à : *${p.title}* !${dateTxt}${placeTxt}\n\nClique ici pour voir ton invitation et confirmer ta présence :\n${link}\n\n_AI Studio for Girls_`;
   }
 
   if (p.studio === "money") {
     if (p.type === "business") {
       const m = p.modules.businessPlan;
-      return `💼 *Plan de Rentabilité : ${p.title}*\n\n🎯 Activité : ${m?.activite || p.title}\n🏷️ Prix conseillé : ${fcfa(m?.prixVenteConseille)}\n📊 Marge nette : +${fcfa(m?.margeUnitaireFcfa)} (${m?.tauxMargePourcent}%)\n⚖️ Point mort : ${m?.pointMortUnitesParMois} ventes / mois\n\n💡 _Calculé avec le Money Studio d'AI Studio for Girls_`;
+      return `*Plan de Rentabilité : ${p.title}*\n\nActivité : ${m?.activite || p.title}\nPrix conseillé : ${fcfa(m?.prixVenteConseille)}\nMarge nette : +${fcfa(m?.margeUnitaireFcfa)} (${m?.tauxMargePourcent}%)\nPoint mort : ${m?.pointMortUnitesParMois} ventes / mois\n\n_Calculé avec le Money Studio d'AI Studio for Girls_`;
     }
     if (p.type === "savings") {
       const m = p.modules.savingsPlan;
-      return `💰 *Mon Challenge d'Épargne : ${p.title}*\n\n🎯 Objectif : ${fcfa(m?.montantCible)} en ${m?.dureeMois} mois\n💵 Effort mensuel : ${fcfa(m?.effortMensuel)} / mois\n🛡️ Coussin d'urgence conseillé : ${fcfa(m?.coussinSecuriteConseille)}\n\n✨ Prête à relever le défi avec moi ?\n_AI Studio for Girls_`;
+      return `*Mon Challenge d'Épargne : ${p.title}*\n\nObjectif : ${fcfa(m?.montantCible)} en ${m?.dureeMois} mois\nEffort mensuel : ${fcfa(m?.effortMensuel)} / mois\nCoussin d'urgence conseillé : ${fcfa(m?.coussinSecuriteConseille)}\n\n_AI Studio for Girls_`;
     }
     const m = p.modules.budgetPlan;
-    return `📊 *Mon Budget 50/30/20 : ${p.title}*\n\n💵 Revenu mensuel : ${fcfa(m?.revenuEstime)}\n🏠 Besoins (50%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partBesoins || 0.5)))}\n🛍️ Plaisirs (30%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partEnvies || 0.3)))}\n🌱 Épargne (20%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partEpargne || 0.2)))}\n\n💡 _Optimisé avec le Money Studio d'AI Studio for Girls_`;
+    return `*Mon Budget 50/30/20 : ${p.title}*\n\nRevenu mensuel : ${fcfa(m?.revenuEstime)}\nBesoins (50%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partBesoins || 0.5)))}\nPlaisirs (30%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partEnvies || 0.3)))}\nÉpargne (20%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partEpargne || 0.2)))}\n\n_Optimisé avec le Money Studio d'AI Studio for Girls_`;
   }
 
   if (p.studio === "brand") {
     const s = p.modules.strategy;
     const pos = s?.positionnement ? `\n\n« ${s.positionnement} »` : "";
-    return `✨ *Découvrez ${p.title}* ✨${pos}\n\nUne nouvelle marque créée et pensée avec passion.\n🎨 Univers visuel, packaging et collections sur mesure.\n\n_Conçu avec le Brand Studio d'AI Studio for Girls_`;
+    return `*Découvrez ${p.title}*${pos}\n\nUne nouvelle marque créée et pensée avec passion.\nUnivers visuel, packaging et collections sur mesure.\n\n_Conçu avec le Brand Studio d'AI Studio for Girls_`;
   }
 
   if (p.studio === "beauty") {
     const pr = p.modules.profile;
-    return `💄 *Mon univers beauté : ${p.title}*\n\nStyle : ${pr?.style || p.vibe}\nObjectifs : ${(pr?.objectifs || []).join(", ") || "Éclat & Soin"}\n\n_Routine et conseils personnalisés sur AI Studio for Girls_`;
+    return `*Mon univers beauté : ${p.title}*\n\nStyle : ${pr?.style || p.vibe}\nObjectifs : ${(pr?.objectifs || []).join(", ") || "Éclat & Soin"}\n\n_Routine et conseils personnalisés sur AI Studio for Girls_`;
   }
 
   if (p.studio === "tech") {
-    return `💼 *Projet Carrière : ${p.title}*\n\nPoste ciblé : ${p.techPoste || p.title}\nPréparation complète : pitch, CV, lettre et simulation d'entretien.\n\n_AI Studio for Girls_`;
+    return `*Projet Carrière : ${p.title}*\n\nPoste ciblé : ${p.techPoste || p.title}\nPréparation complète : pitch, CV, lettre et simulation d'entretien.\n\n_AI Studio for Girls_`;
   }
 
-  return `✨ Découvre mon projet *${p.title}* sur AI Studio for Girls :\n${link}`;
+  return `Découvre mon projet *${p.title}* sur AI Studio for Girls :\n${link}`;
 }
 
 /** Copie le message dans le presse-papier. */
@@ -56,7 +56,7 @@ export async function copyWhatsAppText(p: Project): Promise<void> {
   const text = buildWhatsAppMessage(p);
   try {
     await navigator.clipboard.writeText(text);
-    toast("Message copié ! Tu peux le coller dans ton groupe WhatsApp 💬");
+    toast("Message copié. Tu peux le coller dans ton groupe WhatsApp.");
   } catch {
     toast("Impossible de copier automatiquement.");
   }
@@ -71,7 +71,7 @@ export function openWhatsAppDirect(p: Project): void {
 
 /** Génère un visuel Story / Statut (format 9:16 - 1080x1920) sur Canvas HTML5. */
 export async function exportStoryImage(p: Project): Promise<void> {
-  toast("Génération du visuel Story 9:16 en cours… ✨");
+  toast("Génération du visuel Story 9:16 en cours…");
 
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
@@ -223,7 +223,7 @@ export async function exportStoryImage(p: Project): Promise<void> {
     if (navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: "image/png" })] })) {
       navigator.share({
         title: p.title,
-        text: `Voici mon projet ${p.title} sur AI Studio for Girls ! ✨`,
+        text: `Voici mon projet ${p.title} sur AI Studio for Girls.`,
         files: [new File([blob], filename, { type: "image/png" })],
       }).catch(() => {});
       return;
@@ -234,7 +234,7 @@ export async function exportStoryImage(p: Project): Promise<void> {
     a.href = URL.createObjectURL(blob);
     a.download = filename;
     a.click();
-    toast("Visuel Story 9:16 téléchargé avec succès ! 📸");
+    toast("Visuel Story 9:16 téléchargé avec succès.");
   }, "image/png");
 }
 
@@ -257,10 +257,10 @@ export function ShareModal(p: Project): string {
     <div class="modal-overlay" id="share-modal-overlay">
       <div class="modal-card" style="max-width:540px;text-align:left">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <h2 style="font-size:22px;margin:0;color:var(--bois-fonce)">Partager & WhatsApp 💬</h2>
+          <h2 style="font-size:22px;margin:0;color:var(--bois-fonce)">Partager sur WhatsApp</h2>
           <button class="btn-close" data-act="close-share-modal" style="background:none;border:none;font-size:24px;cursor:pointer">×</button>
         </div>
-        <p class="note" style="margin-bottom:16px">Fais voyager ton projet sur WhatsApp, en story Instagram ou invite une copine à collaborer.</p>
+        <p class="note" style="margin-bottom:16px">Fais voyager ton projet sur WhatsApp, en story Instagram ou invite une collaboratrice à travailler avec toi.</p>
 
         <div style="display:flex;flex-direction:column;gap:12px">
           <button class="btn" data-act="open-wa-direct" style="background:#25D366;color:#fff;border:none;padding:12px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px">
@@ -269,15 +269,15 @@ export function ShareModal(p: Project): string {
           </button>
 
           <button class="btn ghost" data-act="copy-wa-text" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:11px">
-            📋 Copier le texte complet pour groupe WhatsApp
+            Copier le texte préparé
           </button>
 
           <button class="btn ghost" data-act="export-story-916" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:11px">
-            📸 Générer le visuel Story / Statut (format 9:16)
+            Générer le visuel Story (format 9:16)
           </button>
 
           <button class="btn ghost" data-act="invite-collaborator" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:11px">
-            👭 Inviter une copine / collaboratrice
+            Inviter une collaboratrice
           </button>
         </div>
 

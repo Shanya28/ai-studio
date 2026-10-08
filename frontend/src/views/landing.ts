@@ -13,7 +13,8 @@ export function Landing(): string {
   <header class="app-landing-header">
     <div class="logo"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="30" height="30"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
     <div style="display:flex;gap:10px;align-items:center">
-      <button class="theme-btn" data-act="toggle-theme" title="Changer de thème (mode nuit)" style="background:none;border:none;font-size:18px;cursor:pointer;padding:4px">🌙</button>
+      <button class="sound-btn" data-act="toggle-sound" title="Sons de l'application" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Sons"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
+      <button class="theme-btn" data-act="toggle-theme" title="Changer de thème" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Thème"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
       <button class="btn ghost sm" data-go="auth">Connexion</button>
     </div>
   </header>
@@ -21,13 +22,13 @@ export function Landing(): string {
   <main class="app-landing-main">
     <!-- ATELIER D'ACTION DIRECT -->
     <div class="mir-card mir-hero" style="margin-top:14px">
-      <span class="pill" style="font-size:11px;background:var(--rose);color:#fff;margin-bottom:8px">✦ L'Atelier Créatif Tout-en-Un</span>
+      <span class="pill" style="font-size:11px;background:var(--rose);color:#fff;margin-bottom:8px">L'Atelier Créatif Tout-en-Un</span>
       <h1 class="mir-heading" style="font-size:clamp(22px,4vw,28px);margin:8px 0 6px">Qu'est-ce qu'on crée aujourd'hui ?</h1>
       <p class="mir-sub">Décris ton idée en une phrase, l'IA construit le projet complet avec toi.</p>
       <textarea id="mir-input" rows="2" placeholder="Une soirée d'anniversaire rose gold, ma marque de cosmétiques, mon budget 50/30/20..."></textarea>
       <div class="mir-row" style="display:flex;gap:8px;align-items:center">
         <button class="btn" id="mir-submit" style="flex:1;padding:13px;font-size:15px">Rendre ça réel →</button>
-        <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter ton idée au micro 🎙️">🎙️</button>
+        <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter ton idée au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
       </div>
       <div class="mir-suggest">
         <button class="chip" data-mir-fill="Organiser mon anniversaire chic pour 15 copines">Anniversaire chic</button>
@@ -42,7 +43,7 @@ export function Landing(): string {
     <div style="margin-top:28px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <h2 style="font-size:18px;margin:0;font-family:Fraunces,serif;color:var(--bois-fonce)">Ou choisis un studio</h2>
-        <button class="btn ghost sm" data-go="inspirations" style="font-size:12px">Inspirations ✨</button>
+        <button class="btn ghost sm" data-go="inspirations" style="font-size:12px">Inspirations</button>
       </div>
 
       <div class="app-studios-grid">
@@ -55,7 +56,7 @@ export function Landing(): string {
         </button>
 
         <button class="app-studio-tile" data-studio="event" data-type="mariage">
-          <span class="app-tile-icon" style="background:#FBE9E7;color:#D84315">👑</span>
+          <span class="app-tile-icon" style="background:#FBE9E7;color:#D84315">${studioIcon("event")}</span>
           <div>
             <b>Cérémonies</b>
             <small>Mariage, dot, baptême & pagne</small>
@@ -99,7 +100,7 @@ export function Landing(): string {
     <!-- BAS DE PAGE DISCRET -->
     <div style="text-align:center;margin:34px 0 20px;padding:0 16px">
       <p style="font-size:13px;color:var(--gris);margin:0 0 10px">
-        ✨ <b>Accès offert & illimité</b> pour la phase de lancement.
+        <b>Accès offert & illimité</b> pour la phase de lancement.
       </p>
       <div style="display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--gris)">
         <a href="#/cgu" data-go="cgu">CGU</a> ·

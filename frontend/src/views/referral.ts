@@ -6,12 +6,12 @@ export function Referral(): string {
   const origin = window.location.origin;
   const refCode = (state.user?.name || "studio").toLowerCase().replace(/[^a-z0-9]/g, "");
   const refLink = `${origin}/?ref=${encodeURIComponent(refCode)}`;
-  const waMsg = `Coucou ! 💕 J'utilise AI Studio for Girls pour monter mes projets (événements, marque, budget et soins). C'est magique et super simple !\n\nRejoins l'atelier avec mon lien d'invitation : ${refLink}`;
+  const waMsg = `Coucou ! J'utilise AI Studio for Girls pour monter mes projets (événements, marque, budget et soins). C'est pratique et rapide.\n\nRejoins l'atelier avec mon lien d'invitation : ${refLink}`;
 
   return `<div class="shell">${Side("referral")}<main class="main">
     <div class="topline">
       <div>
-        <h1 class="hi">Parrainage & Collaboration 👭</h1>
+        <h1 class="hi">Parrainage & Collaboration</h1>
         <p class="sub">Invite tes amies et tes associées à créer avec toi sur AI Studio for Girls.</p>
       </div>
     </div>
@@ -19,7 +19,7 @@ export function Referral(): string {
     <div class="grid2" style="margin-top:24px;gap:24px">
       <!-- CARTE PARRAINAGE -->
       <div class="card" style="padding:26px;border-radius:18px;background:linear-gradient(135deg,#fff,#FFF9F7);border:1.5px solid var(--rose)">
-        <span class="pill" style="font-size:11px;background:var(--rose);color:#fff">🎁 Offre Parrainage</span>
+        <span class="pill" style="font-size:11px;background:var(--rose);color:#fff">Offre Parrainage</span>
         <h2 style="font-size:24px;margin:12px 0 8px;font-family:Fraunces,serif;color:var(--bois-fonce)">Gagne 1 mois d'accès Créatrice</h2>
         <p style="font-size:14.5px;color:var(--gris);line-height:1.5;margin-bottom:18px">
           Partage ton lien exclusif avec 2 amies. Dès qu'elles créent leur premier studio, vous recevez toutes les deux 1 mois d'abonnement offert pour des projets illimités !
@@ -41,7 +41,7 @@ export function Referral(): string {
 
       <!-- CARTE COLLABORATION -->
       <div class="card" style="padding:26px;border-radius:18px">
-        <span class="pill" style="font-size:11px">✦ Co-organisation</span>
+        <span class="pill" style="font-size:11px">Co-organisation</span>
         <h2 style="font-size:24px;margin:12px 0 8px;font-family:Fraunces,serif;color:var(--bois-fonce)">Travailler à deux sur un projet</h2>
         <p style="font-size:14.5px;color:var(--gris);line-height:1.5;margin-bottom:16px">
           Tu organises un mariage avec ta sœur ? Tu lances une marque avec une amie associée ?
@@ -49,7 +49,7 @@ export function Referral(): string {
 
         <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">
           <div style="display:flex;gap:12px;align-items:flex-start">
-            <span style="font-size:18px">📱</span>
+            <span style="font-weight:600;color:var(--bois);font-size:16px">•</span>
             <div>
               <b style="font-size:14px;color:var(--bois-fonce)">Accès instantané par lien</b>
               <p style="font-size:13px;color:var(--gris);margin:2px 0 0">Ta collaboratrice peut ouvrir le projet sur son smartphone sans mot de passe compliqué.</p>
@@ -57,7 +57,7 @@ export function Referral(): string {
           </div>
 
           <div style="display:flex;gap:12px;align-items:flex-start">
-            <span style="font-size:18px">✅</span>
+            <span style="font-weight:600;color:var(--bois);font-size:16px">•</span>
             <div>
               <b style="font-size:14px;color:var(--bois-fonce)">Checklist partagée</b>
               <p style="font-size:13px;color:var(--gris);margin:2px 0 0">Chacune coche ses tâches et voit l'avancement en temps réel.</p>
@@ -65,7 +65,7 @@ export function Referral(): string {
           </div>
 
           <div style="display:flex;gap:12px;align-items:flex-start">
-            <span style="font-size:18px">💬</span>
+            <span style="font-weight:600;color:var(--bois);font-size:16px">•</span>
             <div>
               <b style="font-size:14px;color:var(--bois-fonce)">Exports WhatsApp synchronisés</b>
               <p style="font-size:13px;color:var(--gris);margin:2px 0 0">Partagez facilement les cartons et les messages dans vos groupes respectifs.</p>

@@ -21,12 +21,23 @@ import { promptPwaInstall } from "./lib/pwa";
 import { toggleVoiceInput } from "./lib/voiceInput";
 import { toggleTheme } from "./lib/theme";
 import { exportProjectPdf } from "./lib/pdfExport";
+import { playSuccess, playTimerEnd, toggleSound } from "./lib/sound";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
 // que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
 // largeur/hauteur réelle du conteneur, pas d'une constante à l'aveugle (voir board-add-note
 // et le drag plus bas).
 const NOTE_W = 170, NOTE_H = 130;
+
+let pitchTimerInterval: any = null;
+let pitchSecondsLeft = 120;
+let pitchTimerRunning = false;
+
+function formatPitchTime(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
 
 export async function sendAI(): Promise<void> {
   const inp = $("#ai-in") as HTMLInputElement | null; if (!inp) return;
@@ -95,7 +106,7 @@ document.addEventListener("click", async e => {
   if ((n = el("[data-use-template]"))) {
     state.draft.text = n.dataset.useTemplate!;
     go("create");
-    toast("Modèle inspirant prêt ! Rends-le réel en un clic ✦");
+    toast("Modèle inspirant prêt ! Rends-le réel en un clic");
     return;
   }
   if ((n = el("[data-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.dna ? null : n.dataset.dna!; return renderFn(); }
@@ -339,7 +350,7 @@ document.addEventListener("click", async e => {
       if (!p) return;
       const slug = (p.link || "").replace(/^i\//, "");
       const url = `${location.origin}${location.pathname}#/i/${slug}`;
-      const text = `Coucou ! Tu es invitée à : ${p.title} ✨\nDécouvre ton invitation et confirme ta présence ici : ${url}`;
+      const text = `Coucou ! Tu es invitée à : ${p.title}\nDécouvre ton invitation et confirme ta présence ici : ${url}`;
       if (a === "share-link" && (navigator as any).share) {
         (navigator as any).share({ title: p.title, text: `Tu es invitée à : ${p.title}`, url }).catch(() => {});
         return;
@@ -374,7 +385,7 @@ document.addEventListener("click", async e => {
         const text = `Coucou ! Viens collaborer avec moi sur notre projet « ${p.title} » sur AI Studio for Girls : ${url}`;
         if (navigator.clipboard) {
           await navigator.clipboard.writeText(text);
-          toast("Lien de collaboration copié ! Envoie-le à ton amie sur WhatsApp 👭");
+          toast("Lien de collaboration copié. Envoie-le à ton amie sur WhatsApp.");
         }
       }
       return;
@@ -391,14 +402,14 @@ document.addEventListener("click", async e => {
       const input = document.getElementById("ref-link-input") as HTMLInputElement | null;
       if (input && navigator.clipboard) {
         await navigator.clipboard.writeText(input.value);
-        toast("Lien de parrainage copié dans le presse-papier ! ✨");
+        toast("Lien de parrainage copié dans le presse-papier.");
       }
       return;
     }
     if (a === "share-ref-wa") {
       const refCode = (state.user?.name || "studio").toLowerCase().replace(/[^a-z0-9]/g, "");
       const refLink = `${location.origin}/?ref=${encodeURIComponent(refCode)}`;
-      const waMsg = `Coucou ! 💕 J'utilise AI Studio for Girls pour monter mes projets (événements, marque, budget et soins). C'est magique et super simple !\n\nRejoins l'atelier avec mon lien d'invitation : ${refLink}`;
+      const waMsg = `Coucou ! J'utilise AI Studio for Girls pour monter mes projets (événements, marque, budget et soins). C'est pratique et rapide !\n\nRejoins l'atelier avec mon lien d'invitation : ${refLink}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, "_blank");
       return;
     }
@@ -407,9 +418,53 @@ document.addEventListener("click", async e => {
       toggleVoiceInput(targetId, n);
       return;
     }
+    if (a === "toggle-sound") {
+      const on = toggleSound();
+      toast(on ? "Sons activés" : "Sons coupés");
+      return renderFn();
+    }
+    if (a === "pitch-timer-toggle") {
+      const btn = document.getElementById("btn-pitch-start");
+      const display = document.getElementById("pitch-timer-display");
+      const bar = document.getElementById("pitch-timer-bar");
+      if (pitchTimerRunning) {
+        clearInterval(pitchTimerInterval);
+        pitchTimerRunning = false;
+        if (btn) btn.textContent = "Reprendre";
+      } else {
+        if (pitchSecondsLeft <= 0) pitchSecondsLeft = 120;
+        pitchTimerRunning = true;
+        if (btn) btn.textContent = "Pause";
+        pitchTimerInterval = setInterval(() => {
+          pitchSecondsLeft--;
+          if (display) display.textContent = formatPitchTime(pitchSecondsLeft);
+          if (bar) bar.style.width = `${(pitchSecondsLeft / 120) * 100}%`;
+          if (pitchSecondsLeft <= 0) {
+            clearInterval(pitchTimerInterval);
+            pitchTimerRunning = false;
+            if (btn) btn.textContent = "Démarrer l'oral";
+            playTimerEnd();
+            toast("Temps écoulé (2 minutes). Entraîne-toi à nouveau pour perfectionner ton débit.");
+          }
+        }, 1000);
+      }
+      return;
+    }
+    if (a === "pitch-timer-reset") {
+      clearInterval(pitchTimerInterval);
+      pitchTimerRunning = false;
+      pitchSecondsLeft = 120;
+      const btn = document.getElementById("btn-pitch-start");
+      const display = document.getElementById("pitch-timer-display");
+      const bar = document.getElementById("pitch-timer-bar");
+      if (btn) btn.textContent = "Démarrer l'oral";
+      if (display) display.textContent = "02:00";
+      if (bar) bar.style.width = "100%";
+      return;
+    }
     if (a === "toggle-theme") {
       const isDark = toggleTheme();
-      toast(isDark ? "Mode Nuit Velours activé 🌙" : "Mode Clair activé ☀️");
+      toast(isDark ? "Mode Nuit Velours activé" : "Mode Clair activé");
       return renderFn();
     }
     if (a === "export-pdf") {
@@ -418,7 +473,7 @@ document.addEventListener("click", async e => {
     }
     if (a === "duplicate-project") {
       if (!p) return;
-      toast("Duplication de ton projet en cours… ⎘");
+      toast("Duplication de ton projet en cours…");
       try {
         const cloneTitle = `${p.title} (Copie)`;
         const clone = await api<Project>("/projects", {
@@ -443,7 +498,7 @@ document.addEventListener("click", async e => {
         state.projects.unshift(clone);
         state.current = clone.id;
         go("project", "apercu");
-        toast("Projet dupliqué avec succès ! ✨");
+        toast("Projet dupliqué avec succès");
       } catch (err: any) {
         toast(err.message || "Impossible de dupliquer le projet");
       }
@@ -555,18 +610,18 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
       const selfCare = p.modules.selfCare;
       const daysWithTasks = (thisWeek ?? []).filter((d: any) => d.tasks?.length > 0);
 
-      let text = `Mon planning beauté - ${p.title} ✨\n\n`;
+      let text = `Mon planning beauté - ${p.title}\n\n`;
       if (everyDay?.matin?.length) {
-        text += `☀️ CHAQUE MATIN :\n${everyDay.matin.map((t: any) => `- ${t.label} (${Math.round(t.minutes)} min)`).join("\n")}\n\n`;
+        text += `CHAQUE MATIN :\n${everyDay.matin.map((t: any) => `- ${t.label} (${Math.round(t.minutes)} min)`).join("\n")}\n\n`;
       }
       if (everyDay?.soir?.length) {
-        text += `🌙 CHAQUE SOIR :\n${everyDay.soir.map((t: any) => `- ${t.label} (${Math.round(t.minutes)} min)`).join("\n")}\n\n`;
+        text += `CHAQUE SOIR :\n${everyDay.soir.map((t: any) => `- ${t.label} (${Math.round(t.minutes)} min)`).join("\n")}\n\n`;
       }
       if (daysWithTasks.length) {
-        text += `📅 CETTE SEMAINE :\n${daysWithTasks.map((d: any) => `${d.day} : ${d.tasks.map((t: any) => `${t.label} (${Math.round(t.minutes)} min)`).join(", ")}`).join("\n")}\n\n`;
+        text += `CETTE SEMAINE :\n${daysWithTasks.map((d: any) => `${d.day} : ${d.tasks.map((t: any) => `${t.label} (${Math.round(t.minutes)} min)`).join(", ")}`).join("\n")}\n\n`;
       }
       if (selfCare?.rituals?.length) {
-        text += `💆 RITUELS BIEN-ÊTRE :\n${selfCare.rituals.map((r: any, i: number) => `${i + 1}. ${r.step}`).join("\n")}\n`;
+        text += `RITUELS BIEN-ÊTRE :\n${selfCare.rituals.map((r: any, i: number) => `${i + 1}. ${r.step}`).join("\n")}\n`;
       }
 
       if (a === "copy-beauty-planning") {
@@ -581,9 +636,9 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
       const shopping = p.modules.shopping;
       if (!shopping) return toast("Liste shopping indisponible");
 
-      let text = `Ma liste shopping beauté - ${p.title} ✨\nBudget estimé : ${fcfa(shopping.total)}\n\n`;
+      let text = `Ma liste shopping beauté - ${p.title}\nBudget estimé : ${fcfa(shopping.total)}\n\n`;
       for (const g of (shopping.groups || [])) {
-        text += `🛍️ ${g.group.toUpperCase()} :\n`;
+        text += `${g.group.toUpperCase()} :\n`;
         for (const item of (g.items || [])) {
           const avg = Math.round((item.priceMinFcfa + item.priceMaxFcfa) / 2);
           text += `- ${item.brand} : ${item.product} (~ ${fcfa(avg)})\n  Où trouver : ${item.whereToFind}\n`;
@@ -604,9 +659,9 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
       if (!plan?.days?.length) return toast("Planning indisponible");
 
       const dayFmt = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" });
-      let text = `Mon planning de révision entretien - ${p.title} ✨\nDurée : ${plan.days.length} jours · ${plan.minutesPerDay} min par jour\n\n`;
+      let text = `Mon planning de révision entretien - ${p.title}\nDurée : ${plan.days.length} jours · ${plan.minutesPerDay} min par jour\n\n`;
       for (const d of plan.days) {
-        text += `📅 ${dayFmt(d.date)} :\n${d.tasks.map((t: any) => `- ${t.skill} (${t.minutes} min)`).join("\n")}\n\n`;
+        text += `${dayFmt(d.date)} :\n${d.tasks.map((t: any) => `- ${t.skill} (${t.minutes} min)`).join("\n")}\n\n`;
       }
 
       if (a === "copy-tech-planning") {
@@ -620,7 +675,7 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
       if (!p) return;
       const qs = (p.modules.questions?.questions ?? []) as any[];
       if (!qs.length) return toast("Questions indisponibles");
-      const text = `Questions d'entretien - ${p.title} ✨\n\n` + qs.map((q, i) => `${i + 1}. [${q.kind}] ${q.question}\n   Piste : ${q.piste}`).join("\n\n");
+      const text = `Questions d'entretien - ${p.title}\n\n` + qs.map((q, i) => `${i + 1}. [${q.kind}] ${q.question}\n   Piste : ${q.piste}`).join("\n\n");
       navigator.clipboard?.writeText(text);
       return toast("Questions d'entretien copiées");
     }
@@ -766,6 +821,7 @@ document.addEventListener("change", async e => {
   if (c && p) {
     const key = c.dataset.check!, val = c.checked;
     p.checked[key] = val; renderFn();
+    if (val) playSuccess();
     try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { checked: { [key]: val } } })); renderFn(); }
     catch (err: any) { toast(err.message); }
     return;

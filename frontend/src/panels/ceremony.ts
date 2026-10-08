@@ -49,7 +49,7 @@ function pagneZone(p: Project): string {
   const g = p.modules.pagne, c = p.modules.pagnePlan;
   if (!g || !c) return `${H("Pagne commun", "")}<div class="card">${cardHead("Pagne", "", ["pagne-again"])}${unavailable}</div>`;
   const est = (on: boolean) => on ? ` <small style="color:var(--gris)">(estimation)</small>` : "";
-  const pagneMsg = `Annonce Pagne Cérémonie - ${p.title} ✨\n\nTissu choisi : ${g.tissu}\nDescription : ${g.description}\n\n👗 Modèles conseillés :\n${g.modeles.map((m: string) => `- ${m}`).join("\n")}\n\n💰 Prix par personne : ${priceFcfa(c.perPerson)} (${c.yardsPerPerson} yards)\n📅 Date limite de commande : ${c.orderBy ? day(c.orderBy) : "au plus tôt"}${p.ceremony?.tresorierNom ? `\n\nContact pour le paiement : ${p.ceremony.tresorierNom}${p.ceremony.tresorierMomo ? ` (MoMo : ${p.ceremony.tresorierMomo})` : ""}` : ""}`;
+  const pagneMsg = `Annonce Pagne Cérémonie - ${p.title}\n\nTissu choisi : ${g.tissu}\nDescription : ${g.description}\n\nModèles conseillés :\n${g.modeles.map((m: string) => `- ${m}`).join("\n")}\n\nPrix par personne : ${priceFcfa(c.perPerson)} (${c.yardsPerPerson} yards)\nDate limite de commande : ${c.orderBy ? day(c.orderBy) : "au plus tôt"}${p.ceremony?.tresorierNom ? `\n\nContact pour le paiement : ${p.ceremony.tresorierNom}${p.ceremony.tresorierMomo ? ` (MoMo : ${p.ceremony.tresorierMomo})` : ""}` : ""}`;
 
   return `
     ${H("Pagne commun", "le tissu de la famille, compté en pièces de 6 yards")}
@@ -84,7 +84,7 @@ function cotisationsZone(p: Project): string {
   const g = p.modules.cotisations, t = p.modules.cotisationTotals;
   const rows = (t?.rows ?? []) as any[];
   const cer = p.ceremony;
-  const pointMsg = t ? `Point cotisations - ${p.title} ✨\n\nPromesses totales : ${priceFcfa(t.promised)}\nTotal déjà reçu : ${priceFcfa(t.given)}\nEncore attendu : ${priceFcfa(t.outstanding)}${cer?.tresorierNom ? `\nTrésorier(e) : ${cer.tresorierNom}${cer?.tresorierMomo ? ` (MoMo : ${cer.tresorierMomo})` : ""}` : ""}\n\nMerci à toute la famille pour votre solidarité !` : "";
+  const pointMsg = t ? `Point cotisations - ${p.title}\n\nPromesses totales : ${priceFcfa(t.promised)}\nTotal déjà reçu : ${priceFcfa(t.given)}\nEncore attendu : ${priceFcfa(t.outstanding)}${cer?.tresorierNom ? `\nTrésorier(e) : ${cer.tresorierNom}${cer?.tresorierMomo ? ` (MoMo : ${cer.tresorierMomo})` : ""}` : ""}\n\nMerci à toute la famille pour votre solidarité.` : "";
 
   return `
     ${H("Cotisations", "qui a promis, qui a donné, ce qui reste")}
@@ -156,7 +156,7 @@ function rolesZone(p: Project): string {
         <b><input type="text" class="kv-edit" data-assign="${esc(r.role)}" placeholder="Qui ?" value="${esc(r.who || "")}" style="max-width:170px"></b></div>`).join("")}</div>
     ${H("Checklist par personne", `${Object.values(p.checked).filter(Boolean).length} éléments cochés`)}
     <div class="grid2">${plan.byPerson.map((g: any, idx: number) => {
-      const roleText = `${g.who} - Rôle pour ${p.title} ✨\n\nTes missions :\n${g.tasks.map((t: any) => `- [${p.checked[t.key] ? "Fait" : "À faire"}] ${t.label}${t.due ? ` (avant le ${shortDay(t.due)})` : ""}`).join("\n")}`;
+      const roleText = `${g.who} - Rôle pour ${p.title}\n\nTes missions :\n${g.tasks.map((t: any) => `- [${p.checked[t.key] ? "Fait" : "À faire"}] ${t.label}${t.due ? ` (avant le ${shortDay(t.due)})` : ""}`).join("\n")}`;
       const msgId = `role-msg-${idx}`;
       return `<div class="card"><h3 style="font-size:17px">${esc(g.who)}</h3>
       ${g.tasks.map((t: any) => chk(p, t.key, t.label, `${due(t.due)} <small style="color:var(--gris)">· ${esc(t.role)}</small>`)).join("")}

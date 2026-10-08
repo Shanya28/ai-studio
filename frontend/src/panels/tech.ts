@@ -27,6 +27,7 @@ const KIND_LABEL: Record<string, [string, string]> = {
 
 function interview(p: Project): string {
   const z = state.tab, m = p.modules;
+  if (z === "nego") return negotiationView(p);
   const skills = m.skills?.skills as { name: string; why: string }[] | undefined;
   const plan = m.revisionPlan as { days: { date: string; tasks: { kind: string; skill: string; minutes: number }[] }[]; minutesPerDay: number; interviewDate: string | null } | undefined;
 
@@ -102,13 +103,37 @@ function interview(p: Project): string {
 function caseStudy(p: Project): string {
   const z = state.tab, m = p.modules;
 
+  if (z === "nego") return negotiationView(p);
+
   if (z === "oral") {
     const parts = (m.pitch?.parts ?? []) as { label: string; script: string }[];
     const timing = m.pitchTiming as { totalSeconds: number; parts: { seconds: number }[] } | undefined;
     const sec = (s: number) => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`;
     return `
     ${H("Version entretien", timing ? `${sec(timing.totalSeconds)} à l'oral` : "à l'oral")}
-    <div class="card">${cardHead("« Parle-moi d'un projet dont tu es fière »", "Entraîne-toi à voix haute avec un minuteur : le temps de chaque partie est indiqué.", ["tech-pitch"])}
+
+    <div class="card" style="margin-bottom:16px;border:1.5px solid var(--bois);background:linear-gradient(135deg, #fff, #FFFDFB)">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div>
+          <h3 style="margin:0;font-size:16px;color:var(--bois-fonce)">Entraînement Oral au Pitch (2 minutes)</h3>
+          <p class="note" style="margin:2px 0 0">Chronomètre calibré pour poser ta voix sans précipitation, avec signal sonore de fin.</p>
+        </div>
+        <div id="pitch-timer-display" style="font-size:26px;font-family:monospace;font-weight:700;color:var(--bois)">02:00</div>
+      </div>
+      <div style="width:100%;height:6px;background:var(--trait);border-radius:3px;margin:12px 0;overflow:hidden">
+        <div id="pitch-timer-bar" style="width:100%;height:100%;background:var(--bois);transition:width 0.4s ease"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
+        <button class="btn sm" id="btn-pitch-start" data-act="pitch-timer-toggle">Démarrer l'oral</button>
+        <button class="btn ghost sm" data-act="pitch-timer-reset">Réinitialiser (2 min)</button>
+        <button class="mic-btn" data-act="voice-input" data-target="pitch-transcript" title="Activer la transcription vocale en direct" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+      </div>
+      <div style="margin-top:12px">
+        <textarea id="pitch-transcript" rows="2" style="width:100%;font-size:13px;padding:8px;border-radius:8px;border:1px solid var(--trait);resize:vertical" placeholder="Texte transcrit en direct pendant que tu parles..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">${cardHead("« Parle-moi d'un projet dont tu es fière »", "Entraîne-toi à voix haute avec le minuteur : le temps de chaque partie est indiqué.", ["tech-pitch"])}
       <div class="timeline" id="pitch">${parts.map((x, i) => `<div class="tl"><b>${timing ? sec(timing.parts[i]?.seconds ?? 0) : ""}</b>
         <span><strong>${esc(x.label)}</strong><br>${esc(x.script)}</span></div>`).join("")}</div>
       ${parts.length ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
@@ -198,11 +223,11 @@ function cvDoc(cv: Cv, c: CvContact): string {
       <h2 class="word-name">${show("nom", c.nom, "Prénom NOM")}</h2>
       <div class="word-job-title">${esc(cv.titre)}</div>
       <div class="word-contact-bar">
-        <span>📞 ${show("tel", c.tel, "+229 XX XX XX XX")}</span>
+        <span>Tél : ${show("tel", c.tel, "+229 XX XX XX XX")}</span>
         <span class="sep">•</span>
-        <span>✉️ ${show("email", c.email, "email@domaine.com")}</span>
+        <span>Email : ${show("email", c.email, "email@domaine.com")}</span>
         <span class="sep">•</span>
-        <span>📍 ${show("ville", c.ville, "Cotonou")}, Bénin</span>
+        <span>Ville : ${show("ville", c.ville, "Cotonou")}, Bénin</span>
       </div>
     </header>
     ${sec("Profil Professionnel", `<p class="word-p">${esc(cv.profil)}</p>`)}
@@ -276,8 +301,66 @@ function toComplete(p: Project, prefix: string, items: string[]): string {
     <div class="card">${items.map((a, i) => chk(p, `${prefix}:${i}`, a)).join("")}</div>` : "";
 }
 
+function negotiationView(p: Project): string {
+  return `
+    ${H("Négociation Salariale", "Modèles de phrases et stratégies pour valoriser tes compétences sans paraître hésitante")}
+    
+    <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg, #fff, #FBFBF9);border-color:var(--champagne)">
+      <h3 style="margin:0 0 6px;color:var(--bois-fonce)">Les 3 règles d'or de la négociation</h3>
+      <ul style="font-size:14px;line-height:1.6;margin:0;padding-left:18px">
+        <li><b>Ne donne jamais un chiffre isolé en premier :</b> Parle toujours d'une fourchette (ex : 350 000 à 450 000 FCFA net) et lie-la à la valeur concrète que tu apportes.</li>
+        <li><b>Ne négocie jamais par le besoin personnel :</b> Évite « j'ai des charges ou mon loyer a augmenté ». Dis plutôt « au vu de mon autonomie immédiate et de la complexité des missions ».</li>
+        <li><b>Considère l'ensemble du package :</b> Si le salaire fixe est bloqué par la grille, négocie les avantages (forfait transport/internet, jours de télétravail, formations).</li>
+      </ul>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <span class="pill" style="font-size:11px">Situation 1</span>
+        <h4 style="margin:8px 0 4px;font-size:15px">Quand le recruteur demande tes prétentions trop tôt</h4>
+        <p class="note" style="margin-bottom:10px">Lors du premier contact ou avant que les missions ne soient détaillées.</p>
+        <div class="msg" id="nego-phrase-1" style="font-size:13.5px;line-height:1.5;background:#FAF8F7;padding:12px;border-radius:8px;border-left:3px solid var(--bois)">
+          « Avant de donner un chiffre précis, j'aimerais mieux comprendre les responsabilités exactes et les objectifs prioritaires liés au poste. Pour un rôle de ce niveau, je recherche une rémunération alignée avec le marché et la valeur apportée. Quelle est la fourchette budgétée de votre côté ? »
+        </div>
+        <button class="btn ghost sm" style="margin-top:10px" data-copy="nego-phrase-1" data-copy-toast="Formule copiée">Copier la formule</button>
+      </div>
+
+      <div class="card">
+        <span class="pill" style="font-size:11px">Situation 2</span>
+        <h4 style="margin:8px 0 4px;font-size:15px">Quand tu dois annoncer ta fourchette</h4>
+        <p class="note" style="margin-bottom:10px">Après avoir démontré ton adéquation et tes compétences lors de l'entretien.</p>
+        <div class="msg" id="nego-phrase-2" style="font-size:13.5px;line-height:1.5;background:#FAF8F7;padding:12px;border-radius:8px;border-left:3px solid var(--bois)">
+          « Au vu des responsabilités évoquées et de ma capacité à être opérationnelle sans temps d'adaptation, mes attentes se situent dans une fourchette compétitive, selon les avantages et les perspectives d'évolution associés à la fonction. »
+        </div>
+        <button class="btn ghost sm" style="margin-top:10px" data-copy="nego-phrase-2" data-copy-toast="Formule copiée">Copier la formule</button>
+      </div>
+
+      <div class="card">
+        <span class="pill" style="font-size:11px">Situation 3</span>
+        <h4 style="margin:8px 0 4px;font-size:15px">Quand la proposition reçue est inférieure à tes attentes</h4>
+        <p class="note" style="margin-bottom:10px">Répondre positivement tout en défendant ta valeur avec fermeté et élégance.</p>
+        <div class="msg" id="nego-phrase-3" style="font-size:13.5px;line-height:1.5;background:#FAF8F7;padding:12px;border-radius:8px;border-left:3px solid var(--bois)">
+          « Je vous remercie chaleureusement pour cette offre. Je suis très motivée à l'idée de collaborer avec vous. Cependant, votre proposition est légèrement en-deçà de ce que j'envisageais pour ce périmètre. Pouvons-nous nous accorder sur un réajustement, ou prévoir une clause de réévaluation à l'issue de la période d'essai ? »
+        </div>
+        <button class="btn ghost sm" style="margin-top:10px" data-copy="nego-phrase-3" data-copy-toast="Formule copiée">Copier la formule</button>
+      </div>
+
+      <div class="card">
+        <span class="pill" style="font-size:11px">Situation 4</span>
+        <h4 style="margin:8px 0 4px;font-size:15px">Quand le salaire fixe est non négociable</h4>
+        <p class="note" style="margin-bottom:10px">Négocier les conditions de travail pour améliorer ta qualité de vie et tes coûts réels.</p>
+        <div class="msg" id="nego-phrase-4" style="font-size:13.5px;line-height:1.5;background:#FAF8F7;padding:12px;border-radius:8px;border-left:3px solid var(--bois)">
+          « Je comprends les contraintes budgétaires actuelles sur le fixe. Serait-il envisageable d'équilibrer cela par la prise en charge de mon forfait connexion internet et transport, ainsi que deux jours de télétravail par semaine ? »
+        </div>
+        <button class="btn ghost sm" style="margin-top:10px" data-copy="nego-phrase-4" data-copy-toast="Formule copiée">Copier la formule</button>
+      </div>
+    </div>
+  `;
+}
+
 function application(p: Project): string {
   const m = p.modules, c = cvContact();
+  if (state.tab === "nego") return negotiationView(p);
   if (state.tab === "lettre") {
     const l = m.lettre as Lettre | undefined;
     if (!l) return `<p class="note">La lettre n'a pas pu être générée : régénère-la.</p>`;
@@ -287,7 +370,7 @@ function application(p: Project): string {
     <div class="card" style="margin-bottom:14px">${cardHead("Ta lettre (Format Bénin)", "Mise en page selon les normes administratives et professionnelles au Bénin.", ["tech-lettre"])}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         ${printBtn("lettre-doc", "Télécharger en PDF")}
-        <button class="btn sm" data-export-word="lettre-doc" data-word-filename="Lettre_Motivation_${esc(c.nom || 'Candidat')}" style="background:#2B579A;border-color:#2B579A;color:#fff">📄 Télécharger pour Word (.doc)</button>
+        <button class="btn sm" data-export-word="lettre-doc" data-word-filename="Lettre_Motivation_${esc(c.nom || 'Candidat')}" style="background:#2B579A;border-color:#2B579A;color:#fff">Télécharger pour Word (.doc)</button>
         <button class="btn ghost sm" data-copy="lettre-doc" data-copy-toast="Lettre copiée, colle-la dans ton email">Copier le texte</button>
         <button class="btn sm" data-share-msg="lettre-doc" style="background:#25D366;border-color:#25D366;color:#fff">Partager pour relecture (WhatsApp)</button></div></div>
     ${lettreDoc(l, c, p)}
@@ -302,7 +385,7 @@ function application(p: Project): string {
     <div class="card" style="margin-bottom:14px">${cardHead("Ton CV (Format Word)", "Mise en page A4 professionnelle conforme aux modèles Microsoft Word.", ["tech-cv"])}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         ${printBtn("cv-doc", "Télécharger en PDF")}
-        <button class="btn sm" data-export-word="cv-doc" data-word-filename="CV_${esc(c.nom || 'Candidat')}" style="background:#2B579A;border-color:#2B579A;color:#fff">📄 Télécharger pour Word (.doc)</button>
+        <button class="btn sm" data-export-word="cv-doc" data-word-filename="CV_${esc(c.nom || 'Candidat')}" style="background:#2B579A;border-color:#2B579A;color:#fff">Télécharger pour Word (.doc)</button>
         <button class="btn ghost sm" data-copy="cv-doc" data-copy-toast="CV copié">Copier le texte</button>
         <button class="btn sm" data-share-msg="cv-doc" style="background:#25D366;border-color:#25D366;color:#fff">Partager pour relecture (WhatsApp)</button></div></div>
     ${cvDoc(cv, c)}

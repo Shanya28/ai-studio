@@ -189,7 +189,7 @@ function businessView(p: Project): string {
       </div>
     </div>
 
-    ${H("Simulateur interactif en direct 🎛️", "Fais glisser le curseur pour voir tes bénéfices réels selon ton volume de ventes")}
+    ${H("Simulateur interactif en direct", "Fais glisser le curseur pour voir tes bénéfices réels selon ton volume de ventes")}
     <div class="card" style="background:linear-gradient(135deg, #fff, #FBFBF9);border:1.5px solid var(--bois);padding:20px;border-radius:16px;margin-top:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
         <div>

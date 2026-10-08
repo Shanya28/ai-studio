@@ -24,8 +24,9 @@ export function Side(a: string): string {
   <header class="mobile-topbar">
     <div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="28" height="28"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
     <div class="mobile-topbar-actions">
-      <button class="theme-btn" data-act="toggle-theme" title="Changer de thème" style="background:none;border:none;font-size:16px;cursor:pointer;padding:2px">🌙</button>
-      <button class="pwa-install-pill" data-act="install-pwa" style="background:var(--rose);color:#fff;border:none;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px">📲 Installer</button>
+      <button class="sound-btn" data-act="toggle-sound" title="Sons de l'application" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Sons"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
+      <button class="theme-btn" data-act="toggle-theme" title="Changer de thème" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Thème"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+      <button class="pwa-install-pill" data-act="install-pwa" style="background:var(--rose);color:#fff;border:none;padding:5px 11px;border-radius:12px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px">Installer</button>
       ${state.billing?.plan === "creator" ? '<span class="pill" style="font-size:11px">Créatrice</span>' : ""}
       ${wa ? `<a href="${wa}" target="_blank" rel="noopener" class="mobile-wa-btn" title="Aide WhatsApp" aria-label="Aide sur WhatsApp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></a>` : ""}
     </div>
@@ -34,9 +35,10 @@ export function Side(a: string): string {
   <!-- SIDEBAR DESKTOP (à gauche sur grand écran) -->
   <aside class="side desktop-sidebar"><div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="34" height="34"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
     ${it("dashboard", "Accueil")}${it("create", "Studios")}${it("projects", "Mes projets")}
-    ${it("inspirations", "Inspirations ✨")}${it("referral", "Parrainage 👭")}${it("profile", "Profil")}${it("subscription", "Abonnement")}
-    <button class="btn ghost sm" data-act="install-pwa" style="margin:10px 12px;display:flex;align-items:center;gap:6px">📲 Installer l'application</button>
-    <a href="#" data-act="toggle-theme">Mode Nuit Velours 🌙</a>
+    ${it("inspirations", "Inspirations")}${it("referral", "Parrainage")}${it("profile", "Profil")}${it("subscription", "Abonnement")}
+    <button class="btn ghost sm" data-act="install-pwa" style="margin:10px 12px;display:flex;align-items:center;gap:6px">Installer l'application</button>
+    <a href="#" data-act="toggle-sound">Sons de l'application</a>
+    <a href="#" data-act="toggle-theme">Mode Nuit Velours</a>
     ${whatsappLink("Aide sur WhatsApp", "Bonjour, j'ai besoin d'aide sur AI Studio for Girls.")}
     <a href="#" data-act="logout">Déconnexion</a>
     <div class="side-foot"><b style="font-family:Fraunces,serif;font-weight:400">Astuce</b><br>Ouvre le ✦ en haut d'un projet pour demander un changement en une phrase à l'assistant.</div>
