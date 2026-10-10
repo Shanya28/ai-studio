@@ -4,7 +4,7 @@ export const ZONES: [string, string][] = [["apercu", "Aperçu"], ["vision", "Vis
 /** Cérémonie (mariage, dot, baptême) : les temps, le pagne, les cotisations et les rôles
     remplacent le planning unique et la checklist du Jour J. */
 export const ZONES_CEREMONY: [string, string][] = [["apercu", "Aperçu"], ["vision", "Vision"], ["invitees", "Invitées"], ["temps", "Les temps"], ["pagne", "Pagne"], ["cotisations", "Cotisations"], ["roles", "Rôles"], ["logistique", "Logistique"], ["board", "Board"]];
-export const ZONES_BRAND: [string, string][] = [["identite", "Identité"], ["visuel", "Visuel"], ["produits", "Produits"], ["lancement", "Lancement"], ["board", "Board"]];
+export const ZONES_BRAND: [string, string][] = [["identite", "Identité"], ["visuel", "Visuel"], ["produits", "Produits"], ["vitrine", "Vitrine & Bio"], ["lancement", "Lancement"], ["board", "Board"]];
 /** Carrière Studio (clé « tech ») : une série d'onglets par entrée, le type du projet décide (state.ts, zonesOf). */
 export const ZONES_TECH_CANDIDATURE: [string, string][] = [["cv", "CV"], ["lettre", "Lettre"], ["nego", "Négociation"], ["board", "Board"]];
 export const ZONES_TECH_ENTRETIEN: [string, string][] = [["evaluation", "Ce qu'ils évaluent"], ["questions", "Questions"], ["exercices", "Exercices"], ["planning", "Planning"], ["nego", "Négociation"], ["jourj", "Jour J"], ["board", "Board"]];

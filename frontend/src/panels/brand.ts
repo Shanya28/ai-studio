@@ -2,6 +2,7 @@ import type { Project } from "../types";
 import { PALETTES, fcfa } from "../lib/palettes";
 import { logoCard } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
+import { BrandLinkInBio } from "../views/brandLinkBio";
 import { state, esc } from "../state";
 import { cardHead } from "../fx";
 
@@ -89,6 +90,87 @@ export function PanelBrand(p: Project): string {
       <div class="card">${packaging ? packaging.items.map((it: any) => `<div class="kv"><span>${esc(it.name)}</span><b style="max-width:62%;text-align:right">${esc(it.detail)}</b></div>`).join("") : `<p class="note">Indisponible.</p>`}</div>
       <div class="card"><h3 style="font-size:17px">Unboxing</h3><p class="note">L'ordre dans lequel elle découvre.</p>
         ${packaging ? `<div class="timeline">${packaging.unboxing.map((u: string, ix: number) => `<div class="tl"><b>${ix + 1}</b><span>${esc(u)}</span></div>`).join("")}</div>` : ""}</div></div>`;
+  }
+
+  if (z === "vitrine") {
+    const slug = (p.link || "").replace(/^i\//, "");
+    const bioUrl = `${location.origin}${location.pathname}#/i/${slug}`;
+    const waShareMsg = `Découvre ma boutique officielle ${p.title} en ligne : ${bioUrl}`;
+
+    return `
+      ${H("Mini-Site Link-in-Bio", "ta boutique officielle prête pour Instagram, TikTok & Statut WhatsApp")}
+      
+      <div class="card" style="margin-bottom:16px;background:var(--fond-carte)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">
+          <div>
+            <h3 style="font-size:17px;margin:0 0 4px">Lien public de ta boutique</h3>
+            <p class="note" style="margin:0">Colle ce lien dans ta bio Instagram ou envoie-le sur ton statut WhatsApp.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn ghost sm" data-act="copy-link-in-bio" data-url="${esc(bioUrl)}">Copier le lien</button>
+            <button class="btn sm" data-go="public">Voir ma vitrine</button>
+          </div>
+        </div>
+
+        <div class="linkbox" style="margin:14px 0">
+          <code>${esc(bioUrl)}</code>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a href="https://wa.me/?text=${encodeURIComponent(waShareMsg)}" target="_blank" rel="noopener" class="btn sm" style="background:#25D366;border-color:#25D366;color:#fff;text-decoration:none">
+            Partager sur mon Statut WhatsApp
+          </a>
+          <button class="btn ghost sm" data-act="open-quote-modal">
+            📄 Établir un Devis ou Reçu Pro
+          </button>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>Numéro WhatsApp Commercial</h3>
+          <p class="note">Où tes clientes atterrissent quand elles cliquent sur « Commander ».</p>
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <input class="inp" id="brand-contact-phone" value="${esc(p.contactPhone || "")}" placeholder="+229 97 00 00 00" style="flex:1">
+            <button class="btn sm" data-act="save-contact-phone">Enregistrer</button>
+          </div>
+          <small style="color:var(--gris);display:block;margin-top:8px;font-size:12px">
+            Format international conseillé (ex: +229 pour le Bénin, +225 pour la Côte d'Ivoire).
+          </small>
+        </div>
+
+        <div class="card">
+          <h3>Devis & Facture Pro PDF</h3>
+          <p class="note">Génère un devis proforma ou une facture d'acompte officielle avec ton logo.</p>
+          <p style="font-size:13.5px;color:var(--encre);margin:10px 0">Idéal pour rassurer tes clientes exigeantes et conclure des ventes plus vite.</p>
+          <button class="btn sm" data-act="open-quote-modal">Créer un Devis / Reçu Client</button>
+        </div>
+      </div>
+
+      ${H("Aperçu de ta vitrine", "ce que voient tes visiteurs sur smartphone")}
+      <div style="border-radius:24px;border:1px solid var(--trait);overflow:hidden;margin-top:14px;box-shadow:var(--card-shadow)">
+        ${BrandLinkInBio({
+          title: p.title,
+          studio: p.studio,
+          type: p.type,
+          date: p.date,
+          time: p.time,
+          place: p.place,
+          palette: p.palette,
+          invitation: null,
+          photo: photoUrl(p, "brand") || photoUrl(p, "product") || null,
+          branding: !!p.access?.branding,
+          theme: null,
+          strategy: p.modules.strategy ?? null,
+          visual: p.modules.visual ?? null,
+          products: p.modules.products?.products ?? [],
+          contactPhone: p.contactPhone ?? null,
+          vibe: p.vibe,
+          host: null,
+          responded: 0,
+        }, true)}
+      </div>
+    `;
   }
 
   return `

@@ -36,6 +36,8 @@ export const state: AppState = {
   shareModalProject: null,
   inspirationsFilter: "all",
   themeModalOpen: false,
+  quoteModalOpen: false,
+  quoteModalProject: null,
 };
 
 export const $ = (s: string): HTMLElement | null => document.querySelector(s);

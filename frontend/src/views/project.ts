@@ -230,6 +230,7 @@ export function Project(): string {
           ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>`
           : `<button class="btn sm" data-act="open-share-hub" style="background:#25D366;color:#fff;border:none;display:flex;align-items:center;gap:6px"><span>Partager</span></button>
              <button class="btn ghost sm" data-act="export-pdf" title="Télécharger ou imprimer la fiche PDF officielle">PDF</button>
+             <button class="btn ghost sm" data-act="open-quote-modal" title="Établir un devis proforma ou un reçu MoMo officiel">Devis / Reçu</button>
              <button class="btn ghost sm" data-act="export-story-916" title="Générer un visuel Story format 9:16">Statut 9:16</button>
              <button class="btn ghost sm" data-act="duplicate-project" title="Dupliquer ce projet pour tester une variante">Dupliquer</button>`}
         <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Demander un changement en une phrase">✦</button></div></div>

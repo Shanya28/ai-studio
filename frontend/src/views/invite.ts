@@ -2,6 +2,7 @@ import { api } from "../lib/api";
 import type { GuestStatus } from "../types";
 import { invitationCard } from "../lib/cards";
 import { invitationView } from "../lib/invitation";
+import { BrandLinkInBio } from "./brandLinkBio";
 import { state, esc } from "../state";
 
 /* ---------- INVITATION PUBLIQUE (#/i/:slug), sans compte ----------
@@ -11,10 +12,11 @@ import { state, esc } from "../state";
    (backend/src/http/public.routes.ts), jamais du Project complet. */
 export function Invite(): string {
   if (state.publicInviteError) return `<div class="public"><div class="pub-inner">
-    <div class="pub-foot" style="text-align:center;padding:40px 20px"><h3>Invitation introuvable</h3>
+    <div class="pub-foot" style="text-align:center;padding:40px 20px"><h3>Page introuvable</h3>
       <p style="margin-top:8px">${state.publicInviteError}</p></div></div></div>`;
   const pv = state.publicInvite;
   if (!pv) return `<div class="public"><div class="pub-inner"><div class="pub-foot" style="text-align:center;padding:40px 20px">Chargement…</div></div></div>`;
+  if (pv.studio === "brand") return BrandLinkInBio(pv);
   const iv = invitationView({ title: pv.title, date: pv.date, time: pv.time, place: pv.place, palette: pv.palette, modules: { invitation: pv.invitation } });
   return `<div class="public"><div class="pub-inner">
     <div class="pub-card" role="img" aria-label="Invitation : ${esc(pv.title)}${pv.date ? `, ${esc(pv.date)}` : ""}${pv.place ? `, ${esc(pv.place)}` : ""}">${invitationCard({ invitation: iv }, 360, undefined, pv.photo)}</div>

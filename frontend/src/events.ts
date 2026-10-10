@@ -21,6 +21,7 @@ import { promptPwaInstall } from "./lib/pwa";
 import { toggleVoiceInput } from "./lib/voiceInput";
 import { toggleTheme, setTheme, getThemeDef, isDarkTheme, type ThemeId } from "./lib/theme";
 import { exportProjectPdf } from "./lib/pdfExport";
+import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConfig } from "./lib/quotePdf";
 import { playSuccess, playTimerEnd, toggleSound } from "./lib/sound";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
@@ -57,6 +58,11 @@ document.addEventListener("click", async e => {
   const p = cur(), el = (t: string) => target.closest(t) as HTMLElement | null;
   if ((e.target as HTMLElement).id === "theme-modal-overlay") {
     state.themeModalOpen = false;
+    return renderFn();
+  }
+  if ((e.target as HTMLElement).id === "quote-modal-overlay") {
+    state.quoteModalOpen = false;
+    state.quoteModalProject = null;
     return renderFn();
   }
   let n: HTMLElement | null;
@@ -489,6 +495,106 @@ document.addEventListener("click", async e => {
     if (a === "export-pdf") {
       if (p) exportProjectPdf(p);
       return;
+    }
+    if (a === "open-quote-modal") {
+      state.quoteModalOpen = true;
+      state.quoteModalProject = p || null;
+      return renderFn();
+    }
+    if (a === "close-quote-modal") {
+      state.quoteModalOpen = false;
+      state.quoteModalProject = null;
+      return renderFn();
+    }
+    if (a === "set-quote-kind") {
+      const kind = (n.dataset.kind as any) || "quote";
+      const targetProj = state.quoteModalProject || p;
+      if (targetProj) {
+        const cfg = defaultQuoteConfig(targetProj, kind);
+        const adv = $("#quote-advance-pct") as HTMLSelectElement | null;
+        if (adv) adv.value = String(cfg.advancePct);
+        const notes = $("#quote-notes") as HTMLTextAreaElement | null;
+        if (notes) notes.value = cfg.notes;
+        document.querySelectorAll("[data-act='set-quote-kind']").forEach(btn => {
+          if ((btn as HTMLElement).dataset.kind === kind) {
+            btn.classList.remove("ghost");
+          } else {
+            btn.classList.add("ghost");
+          }
+        });
+      }
+      return;
+    }
+    if (a === "print-quote-pdf" || a === "share-quote-wa") {
+      const targetProj = state.quoteModalProject || p;
+      if (!targetProj) return toast("Aucun projet sélectionné");
+
+      const kindBtn = document.querySelector("[data-act='set-quote-kind']:not(.ghost)") as HTMLElement | null;
+      const kind = ((kindBtn?.dataset.kind) as "quote" | "receipt") || "quote";
+      const clientName = ($("#quote-client-name") as HTMLInputElement | null)?.value.trim() || "Mme Client(e)";
+      const clientPhone = ($("#quote-client-phone") as HTMLInputElement | null)?.value.trim() || "";
+      const advancePct = Number(($("#quote-advance-pct") as HTMLSelectElement | null)?.value || (kind === "receipt" ? 100 : 50));
+      const momoNumber = ($("#quote-momo-phone") as HTMLInputElement | null)?.value.trim() || (targetProj.contactPhone || "");
+      const notes = ($("#quote-notes") as HTMLTextAreaElement | null)?.value.trim() || "";
+
+      const nameInps = Array.from(document.querySelectorAll(".quote-item-name")) as HTMLInputElement[];
+      const qtyInps = Array.from(document.querySelectorAll(".quote-item-qty")) as HTMLInputElement[];
+      const priceInps = Array.from(document.querySelectorAll(".quote-item-price")) as HTMLInputElement[];
+
+      const items = nameInps.map((nameInp, i) => ({
+        name: nameInp.value.trim() || "Prestation",
+        qty: Math.max(1, Number(qtyInps[i]?.value) || 1),
+        price: Math.max(0, Number(priceInps[i]?.value) || 0),
+      })).filter(it => it.price > 0 || it.name);
+
+      const cfg: QuoteConfig = {
+        kind,
+        ref: `${kind === "quote" ? "DEV" : "REC"}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+        date: new Date().toISOString().split("T")[0]!,
+        clientName,
+        clientPhone,
+        clientCity: targetProj.place || "Cotonou",
+        items: items.length > 0 ? items : [{ name: "Création / Prestation", qty: 1, price: 15000 }],
+        advancePct,
+        momoNumber,
+        momoName: targetProj.title,
+        notes,
+      };
+
+      if (a === "print-quote-pdf") {
+        state.quoteModalOpen = false;
+        renderFn();
+        exportQuotePdf(targetProj, cfg);
+        toast("PDF officiel généré et prêt à imprimer");
+        return;
+      }
+
+      if (a === "share-quote-wa") {
+        const waText = formatQuoteWhatsApp(targetProj, cfg);
+        if (navigator.clipboard) await navigator.clipboard.writeText(waText);
+        toast("Récapitulatif WhatsApp copié !");
+        const clientWa = clientPhone.replace(/[^0-9]/g, "");
+        const waUrl = clientWa.length >= 8
+          ? `https://wa.me/${clientWa}?text=${encodeURIComponent(waText)}`
+          : `https://wa.me/?text=${encodeURIComponent(waText)}`;
+        window.open(waUrl, "_blank");
+        return;
+      }
+    }
+    if (a === "copy-link-in-bio") {
+      const url = n.dataset.url || "";
+      if (navigator.clipboard) await navigator.clipboard.writeText(url);
+      return toast("Lien de ta boutique copié ! Colle-le dans ta bio.");
+    }
+    if (a === "save-contact-phone") {
+      if (!p) return;
+      const inp = $("#brand-contact-phone") as HTMLInputElement | null;
+      const contactPhone = inp?.value.trim() || null;
+      try {
+        replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { contactPhone } }));
+        toast("Numéro WhatsApp commercial enregistré !");
+      } catch (err: any) { toast(err.message); }
+      return renderFn();
     }
     if (a === "duplicate-project") {
       if (!p) return;
@@ -1035,8 +1141,10 @@ document.addEventListener("pointerup", async () => {
 });
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && state.themeModalOpen) {
+  if (e.key === "Escape" && (state.themeModalOpen || state.quoteModalOpen)) {
     state.themeModalOpen = false;
+    state.quoteModalOpen = false;
+    state.quoteModalProject = null;
     return renderFn();
   }
   const target = e.target as HTMLElement;

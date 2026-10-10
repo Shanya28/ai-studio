@@ -69,6 +69,8 @@ export interface Project {
       Tout ce qu'elle saisit elle-même : voir backend/src/domain/ceremony.ts. */
   ceremony?: Ceremony | null;
   eventFormatLieu?: string | null;
+  /** Contact téléphonique / WhatsApp commercial (Brand Studio) pour les commandes directes */
+  contactPhone?: string | null;
   /** 5 dernières versions, la plus récente en tête. Voir backend/src/ai/orchestrator.ts. */
   history: ProjectVersion[];
   /** Décidé par le serveur (backend/src/domain/billing.ts, projectAccess) et joint à chaque
@@ -367,6 +369,10 @@ export interface AppState {
 
   /** Modal Sélecteur de Thème */
   themeModalOpen?: boolean;
+
+  /** Modal Générateur de Devis & Facture Pro */
+  quoteModalOpen?: boolean;
+  quoteModalProject?: Project | null;
 }
 
 export interface ResetPasswordState {
@@ -381,18 +387,41 @@ export interface ResetPasswordState {
     compte, volontairement plus étroite qu'un Project complet. */
 export interface PublicInvite {
   title: string;
+  studio?: StudioId;
+  type?: string;
   date: string | null;
   time: string | null;
   place: string | null;
   palette: PaletteKey;
   invitation: Record<string, string> | null;
-  /** Photo de fond de la carte (modules.images.invitation), null si non générée. */
+  /** Photo de fond de la carte (modules.images.invitation) ou photo de la marque. */
   photo: string | null;
   /** Mention « Créé avec AI Studio for Girls » en bas de page (projet gratuit). */
   branding: boolean;
   theme: { name: string; dress: string } | null;
   host: string | null;
   responded: number;
+  /** Brand Link-in-Bio */
+  strategy?: {
+    positionnement?: string;
+    cible?: string;
+    promesse?: string;
+    differenciation?: string;
+    valeurs?: string[];
+    personnalite?: string[];
+  } | null;
+  visual?: {
+    logo?: string;
+    typo?: string[];
+    direction?: string;
+  } | null;
+  products?: {
+    name: string;
+    price: number;
+    note?: string;
+  }[];
+  contactPhone?: string | null;
+  vibe?: string;
 }
 
 /** Vue reconstituée pour dessiner la carte d'invitation : mélange de texte généré par le

@@ -152,6 +152,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       tresorierNom: z.string().max(60).nullable().optional(),
       tresorierMomo: z.string().max(40).nullable().optional(),
     }).optional(),
+    contactPhone: z.string().max(40).nullable().optional(),
     brandProducts: z.array(z.object({
       name: z.string().min(1).max(60),
       price: z.number().int().min(100).max(10_000_000),
@@ -211,6 +212,9 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
         })),
       };
     }
+  }
+  if (body.contactPhone !== undefined) {
+    p.contactPhone = body.contactPhone ? body.contactPhone.trim() : null;
   }
   if (body.spent && p.modules.budget?.lines)
     for (const line of p.modules.budget.lines) if (body.spent[line.cat] != null) line.real = body.spent[line.cat]!;

@@ -15,14 +15,21 @@ publicRoutes.get("/i/:slug", asyncRoute(async (req, res) => {
   // Un projet verrouillé (deuxième Event non payé) n'a pas de page publique : ses invitées ne
   // doivent jamais voir une invitation que l'organisatrice ne peut pas encore envoyer.
   const access = await accessFor(p.userId, p);
-  if (!access.unlocked) return res.status(404).json({ error: "Cette invitation n'est pas encore activée" });
+  if (!access.unlocked) return res.status(404).json({ error: "Cette page n'est pas encore activée" });
   res.json({
     title: p.title,
+    studio: p.studio,
+    type: p.type,
     date: p.date, time: p.time, place: p.place,
     palette: p.palette,
     invitation: p.modules.invitation ?? null,
-    photo: p.modules.images?.invitation?.url ?? null,
+    photo: p.modules.images?.invitation?.url ?? p.modules.images?.brand?.url ?? p.modules.images?.product?.url ?? null,
     theme: p.modules.theme ? { name: p.modules.theme.name, dress: p.modules.theme.dress } : null,
+    strategy: p.modules.strategy ?? null,
+    visual: p.modules.visual ?? null,
+    products: p.modules.products?.products ?? [],
+    contactPhone: p.contactPhone ?? null,
+    vibe: p.vibe,
     host: null,
     responded: p.guestList.length,
     /** Mention « Créé avec AI Studio for Girls » : sur le projet gratuit, jamais payé ou Créatrice. */

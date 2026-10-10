@@ -107,6 +107,8 @@ export type Project = {
   ceremony?: Ceremony | null;
   /** Format ou typologie du lieu pour Event / Cérémonie (ex: cour familiale, salle, plein air). */
   eventFormatLieu?: string | null;
+  /** Contact téléphonique / WhatsApp commercial (Brand Studio / Cérémonie) pour les commandes directes depuis la vitrine. */
+  contactPhone?: string | null;
   /** Historique court (5 versions max) : un instantané des champs créatifs juste avant
       chaque régénération ou modification, pour pouvoir revenir en arrière. Pas une timeline
       figée en étapes inventées, seulement ce qui s'est réellement passé, dans l'ordre. */
@@ -568,6 +570,7 @@ function newProject(userId: string, text: string, brief: S.Brief, overrides: Par
     vibe: brief.vibe, currency: brief.currency, raw: text,
     guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
     link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], reminderScheduledAt: null, reminderSentAt: null, notes: [], styleDNA: o.styleDNA ?? null,
+    ...(o.contactPhone ? { contactPhone: String(o.contactPhone).trim() } : {}),
     peauChoisie: o.peauChoisie ?? null, cheveuxType: o.cheveuxType ?? null,
     objectifsChoisis: o.objectifsChoisis ?? null, tempsMatin: o.tempsMatin ?? null,
     tempsSoir: o.tempsSoir ?? null, tempsCheveux: o.tempsCheveux ?? null,
