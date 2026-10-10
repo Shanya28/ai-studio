@@ -19,7 +19,7 @@ import { cvContact, saveCvContact, type CvContact } from "./panels/tech";
 import { copyWhatsAppText, openWhatsAppDirect, exportStoryImage } from "./lib/shareHub";
 import { promptPwaInstall } from "./lib/pwa";
 import { toggleVoiceInput } from "./lib/voiceInput";
-import { toggleTheme } from "./lib/theme";
+import { toggleTheme, setTheme, getThemeDef, isDarkTheme, type ThemeId } from "./lib/theme";
 import { exportProjectPdf } from "./lib/pdfExport";
 import { playSuccess, playTimerEnd, toggleSound } from "./lib/sound";
 
@@ -55,6 +55,10 @@ export async function sendAI(): Promise<void> {
 document.addEventListener("click", async e => {
   const target = e.target as HTMLElement;
   const p = cur(), el = (t: string) => target.closest(t) as HTMLElement | null;
+  if ((e.target as HTMLElement).id === "theme-modal-overlay") {
+    state.themeModalOpen = false;
+    return renderFn();
+  }
   let n: HTMLElement | null;
 
   if ((n = el("[data-go]"))) {
@@ -462,7 +466,22 @@ document.addEventListener("click", async e => {
       if (bar) bar.style.width = "100%";
       return;
     }
-    if (a === "toggle-theme") {
+    if (a === "open-theme-picker" || a === "toggle-theme") {
+      state.themeModalOpen = true;
+      return renderFn();
+    }
+    if (a === "close-theme-modal") {
+      state.themeModalOpen = false;
+      return renderFn();
+    }
+    if (a === "select-theme") {
+      const themeId = (n.dataset.themeId as ThemeId) || "rose";
+      setTheme(themeId);
+      const def = getThemeDef(themeId);
+      toast(`Thème « ${def.name} » activé`);
+      return renderFn();
+    }
+    if (a === "quick-toggle-theme") {
       const isDark = toggleTheme();
       toast(isDark ? "Mode Nuit Velours activé" : "Mode Clair activé");
       return renderFn();
@@ -766,7 +785,7 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
       const note: BoardNote = {
         id: Math.random().toString(36).slice(2, 10), text: "",
         x: Math.min(maxX, 8 + Math.random() * 60), y: Math.min(maxY, 8 + Math.random() * 50),
-        color: [c[0], c[1], "#fff"][p.notes.length % 3]!,
+        color: [c[0], c[1], isDarkTheme() ? "#241A1E" : "#FAF5F2"][p.notes.length % 3]!,
       };
       try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes: [...p.notes, note] } })); }
       catch (err: any) { toast(err.message); }
@@ -1016,6 +1035,10 @@ document.addEventListener("pointerup", async () => {
 });
 
 document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && state.themeModalOpen) {
+    state.themeModalOpen = false;
+    return renderFn();
+  }
   const target = e.target as HTMLElement;
   if (e.key === "Enter" && target.id === "ai-in") { e.preventDefault(); sendAI(); }
   if (e.key === "Enter" && target.id === "g-name") { e.preventDefault(); (document.querySelector('[data-act="add-guest"]') as HTMLElement | null)?.click(); }

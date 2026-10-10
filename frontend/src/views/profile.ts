@@ -1,6 +1,7 @@
 import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { whatsappUrl } from "../lib/whatsapp";
+import { THEMES, getTheme } from "../lib/theme";
 import { state, esc } from "../state";
 import { Side } from "./side";
 
@@ -39,6 +40,36 @@ export function Profile(): string {
       <div class="kv"><span>Taille d'événement</span><b>${d.guests} personnes</b></div></div>
 
     <button class="btn" style="margin-top:18px" id="pf-save">Enregistrer</button>
+
+    <div class="card" style="margin-top:24px">
+      <h3>Thème d'affichage</h3>
+      <p class="note">Choisis l'ambiance visuelle qui t'accompagne au quotidien dans l'Atelier.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(210px, 1fr));gap:10px;margin-top:14px">
+        ${THEMES.map(t => {
+          const isSel = t.id === getTheme();
+          return `
+          <button class="theme-choice-card ${isSel ? "on" : ""}" data-act="select-theme" data-theme-id="${t.id}" style="
+            display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;
+            border-radius:14px;border:1.5px solid ${isSel ? "var(--bois)" : "var(--trait)"};
+            background:${isSel ? "var(--fond-carte-subtil)" : "var(--fond-carte)"};
+            cursor:pointer;text-align:left;width:100%;transition:border-color .15s,background .15s
+          ">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+              <div style="display:flex;gap:3px;padding:4px;border-radius:8px;background:rgba(0,0,0,.04);border:1px solid var(--trait);flex-shrink:0">
+                ${t.colors.map(col => `<span style="width:10px;height:20px;border-radius:3px;background:${col};display:inline-block"></span>`).join("")}
+              </div>
+              <div style="min-width:0">
+                <b style="font-size:13px;color:var(--encre);display:block">${esc(t.name)}</b>
+                <span class="pill" style="font-size:9.5px;padding:1px 6px;margin-top:2px">${esc(t.badge)}</span>
+              </div>
+            </div>
+            <div style="color:${isSel ? "var(--bois)" : "var(--trait)"};flex-shrink:0">
+              ${isSel ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>` : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/></svg>`}
+            </div>
+          </button>`;
+        }).join("")}
+      </div>
+    </div>
 
     <div class="card" style="margin-top:28px"><h3>Compte & Paramètres</h3>
       <div class="kv"><span>Mon offre</span><button class="btn ghost sm" data-go="subscription">${state.billing?.plan === "creator" ? "Créatrice (Actif)" : "Passer à Créatrice"}</button></div>

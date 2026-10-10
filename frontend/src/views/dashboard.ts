@@ -92,7 +92,7 @@ export function Dashboard(): string {
     <div class="topline"><h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)}</h1>
       <div style="display:flex;gap:10px;align-items:center">
         <button class="sound-btn" data-act="toggle-sound" title="Sons de l'application" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Sons"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
-        <button class="theme-btn" data-act="toggle-theme" title="Changer de thème" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Thème"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <button class="theme-btn" data-act="open-theme-picker" title="Changer de thème" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Thème"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></button>
         <button class="credit-pill" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
         <button class="btn ghost sm" data-go="create">Studios</button>
       </div></div>
@@ -114,14 +114,14 @@ export function Dashboard(): string {
     </div>
 
     <div style="display:flex;gap:12px;margin:24px 0 20px;flex-wrap:wrap">
-      <div class="card" style="flex:1;min-width:260px;padding:16px 20px;border-radius:14px;background:linear-gradient(135deg,#fff,#FFF9F7);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1px solid var(--trait)" data-go="inspirations">
+      <div class="card" style="flex:1;min-width:260px;padding:16px 20px;border-radius:14px;background:var(--fond-carte);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1px solid var(--trait)" data-go="inspirations">
         <div>
           <span class="pill" style="font-size:10px;background:var(--rose);color:#fff">Vitrine</span>
           <b style="display:block;font-size:15px;margin-top:4px;color:var(--bois-fonce)">Inspirations de la communauté</b>
           <small style="color:var(--gris)">Voir les projets créés par d'autres filles →</small>
         </div>
       </div>
-      <div class="card" style="flex:1;min-width:260px;padding:16px 20px;border-radius:14px;background:linear-gradient(135deg,#fff,#F7FAF8);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1px solid var(--trait)" data-go="referral">
+      <div class="card" style="flex:1;min-width:260px;padding:16px 20px;border-radius:14px;background:var(--fond-carte);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1px solid var(--trait)" data-go="referral">
         <div>
           <span class="pill" style="font-size:10px;background:#2e7d32;color:#fff">Duo & Équipe</span>
           <b style="display:block;font-size:15px;margin-top:4px;color:var(--bois-fonce)">Parrainage & Collaboration</b>

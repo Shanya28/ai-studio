@@ -35,6 +35,7 @@ export const state: AppState = {
   pwaIosModalOpen: false,
   shareModalProject: null,
   inspirationsFilter: "all",
+  themeModalOpen: false,
 };
 
 export const $ = (s: string): HTMLElement | null => document.querySelector(s);

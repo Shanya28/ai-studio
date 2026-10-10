@@ -364,6 +364,9 @@ export interface AppState {
 
   /** Filtre vitrine Inspirations */
   inspirationsFilter?: string;
+
+  /** Modal Sélecteur de Thème */
+  themeModalOpen?: boolean;
 }
 
 export interface ResetPasswordState {

@@ -18,14 +18,14 @@ export function Referral(): string {
 
     <div class="grid2" style="margin-top:24px;gap:24px">
       <!-- CARTE PARRAINAGE -->
-      <div class="card" style="padding:26px;border-radius:18px;background:linear-gradient(135deg,#fff,#FFF9F7);border:1.5px solid var(--rose)">
+      <div class="card" style="padding:26px;border-radius:18px;background:var(--fond-carte);border:1.5px solid var(--rose)">
         <span class="pill" style="font-size:11px;background:var(--rose);color:#fff">Offre Parrainage</span>
         <h2 style="font-size:24px;margin:12px 0 8px;font-family:Fraunces,serif;color:var(--bois-fonce)">Gagne 1 mois d'accès Créatrice</h2>
         <p style="font-size:14.5px;color:var(--gris);line-height:1.5;margin-bottom:18px">
           Partage ton lien exclusif avec 2 amies. Dès qu'elles créent leur premier studio, vous recevez toutes les deux 1 mois d'abonnement offert pour des projets illimités !
         </p>
 
-        <div style="background:#fff;border:1px dashed var(--rose);padding:14px;border-radius:12px;margin-bottom:18px">
+        <div style="background:var(--fond-carte-subtil);border:1px dashed var(--rose);padding:14px;border-radius:12px;margin-bottom:18px">
           <span class="note" style="display:block;margin-bottom:6px">Ton lien d'invitation personnel :</span>
           <div style="display:flex;gap:8px;align-items:center">
             <input type="text" readonly value="${esc(refLink)}" id="ref-link-input" style="flex:1;font-size:13px;padding:8px 10px;border:1px solid var(--trait);border-radius:8px;background:var(--fond-carte)">

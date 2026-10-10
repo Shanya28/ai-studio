@@ -114,7 +114,7 @@ export function Inspirations(filter = "all"): string {
       ${items.map(it => {
         const pal = PALETTES[it.palette];
         return `
-          <div class="card insp-card" style="display:flex;flex-direction:column;justify-content:space-between;padding:22px;border-radius:18px;border:1px solid var(--trait);background:#fff">
+          <div class="card insp-card" style="display:flex;flex-direction:column;justify-content:space-between;padding:22px;border-radius:18px;border:1px solid var(--trait);background:var(--fond-carte)">
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
                 <span class="pill" style="font-size:11.5px;display:flex;align-items:center;gap:6px">
@@ -126,7 +126,7 @@ export function Inspirations(filter = "all"): string {
               <h3 style="font-size:20px;margin:0 0 8px;font-family:Fraunces,serif;color:var(--bois-fonce)">${esc(it.title)}</h3>
               <p style="font-size:14px;color:var(--gris);line-height:1.5;margin:0 0 16px">${esc(it.desc)}</p>
 
-              <div style="background:var(--fond-carte, #FAF7F5);border-radius:12px;padding:12px;margin-bottom:16px">
+              <div style="background:var(--fond-carte-subtil);border-radius:12px;padding:12px;margin-bottom:16px">
                 <span class="note" style="display:block;margin-bottom:6px;font-weight:600">Points clés obtenus :</span>
                 <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5;color:var(--encre)">
                   ${it.highlights.map(h => `<li>${esc(h)}</li>`).join("")}

@@ -110,7 +110,7 @@ export function Create(): string {
     <p class="wiz-sec">01 · Direction <small style="color:var(--gris);font-weight:400">(facultatif, l'IA s'adapte aussi à ton texte)</small></p>
     ${d.studio === "event" ? `
       <div style="display:grid;gap:12px;margin-bottom:8px">
-        <div class="card" style="padding:14px;background:#fff">
+        <div class="card" style="padding:14px;background:var(--fond-carte)">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
             <b style="font-size:15px">Fêtes & Événements privés</b>
             <span class="pill" style="font-size:11px">1er projet offert</span>
@@ -118,7 +118,7 @@ export function Create(): string {
           <p class="note" style="margin:0 0 10px;font-size:12.5px">Anniversaire, soirée entre copines, dîner : ambiance, menu, invitation RSVP et musique.</p>
           <div class="types">${EVENT_TYPES.map(typeButton).join("")}</div>
         </div>
-        <div class="card" style="padding:14px;background:linear-gradient(160deg,#fff,#FCF8F6);border-color:var(--bois)">
+        <div class="card" style="padding:14px;background:var(--fond-gradient-mir);border-color:var(--bois)">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
             <b style="font-size:15px">Cérémonies familiales & traditionnelles</b>
             <span class="pill" style="font-size:11px;background:var(--champagne)">3 000 FCFA</span>
