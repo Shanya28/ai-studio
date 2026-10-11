@@ -101,7 +101,7 @@ export function Profile(): string {
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
       <div>
         <h1 class="hi">Profil & Préférences</h1>
-        <p class="sub">Ton espace personnel et professionnel : personnalise ton IA, ton identité de créatrice et tes paramètres.</p>
+        <p class="sub">Ton espace personnel et professionnel : personnalise ta signature de créatrice, ton univers et tes paramètres.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <span class="pill" style="background:${isCreatorPlan ? "rgba(46,125,50,0.1)" : "var(--fond-carte-subtil)"};color:${isCreatorPlan ? "#2E7D32" : "var(--gris)"};border:1px solid ${isCreatorPlan ? "#A5D6A7" : "var(--trait)"};padding:6px 14px;font-size:12px;font-weight:600">
@@ -149,7 +149,7 @@ export function Profile(): string {
       </button>
       <button class="pf-tab ${activeTab === "dna" ? "on" : ""}" data-profile-tab="dna">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></svg>
-        ADN Créatif & IA
+        Signature Créative
       </button>
       <button class="pf-tab ${activeTab === "preferences" ? "on" : ""}" data-profile-tab="preferences">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
@@ -203,7 +203,7 @@ export function Profile(): string {
           <div>
             <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Ville & Pays de résidence</label>
             <input class="inp" id="pf-city" value="${esc(d.city || "")}" placeholder="ex: Cotonou, Bénin ou Abidjan, CI">
-            <small style="font-size:11.5px;color:var(--gris);display:block;margin-top:4px">Aide l'IA à adapter les propositions à ton écosystème local.</small>
+            <small style="font-size:11.5px;color:var(--gris);display:block;margin-top:4px">Permet d'adapter les propositions à ton écosystème local.</small>
           </div>
         </div>
 
@@ -214,13 +214,13 @@ export function Profile(): string {
     </div>
     ` : ""}
 
-    <!-- CONTENU ONGLET 2 : ADN CRÉATIF & IA -->
+    <!-- CONTENU ONGLET 2 : SIGNATURE CRÉATIVE -->
     ${activeTab === "dna" ? `
     <div style="margin-top:20px;display:flex;flex-direction:column;gap:18px">
-      <!-- Le Ton de l'IA -->
+      <!-- Ligne Éditoriale & Ton -->
       <div class="card">
-        <h3>Le Ton de l'IA (Voice & Tone)</h3>
-        <p class="note">Choisis la voix qui inspire tes textes, présentations et conseils générés par l'IA.</p>
+        <h3>Ligne Éditoriale & Ton (Voice & Tone)</h3>
+        <p class="note">Choisis le style d'écriture qui porte tes présentations, conseils et propositions.</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:12px;margin-top:12px">
           ${AI_TONES.map(t => {
             const isSel = curToneId === t.id;
@@ -300,7 +300,7 @@ export function Profile(): string {
       </div>
 
       <div style="display:flex;justify-content:flex-end">
-        <button class="btn" id="pf-save-dna">Enregistrer mon ADN Créatif</button>
+        <button class="btn" id="pf-save-dna">Enregistrer ma signature créative</button>
       </div>
     </div>
     ` : ""}

@@ -143,7 +143,7 @@ export function Inspirations(filter = "all"): string {
               </div>
 
               <button class="btn sm" data-use-template="${esc(it.templatePrompt)}" style="width:100%;text-align:center">
-                Utiliser comme modèle ✦
+                S'inspirer de cette création
               </button>
             </div>
           </div>

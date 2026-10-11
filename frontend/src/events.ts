@@ -256,7 +256,7 @@ document.addEventListener("click", async e => {
       };
       await api("/auth/me/prefs", { method: "PUT", body: merged });
       if (state.user) state.user.prefs = merged;
-      toast("ADN Créatif enregistré");
+      toast("Signature créative enregistrée");
     } catch (err: any) { toast(err.message); }
     return renderFn();
   }

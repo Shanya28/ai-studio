@@ -21,7 +21,7 @@ export function PanelBrand(p: Project): string {
     if (z === "identite") return `
     ${H("Stratégie", "ce que la marque promet et à qui")}
     <div class="grid2">
-      <div class="card">${cardHead("Positionnement", "Généré depuis ta description.", ["brand-premium", "brand-access"])}
+      <div class="card">${cardHead("Positionnement", "Défini pour ta marque.", ["brand-premium", "brand-access"])}
         ${strat ? `<p style="font-size:14.5px">${esc(strat.positionnement)}</p>
         <div class="kv"><span>Cible</span><b style="max-width:60%;text-align:right">${esc(strat.cible)}</b></div>
         <div class="kv"><span>Promesse</span><b style="max-width:60%;text-align:right">${esc(strat.promesse)}</b></div>
@@ -47,7 +47,7 @@ export function PanelBrand(p: Project): string {
     <div class="tile" style="height:220px;margin-bottom:14px">${photo(p, "brand", `Ambiance de la marque ${p.title}`)}<b>Ambiance</b></div>
     ${H("Concepts de logo", "trois compositions du nom sur ta photo")}
     <div class="card" style="margin-bottom:14px">${cardHead("Direction du logo", visual ? `Concept retenu : ${visual.logo}` : "", ["brand-logo"])}
-      ${photoUrl(p, "brand") ? "" : `<p class="note">Photo d'ambiance non générée : <button class="btn ghost sm" data-regen-image="brand">Régénérer</button></p>`}</div>
+      ${photoUrl(p, "brand") ? "" : `<p class="note">Photo d'ambiance : <button class="btn ghost sm" data-regen-image="brand">Créer la photo</button></p>`}</div>
     <div class="grid3">${["wordmark", "monogramme", "embleme"].map(k => `
       <button class="card logo-card ${visual && visual.logo === k ? "on" : ""}" data-act="pick-logo" data-logo="${k}">
         ${logoCard(p.title, P.c, k, 200, photoUrl(p, "brand"))}<div style="padding-top:10px;font-size:13.5px">${k}</div></button>`).join("")}</div>

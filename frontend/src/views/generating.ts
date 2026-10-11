@@ -34,8 +34,8 @@ export function Generating(): string {
     // "Make it real" : le studio n'est connu qu'une fois le brief lu (évènement {type:"project"}),
     // pas avant. Pas de grille de modules tant qu'on ne sait pas laquelle est la bonne.
     return `<div class="shell">${Side("dashboard")}<main class="main"><div class="gen-wrap">
-      <h2 class="gen-read">Je regarde ton idée…</h2>
-      <div class="gen-steps"><div class="gen-step active"><i>●</i><span>Comprendre ton idée…</span></div></div>
+      <h2 class="gen-read">L'Atelier étudie ton projet…</h2>
+      <div class="gen-steps"><div class="gen-step active"><i>●</i><span>Mise en forme des idées…</span></div></div>
     </div></main></div>`;
   }
   const studio = d.studio;
@@ -58,12 +58,12 @@ export function Generating(): string {
   }).join("");
 
   return `<div class="shell">${Side("create")}<main class="main"><div class="gen-wrap">
-    <h2 class="gen-read">${label ? `« ${esc(label)} »` : "Ton projet"} prend forme.</h2>
+    <h2 class="gen-read">${label ? `« ${esc(label)} »` : "Ton projet"} prend vie.</h2>
     <div class="gen-steps">${stepsHtml}</div>
     <div class="gen-grid">${modules.map(([key, l]) => {
       const st = state.genStatus[key];
-      return `<div class="gen-card ${st || "pending"}"><b>${esc(l)}</b>${st === "done" ? "<em>✓ reçu</em>" : st === "failed" ? "<em>indisponible</em>" : "<em>…</em>"}</div>`;
+      return `<div class="gen-card ${st || "pending"}"><b>${esc(l)}</b>${st === "done" ? "<em>✓ prêt</em>" : st === "failed" ? "<em>indisponible</em>" : "<em>…</em>"}</div>`;
     }).join("")}</div>
-    <p class="sub" style="margin-top:22px">${done} sur ${modules.length} modules reçus. Ton projet s'ouvre dès que le dernier arrive…</p>
+    <p class="sub" style="margin-top:22px">${done} sur ${modules.length} éléments assemblés. L'Atelier finalise ton dossier…</p>
   </div></main></div>`;
 }

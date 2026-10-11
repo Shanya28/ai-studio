@@ -24,10 +24,10 @@ export function Landing(): string {
     <div class="mir-card mir-hero" style="margin-top:14px">
       <span class="pill" style="font-size:11px;background:var(--rose);color:#fff;margin-bottom:8px">L'Atelier Créatif Tout-en-Un</span>
       <h1 class="mir-heading" style="font-size:clamp(22px,4vw,28px);margin:8px 0 6px">Qu'est-ce qu'on crée aujourd'hui ?</h1>
-      <p class="mir-sub">Décris ton idée en une phrase, l'IA construit le projet complet avec toi.</p>
+      <p class="mir-sub">Une fête, une marque, une routine ou ton budget : l'Atelier conçoit ton projet sur-mesure.</p>
       <textarea id="mir-input" rows="2" placeholder="Une soirée d'anniversaire rose gold, ma marque de cosmétiques, mon budget 50/30/20..."></textarea>
       <div class="mir-row" style="display:flex;gap:8px;align-items:center">
-        <button class="btn" id="mir-submit" style="flex:1;padding:13px;font-size:15px">Rendre ça réel →</button>
+        <button class="btn" id="mir-submit" style="flex:1;padding:13px;font-size:15px">Donner vie à mon projet →</button>
         <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter ton idée au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
       </div>
       <div class="mir-suggest">

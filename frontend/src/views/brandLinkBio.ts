@@ -142,7 +142,7 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false): string {
         <div style="margin-top:30px;font-size:12.5px;color:#94A3B8">
           ${pv.branding ? `
             <a href="${location.origin}${location.pathname}#/landing" style="text-decoration:none;color:inherit;display:inline-block">
-              Vitrine propulsée par <b>AI Studio for Girls</b> · Crée ta marque ✨
+              Boutique propulsée par <b>L'Atelier de Création</b> · Lance ta marque
             </a>
           ` : `
             <span>© ${new Date().getFullYear()} ${esc(pv.title)} · Tous droits réservés</span>

@@ -9,7 +9,7 @@ import { BeautyWizard } from "./createBeautyWizard";
 import { playSparkle } from "../lib/sound";
 
 function wizProgress(phase: 1 | 2 | 3): string {
-  const labels = ["Direction", "Creative DNA", "Projet"];
+  const labels = ["Studio", "Signature & Style", "Composition"];
   return `<div class="wiz-progress">${labels.map((l, i) => `<span class="wiz-step ${i + 1 < phase ? "done" : i + 1 === phase ? "on" : ""}">${String(i + 1).padStart(2, "0")} · ${l}</span>`).join("")}</div>`;
 }
 
@@ -90,7 +90,7 @@ export function Create(): string {
   const d = state.draft;
   if (!d.studio) return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
     ${wizProgress(1)}
-    <h1 class="hi">Dans quel studio ?</h1><p class="sub">Quatre ateliers, la même méthode : une idée entre, un projet complet en sort.</p>
+    <h1 class="hi">Dans quel studio ?</h1><p class="sub">Quatre ateliers d'artisanat et de gestion : pose tes envies, ton dossier complet prend vie.</p>
     <div class="studios-grid" style="margin-top:24px">${STUDIOS.map(x => `
       <button class="studio-card" data-studio="${x.id}"><span class="pill">Disponible</span>
         <h3>${x.name}</h3><p>${x.desc}</p><span class="tail">Commencer</span></button>`).join("")}</div>
@@ -107,7 +107,7 @@ export function Create(): string {
     <button class="chip" data-act="back-studio" style="margin-bottom:16px">‹ Changer de studio</button>
     <h1 class="hi">${C.h}</h1><p class="sub">${C.p}</p>
 
-    <p class="wiz-sec">01 · Direction <small style="color:var(--gris);font-weight:400">(facultatif, l'IA s'adapte aussi à ton texte)</small></p>
+    <p class="wiz-sec">01 · Direction <small style="color:var(--gris);font-weight:400">(facultatif, l'Atelier s'adapte à tes envies)</small></p>
     ${d.studio === "event" ? `
       <div style="display:grid;gap:12px;margin-bottom:8px">
         <div class="card" style="padding:14px;background:var(--fond-carte)">
@@ -128,11 +128,11 @@ export function Create(): string {
         </div>
       </div>` : `<div class="types">${types.map(typeButton).join("")}</div>`}
 
-    <p class="wiz-sec">02 · Creative DNA</p>
+    <p class="wiz-sec">02 · Signature & Style</p>
     <div class="kit-panel">
       <p class="kit-title">Ton ${esc(STUDIOS.find(s => s.id === d.studio)!.name)}</p>
       <div class="kit-tiles">${kit.map(([, l]) => `<div class="kit-tile"><small>${esc(l)}</small></div>`).join("")}</div>
-      <p class="kit-note">Généré ensemble, cohérent d'un bout à l'autre, modifiable après coup.</p>
+      <p class="kit-note">Conçu sur-mesure, harmonieux et entièrement personnalisable.</p>
     </div>
     <div class="field">
       <label>Ton style, si tu en as un en tête <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
@@ -144,8 +144,8 @@ export function Create(): string {
       <textarea id="brief" rows="4" placeholder="${C.ph}">${esc(d.text)}</textarea>
       <div class="chips">${C.chips.map(c => `<button class="chip" data-add="${esc(c)}">${esc(c)}</button>`).join("")}</div>
       <p class="sub" style="margin-top:16px;font-size:13px">${tech
-        ? "Je n'invente rien sur toi : seuls les chiffres et les expériences que tu écris ici apparaîtront. Ce qui manque, je te dis quoi ajouter."
-        : "Les chiffres, les couleurs et l'ambiance sont lus directement dans ton texte par le modèle."}</p>
+        ? "Rien n'est inventé sur toi : seuls les chiffres et les expériences que tu écris ici apparaîtront. Ce qui manque, je te dis quoi ajouter."
+        : "Les chiffres, les matières et l'ambiance sont analysés pour composer chaque détail sur-mesure."}</p>
 
       <p class="wiz-sec">03 · Projet</p>
       <div class="row2">
@@ -158,7 +158,7 @@ export function Create(): string {
         <div><label for="f-time">Heure</label><input class="inp" id="f-time" type="time" value="${d.time}"></div>` : ""}</div>
       ${tech ? techFields() : ""}
       ${ceremony ? ceremonyFields() + ceremonyPriceNote() : ""}
-      <button class="btn" id="go-generate" style="margin-top:18px">Rendre ça réel</button></div>
+      <button class="btn" id="go-generate" style="margin-top:18px">Créer mon projet</button></div>
   </div></main></div>`;
 }
 

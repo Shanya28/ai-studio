@@ -102,7 +102,7 @@ function noteCard(n: BoardNote): string {
 export function Board(p: ProjectType): string {
   return `
   <div class="board-sec"><h2>Ce que ton studio a déjà créé</h2>
-    <p class="note">Le moodboard, les visuels et les textes générés pour ce projet, réunis au même endroit.</p>
+    <p class="note">L'univers visuel, les chartes et les documents composés pour ce projet, réunis au même endroit.</p>
     <div class="mood board-mood">${creationTiles(p)}</div></div>
 
   <div class="board-sec board-notes-head">

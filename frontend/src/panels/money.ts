@@ -14,7 +14,7 @@ function H(t: string, s: string): string {
 function budgetView(p: Project): string {
   const z = state.tab;
   const m = p.modules.budgetPlan as MoneyBudgetView | undefined;
-  if (!m) return `<p class="note">Génération du budget en cours...</p>`;
+  if (!m) return `<p class="note">Calcul du budget en cours...</p>`;
 
   if (z === "enveloppes") {
     return `

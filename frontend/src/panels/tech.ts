@@ -60,7 +60,7 @@ function interview(p: Project): string {
   }
 
   if (z === "planning") {
-    if (!plan) return `<p class="note">Le planning apparaît dès que les compétences sont générées.</p>`;
+    if (!plan) return `<p class="note">Le planning apparaît dès que les compétences sont prêtes.</p>`;
     const today = new Date().toISOString().slice(0, 10);
     const intro = plan.interviewDate
       ? `Jusqu'à la veille de ton entretien du ${new Date(`${plan.interviewDate}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`
@@ -161,7 +161,7 @@ function caseStudy(p: Project): string {
     choix: { decision: string; pourquoi: string }[]; difficultes: { obstacle: string; solution: string }[];
     resultats: string[]; apprentissages: string[]; aCompleter: string[];
   } | undefined;
-  if (!s) return `<p class="note">L'étude de cas n'a pas pu être générée : régénère-la.</p>`;
+  if (!s) return `<p class="note">L'étude de cas n'a pas pu être préparée : réessaie.</p>`;
   return `
     <div class="tile" style="height:280px;margin-bottom:14px">${photo(p, "mockup", `Ton projet ${s.titre} sur un écran d'ordinateur`)}<b>${esc(s.titre)}</b></div>
     <div class="card" style="margin-bottom:14px"><h3 style="font-size:15px">Ta capture d'écran</h3>
@@ -363,7 +363,7 @@ function application(p: Project): string {
   if (state.tab === "nego") return negotiationView(p);
   if (state.tab === "lettre") {
     const l = m.lettre as Lettre | undefined;
-    if (!l) return `<p class="note">La lettre n'a pas pu être générée : régénère-la.</p>`;
+    if (!l) return `<p class="note">La lettre n'a pas pu être préparée : réessaie.</p>`;
     return `
     ${H("Lettre de motivation", p.techPoste ? esc(p.techPoste) : "prête à envoyer")}
     ${contactCard(c)}
@@ -377,7 +377,7 @@ function application(p: Project): string {
     ${toComplete(p, "l", l.aCompleter)}`;
   }
   const cv = m.cv as Cv | undefined;
-  if (!cv) return `<p class="note">Le CV n'a pas pu être généré : régénère-le.</p>`;
+  if (!cv) return `<p class="note">Le CV n'a pas pu être préparé : réessaie.</p>`;
   return `
     ${H("Ton CV", p.techPoste ? esc(p.techPoste) : "prêt à envoyer")}
     <div class="tile" style="height:180px;margin-bottom:14px">${photo(p, "desk", `Espace de travail pour préparer ta candidature${p.techPoste ? ` de ${p.techPoste}` : ""}`)}<b>Ta candidature</b></div>

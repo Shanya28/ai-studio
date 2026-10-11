@@ -49,13 +49,13 @@ export function Panel(p: Project): string {
   if (z === "vision") {
     const theme = p.modules.theme, mood = p.modules.mood;
     return `
-    ${H("Moodboard", "la direction visuelle, régénérable à volonté")}
+    ${H("Moodboard", "la direction visuelle, renouvelable à volonté")}
     <div class="card">${cardHead("Direction visuelle", P.name, ["mood-shuffle"])}
       ${mood ? `<div class="mood">${mood.tiles.slice(0, 4).map((t: any, i: number) => `<div class="tile ${i === 0 ? "big" : ""}">${photo(p, `mood${i}`, `Moodboard de ${p.title} : ${t.label || t.kind}`)}<b>${esc(t.label)}</b></div>`).join("")}</div>
       ${mood.tiles.length > 4 ? `<div class="chips" style="margin-top:12px">${mood.tiles.slice(4).map((t: any) => `<span class="chip" title="${esc(t.note || "")}">${esc(t.label)}</span>`).join("")}</div>` : ""}` : `<p class="note">Indisponible pour le moment.</p>`}</div>
     ${H("Concept", "thème, ambiance, dress code")}
     <div class="grid2">
-      <div class="card">${cardHead(theme ? esc(theme.name) : "Thème", theme ? "Généré à partir de ta demande." : "Indisponible.", ["theme-shift"])}
+      <div class="card">${cardHead(theme ? esc(theme.name) : "Thème", theme ? "Composé pour ton événement." : "Indisponible.", ["theme-shift"])}
         ${theme ? `<p style="font-size:14.5px">${esc(theme.concept)}</p>
         <div class="kv"><span>Ambiance</span><b>${esc(p.vibe)}</b></div>
         <div class="kv"><span>Dress code</span><b>${esc(theme.dress)}</b></div>
@@ -86,7 +86,7 @@ export function Panel(p: Project): string {
           <div class="kv"><span>Lieu</span><b>${esc(iv.line4)}</b></div>
           <label>Bas de carte</label><input type="text" data-inv="line5" value="${esc(iv.line5)}">
           <label>Gabarit</label><div class="tpls">${INV_TEMPLATES.map(([k, l]) => `<button class="tpl ${iv.template === k ? "on" : ""}" data-invtpl="${k}" title="${l}">${invitationCard({ invitation: { ...iv, template: k } }, 54, undefined, photoUrl(p, "invitation"))}</button>`).join("")}</div>
-          <p class="note" style="margin:6px 0 0">${photoUrl(p, "invitation") ? "Photo de fond" : "Photo de fond non générée"} : <button class="btn ghost sm" data-regen-image="invitation">${photoUrl(p, "invitation") ? "Autre photo" : "Régénérer"}</button></p>
+          <p class="note" style="margin:6px 0 0">${photoUrl(p, "invitation") ? "Photo de fond" : "Photo de fond"} : <button class="btn ghost sm" data-regen-image="invitation">${photoUrl(p, "invitation") ? "Autre photo" : "Créer la photo"}</button></p>
           <label>Couleurs</label><div class="styles">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[0]},${v.c[3]})"></button>`).join("")}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
             <button class="btn sm" data-act="share-whatsapp" style="background:#25D366;color:#fff">Envoyer sur WhatsApp</button>

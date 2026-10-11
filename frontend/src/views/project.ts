@@ -158,7 +158,7 @@ function lockPanel(p: ProjectType): string {
 function visualDNACard(p: ProjectType): string {
   const { mood } = heroSummary(p);
   return `<div class="card visual-dna"><h3>Ton univers visuel</h3>
-    <div class="kv"><span>Style</span><b>${p.styleDNA ? esc(p.styleDNA) : "Laissé libre au modèle"}</b></div>
+    <div class="kv"><span>Style</span><b>${p.styleDNA ? esc(p.styleDNA) : "Création sur-mesure de l'Atelier"}</b></div>
     <div class="kv"><span>Ambiance</span><b>${esc(p.vibe)}</b></div>
     ${mood.length ? `<div class="chips" style="margin-top:12px">${mood.map((m: string) => `<span class="chip">${esc(m)}</span>`).join("")}</div>` : ""}</div>`;
 }
@@ -220,7 +220,7 @@ export function Project(): string {
       : ["Je n'ai que 100 000 FCFA", "Ajoute 5 invitées", "Passe la palette en sauge"];
   const { desc } = heroSummary(p);
   return `<div class="shell">${Side("projects")}<main class="main">
-    <div class="p-head"><div><p class="p-eyebrow">✦ Ton univers créatif</p><div class="crumb">${S.name} · Mes projets</div>
+    <div class="p-head"><div><p class="p-eyebrow">Atelier de Création</p><div class="crumb">${S.name} · Mes projets</div>
       <h1 class="p-title">${esc(p.title)}</h1>
       ${desc ? `<p class="p-desc">${esc(desc)}</p>` : ""}
       <div class="p-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div></div>
@@ -233,10 +233,10 @@ export function Project(): string {
              <button class="btn ghost sm" data-act="open-quote-modal" title="Établir un devis proforma ou un reçu MoMo officiel">Devis / Reçu</button>
              <button class="btn ghost sm" data-act="export-story-916" title="Générer un visuel Story format 9:16">Statut 9:16</button>
              <button class="btn ghost sm" data-act="duplicate-project" title="Dupliquer ce projet pour tester une variante">Dupliquer</button>`}
-        <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Demander un changement en une phrase">✦</button></div></div>
+        <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Ajuster un élément"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-right:4px;vertical-align:-2px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Ajuster</button></div></div>
     ${Cover(p)}
-    ${state.askOpen ? `<div class="ask"><span>✦</span>
-      <input id="ai-in" placeholder="Une phrase : ce que tu veux changer dans ce projet">
+    ${state.askOpen ? `<div class="ask"><span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Ajuster :</span>
+      <input id="ai-in" placeholder="Ex : donne plus à la réception, passe la palette en bordeaux...">
       <button class="mic-btn" data-act="voice-input" data-target="ai-in" title="Parler au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
       <button class="btn sm" data-act="ai-send">Appliquer</button></div>
       <div class="chips" style="margin:-8px 0 18px">${sugg.map(c => `<button class="chip" data-ai="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
