@@ -48,6 +48,18 @@ authRoutes.put("/me/prefs", auth, asyncRoute(async (req: AuthedRequest, res) => 
   res.json({ ok: true, prefs });
 }));
 
+authRoutes.put("/me/password", auth, asyncRoute(async (req: AuthedRequest, res) => {
+  const { oldPassword, newPassword } = z.object({
+    oldPassword: z.string().min(1),
+    newPassword: z.string().min(8, "Huit caractères minimum"),
+  }).parse(req.body);
+  const user = await store.findUserById(req.userId!);
+  if (!user || !(await bcrypt.compare(oldPassword, user.passwordHash)))
+    return res.status(401).json({ error: "Mot de passe actuel incorrect" });
+  await store.updatePassword(user.id, await bcrypt.hash(newPassword, 10));
+  res.json({ ok: true, message: "Mot de passe mis à jour avec succès" });
+}));
+
 /** Supprime le compte et tout ce qui en dépend (voir store.deleteUser). Exige le mot de passe
     en plus du jeton de session : une session ouverte oubliée sur un appareil ne doit pas
     suffire à elle seule à détruire le compte. Irréversible, pas de délai de grâce pour l'instant. */

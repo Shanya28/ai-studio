@@ -78,3 +78,22 @@ test("espace admin : réservé aux adresses listées dans ADMIN_EMAILS", async (
   const anon = await call("/admin/paiements");
   assert.equal(anon.status, 401);
 });
+
+test("changement de mot de passe connecté : mauvais mot de passe refusé, bon mot de passe met à jour et permet de se reconnecter", async (t) => {
+  await start(); t.after(stop);
+  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "changement@example.com", password: "motdepasse1" }) });
+  const auth = { Authorization: `Bearer ${reg.body.token}` };
+
+  const wrong = await call("/auth/me/password", { method: "PUT", headers: auth, body: JSON.stringify({ oldPassword: "mauvais", newPassword: "nouveaumotdepasse" }) });
+  assert.equal(wrong.status, 401);
+
+  const tooShort = await call("/auth/me/password", { method: "PUT", headers: auth, body: JSON.stringify({ oldPassword: "motdepasse1", newPassword: "court" }) });
+  assert.equal(tooShort.status, 400);
+
+  const ok = await call("/auth/me/password", { method: "PUT", headers: auth, body: JSON.stringify({ oldPassword: "motdepasse1", newPassword: "nouveaumotdepasse" }) });
+  assert.equal(ok.status, 200);
+
+  // Reconnexion avec le nouveau mot de passe
+  const loginOk = await call("/auth/login", { method: "POST", body: JSON.stringify({ email: "changement@example.com", password: "nouveaumotdepasse" }) });
+  assert.equal(loginOk.status, 200);
+});

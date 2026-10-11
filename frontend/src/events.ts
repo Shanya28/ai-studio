@@ -1,5 +1,5 @@
 import { api, ApiError, setAuthToken } from "./lib/api";
-import type { GuestStatus, PaletteKey, Project } from "./types";
+import type { GuestStatus, PaletteKey, Project, ProfileTab, StudioId } from "./types";
 import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, type PhotoField } from "./lib/photo";
 import { readPhotoFile } from "./lib/photoInput";
@@ -172,13 +172,195 @@ document.addEventListener("click", async e => {
     inp.type = inp.type === "password" ? "text" : "password";
     return;
   }
-  if (el("#pf-save")) {
-    const name = ($("#pf-name") as HTMLInputElement).value.trim() || "Shanya"; state.draft.host = name;
+  // Onglets & Préférences Profil
+  if ((n = el("[data-profile-tab]"))) {
+    state.profileTab = n.dataset.profileTab as ProfileTab;
+    return renderFn();
+  }
+  if ((n = el("[data-set-avatar]"))) {
+    state.draft.avatarIcon = n.dataset.setAvatar!;
+    return renderFn();
+  }
+  if ((n = el("[data-set-ai-tone]"))) {
+    state.draft.aiTone = n.dataset.setAiTone!;
+    return renderFn();
+  }
+  if ((n = el("[data-set-fav-studio]"))) {
+    const sId = n.dataset.setFavStudio as StudioId;
+    state.draft.favoriteStudio = state.draft.favoriteStudio === sId ? null : sId;
+    return renderFn();
+  }
+  if ((n = el("[data-set-beauty-skin]"))) {
+    state.draft.beautySkin = n.dataset.setBeautySkin!;
+    return renderFn();
+  }
+  if ((n = el("[data-set-beauty-hair]"))) {
+    state.draft.beautyHair = n.dataset.setBeautyHair!;
+    return renderFn();
+  }
+  if ((n = el("[data-set-momo-provider]"))) {
+    state.draft.momoProvider = n.dataset.setMomoProvider!;
+    return renderFn();
+  }
+
+  // Sauvegarde Identité & Contact
+  if (el("#pf-save-identite") || el("#pf-save")) {
+    const name = ($("#pf-name") as HTMLInputElement)?.value.trim() || state.draft.host || "Shanya";
+    const brand = ($("#pf-brand") as HTMLInputElement)?.value.trim() || "";
+    const phone = ($("#pf-phone") as HTMLInputElement)?.value.trim() || "";
+    const city = ($("#pf-city") as HTMLInputElement)?.value.trim() || "";
+
+    state.draft.host = name;
+    state.draft.brandName = brand;
+    state.draft.contactPhone = phone || null;
+    state.draft.city = city;
+
     try {
-      await api("/auth/me/prefs", { method: "PUT", body: { host: name, palette: state.draft.palette, vibe: state.draft.vibe, styleDNA: state.draft.styleDNA, budget: state.draft.budget, guests: state.draft.guests } });
-      if (state.user) state.user.name = name;
-      toast("Préférences enregistrées");
+      const current = (state.user?.prefs ?? {}) as Record<string, any>;
+      const merged = {
+        ...current,
+        host: name,
+        brandName: brand,
+        contactPhone: phone || null,
+        city,
+        avatarIcon: state.draft.avatarIcon || "initials",
+        palette: state.draft.palette,
+        vibe: state.draft.vibe,
+        styleDNA: state.draft.styleDNA,
+        budget: state.draft.budget,
+        guests: state.draft.guests,
+      };
+      await api("/auth/me/prefs", { method: "PUT", body: merged });
+      if (state.user) {
+        state.user.prefs = merged;
+        state.user.name = name;
+      }
+      toast("Identité enregistrée");
     } catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
+
+  // Sauvegarde ADN Créatif & IA
+  if (el("#pf-save-dna")) {
+    try {
+      const current = (state.user?.prefs ?? {}) as Record<string, any>;
+      const merged = {
+        ...current,
+        palette: state.draft.palette,
+        vibe: state.draft.vibe,
+        styleDNA: state.draft.styleDNA,
+        aiTone: state.draft.aiTone || "chaleureux",
+        beautySkin: state.draft.beautySkin || "Normale",
+        beautyHair: state.draft.beautyHair || "Crépus 4C",
+        favoriteStudio: state.draft.favoriteStudio || null,
+      };
+      await api("/auth/me/prefs", { method: "PUT", body: merged });
+      if (state.user) state.user.prefs = merged;
+      toast("ADN Créatif enregistré");
+    } catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
+
+  // Sauvegarde Préférences & MoMo
+  if (el("#pf-save-prefs")) {
+    const curInp = ($("#pf-currency") as HTMLSelectElement)?.value || state.draft.currency || "FCFA";
+    const momoNum = ($("#pf-momo-number") as HTMLInputElement)?.value.trim() || "";
+    const budgetInp = parseInt(($("#pf-budget") as HTMLInputElement)?.value || "", 10);
+    const guestsInp = parseInt(($("#pf-guests") as HTMLInputElement)?.value || "", 10);
+
+    state.draft.currency = curInp;
+    state.draft.momoNumber = momoNum;
+    if (!isNaN(budgetInp) && budgetInp > 0) state.draft.budget = budgetInp;
+    if (!isNaN(guestsInp) && guestsInp > 0) state.draft.guests = guestsInp;
+
+    try {
+      const current = (state.user?.prefs ?? {}) as Record<string, any>;
+      const merged = {
+        ...current,
+        currency: state.draft.currency,
+        momoNumber: state.draft.momoNumber,
+        momoProvider: state.draft.momoProvider || "mtn",
+        budget: state.draft.budget,
+        guests: state.draft.guests,
+      };
+      await api("/auth/me/prefs", { method: "PUT", body: merged });
+      if (state.user) state.user.prefs = merged;
+      toast("Préférences financières enregistrées");
+    } catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
+
+  // Changement de mot de passe
+  if (el("#pf-change-pwd-btn")) {
+    const oldPwd = ($("#pf-old-pwd") as HTMLInputElement)?.value || "";
+    const newPwd = ($("#pf-new-pwd") as HTMLInputElement)?.value || "";
+    const confirmPwd = ($("#pf-confirm-pwd") as HTMLInputElement)?.value || "";
+
+    if (!oldPwd) {
+      state.changePasswordState = { oldPassword: "", newPassword: "", confirmPassword: "", busy: false, error: "Veuillez saisir votre mot de passe actuel.", success: null };
+      return renderFn();
+    }
+    if (newPwd.length < 8) {
+      state.changePasswordState = { oldPassword: "", newPassword: "", confirmPassword: "", busy: false, error: "Le nouveau mot de passe doit comporter au moins 8 caractères.", success: null };
+      return renderFn();
+    }
+    if (newPwd !== confirmPwd) {
+      state.changePasswordState = { oldPassword: "", newPassword: "", confirmPassword: "", busy: false, error: "Les deux nouveaux mots de passe ne correspondent pas.", success: null };
+      return renderFn();
+    }
+
+    state.changePasswordState = { oldPassword: oldPwd, newPassword: newPwd, confirmPassword: confirmPwd, busy: true, error: null, success: null };
+    renderFn();
+
+    try {
+      await api("/auth/me/password", { method: "PUT", body: { oldPassword: oldPwd, newPassword: newPwd } });
+      state.changePasswordState = { oldPassword: "", newPassword: "", confirmPassword: "", busy: false, error: null, success: "Mot de passe mis à jour avec succès." };
+      toast("Mot de passe mis à jour");
+    } catch (err: any) {
+      state.changePasswordState = { oldPassword: "", newPassword: "", confirmPassword: "", busy: false, error: err.message || "Erreur de mise à jour", success: null };
+    }
+    return renderFn();
+  }
+
+  // Export complet des données
+  if (el("#pf-export-data")) {
+    const exportPayload = {
+      exportedAt: new Date().toISOString(),
+      user: {
+        id: state.user?.id,
+        email: state.user?.email,
+        name: state.user?.name,
+      },
+      preferences: state.user?.prefs ?? {},
+      draftSettings: {
+        host: state.draft.host,
+        brandName: state.draft.brandName,
+        contactPhone: state.draft.contactPhone,
+        city: state.draft.city,
+        currency: state.draft.currency,
+        palette: state.draft.palette,
+        vibe: state.draft.vibe,
+        styleDNA: state.draft.styleDNA,
+        aiTone: state.draft.aiTone,
+        beautySkin: state.draft.beautySkin,
+        beautyHair: state.draft.beautyHair,
+        favoriteStudio: state.draft.favoriteStudio,
+        momoProvider: state.draft.momoProvider,
+        momoNumber: state.draft.momoNumber,
+      },
+      projectsCount: state.projects.length,
+      projects: state.projects,
+    };
+    const jsonBlob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
+    const dlUrl = URL.createObjectURL(jsonBlob);
+    const dlAnchor = document.createElement("a");
+    dlAnchor.href = dlUrl;
+    dlAnchor.download = `ai-studio-sauvegarde-${new Date().toISOString().split("T")[0]}.json`;
+    document.body.appendChild(dlAnchor);
+    dlAnchor.click();
+    dlAnchor.remove();
+    URL.revokeObjectURL(dlUrl);
+    toast("Sauvegarde complète téléchargée");
     return;
   }
   if ((n = el("[data-fx]"))) { return runFx(p, n.dataset.fx!); }

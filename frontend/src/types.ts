@@ -142,6 +142,17 @@ export interface DraftState {
   vibe: string;
   host: string;
   styleDNA: string | null;
+  brandName?: string;
+  contactPhone?: string | null;
+  city?: string;
+  currency?: string;
+  aiTone?: string;
+  beautySkin?: string;
+  beautyHair?: string;
+  favoriteStudio?: StudioId | null;
+  momoProvider?: string;
+  momoNumber?: string;
+  avatarIcon?: string;
   /** Réponses explicites de l'onboarding Beauty, miroir des champs du même nom sur Project
       côté backend (backend/src/ai/orchestrator.ts). null = "je ne sais pas" ou "tu décides
       pour moi" (distingués par beautyDelegated), jamais un troisième état dupliqué. */
@@ -373,6 +384,23 @@ export interface AppState {
   /** Modal Générateur de Devis & Facture Pro */
   quoteModalOpen?: boolean;
   quoteModalProject?: Project | null;
+
+  /** Onglet actif de la page profil */
+  profileTab?: ProfileTab;
+
+  /** Formulaire de changement de mot de passe connecté */
+  changePasswordState?: ChangePasswordState;
+}
+
+export type ProfileTab = "identite" | "dna" | "preferences" | "securite";
+
+export interface ChangePasswordState {
+  oldPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+  busy: boolean;
+  error: string | null;
+  success: string | null;
 }
 
 export interface ResetPasswordState {

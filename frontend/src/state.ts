@@ -38,6 +38,15 @@ export const state: AppState = {
   themeModalOpen: false,
   quoteModalOpen: false,
   quoteModalProject: null,
+  profileTab: "identite",
+  changePasswordState: {
+    oldPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+    busy: false,
+    error: null,
+    success: null,
+  },
 };
 
 export const $ = (s: string): HTMLElement | null => document.querySelector(s);
@@ -48,8 +57,12 @@ export const cur = (): Project | undefined => state.projects.find(x => x.id === 
 export function resetDraft(): void {
   const prefs = (state.user?.prefs ?? {}) as Record<string, any>;
   state.draft = {
-    studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000,
+    studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: prefs.guests ?? 15, budget: prefs.budget ?? 150000,
     palette: prefs.palette ?? "rose-or", vibe: prefs.vibe ?? "Élégant", host: prefs.host ?? state.user?.name ?? "Shanya", styleDNA: prefs.styleDNA ?? null,
+    brandName: prefs.brandName ?? "", contactPhone: prefs.contactPhone ?? null, city: prefs.city ?? "Cotonou", currency: prefs.currency ?? "FCFA",
+    aiTone: prefs.aiTone ?? "chaleureux", beautySkin: prefs.beautySkin ?? "Normale", beautyHair: prefs.beautyHair ?? "Crépus 4C",
+    favoriteStudio: prefs.favoriteStudio ?? null, momoProvider: prefs.momoProvider ?? "mtn", momoNumber: prefs.momoNumber ?? "",
+    avatarIcon: prefs.avatarIcon ?? "sparkle",
     peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
     onglesForme: null, onglesEnvie: "", onglesPhoto: null,
     beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],
