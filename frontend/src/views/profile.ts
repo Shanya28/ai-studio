@@ -453,6 +453,7 @@ export function Profile(): string {
       <!-- Support & Légal -->
       <div class="card">
         <h3>Assistance & Confidentialité</h3>
+        <div class="kv"><span>Centre d'aide & FAQ</span><button class="btn ghost sm" data-go="aide">Consulter les guides</button></div>
         ${whatsappUrl() ? `<div class="kv"><span>Assistance en direct</span><a href="${whatsappUrl("Bonjour, j'ai besoin d'aide sur AI Studio for Girls.")}" target="_blank" rel="noopener" class="btn ghost sm" style="text-decoration:none">Support WhatsApp</a></div>` : ""}
         <div class="kv"><span>Mentions légales</span><span style="display:flex;gap:12px;font-size:13.5px"><a href="#/cgu" data-go="cgu">CGU</a> · <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a></span></div>
         <div class="kv"><span>Session active</span><button class="btn ghost sm" data-act="logout">Se déconnecter</button></div>

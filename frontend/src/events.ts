@@ -113,6 +113,20 @@ document.addEventListener("click", async e => {
     state.inspirationsFilter = n.dataset.inspFilter!;
     return renderFn();
   }
+  if ((n = el("[data-help-cat]"))) {
+    state.helpCategory = n.dataset.helpCat!;
+    return renderFn();
+  }
+  if ((n = el("[data-faq-toggle]"))) {
+    const fid = n.dataset.faqToggle!;
+    state.openFaqId = state.openFaqId === fid ? null : fid;
+    return renderFn();
+  }
+  if (target.id === "help-clear-search" || target.id === "help-reset-all") {
+    state.helpSearch = "";
+    state.helpCategory = "all";
+    return renderFn();
+  }
   if ((n = el("[data-use-template]"))) {
     state.draft.text = n.dataset.useTemplate!;
     go("create");
@@ -1249,6 +1263,29 @@ document.addEventListener("input", e => {
     if (netEl) {
       netEl.textContent = (net >= 0 ? "+" : "") + fcfa(net);
       netEl.style.color = net >= 0 ? "var(--vert, #2e7d32)" : "#d32f2f";
+    }
+    return;
+  }
+  if ((target as HTMLElement).id === "help-search") {
+    const val = (target as HTMLInputElement).value.toLowerCase().trim();
+    state.helpSearch = (target as HTMLInputElement).value;
+    const items = document.querySelectorAll<HTMLElement>(".faq-item");
+    let matchCount = 0;
+    items.forEach(item => {
+      const text = (item.dataset.searchContent || item.textContent || "").toLowerCase();
+      const matches = !val || text.includes(val);
+      item.style.display = matches ? "" : "none";
+      if (matches) matchCount++;
+    });
+    const guides = document.querySelectorAll<HTMLElement>(".help-guide-card");
+    guides.forEach(g => {
+      const text = (g.dataset.searchContent || g.textContent || "").toLowerCase();
+      const matches = !val || text.includes(val);
+      g.style.display = matches ? "" : "none";
+    });
+    const countEl = document.getElementById("help-results-count");
+    if (countEl) {
+      countEl.textContent = val ? `${matchCount} réponse(s) trouvée(s)` : "";
     }
     return;
   }

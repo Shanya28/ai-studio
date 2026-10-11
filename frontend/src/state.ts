@@ -47,6 +47,9 @@ export const state: AppState = {
     error: null,
     success: null,
   },
+  helpSearch: "",
+  helpCategory: "all",
+  openFaqId: null,
 };
 
 export const $ = (s: string): HTMLElement | null => document.querySelector(s);

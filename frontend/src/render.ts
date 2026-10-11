@@ -23,6 +23,7 @@ import { ResetPassword } from "./views/reset-password";
 import { AdminPayments } from "./views/admin-payments";
 import { Inspirations } from "./views/inspirations";
 import { Referral } from "./views/referral";
+import { Help } from "./views/help";
 import { ShareModal } from "./lib/shareHub";
 import { PwaIosModal } from "./lib/pwa";
 import { ThemePickerModal } from "./lib/theme";
@@ -38,13 +39,14 @@ export function render(): void {
     v === "landing" ? Landing() : v === "auth" ? Auth() : v === "dashboard" ? Dashboard() : v === "create" ? Create() :
       v === "generating" ? Generating() : v === "projects" ? Projects() : v === "assets" ? Assets() :
         v === "inspirations" ? Inspirations(state.inspirationsFilter) : v === "referral" ? Referral() :
-          v === "profile" ? Profile() : v === "public" ? Public() : v === "invite" ? Invite() :
-            v === "pricing" ? Pricing() : v === "checkout" ? Checkout() :
-              v === "checkout-success" ? CheckoutSuccess() : v === "checkout-failure" ? CheckoutFailure() :
-                v === "subscription" ? Subscription() :
-                  v === "cgu" ? Terms() : v === "confidentialite" ? Privacy() : v === "cookies" ? Cookies() : v === "remboursement" ? Refund() :
-                    v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? AdminPayments() :
-                      v === "project" ? Project() : NotFound();
+          v === "aide" ? Help() :
+            v === "profile" ? Profile() : v === "public" ? Public() : v === "invite" ? Invite() :
+              v === "pricing" ? Pricing() : v === "checkout" ? Checkout() :
+                v === "checkout-success" ? CheckoutSuccess() : v === "checkout-failure" ? CheckoutFailure() :
+                  v === "subscription" ? Subscription() :
+                    v === "cgu" ? Terms() : v === "confidentialite" ? Privacy() : v === "cookies" ? Cookies() : v === "remboursement" ? Refund() :
+                      v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? AdminPayments() :
+                        v === "project" ? Project() : NotFound();
 
   const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.themeModalOpen ? ThemePickerModal() : ""}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}`;
   root().innerHTML = `${mainHtml}${overlays}`;
