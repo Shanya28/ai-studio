@@ -113,19 +113,23 @@ export function Landing(): string {
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px">
         <div style="background:#fff;padding:12px 14px;border-radius:12px;border:1px solid var(--trait)">
           <b style="font-size:13px;color:var(--bois-fonce);display:block;margin-bottom:3px">L'Or de tes finances</b>
-          <span style="font-size:12px;color:var(--gris);line-height:1.4;display:block">Faire fructifier tes revenus et sécuriser ton indépendance (Money Studio).</span>
+          <span style="font-size:12px;color:var(--gris);line-height:1.4;display:block">Faire fructifier tes revenus, gérer ton budget 50/30/20 et sécuriser ton épargne (Money Studio).</span>
+        </div>
+        <div style="background:#fff;padding:12px 14px;border-radius:12px;border:1px solid var(--trait)">
+          <b style="font-size:13px;color:var(--bois-fonce);display:block;margin-bottom:3px">L'Or de ton ambition</b>
+          <span style="font-size:12px;color:var(--gris);line-height:1.4;display:block">Façonner ton CV, préparer tes entretiens d'embauche et propulser ton parcours professionnel (Carrière Studio).</span>
+        </div>
+        <div style="background:#fff;padding:12px 14px;border-radius:12px;border:1px solid var(--trait)">
+          <b style="font-size:13px;color:var(--bois-fonce);display:block;margin-bottom:3px">L'Or de ton identité</b>
+          <span style="font-size:12px;color:var(--gris);line-height:1.4;display:block">Bâtir une marque remarquable, son logo, son packaging et son catalogue produits (Brand Studio).</span>
         </div>
         <div style="background:#fff;padding:12px 14px;border-radius:12px;border:1px solid var(--trait)">
           <b style="font-size:13px;color:var(--bois-fonce);display:block;margin-bottom:3px">L'Or de tes célébrations</b>
           <span style="font-size:12px;color:var(--gris);line-height:1.4;display:block">Graver tes plus beaux moments (mariages, dots, fêtes) comme des joyaux (Event Studio).</span>
         </div>
         <div style="background:#fff;padding:12px 14px;border-radius:12px;border:1px solid var(--trait)">
-          <b style="font-size:13px;color:var(--bois-fonce);display:block;margin-bottom:3px">L'Or de ton rayonnement</b>
-          <span style="font-size:12px;color:var(--gris);line-height:1.4;display:block">Façonner une marque forte et propulser ta carrière avec excellence (Brand & Carrière).</span>
-        </div>
-        <div style="background:#fff;padding:12px 14px;border-radius:12px;border:1px solid var(--trait)">
           <b style="font-size:13px;color:var(--bois-fonce);display:block;margin-bottom:3px">L'Or de ton éclat</b>
-          <span style="font-size:12px;color:var(--gris);line-height:1.4;display:block">Révéler ta beauté brute et soigner ton corps avec préciosité (Beauty Studio).</span>
+          <span style="font-size:12px;color:var(--gris);line-height:1.4;display:block">Révéler ta beauté brute, soigner ta peau et sublimer tes cheveux afro (Beauty Studio).</span>
         </div>
       </div>
       <p style="font-size:12.5px;color:var(--gris);margin:0;font-style:italic">

@@ -461,7 +461,7 @@ export function Profile(): string {
           <h3 style="margin:0;font-family:Fraunces,serif">Wura - L'Histoire de notre Maison</h3>
         </div>
         <p style="font-size:13.5px;color:var(--texte);line-height:1.6;margin:0 0 12px">
-          <strong>Wùrà</strong> signifie <strong>« Or »</strong> en langue Yoruba. Dans notre vision, ce que tu conçois ici (tes finances, ton événement de rêve, ta marque ou tes rituels de beauté) est d'une valeur inestimable, comme l'or pur façonné avec patience et excellence.
+          <strong>Wùrà</strong> signifie <strong>« Or »</strong> en langue Yoruba. Dans notre vision, ce que tu conçois ici dans nos 5 studios (tes finances, ta carrière, ta marque, tes célébrations ou tes rituels de beauté) est d'une valeur inestimable, comme l'or pur façonné avec patience et excellence.
         </p>
         <button class="btn ghost sm" data-go="aide" style="font-size:12px">Découvrir le manifeste complet dans l'Aide</button>
       </div>

@@ -25,8 +25,9 @@ export const FAQ_ITEMS: FaqItem[] = [
       <p>Nous avons choisi ce nom car chaque projet façonné ici a une valeur inestimable :</p>
       <ul>
         <li><strong>Money Studio :</strong> Gérer ses finances, faire fructifier son argent et bâtir son indépendance. C'est l'or entre tes mains.</li>
+        <li><strong>Carrière Studio :</strong> Structurer son CV, réussir ses simulations d'entretiens et propulser son ambition professionnelle.</li>
+        <li><strong>Brand Studio :</strong> Bâtir son univers de marque, son identité visuelle et son catalogue commercial.</li>
         <li><strong>Event & Cérémonies :</strong> Honorer les moments précieux de la vie (mariages, dots, fêtes) gravés pour toujours.</li>
-        <li><strong>Brand & Carrière :</strong> Affirmer sa marque avec distinction et faire rayonner son talent avec excellence.</li>
         <li><strong>Beauty Studio :</strong> Célébrer son corps, révéler son éclat naturel et se chérir comme un joyau rare.</li>
       </ul>
       <p>Wura est ton atelier d'artisanat moderne : un lieu où chaque femme donne vie à ce qu'elle a de plus cher.</p>
