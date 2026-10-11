@@ -177,7 +177,12 @@ function shell(steps: string[], index: number, body: string): string {
       <div class="kit-tiles">${modules.map(([, l]) => `<div class="kit-tile"><small>${esc(l)}</small></div>`).join("")}</div>
       <p class="kit-note">Conçu sur-mesure, harmonieux et entièrement personnalisable.</p>
     </div>`;
-  return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
+  return `<div class="shell">${Side("create")}<main class="main">
+    <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      Retour à l'accueil
+    </button>
+    <div class="wizard">
     ${progressBar(steps, index)}
     ${body}
     ${kit}

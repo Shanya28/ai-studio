@@ -1586,3 +1586,19 @@ html.theme-dark .board-note {
 .faq-answer-body li {
   margin-bottom: 6px;
 }
+
+/* Boutons de retour et suppression de projet */
+.back-nav-btn {
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.back-nav-btn:hover {
+  border-color: var(--bois);
+  background: var(--fond-carte-subtil);
+  transform: translateX(-2px);
+}
+.btn-del-proj:hover {
+  color: #C0392B !important;
+  background: rgba(192, 57, 43, 0.08) !important;
+  border-color: rgba(192, 57, 43, 0.3) !important;
+}
+

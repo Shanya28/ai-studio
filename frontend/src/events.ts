@@ -4,7 +4,7 @@ import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, type PhotoField } from "./lib/photo";
 import { readPhotoFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
-import { state, $, cur, go, esc, toast, zonesOf, replaceProject, renderFn, loadBillingState, loadAdminPending, resetDraft } from "./state";
+import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, resetDraft } from "./state";
 import { runFx } from "./fx";
 import { submitAuth, submitForgotPassword } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
@@ -586,13 +586,51 @@ document.addEventListener("click", async e => {
       return;
     }
     if (a === "invite-collaborator") {
-      if (p) {
-        const url = `${location.origin}${location.pathname}#/project/${p.id}/apercu`;
-        const text = `Coucou ! Viens collaborer avec moi sur notre projet « ${p.title} » sur AI Studio for Girls : ${url}`;
+      const pr = state.shareModalProject || p || (state.current ? cur() : state.projects[0]);
+      if (pr) {
+        const url = `${location.origin}${location.pathname}#/project/${pr.id}/apercu`;
+        const text = `Coucou ! Viens collaborer avec moi sur notre projet « ${pr.title} » sur AI Studio for Girls :\n${url}`;
         if (navigator.clipboard) {
-          await navigator.clipboard.writeText(text);
-          toast("Lien de collaboration copié. Envoie-le à ton amie sur WhatsApp.");
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {}
         }
+        if ((navigator as any).share) {
+          try {
+            await (navigator as any).share({ title: `Collaboration : ${pr.title}`, text, url });
+            return;
+          } catch {}
+        }
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+        toast("Lien de collaboration prêt ! Partage-le sur WhatsApp.");
+      } else {
+        toast("Choisis ou crée un projet d'abord pour inviter une collaboratrice.");
+      }
+      return;
+    }
+    if (a === "delete-project") {
+      const projId = n.dataset.projId;
+      const projTitle = n.dataset.projTitle || "ce projet";
+      if (!projId) return;
+      if (!confirm(`Es-tu sûre de vouloir supprimer « ${projTitle} » ? Cette action est irréversible.`)) return;
+      const ok = await removeProject(projId);
+      if (ok) toast("Projet supprimé définitivement.");
+      return;
+    }
+    if (a === "delete-current-project") {
+      const pr = cur();
+      if (!pr) return;
+      if (!confirm(`Es-tu sûre de vouloir supprimer définitivement le projet « ${pr.title} » ? Cette action est irréversible.`)) return;
+      const ok = await removeProject(pr.id);
+      if (ok) toast("Projet supprimé définitivement.");
+      return;
+    }
+    if (a === "go-back") {
+      const fallback = n.dataset.backTo || "dashboard";
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        go(fallback);
       }
       return;
     }
@@ -615,7 +653,7 @@ document.addEventListener("click", async e => {
     if (a === "share-ref-wa") {
       const refCode = (state.user?.name || "studio").toLowerCase().replace(/[^a-z0-9]/g, "");
       const refLink = `${location.origin}/?ref=${encodeURIComponent(refCode)}`;
-      const waMsg = `Coucou ! J'utilise AI Studio for Girls pour monter mes projets (événements, marque, budget et soins). C'est pratique et rapide !\n\nRejoins l'atelier avec mon lien d'invitation : ${refLink}`;
+      const waMsg = `Coucou ! Rejoins-moi sur AI Studio for Girls pour monter tes projets (événements, marque, budget et soins). C'est pratique et rapide !\n\nDès que tu crées ton premier projet, on débloque 1 mois offert sur l'option payante Créatrice !\n\nMon lien d'invitation : ${refLink}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, "_blank");
       return;
     }

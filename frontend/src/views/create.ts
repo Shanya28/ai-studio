@@ -88,7 +88,12 @@ function ceremonyPriceNote(): string {
 /* ---------- ONBOARDING ---------- */
 export function Create(): string {
   const d = state.draft;
-  if (!d.studio) return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
+  if (!d.studio) return `<div class="shell">${Side("create")}<main class="main">
+    <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      Retour à l'accueil
+    </button>
+    <div class="wizard">
     ${wizProgress(1)}
     <h1 class="hi">Dans quel studio ?</h1><p class="sub">Quatre ateliers d'artisanat et de gestion : pose tes envies, ton dossier complet prend vie.</p>
     <div class="studios-grid" style="margin-top:24px">${STUDIOS.map(x => `
@@ -102,7 +107,12 @@ export function Create(): string {
   const kit = tech ? techModulesFor(d.type) : money ? moneyModulesFor(d.type) : d.studio === "event" ? eventModulesFor(d.type) : GEN_MODULES[d.studio];
   const typeButton = (t: { id: string; label: string; hint: string }) => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
       <b>${t.label}</b><small>${t.hint}</small></button>`;
-  return `<div class="shell">${Side("create")}<main class="main"><div class="wizard">
+  return `<div class="shell">${Side("create")}<main class="main">
+    <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      Retour à l'accueil
+    </button>
+    <div class="wizard">
     ${wizProgress(2)}
     <button class="chip" data-act="back-studio" style="margin-bottom:16px">‹ Changer de studio</button>
     <h1 class="hi">${C.h}</h1><p class="sub">${C.p}</p>

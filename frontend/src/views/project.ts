@@ -211,7 +211,7 @@ export function Project(): string {
         : [p.modules.profile?.style || p.vibe,
           p.beautyFocus.includes("peau") ? `Peau ${(p.modules.profile?.peau || "").toLowerCase()}` : p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(", "),
           fcfa(p.budget)];
-  if (p.access?.reason === "launch_free") meta.push("✦ Offert (Lancement)");
+  if (p.access?.reason === "launch_free") meta.push("Offert (Lancement)");
   const sugg = p.studio === "money" ? ["Ajuste l'épargne à 25%", "Calcule avec un loyer plus bas", "Propose d'autres leviers de rentabilité"]
     : p.studio === "brand" ? ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"]
     : p.studio === "beauty" ? ["Routine plus courte", "Look plus naturel", "Budget 15 000 FCFA"]
@@ -220,6 +220,10 @@ export function Project(): string {
       : ["Je n'ai que 100 000 FCFA", "Ajoute 5 invitées", "Passe la palette en sauge"];
   const { desc } = heroSummary(p);
   return `<div class="shell">${Side("projects")}<main class="main">
+    <button class="btn ghost sm back-nav-btn" data-go="projects" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      Retour à mes projets
+    </button>
     <div class="p-head"><div><p class="p-eyebrow">Atelier de Création</p><div class="crumb">${S.name} · Mes projets</div>
       <h1 class="p-title">${esc(p.title)}</h1>
       ${desc ? `<p class="p-desc">${esc(desc)}</p>` : ""}
@@ -232,7 +236,8 @@ export function Project(): string {
              <button class="btn ghost sm" data-act="export-pdf" title="Télécharger ou imprimer la fiche PDF officielle">PDF</button>
              <button class="btn ghost sm" data-act="open-quote-modal" title="Établir un devis proforma ou un reçu MoMo officiel">Devis / Reçu</button>
              <button class="btn ghost sm" data-act="export-story-916" title="Générer un visuel Story format 9:16">Statut 9:16</button>
-             <button class="btn ghost sm" data-act="duplicate-project" title="Dupliquer ce projet pour tester une variante">Dupliquer</button>`}
+             <button class="btn ghost sm" data-act="duplicate-project" title="Dupliquer ce projet pour tester une variante">Dupliquer</button>
+             <button class="btn ghost sm" data-act="delete-current-project" title="Supprimer ce projet définitivement" style="color:#A6555E;border-color:rgba(166,85,94,0.3)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-right:4px;vertical-align:-2px"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>Supprimer</button>`}
         <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Ajuster un élément"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-right:4px;vertical-align:-2px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Ajuster</button></div></div>
     ${Cover(p)}
     ${state.askOpen ? `<div class="ask"><span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Ajuster :</span>

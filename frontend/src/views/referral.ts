@@ -6,24 +6,59 @@ export function Referral(): string {
   const origin = window.location.origin;
   const refCode = (state.user?.name || "studio").toLowerCase().replace(/[^a-z0-9]/g, "");
   const refLink = `${origin}/?ref=${encodeURIComponent(refCode)}`;
-  const waMsg = `Coucou ! J'utilise AI Studio for Girls pour monter mes projets (événements, marque, budget et soins). C'est pratique et rapide.\n\nRejoins l'atelier avec mon lien d'invitation : ${refLink}`;
+  const waMsg = `Coucou ! Rejoins-moi sur AI Studio for Girls pour monter tes projets (événements, marque, budget et soins). C'est pratique et rapide !\n\nDès que tu crées ton premier projet, on débloque 1 mois offert sur l'option payante Créatrice !\n\nMon lien d'invitation : ${refLink}`;
+
+  const userPrefs = (state.user?.prefs ?? {}) as Record<string, any>;
+  const verifiedCount = typeof userPrefs.referralsCount === "number" ? userPrefs.referralsCount : 0;
+  const targetCount = 5;
+  const pct = Math.min(100, Math.round((verifiedCount / targetCount) * 100));
 
   return `<div class="shell">${Side("referral")}<main class="main">
+    <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      Retour à l'accueil
+    </button>
+
     <div class="topline">
       <div>
         <h1 class="hi">Parrainage & Collaboration</h1>
-        <p class="sub">Invite tes amies et tes associées à créer avec toi sur AI Studio for Girls.</p>
+        <p class="sub">Invite tes amies et tes collaboratrices à créer avec toi sur AI Studio for Girls.</p>
       </div>
     </div>
 
     <div class="grid2" style="margin-top:24px;gap:24px">
       <!-- CARTE PARRAINAGE -->
       <div class="card" style="padding:26px;border-radius:18px;background:var(--fond-carte);border:1.5px solid var(--rose)">
-        <span class="pill" style="font-size:11px;background:var(--rose);color:#fff">Offre Parrainage</span>
-        <h2 style="font-size:24px;margin:12px 0 8px;font-family:Fraunces,serif;color:var(--bois-fonce)">Gagne 1 mois d'accès Créatrice</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="pill" style="font-size:11px;background:var(--rose);color:#fff">Offre Parrainage 5 Amies</span>
+          <span class="pill" style="font-size:11px;background:var(--fond-carte-subtil);color:var(--bois-fonce);border:1px solid var(--trait)">1 Mois Offert</span>
+        </div>
+        <h2 style="font-size:24px;margin:12px 0 8px;font-family:Fraunces,serif;color:var(--bois-fonce)">1 mois de l'option payante Créatrice offert</h2>
         <p style="font-size:14.5px;color:var(--gris);line-height:1.5;margin-bottom:18px">
-          Partage ton lien exclusif avec 2 amies. Dès qu'elles créent leur premier studio, vous recevez toutes les deux 1 mois d'abonnement offert pour des projets illimités !
+          Partage ton lien personnel. Si <strong>5 amies</strong> s'inscrivent et créent un projet dans au moins un studio (Event, Brand, Beauty, Money ou Carrière), tu débloques automatiquement <strong>1 mois de l'option payante Créatrice</strong> pour profiter de projets et d'exports illimités !
         </p>
+
+        <!-- JAUGE DE PROGRESSION DES 5 AMIES -->
+        <div style="margin:20px 0;padding:16px;background:var(--fond-carte-subtil);border-radius:14px;border:1px solid var(--trait)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Progression de ton parrainage</span>
+            <span style="font-size:12.5px;font-weight:600;color:var(--encre)">${verifiedCount} / ${targetCount} amies validées</span>
+          </div>
+          <div class="bar" style="margin-bottom:12px;height:8px;background:var(--trait);border-radius:999px;overflow:hidden">
+            <i style="width:${pct}%;display:block;height:100%;background:var(--rose);transition:width .3s"></i>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center">
+            ${[1, 2, 3, 4, 5].map(step => {
+              const done = verifiedCount >= step;
+              return `
+                <div style="padding:8px 4px;border-radius:8px;background:${done ? "var(--fond-carte)" : "transparent"};border:1px solid ${done ? "var(--bois)" : "var(--trait)"}">
+                  <span style="display:block;font-size:11px;font-weight:600;color:${done ? "var(--bois-fonce)" : "var(--gris)"}">Amie ${step}</span>
+                  <small style="font-size:10px;color:${done ? "#2E7D32" : "var(--gris)"}">${done ? "Validée" : "En attente"}</small>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
 
         <div style="background:var(--fond-carte-subtil);border:1px dashed var(--rose);padding:14px;border-radius:12px;margin-bottom:18px">
           <span class="note" style="display:block;margin-bottom:6px">Ton lien d'invitation personnel :</span>

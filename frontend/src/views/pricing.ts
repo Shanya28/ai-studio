@@ -56,8 +56,10 @@ export function Pricing(): string {
   const period = state.checkout.period || "monthly";
   return `
   <div class="nav"><a href="#" class="logo" data-go="landing"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="34" height="34"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></a>
-    <nav class="nav-links"><a href="#" data-go="landing">Accueil</a></nav>
-    <button class="btn sm" data-go="dashboard">Ouvrir mon studio</button></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="display:inline-flex;align-items:center;gap:6px;font-size:13px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>Retour</button>
+      <button class="btn sm" data-go="dashboard">Ouvrir mon studio</button>
+    </div></div>
   <section class="studios-sec">
     <div class="sec-h" style="display:block;text-align:center">
       <h2 style="font-size:clamp(30px,4vw,44px)">Tu paies le projet, pas l'appli.</h2>

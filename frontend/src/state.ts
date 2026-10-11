@@ -266,6 +266,22 @@ export function replaceProject(project: Project): Project {
 export async function refreshProject(id: string): Promise<Project> {
   return replaceProject(await api<Project>(`/projects/${id}`));
 }
+export async function removeProject(id: string): Promise<boolean> {
+  try {
+    await api(`/projects/${id}`, { method: "DELETE" });
+    state.projects = state.projects.filter(p => p.id !== id);
+    if (state.current === id) {
+      state.current = null;
+      go("projects");
+    } else {
+      renderFn();
+    }
+    return true;
+  } catch (err: any) {
+    toast(err.message || "Impossible de supprimer ce projet.");
+    return false;
+  }
+}
 export async function loadProjects(): Promise<void> {
   if (!authToken()) return;
   state.projectsLoading = true;
