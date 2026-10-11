@@ -3,11 +3,11 @@ import { LegalShell } from "./legal";
 export function Terms(): string {
   return LegalShell("cgu", "Conditions générales d'utilisation", `
   <h2>1. Qui édite ce site</h2>
-  <p>AI Studio for Girls est édité à titre individuel par <strong>Shanya Oniloude</strong>, basée à Cotonou, Bénin. Il ne s'agit pas encore d'une société enregistrée : c'est une personne physique qui exploite le service.
+  <p>Wura est édité à titre individuel par <strong>Shanya Oniloude</strong>, basée à Cotonou, Bénin. Il ne s'agit pas encore d'une société enregistrée : c'est une personne physique qui exploite le service.
   Contact : <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. Le site est hébergé par Vercel Inc.</p>
 
   <h2>2. Ce que fait le service</h2>
-  <p>AI Studio for Girls aide à transformer une idée écrite en langage courant en un projet concret, dans quatre studios : Event (événements), Brand (marques), Beauty (routines et looks beauté), Carrière (CV, lettre de motivation, préparation d'entretien et étude de cas, pour tous les métiers). Carrière Studio aide à préparer une candidature à partir de ce que tu écris, sans rien inventer sur toi ; il ne garantit aucun résultat de recrutement. Le contenu créatif (textes, structure, visuels) est produit par des modèles d'intelligence artificielle tiers (Google Gemini, via l'API Gemini, pour le texte et les photos) à partir de ce que tu écris ; les calculs (budgets, quantités, plannings) sont eux toujours effectués par un code déterministe, jamais devinés par le modèle.</p>
+  <p>Wura aide à transformer une idée écrite en langage courant en un projet concret, dans quatre studios : Event (événements), Brand (marques), Beauty (routines et looks beauté), Carrière (CV, lettre de motivation, préparation d'entretien et étude de cas, pour tous les métiers). Carrière Studio aide à préparer une candidature à partir de ce que tu écris, sans rien inventer sur toi ; il ne garantit aucun résultat de recrutement. Le contenu créatif (textes, structure, visuels) est produit par des modèles d'intelligence artificielle tiers (Google Gemini, via l'API Gemini, pour le texte et les photos) à partir de ce que tu écris ; les calculs (budgets, quantités, plannings) sont eux toujours effectués par un code déterministe, jamais devinés par le modèle.</p>
   <p><strong>Beauty Studio donne des conseils d'organisation et d'inspiration, pas un diagnostic médical ou dermatologique.</strong> Pour toute question de peau, de santé ou d'allergie, consulte une professionnelle de santé.</p>
 
   <h2>3. Compte et âge minimum</h2>
@@ -21,14 +21,14 @@ export function Terms(): string {
   <p>Les suggestions produites (idées de noms, textes d'invitation, conseils, répartitions de budget, plannings) sont des propositions, pas des garanties. Vérifie toujours les informations importantes (montants, horaires, allergies, engagements pris avec des prestataires) avant de t'en servir concrètement.</p>
 
   <h2>5. Propriété du contenu</h2>
-  <p>Ce que tu écris (le texte de ton idée, ta liste d'invitées, tes notes) reste à toi. AI Studio for Girls ne revendique aucun droit de propriété sur le contenu de tes projets et ne le vend ni ne le partage à des fins commerciales avec des tiers, en dehors des fournisseurs strictement nécessaires au fonctionnement du service décrits dans la <a href="#/confidentialite" data-go="confidentialite">politique de confidentialité</a>.
+  <p>Ce que tu écris (le texte de ton idée, ta liste d'invitées, tes notes) reste à toi. Wura ne revendique aucun droit de propriété sur le contenu de tes projets et ne le vend ni ne le partage à des fins commerciales avec des tiers, en dehors des fournisseurs strictement nécessaires au fonctionnement du service décrits dans la <a href="#/confidentialite" data-go="confidentialite">politique de confidentialité</a>.
   Selon les conditions actuellement en vigueur chez Google pour l'API Gemini en mode payant (distincte de ses produits grand public et de son palier gratuit), le contenu envoyé n'est pas utilisé pour améliorer ses produits ; ces conditions peuvent évoluer, et il revient à ce fournisseur de les tenir à jour.</p>
 
   <h2>6. Projets débloqués, offre Créatrice et paiement</h2>
   <p>Beauty Studio et le premier projet Event sont gratuits ; les autres projets Event et les projets Brand se débloquent à l'unité, au prix affiché sur la page Tarifs, ou par l'offre Créatrice (abonnement mensuel ou annuel) qui débloque tous les projets sans mention sur les pages d'invitation. <strong>À la date de cette page, aucun moyen de paiement réel n'est activé sur le site</strong> : le système de paiement tourne en mode test, aucune somme n'est prélevée. Cette section sera mise à jour dès qu'un prestataire de paiement réel sera branché. Voir aussi la <a href="#/remboursement" data-go="remboursement">politique de remboursement</a>.</p>
 
   <h2>7. Suspension et résiliation</h2>
-  <p>Tu peux supprimer tes projets, et ton compte entier, à tout moment depuis l'application (Profil → Zone dangereuse). AI Studio for Girls se réserve le droit de suspendre un compte en cas d'usage frauduleux, abusif, ou de contenu manifestement illégal.</p>
+  <p>Tu peux supprimer tes projets, et ton compte entier, à tout moment depuis l'application (Profil → Zone dangereuse). Wura se réserve le droit de suspendre un compte en cas d'usage frauduleux, abusif, ou de contenu manifestement illégal.</p>
 
   <h2>8. Disponibilité et responsabilité</h2>
   <p>Le service est fourni « en l'état », sans garantie de disponibilité continue : c'est un service édité par une seule personne, pas une entreprise avec astreinte 24/7. Dans la limite de ce que permet la loi, la responsabilité de l'éditrice ne peut être engagée pour les décisions prises sur la base du contenu généré, ni pour une indisponibilité temporaire du service.</p>

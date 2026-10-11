@@ -121,7 +121,7 @@ export function PanelBrand(p: Project): string {
             Partager sur mon Statut WhatsApp
           </a>
           <button class="btn ghost sm" data-act="open-quote-modal">
-            📄 Établir un Devis ou Reçu Pro
+            Établir un Devis ou Reçu Pro
           </button>
         </div>
       </div>

@@ -106,7 +106,7 @@ export async function runFx(p: Project | undefined, id: string): Promise<void> {
 /** En-tête de module : le titre, la note, et les actions IA du module. */
 export function cardHead(title: string, note?: string, ids?: string[]): string {
   ids = ids || [];
-  const acts = ids.filter(i => FX[i]).map(i => `<button class="fx" data-fx="${i}" ${state.fxBusy ? "disabled" : ""}>✦ ${state.fxBusy === i ? "…" : FX[i]!.l}</button>`).join("");
+  const acts = ids.filter(i => FX[i]).map(i => `<button class="fx" data-fx="${i}" ${state.fxBusy ? "disabled" : ""}>${state.fxBusy === i ? "…" : FX[i]!.l}</button>`).join("");
   const flash = state.flash && ids.includes(state.flash.id) ? `<div class="fx-note">${esc(state.flash.text)}</div>` : "";
   return `<div class="card-head"><div><h3>${title}</h3>${note ? `<p class="note">${note}</p>` : ""}</div>
     ${acts ? `<div class="fx-row">${acts}</div>` : ""}</div>${flash}`;

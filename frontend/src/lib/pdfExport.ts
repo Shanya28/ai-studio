@@ -22,10 +22,10 @@ export function exportProjectPdf(p: Project): void {
         <div style="display:flex;justify-content:space-between;border-bottom:2px solid ${colors[0]};padding-bottom:14px;margin-bottom:20px">
           <div>
             <h1 style="font-size:26px;margin:0;color:#2B1F22;font-family:Georgia,serif">Fiche de Rentabilité Micro-Business</h1>
-            <p style="font-size:16px;color:#718096;margin:4px 0 0">${esc(m?.activite || p.title)} — ${esc(m?.produitOuPrestation || "")}</p>
+            <p style="font-size:16px;color:#718096;margin:4px 0 0">${esc(m?.activite || p.title)} - ${esc(m?.produitOuPrestation || "")}</p>
           </div>
           <div style="text-align:right">
-            <span style="font-size:12px;color:#718096">AI Studio for Girls</span><br>
+            <span style="font-size:12px;color:#718096">Wura - Maison de Création</span><br>
             <b style="color:#B9837A">${new Date().toLocaleDateString("fr-FR")}</b>
           </div>
         </div>
@@ -84,10 +84,10 @@ export function exportProjectPdf(p: Project): void {
         <div style="display:flex;justify-content:space-between;border-bottom:2px solid ${colors[0]};padding-bottom:14px;margin-bottom:20px">
           <div>
             <h1 style="font-size:26px;margin:0;color:#2B1F22;font-family:Georgia,serif">Plan Budgétaire 50/30/20</h1>
-            <p style="font-size:16px;color:#718096;margin:4px 0 0">${esc(p.title)} — Revenu mensuel : <b>${m ? fcfa(m.revenuEstime) : "0"}</b></p>
+            <p style="font-size:16px;color:#718096;margin:4px 0 0">${esc(p.title)} - Revenu mensuel : <b>${m ? fcfa(m.revenuEstime) : "0"}</b></p>
           </div>
           <div style="text-align:right">
-            <span style="font-size:12px;color:#718096">AI Studio for Girls</span><br>
+            <span style="font-size:12px;color:#718096">Wura - Maison de Création</span><br>
             <b style="color:#B9837A">${new Date().toLocaleDateString("fr-FR")}</b>
           </div>
         </div>
@@ -139,7 +139,7 @@ export function exportProjectPdf(p: Project): void {
           <p style="font-size:15px;color:#718096;margin:4px 0 0">Identité visuelle, positionnement et fiches produits</p>
         </div>
         <div style="text-align:right">
-          <span style="font-size:12px;color:#718096">AI Studio for Girls</span><br>
+          <span style="font-size:12px;color:#718096">Wura - Maison de Création</span><br>
           <b style="color:#B9837A">${new Date().toLocaleDateString("fr-FR")}</b>
         </div>
       </div>
@@ -193,7 +193,7 @@ export function exportProjectPdf(p: Project): void {
           <p style="font-size:15px;color:#718096;margin:4px 0 0">Date : ${p.date ? new Date(p.date).toLocaleDateString("fr-FR") : "À confirmer"} · Lieu : ${esc(p.place || "À confirmer")}</p>
         </div>
         <div style="text-align:right">
-          <span style="font-size:12px;color:#718096">AI Studio for Girls</span><br>
+          <span style="font-size:12px;color:#718096">Wura - Maison de Création</span><br>
           <b style="color:#B9837A">${new Date().toLocaleDateString("fr-FR")}</b>
         </div>
       </div>
@@ -239,7 +239,7 @@ export function exportProjectPdf(p: Project): void {
     <div class="doc-page" style="padding:28px;max-width:800px;margin:0 auto;background:#fff;font-family:'Inter',sans-serif">
       ${bodyContent}
       <div style="margin-top:40px;border-top:1px dotted #CBD5E1;padding-top:12px;text-align:center;font-size:11px;color:#94A3B8">
-        Document généré par AI Studio for Girls — ai-studio-tau-orcin.vercel.app
+        Document officiel généré par Wura - Maison de Création
       </div>
     </div>
   `;

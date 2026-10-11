@@ -45,7 +45,7 @@ export function Public(): string {
       <div class="rsvp-btns"><button class="y" data-rsvp-answer="Vient">Je viens</button>
         <button data-rsvp-answer="Peut-être">Peut-être</button>
         <button data-rsvp-answer="Ne vient pas">Je ne peux pas</button></div></div>`}
-    <div class="pub-foot">${p.access?.branding ? `Créé avec <b>AI Studio</b> <span style="font-family:Fraunces,serif;font-style:italic">for Girls</span> · Organise le tien<br><small style="color:var(--gris)">Cette mention disparaît sur un projet débloqué ou avec l'offre Créatrice.</small>` : ""}
+    <div class="pub-foot">${p.access?.branding ? `Créé avec <b>Wura</b> <span style="font-family:Fraunces,serif;font-style:italic">Maison de Création</span> · Organise le tien<br><small style="color:var(--gris)">Cette mention disparaît sur un projet débloqué ou avec l'offre Créatrice.</small>` : ""}
       <div style="margin-top:10px"><button class="btn ghost sm" data-go="project">Revenir à mon projet</button></div></div>
   </div></div>`;
 }

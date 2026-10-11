@@ -17,7 +17,7 @@ export const THEMES: ThemeDef[] = [
     name: "Rose Poudré",
     kind: "light",
     badge: "Clair Signature",
-    desc: "L'univers signature AI Studio : porcelaine, blush poudré et bois de rose.",
+    desc: "L'univers signature Wura : porcelaine, blush poudré et bois de rose.",
     colors: ["#FCF8F6", "#FFFFFF", "#B9837A", "#2B1F22"],
   },
   {

@@ -13,6 +13,27 @@ export interface FaqItem {
 }
 
 export const FAQ_ITEMS: FaqItem[] = [
+  // Histoire & Origine
+  {
+    id: "histoire-nom-wura",
+    category: "studios",
+    categoryLabel: "Histoire & Identité",
+    question: "Pourquoi l'Atelier s'appelle-t-il Wura ?",
+    answerHtml: `
+      <p><strong>Wùrà</strong> signifie <strong>« Or »</strong> en langue Yoruba.</p>
+      <p>Dans la culture Yoruba, Wùrà désigne la matière la plus précieuse et inaltérable. L'or ne rouille jamais, conserve son éclat et se polit avec soin et fierté.</p>
+      <p>Nous avons choisi ce nom car chaque projet façonné ici a une valeur inestimable :</p>
+      <ul>
+        <li><strong>Money Studio :</strong> Gérer ses finances, faire fructifier son argent et bâtir son indépendance. C'est l'or entre tes mains.</li>
+        <li><strong>Event & Cérémonies :</strong> Honorer les moments précieux de la vie (mariages, dots, fêtes) gravés pour toujours.</li>
+        <li><strong>Brand & Carrière :</strong> Affirmer sa marque avec distinction et faire rayonner son talent avec excellence.</li>
+        <li><strong>Beauty Studio :</strong> Célébrer son corps, révéler son éclat naturel et se chérir comme un joyau rare.</li>
+      </ul>
+      <p>Wura est ton atelier d'artisanat moderne : un lieu où chaque femme donne vie à ce qu'elle a de plus cher.</p>
+    `,
+    keywords: "wura histoire nom yoruba signification or origine marque valeur atelier",
+  },
+
   // Studios & Démarrage
   {
     id: "studios-comment-ca-marche",
@@ -160,7 +181,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "paiements-tarifs-lancement",
     category: "paiements",
     categoryLabel: "Paiements & MoMo",
-    question: "Quels sont les tarifs d'AI Studio for Girls ?",
+    question: "Quels sont les tarifs de Wura ?",
     answerHtml: `
       <p>Pendant la <strong>phase de lancement</strong>, l'accès à l'ensemble des studios est entièrement offert et illimité. Tu peux créer autant de projets, d'invitations, de devis et de routines que tu le souhaites sans aucun frais.</p>
       <p>Lorsque la facturation sera active, une offre Découverte gratuite permettra toujours de tester l'application, tandis qu'un abonnement Créatrice sans engagement débloquera des exports avancés et la personnalisation intégrale sans mention.</p>
@@ -190,7 +211,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     categoryLabel: "Paiements & MoMo",
     question: "Mes transactions et mes informations financières sont-elles sécurisées ?",
     answerHtml: `
-      <p>Oui. Toutes les communications transitent par des protocoles sécurisés et chiffrés (HTTPS/TLS). Les paiements sont traités par des prestataires financiers certifiés. AI Studio for Girls ne stocke jamais de coordonnées bancaires confidentielles ou de codes secrets de portefeuille mobile.</p>
+      <p>Oui. Toutes les communications transitent par des protocoles sécurisés et chiffrés (HTTPS/TLS). Les paiements sont traités par des prestataires financiers certifiés. Wura ne stocke jamais de coordonnées bancaires confidentielles ou de codes secrets de portefeuille mobile.</p>
     `,
     keywords: "securite donnees bancaires protection chiffrement fiabilite",
   },
@@ -323,7 +344,7 @@ export function Help(): string {
     return haystack.includes(search);
   });
 
-  const waSupport = whatsappUrl("Bonjour, j'ai une question sur l'utilisation d'AI Studio for Girls.");
+  const waSupport = whatsappUrl("Bonjour, j'ai une question sur l'utilisation de Wura.");
 
   const content = `
     <!-- BOUTON RETOUR -->
@@ -465,7 +486,7 @@ export function Help(): string {
             Notre équipe est disponible pour t'accompagner dans la création de tes projets, la configuration de tes devis et l'utilisation de l'Atelier.
           </p>
           <div style="font-size:12px;color:var(--gris);margin-top:10px;display:flex;gap:14px;flex-wrap:wrap">
-            <span>Horaires : Lundi au Samedi, 8h00 – 20h00 GMT+1</span>
+            <span>Horaires : Lundi au Samedi, 8h00 - 20h00 GMT+1</span>
             <span>Localisation : Cotonou, Bénin</span>
           </div>
         </div>
@@ -477,7 +498,7 @@ export function Help(): string {
               Contacter sur WhatsApp
             </a>
           ` : ""}
-          <a href="mailto:shanyaoniloude@gmail.com?subject=Demande d'assistance AI Studio for Girls" class="btn ghost sm" style="text-decoration:none;justify-content:center">
+          <a href="mailto:shanyaoniloude@gmail.com?subject=Demande d'assistance Wura" class="btn ghost sm" style="text-decoration:none;justify-content:center">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
             Envoyer un courriel
           </a>
@@ -487,7 +508,7 @@ export function Help(): string {
 
     <!-- LIENS VERS LES POLITIQUES LÉGALES -->
     <div style="margin-top:30px;padding:16px 0;border-top:1px solid var(--trait);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--gris)">
-      <span>AI Studio for Girls — Tous droits réservés.</span>
+      <span>Wura - Tous droits réservés.</span>
       <div style="display:flex;gap:14px;flex-wrap:wrap">
         <a href="#/cgu" data-go="cgu">Conditions d'utilisation</a>
         <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a>
@@ -503,7 +524,7 @@ export function Help(): string {
 
   return `
     <header class="app-landing-header">
-      <div class="logo" data-go="landing"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="30" height="30"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
+      <div class="logo" data-go="landing"><img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="30" height="30"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
       <div style="display:flex;gap:10px;align-items:center">
         <button class="btn ghost sm" data-go="landing">Accueil</button>
         <button class="btn ghost sm" data-go="auth">Connexion</button>

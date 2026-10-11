@@ -13,42 +13,42 @@ export function buildWhatsAppMessage(p: Project): string {
       const pagneTxt = pagne ? `\n*Pagne officiel :* ${pagne.nom} (${fcfa(pagne.prixParPersonneFcfa)} par personne)` : "";
       const momo = p.ceremony?.tresorierMomo;
       const momoTxt = momo ? `\n*Cotisations & MoMo :* ${p.ceremony?.tresorierNom || "Trésorerie"} au ${momo}` : "";
-      return `*${p.title}*\n\nLa famille se réunit pour un grand moment ! Tout a été préparé sur notre studio en ligne :${pagneTxt}${momoTxt}\n\nRetrouve tous les détails, le déroulé et les rôles ici :\n${link}\n\n_Organisé avec AI Studio for Girls_`;
+      return `*${p.title}*\n\nLa famille se réunit pour un grand moment ! Tout a été préparé sur notre studio en ligne :${pagneTxt}${momoTxt}\n\nRetrouve tous les détails, le déroulé et les rôles ici :\n${link}\n\n_Organisé avec Wura_`;
     }
     const dateTxt = p.date ? `\n*Date :* ${new Date(p.date).toLocaleDateString("fr-FR")}` : "";
     const placeTxt = p.place ? `\n*Lieu :* ${p.place}` : "";
-    return `Coucou ! J'ai le plaisir de vous inviter à : *${p.title}* !${dateTxt}${placeTxt}\n\nClique ici pour voir ton invitation et confirmer ta présence :\n${link}\n\n_AI Studio for Girls_`;
+    return `Coucou ! J'ai le plaisir de vous inviter à : *${p.title}* !${dateTxt}${placeTxt}\n\nClique ici pour voir ton invitation et confirmer ta présence :\n${link}\n\n_Wura - Maison de Création_`;
   }
 
   if (p.studio === "money") {
     if (p.type === "business") {
       const m = p.modules.businessPlan;
-      return `*Plan de Rentabilité : ${p.title}*\n\nActivité : ${m?.activite || p.title}\nPrix conseillé : ${fcfa(m?.prixVenteConseille)}\nMarge nette : +${fcfa(m?.margeUnitaireFcfa)} (${m?.tauxMargePourcent}%)\nPoint mort : ${m?.pointMortUnitesParMois} ventes / mois\n\n_Calculé avec le Money Studio d'AI Studio for Girls_`;
+      return `*Plan de Rentabilité : ${p.title}*\n\nActivité : ${m?.activite || p.title}\nPrix conseillé : ${fcfa(m?.prixVenteConseille)}\nMarge nette : +${fcfa(m?.margeUnitaireFcfa)} (${m?.tauxMargePourcent}%)\nPoint mort : ${m?.pointMortUnitesParMois} ventes / mois\n\n_Calculé avec le Money Studio de Wura_`;
     }
     if (p.type === "savings") {
       const m = p.modules.savingsPlan;
-      return `*Mon Challenge d'Épargne : ${p.title}*\n\nObjectif : ${fcfa(m?.montantCible)} en ${m?.dureeMois} mois\nEffort mensuel : ${fcfa(m?.effortMensuel)} / mois\nCoussin d'urgence conseillé : ${fcfa(m?.coussinSecuriteConseille)}\n\n_AI Studio for Girls_`;
+      return `*Mon Challenge d'Épargne : ${p.title}*\n\nObjectif : ${fcfa(m?.montantCible)} en ${m?.dureeMois} mois\nEffort mensuel : ${fcfa(m?.effortMensuel)} / mois\nCoussin d'urgence conseillé : ${fcfa(m?.coussinSecuriteConseille)}\n\n_Wura - Maison de Création_`;
     }
     const m = p.modules.budgetPlan;
-    return `*Mon Budget 50/30/20 : ${p.title}*\n\nRevenu mensuel : ${fcfa(m?.revenuEstime)}\nBesoins (50%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partBesoins || 0.5)))}\nPlaisirs (30%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partEnvies || 0.3)))}\nÉpargne (20%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partEpargne || 0.2)))}\n\n_Optimisé avec le Money Studio d'AI Studio for Girls_`;
+    return `*Mon Budget 50/30/20 : ${p.title}*\n\nRevenu mensuel : ${fcfa(m?.revenuEstime)}\nBesoins (50%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partBesoins || 0.5)))}\nPlaisirs (30%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partEnvies || 0.3)))}\nÉpargne (20%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partEpargne || 0.2)))}\n\n_Optimisé avec le Money Studio de Wura_`;
   }
 
   if (p.studio === "brand") {
     const s = p.modules.strategy;
     const pos = s?.positionnement ? `\n\n« ${s.positionnement} »` : "";
-    return `*Découvrez ${p.title}*${pos}\n\nUne nouvelle marque créée et pensée avec passion.\nUnivers visuel, packaging et collections sur mesure.\n\n_Conçu avec le Brand Studio d'AI Studio for Girls_`;
+    return `*Découvrez ${p.title}*${pos}\n\nUne nouvelle marque créée et pensée avec passion.\nUnivers visuel, packaging et collections sur mesure.\n\n_Conçu avec le Brand Studio de Wura_`;
   }
 
   if (p.studio === "beauty") {
     const pr = p.modules.profile;
-    return `*Mon univers beauté : ${p.title}*\n\nStyle : ${pr?.style || p.vibe}\nObjectifs : ${(pr?.objectifs || []).join(", ") || "Éclat & Soin"}\n\n_Routine et conseils personnalisés sur AI Studio for Girls_`;
+    return `*Mon univers beauté : ${p.title}*\n\nStyle : ${pr?.style || p.vibe}\nObjectifs : ${(pr?.objectifs || []).join(", ") || "Éclat & Soin"}\n\n_Routine et conseils personnalisés sur Wura_`;
   }
 
   if (p.studio === "tech") {
-    return `*Projet Carrière : ${p.title}*\n\nPoste ciblé : ${p.techPoste || p.title}\nPréparation complète : pitch, CV, lettre et simulation d'entretien.\n\n_AI Studio for Girls_`;
+    return `*Projet Carrière : ${p.title}*\n\nPoste ciblé : ${p.techPoste || p.title}\nPréparation complète : pitch, CV, lettre et simulation d'entretien.\n\n_Wura - Maison de Création_`;
   }
 
-  return `Découvre mon projet *${p.title}* sur AI Studio for Girls :\n${link}`;
+  return `Découvre mon projet *${p.title}* sur Wura :\n${link}`;
 }
 
 /** Copie le message dans le presse-papier. */
@@ -124,11 +124,11 @@ export async function exportStoryImage(p: Project): Promise<void> {
   ctx.fillStyle = "#B9837A";
   ctx.font = "600 28px 'Inter', sans-serif";
   ctx.letterSpacing = "6px";
-  ctx.fillText("AI STUDIO FOR GIRLS", 540, 160);
+  ctx.fillText("WURA", 540, 160);
 
   ctx.fillStyle = "#2B1F22";
   ctx.font = "italic 32px Georgia, serif";
-  ctx.fillText("✦ Ton univers créatif ✦", 540, 215);
+  ctx.fillText("Maison de Création", 540, 215);
 
   // 5. Carte centrale surélevée
   ctx.save();
@@ -205,11 +205,11 @@ export async function exportStoryImage(p: Project): Promise<void> {
   // 7. Bas de page / Footer élégant
   ctx.fillStyle = "rgba(43, 31, 34, 0.75)";
   ctx.font = "500 24px 'Inter', sans-serif";
-  ctx.fillText("Partagé depuis mon espace AI Studio", 540, 1680);
+  ctx.fillText("Partagé depuis mon espace Wura", 540, 1680);
 
   ctx.fillStyle = "#B9837A";
   ctx.font = "italic 26px Georgia, serif";
-  ctx.fillText("ai-studio-tau-orcin.vercel.app", 540, 1730);
+  ctx.fillText(window.location.host || "Wura - Maison de Création", 540, 1730);
 
   // Téléchargement automatique
   canvas.toBlob((blob) => {
@@ -223,7 +223,7 @@ export async function exportStoryImage(p: Project): Promise<void> {
     if (navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: "image/png" })] })) {
       navigator.share({
         title: p.title,
-        text: `Voici mon projet ${p.title} sur AI Studio for Girls.`,
+        text: `Voici mon projet ${p.title} sur Wura.`,
         files: [new File([blob], filename, { type: "image/png" })],
       }).catch(() => {});
       return;

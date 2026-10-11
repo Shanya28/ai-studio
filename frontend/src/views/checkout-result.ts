@@ -5,7 +5,7 @@ export function CheckoutSuccess(): string {
   const c = state.checkout, project = c.kind === "project";
   return `<div class="shell">${Side("subscription")}<main class="main">
     <div class="gen-wrap" style="min-height:50vh">
-      <p class="hero-eyebrow">✦ C'est parti</p>
+      <p class="hero-eyebrow">C'est parti</p>
       <h1 class="hi">Paiement confirmé</h1>
       <p class="sub">${project ? `Ton projet « ${esc(c.projectTitle || "")} » est débloqué : tout est là, sans mention, à retravailler à volonté.` : "Ton offre Créatrice est active : projets Event et Brand illimités, sans mention."}</p>
       <div class="hero-actions" style="margin-top:20px">

@@ -28,8 +28,8 @@ async function sendEmail(to: string, subject: string, html: string, mockLabel: s
 }
 
 export async function sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
-  await sendEmail(to, "Réinitialise ton mot de passe · AI Studio for Girls",
-    `<p>Tu as demandé à réinitialiser ton mot de passe sur AI Studio for Girls.</p>
+  await sendEmail(to, "Réinitialise ton mot de passe · Wura",
+    `<p>Tu as demandé à réinitialiser ton mot de passe sur Wura (Maison de Création).</p>
      <p><a href="${resetUrl}">Choisir un nouveau mot de passe</a></p>
      <p>Ce lien expire dans une heure. Si tu n'es pas à l'origine de cette demande, ignore cet email.</p>`,
     "Réinitialisation de mot de passe");
@@ -38,6 +38,6 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string): Prom
 export async function sendGuestReminderEmail(to: string, eventTitle: string, message: string): Promise<void> {
   await sendEmail(to, `Rappel : ${eventTitle}`,
     `<p style="white-space:pre-wrap">${message.replace(/</g, "&lt;")}</p>
-     <p style="color:#8A7A7C;font-size:12px;margin-top:24px">Envoyé automatiquement à la date prévue par l'organisatrice de l'événement via AI Studio for Girls.</p>`,
+     <p style="color:#8A7A7C;font-size:12px;margin-top:24px">Envoyé automatiquement à la date prévue par l'organisatrice de l'événement via Wura.</p>`,
     "Rappel d'événement");
 }

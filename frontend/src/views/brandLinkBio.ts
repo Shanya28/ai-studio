@@ -33,7 +33,7 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false): string {
         
         ${isOwner ? `
           <div style="background:rgba(0,0,0,0.06);border-radius:12px;padding:8px 14px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px">
-            <span>👁️ Aperçu de ton Mini-Site Link-in-Bio</span>
+            <span>Aperçu de ton Mini-Site Link-in-Bio</span>
             <button class="btn ghost sm" data-go="project" style="padding:4px 10px;font-size:12px">Revenir au projet</button>
           </div>
         ` : ""}

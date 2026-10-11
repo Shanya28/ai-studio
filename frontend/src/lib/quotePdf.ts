@@ -53,7 +53,7 @@ export function formatQuoteWhatsApp(p: Project, cfg: QuoteConfig): string {
   const advance = Math.round(total * (cfg.advancePct / 100));
   const remaining = total - advance;
 
-  let text = `*${cfg.kind === "quote" ? "DEVIS PROFORMA" : "REÇU DE RÈGLEMENT"} — ${p.title.toUpperCase()}*\n`;
+  let text = `*${cfg.kind === "quote" ? "DEVIS PROFORMA" : "REÇU DE RÈGLEMENT"} - ${p.title.toUpperCase()}*\n`;
   text += `Réf : ${cfg.ref} · Date : ${new Date(cfg.date).toLocaleDateString("fr-FR")}\n`;
   text += `Établi pour : *${cfg.clientName}* (${cfg.clientPhone})\n`;
   text += `--------------------------------\n\n`;
@@ -82,7 +82,7 @@ export function formatQuoteWhatsApp(p: Project, cfg: QuoteConfig): string {
     text += `\n_${cfg.notes}_\n`;
   }
 
-  text += `\nÉmis avec soin via AI Studio for Girls ✨`;
+  text += `\nÉmis avec soin via Wura`;
   return text;
 }
 
@@ -130,7 +130,7 @@ export function exportQuotePdf(p: Project, cfg: QuoteConfig): void {
         <div>
           <small style="color:#64748B;text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:0.05em">Émetteur</small>
           <h3 style="font-size:16px;margin:4px 0 2px;color:#0F172A">${esc(p.title)}</h3>
-          <p style="font-size:13px;color:#475569;margin:0">Studio : ${esc(p.studio.toUpperCase())} · AI Studio</p>
+          <p style="font-size:13px;color:#475569;margin:0">Studio : ${esc(p.studio.toUpperCase())} · Wura</p>
           <p style="font-size:13px;color:#475569;margin:0">${esc(p.place || "Cotonou, Bénin")}</p>
         </div>
         <div>
@@ -204,7 +204,7 @@ export function exportQuotePdf(p: Project, cfg: QuoteConfig): void {
       <!-- SIGNATURE & SCEAU -->
       <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;padding-top:14px;border-top:1px solid #E2E8F0">
         <div style="font-size:11.5px;color:#94A3B8">
-          Document officiel généré via <b>AI Studio for Girls</b> · ${p.title}
+          Document officiel généré via <b>Wura</b> · ${p.title}
         </div>
         <div style="text-align:right">
           <p style="font-size:12.5px;color:#64748B;margin:0 0 30px">Pour valoir ce que de droit,<br><b>L'Atelier ${esc(p.title)}</b></p>
@@ -233,8 +233,8 @@ export function QuoteModal(p: Project, initialCfg?: QuoteConfig): string {
       <div class="modal-card" style="max-width:620px;text-align:left;max-height:92vh;overflow-y:auto">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--trait);padding-bottom:12px;margin-bottom:16px">
           <div style="display:flex;align-items:center;gap:10px">
-            <div style="width:38px;height:38px;border-radius:10px;background:var(--blush);color:var(--bois-fonce);display:grid;place-items:center;font-size:18px">
-              📄
+            <div style="width:38px;height:38px;border-radius:10px;background:var(--blush);color:var(--bois-fonce);display:grid;place-items:center">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             </div>
             <div>
               <h2 style="font-size:19px;margin:0;color:var(--bois-fonce);font-family:Fraunces,serif">Devis & Reçu Professionnel</h2>
@@ -307,10 +307,10 @@ export function QuoteModal(p: Project, initialCfg?: QuoteConfig): string {
         <!-- ACTIONS -->
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:14px;border-top:1px solid var(--trait);flex-wrap:wrap">
           <button class="btn ghost sm" data-act="share-quote-wa" style="border-color:#25D366;color:#25D366">
-            📲 Envoyer par WhatsApp
+            Envoyer par WhatsApp
           </button>
           <button class="btn sm" data-act="print-quote-pdf">
-            📥 Télécharger le PDF A4 Officiel
+            Télécharger le PDF A4 Officiel
           </button>
         </div>
       </div>

@@ -6,7 +6,7 @@ export function Referral(): string {
   const origin = window.location.origin;
   const refCode = (state.user?.name || "studio").toLowerCase().replace(/[^a-z0-9]/g, "");
   const refLink = `${origin}/?ref=${encodeURIComponent(refCode)}`;
-  const waMsg = `Coucou ! Rejoins-moi sur AI Studio for Girls pour monter tes projets (événements, marque, budget et soins). C'est pratique et rapide !\n\nDès que tu crées ton premier projet, on débloque 1 mois offert sur l'option payante Créatrice !\n\nMon lien d'invitation : ${refLink}`;
+  const waMsg = `Coucou ! Rejoins-moi sur Wura pour monter tes projets (événements, marque, budget et soins). C'est pratique et rapide !\n\nDès que tu crées ton premier projet, on débloque 1 mois offert sur l'option payante Créatrice !\n\nMon lien d'invitation : ${refLink}`;
 
   const userPrefs = (state.user?.prefs ?? {}) as Record<string, any>;
   const verifiedCount = typeof userPrefs.referralsCount === "number" ? userPrefs.referralsCount : 0;
@@ -22,7 +22,7 @@ export function Referral(): string {
     <div class="topline">
       <div>
         <h1 class="hi">Parrainage & Collaboration</h1>
-        <p class="sub">Invite tes amies et tes collaboratrices à créer avec toi sur AI Studio for Girls.</p>
+        <p class="sub">Invite tes amies et tes collaboratrices à créer avec toi sur Wura.</p>
       </div>
     </div>
 

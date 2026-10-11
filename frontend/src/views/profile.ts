@@ -454,11 +454,23 @@ export function Profile(): string {
         </button>
       </div>
 
+      <!-- Histoire & Manifeste Wura -->
+      <div class="card" style="background:var(--fond-carte-subtil);border-color:var(--trait)">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <img src="/icons/logo-mark.png" alt="Wura" width="28" height="28" style="border-radius:8px">
+          <h3 style="margin:0;font-family:Fraunces,serif">Wura - L'Histoire de notre Maison</h3>
+        </div>
+        <p style="font-size:13.5px;color:var(--texte);line-height:1.6;margin:0 0 12px">
+          <strong>Wùrà</strong> signifie <strong>« Or »</strong> en langue Yoruba. Dans notre vision, ce que tu conçois ici (tes finances, ton événement de rêve, ta marque ou tes rituels de beauté) est d'une valeur inestimable, comme l'or pur façonné avec patience et excellence.
+        </p>
+        <button class="btn ghost sm" data-go="aide" style="font-size:12px">Découvrir le manifeste complet dans l'Aide</button>
+      </div>
+
       <!-- Support & Légal -->
       <div class="card">
         <h3>Assistance & Confidentialité</h3>
         <div class="kv"><span>Centre d'aide & FAQ</span><button class="btn ghost sm" data-go="aide">Consulter les guides</button></div>
-        ${whatsappUrl() ? `<div class="kv"><span>Assistance en direct</span><a href="${whatsappUrl("Bonjour, j'ai besoin d'aide sur AI Studio for Girls.")}" target="_blank" rel="noopener" class="btn ghost sm" style="text-decoration:none">Support WhatsApp</a></div>` : ""}
+        ${whatsappUrl() ? `<div class="kv"><span>Assistance en direct</span><a href="${whatsappUrl("Bonjour, j'ai besoin d'aide sur Wura.")}" target="_blank" rel="noopener" class="btn ghost sm" style="text-decoration:none">Support WhatsApp</a></div>` : ""}
         <div class="kv"><span>Mentions légales</span><span style="display:flex;gap:12px;font-size:13.5px"><a href="#/cgu" data-go="cgu">CGU</a> · <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a></span></div>
         <div class="kv"><span>Session active</span><button class="btn ghost sm" data-act="logout">Se déconnecter</button></div>
       </div>

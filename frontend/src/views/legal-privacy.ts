@@ -2,7 +2,7 @@ import { LegalShell } from "./legal";
 
 export function Privacy(): string {
   return LegalShell("confidentialite", "Politique de confidentialité", `
-  <p>Cette page décrit précisément quelles données AI Studio for Girls traite, pourquoi, et avec qui elles sont partagées. Elle correspond à ce que le code fait réellement, pas à un modèle générique.</p>
+  <p>Cette page décrit précisément quelles données Wura traite, pourquoi, et avec qui elles sont partagées. Elle correspond à ce que le code fait réellement, pas à un modèle générique.</p>
 
   <h2>1. Qui est responsable de tes données</h2>
   <p><strong>Shanya Oniloude</strong>, à titre individuel, Cotonou, Bénin · <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. C'est la personne à contacter pour toute question sur tes données ou pour exercer tes droits.</p>
@@ -26,12 +26,12 @@ export function Privacy(): string {
 
   <h2>3. À qui ces données sont transmises</h2>
   <ul>
-    <li><strong>Google</strong> (API Gemini, États-Unis) : reçoit le texte libre de ton projet, tes préférences de style/beauté, la date/heure/lieu d'un événement, le poste, l'entreprise et la date d'un entretien (Carrière Studio), pour générer le contenu de tes modules ; puis, pour chaque photo du projet (moodboard, invitation, packaging, produit, nail art, look...), un prompt dérivé des textes déjà générés et de la palette, et la photo de ta main si tu en as donné une (photos d'ongles seulement) ou la capture d'écran de ton projet (photo d'étude de cas seulement). Ne reçoit jamais tes données de compte ni ta liste d'invitées. En mode payant, celui qu'utilise AI Studio for Girls, Google s'engage à ne pas utiliser ce contenu pour améliorer ses produits. Les photos générées portent un filigrane invisible (SynthID) qui les signale comme produites par une IA.</li>
+    <li><strong>Google</strong> (API Gemini, États-Unis) : reçoit le texte libre de ton projet, tes préférences de style/beauté, la date/heure/lieu d'un événement, le poste, l'entreprise et la date d'un entretien (Carrière Studio), pour générer le contenu de tes modules ; puis, pour chaque photo du projet (moodboard, invitation, packaging, produit, nail art, look...), un prompt dérivé des textes déjà générés et de la palette, et la photo de ta main si tu en as donné une (photos d'ongles seulement) ou la capture d'écran de ton projet (photo d'étude de cas seulement). Ne reçoit jamais tes données de compte ni ta liste d'invitées. En mode payant, celui qu'utilise Wura, Google s'engage à ne pas utiliser ce contenu pour améliorer ses produits. Les photos générées portent un filigrane invisible (SynthID) qui les signale comme produites par une IA.</li>
     <li><strong>Resend</strong> (États-Unis) : envoie les emails transactionnels (réinitialisation de mot de passe, rappels d'événement programmés). Reçoit uniquement l'adresse email destinataire et le texte du message, jamais ton mot de passe.</li>
     <li><strong>Vercel Inc.</strong> (États-Unis) : héberge l'application. Une base de données peut être utilisée pour stocker tes projets de façon durable, selon la configuration en place ; dans ce cas, l'hébergeur de cette base n'est pas nommé plus précisément ici.</li>
     <li>Aucune vente de données, aucun partage à des fins publicitaires, aucun tiers d'analyse ou de tracking.</li>
   </ul>
-  <p>Google et Resend sont des sociétés américaines : ces transferts hors du Bénin et de l'Union européenne s'appuient sur les garanties contractuelles proposées par ces fournisseurs, pas sur un accord spécifique négocié par AI Studio for Girls.</p>
+  <p>Google et Resend sont des sociétés américaines : ces transferts hors du Bénin et de l'Union européenne s'appuient sur les garanties contractuelles proposées par ces fournisseurs, pas sur un accord spécifique négocié par Wura.</p>
 
   <h2>4. Cookies et stockage local</h2>
   <p>Le site n'utilise aucun cookie. Le seul stockage sur ton appareil est ton jeton de connexion, gardé dans le stockage local de ton navigateur pour rester connectée. Détails sur <a href="#/cookies" data-go="cookies">la page cookies</a>.</p>

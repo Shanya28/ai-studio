@@ -369,7 +369,7 @@ document.addEventListener("click", async e => {
     const dlUrl = URL.createObjectURL(jsonBlob);
     const dlAnchor = document.createElement("a");
     dlAnchor.href = dlUrl;
-    dlAnchor.download = `ai-studio-sauvegarde-${new Date().toISOString().split("T")[0]}.json`;
+    dlAnchor.download = `wura-sauvegarde-${new Date().toISOString().split("T")[0]}.json`;
     document.body.appendChild(dlAnchor);
     dlAnchor.click();
     dlAnchor.remove();
@@ -589,7 +589,7 @@ document.addEventListener("click", async e => {
       const pr = state.shareModalProject || p || (state.current ? cur() : state.projects[0]);
       if (pr) {
         const url = `${location.origin}${location.pathname}#/project/${pr.id}/apercu`;
-        const text = `Coucou ! Viens collaborer avec moi sur notre projet « ${pr.title} » sur AI Studio for Girls :\n${url}`;
+        const text = `Coucou ! Viens collaborer avec moi sur notre projet « ${pr.title} » sur Wura :\n${url}`;
         if (navigator.clipboard) {
           try {
             await navigator.clipboard.writeText(text);
@@ -653,7 +653,7 @@ document.addEventListener("click", async e => {
     if (a === "share-ref-wa") {
       const refCode = (state.user?.name || "studio").toLowerCase().replace(/[^a-z0-9]/g, "");
       const refLink = `${location.origin}/?ref=${encodeURIComponent(refCode)}`;
-      const waMsg = `Coucou ! Rejoins-moi sur AI Studio for Girls pour monter tes projets (événements, marque, budget et soins). C'est pratique et rapide !\n\nDès que tu crées ton premier projet, on débloque 1 mois offert sur l'option payante Créatrice !\n\nMon lien d'invitation : ${refLink}`;
+      const waMsg = `Coucou ! Rejoins-moi sur Wura pour monter tes projets (événements, marque, budget et soins). C'est pratique et rapide !\n\nDès que tu crées ton premier projet, on débloque 1 mois offert sur l'option payante Créatrice !\n\nMon lien d'invitation : ${refLink}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, "_blank");
       return;
     }

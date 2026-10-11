@@ -4,7 +4,7 @@ import { state, esc } from "../state";
 
 export function Side(a: string): string {
   const it = (k: string, l: string) => `<a href="#" class="${a === k ? "on" : ""}" data-go="${k}">${l}</a>`;
-  const wa = whatsappUrl("Bonjour, j'ai besoin d'aide sur AI Studio for Girls.");
+  const wa = whatsappUrl("Bonjour, j'ai besoin d'aide sur Wura.");
   const curTheme = getThemeDef();
 
   const icons: Record<string, string> = {
@@ -24,7 +24,7 @@ export function Side(a: string): string {
   return `
   <!-- HEADER MOBILE (en haut sur smartphone) -->
   <header class="mobile-topbar">
-    <div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="28" height="28"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
+    <div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="28" height="28"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
     <div class="mobile-topbar-actions">
       <button class="sound-btn" data-act="toggle-sound" title="Sons de l'application" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Sons"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
       <button class="theme-btn" data-act="open-theme-picker" title="Changer de thème (${esc(curTheme.name)})" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:inherit" aria-label="Thème"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></button>
@@ -36,13 +36,13 @@ export function Side(a: string): string {
   </header>
 
   <!-- SIDEBAR DESKTOP (à gauche sur grand écran) -->
-  <aside class="side desktop-sidebar"><div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="34" height="34"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></div>
+  <aside class="side desktop-sidebar"><div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="34" height="34"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
     ${it("dashboard", "Accueil")}${it("create", "Studios")}${it("projects", "Mes projets")}
     ${it("inspirations", "Inspirations")}${it("referral", "Parrainage")}${it("aide", "Centre d'aide")}${it("profile", "Profil")}${it("subscription", "Abonnement")}
     <button class="btn ghost sm" data-act="install-pwa" style="margin:10px 12px;display:flex;align-items:center;gap:6px">Installer l'application</button>
     <a href="#" data-act="toggle-sound">Sons de l'application</a>
     <a href="#" data-act="open-theme-picker" style="display:flex;align-items:center;justify-content:space-between"><span>Thèmes d'affichage</span><small style="font-size:11px;color:var(--bois-fonce);font-weight:500">${esc(curTheme.name)}</small></a>
-    ${whatsappLink("Aide sur WhatsApp", "Bonjour, j'ai besoin d'aide sur AI Studio for Girls.")}
+    ${whatsappLink("Aide sur WhatsApp", "Bonjour, j'ai besoin d'aide sur Wura.")}
     <a href="#" data-act="logout">Déconnexion</a>
     <div class="side-foot"><b style="font-family:Fraunces,serif;font-weight:400">Astuce</b><br>Clique sur Ajuster en haut d'un projet pour modifier n'importe quel détail en une phrase.</div>
     <div style="font-size:11.5px;color:var(--gris);padding:0 12px;display:flex;gap:10px;flex-wrap:wrap">

@@ -23,7 +23,7 @@ function studioTable(): string {
     ["Beauty Studio", "Complet : routines, looks, nail art, liste de produits", "", "Inclus"],
     ["Money Studio", "Complet : budget 50/30/20, rentabilité micro-business, objectifs épargne & fonds d'urgence", "", "Inclus"],
     ["Carrière & Tech", "Complet : études de cas, candidatures, préparation d'entretiens", "", "Inclus"],
-    ["Event Studio", `${cfg.freeFullProjects.event} projet complet, page d'invitation avec la mention « Créé avec AI Studio for Girls »`, `${priceFcfa(event)} le projet, sans mention`, "Illimité, sans mention"],
+    ["Event Studio", `${cfg.freeFullProjects.event} projet complet, page d'invitation avec la mention « Créé avec Wura »`, `${priceFcfa(event)} le projet, sans mention`, "Illimité, sans mention"],
     ["Cérémonies", "Aperçu : thème et moodboard", `${priceFcfa(cfg.ceremonyPrice)} le projet : mariage, dot ou baptême, avec temps, pagne, cotisations et rôles`, "Illimité, sans mention"],
     ["Brand Studio", "Aperçu : positionnement et noms", `${priceFcfa(brand)} le projet complet`, "Illimité"],
   ];
@@ -55,7 +55,7 @@ export function Pricing(): string {
   const cfg = state.pricingConfig;
   const period = state.checkout.period || "monthly";
   return `
-  <div class="nav"><a href="#" class="logo" data-go="landing"><img class="logo-mark" src="/icons/logo-mark.png" alt="AI Studio" width="34" height="34"><div class="logo-text"><b>AI Studio</b><span>for Girls</span></div></a>
+  <div class="nav"><a href="#" class="logo" data-go="landing"><img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="34" height="34"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></a>
     <div style="display:flex;align-items:center;gap:10px">
       <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="display:inline-flex;align-items:center;gap:6px;font-size:13px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>Retour</button>
       <button class="btn sm" data-go="dashboard">Ouvrir mon studio</button>
