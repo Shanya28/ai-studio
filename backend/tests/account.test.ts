@@ -97,3 +97,26 @@ test("changement de mot de passe connecté : mauvais mot de passe refusé, bon m
   const loginOk = await call("/auth/login", { method: "POST", body: JSON.stringify({ email: "changement@example.com", password: "nouveaumotdepasse" }) });
   assert.equal(loginOk.status, 200);
 });
+
+test("confirmation par email : code renvoyé, validation du code à 6 chiffres et du jeton", async (t) => {
+  await start(); t.after(stop);
+  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "verif@example.com", password: "motdepasse1", name: "Aïcha" }) });
+  assert.equal(reg.status, 201);
+  assert.equal(reg.body.requiresVerification, true);
+  assert.ok(reg.body.mockCode); // En mode maquette, le code est exposé pour tester
+
+  // Code erroné refusé
+  const badVerif = await call("/auth/verify-email", { method: "POST", body: JSON.stringify({ email: "verif@example.com", code: "000000" }) });
+  assert.equal(badVerif.status, 400);
+
+  // Bon code validé
+  const goodVerif = await call("/auth/verify-email", { method: "POST", body: JSON.stringify({ email: "verif@example.com", code: reg.body.mockCode }) });
+  assert.equal(goodVerif.status, 200);
+  assert.equal(goodVerif.body.user.emailVerified, true);
+  assert.ok(goodVerif.body.token);
+
+  // Renvoyer le code
+  const resend = await call("/auth/resend-verification", { method: "POST", body: JSON.stringify({ email: "verif@example.com" }) });
+  assert.equal(resend.status, 200);
+});
+

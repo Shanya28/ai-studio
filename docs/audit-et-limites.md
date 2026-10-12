@@ -1,6 +1,6 @@
-# Audit Complet et Limites du Projet : AI Studio for Girls
+# Audit Complet et Limites du Projet : Wura
 
-Ce document dresse l'état des lieux sans complaisance des limites, dettes techniques, verrous opérationnels, et axes d'amélioration de l'application **AI Studio for Girls**, couvrant à la fois l'architecture globale, le modèle économique, l'expérience utilisateur, l'identité visuelle et l'organisation logique de chacun des quatre studios.
+Ce document dresse l'état des lieux sans complaisance des limites, dettes techniques, verrous opérationnels, et axes d'amélioration de l'application **Wura**, couvrant à la fois l'architecture globale, le modèle économique, l'expérience utilisateur, l'identité visuelle et l'organisation logique de chacun des studios.
 
 ---
 

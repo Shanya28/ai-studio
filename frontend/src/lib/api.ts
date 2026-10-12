@@ -10,10 +10,18 @@
 const API_BASE = import.meta.env?.VITE_API_BASE || "http://localhost:3000";
 
 export function authToken(): string | null {
-  try { return localStorage.getItem("aistudio_token"); } catch { return null; }
+  try { return localStorage.getItem("wura_token") || localStorage.getItem("aistudio_token"); } catch { return null; }
 }
 export function setAuthToken(t: string | null): void {
-  try { t ? localStorage.setItem("aistudio_token", t) : localStorage.removeItem("aistudio_token"); } catch {}
+  try {
+    if (t) {
+      localStorage.setItem("wura_token", t);
+      localStorage.removeItem("aistudio_token");
+    } else {
+      localStorage.removeItem("wura_token");
+      localStorage.removeItem("aistudio_token");
+    }
+  } catch {}
 }
 
 export class ApiError extends Error {

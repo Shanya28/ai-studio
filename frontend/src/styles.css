@@ -29,7 +29,7 @@ html.theme-rose {
   --card-shadow:0 18px 40px -30px rgba(58,42,45,.5);
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;width:100%;max-width:100vw;overflow-x:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
 body{background:var(--fond);color:var(--encre);font-family:"Instrument Sans",system-ui,sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{font-family:"Fraunces",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.01em}
@@ -238,23 +238,24 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
     top:0;
     z-index:40;
     height:54px;
-    padding:0 16px;
+    padding:0 14px;
     background:var(--fond-topbar);
     backdrop-filter:blur(14px);
     -webkit-backdrop-filter:blur(14px);
     border-bottom:1px solid var(--trait);
+    gap:8px;
   }
-  .mobile-topbar .logo{cursor:pointer;gap:8px}
+  .mobile-topbar .logo{cursor:pointer;gap:8px;flex-shrink:0}
   .mobile-topbar .logo-mark{width:28px;height:28px;border-radius:7px}
   .mobile-topbar .logo b{font-size:16.5px}
   .mobile-topbar .logo span{font-size:12px;margin-left:0}
-  .mobile-topbar-actions{display:flex;align-items:center;gap:10px}
+  .mobile-topbar-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
   .mobile-wa-btn{
     display:inline-flex;
     align-items:center;
     justify-content:center;
-    width:34px;
-    height:34px;
+    width:32px;
+    height:32px;
     border-radius:50%;
     background:#E8F8EE;
     color:#1B9E4B;
@@ -263,6 +264,10 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
     text-decoration:none;
   }
   .mobile-wa-btn:active{transform:scale(.92)}
+  @media(max-width:440px){
+    .mobile-topbar .logo span{display:none}
+    .mobile-topbar-actions{gap:4px}
+  }
 
   /* Main : padding bas pour ne jamais chevaucher la Bottom Bar */
   .main{
@@ -320,6 +325,20 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
     background:var(--bois-fonce);
     margin-top:-1px;
   }
+
+  /* Anti-zoom iOS Safari et confort tactile application mobile */
+  input, textarea, select { font-size: 16px !important; }
+  .shell{max-width:100vw;overflow-x:hidden}
+  .p-head { flex-direction: column; align-items: stretch; gap: 14px; }
+  .cover-ed { grid-template-columns: 1fr !important; grid-template-rows: auto !important; }
+  .cover-ed > * { grid-column: auto !important; grid-row: auto !important; }
+  .grid2, .grid3, .row2 { grid-template-columns: 1fr !important; }
+  .tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .chips { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .table-wrap, .card:has(.table) { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .auth-form { padding: 30px 16px; }
 }
 .topline{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
 .mir-card{background:var(--fond-gradient-mir);border:1px solid var(--trait);border-radius:var(--r);padding:20px;margin-bottom:30px}

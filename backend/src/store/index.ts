@@ -3,7 +3,7 @@ import { env, storeMode } from "../env.js";
 import { memoryStore } from "./memory.js";
 import { pgStore, migrate } from "./pg.js";
 
-export type User = { id: string; email: string; passwordHash: string; name: string; prefs: Record<string, unknown>; createdAt: string };
+export type User = { id: string; email: string; passwordHash: string; name: string; prefs: Record<string, unknown>; createdAt: string; emailVerified?: boolean };
 
 export type AiCallRow = {
   userId?: string;
@@ -64,6 +64,11 @@ export interface Store {
       une fuite de la base ne suffit pas à réinitialiser un compte à la place de sa propriétaire. */
   createPasswordReset(userId: string, tokenHash: string, expiresAt: string): Promise<void>;
   consumePasswordReset(tokenHash: string): Promise<{ userId: string } | null>;
+
+  /** Confirmation d'adresse email à l'inscription */
+  createEmailVerification(userId: string, email: string, code: string, tokenHash: string, expiresAt: string): Promise<void>;
+  consumeEmailVerification(email: string, codeOrTokenHash: string): Promise<{ userId: string } | null>;
+  setEmailVerified(userId: string): Promise<void>;
 
   saveProject(p: Project): Promise<Project>;
   listProjects(userId: string): Promise<Project[]>;

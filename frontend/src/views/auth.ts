@@ -24,6 +24,37 @@ function authVisual(): string {
   </div>`;
 }
 
+function verifyPanel(): string {
+  const a = state.auth;
+  return `
+  <div class="field" style="text-align:center">
+    <div style="width:56px;height:56px;background:rgba(185,131,122,0.12);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:var(--rose)">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    </div>
+    <h2 style="font-size:20px;margin:0 0 6px;color:var(--encre);font-family:Fraunces,serif">Vérifie ta boîte mail</h2>
+    <p class="sub" style="margin:0 0 18px;font-size:14px;color:var(--gris);line-height:1.5">
+      Un code de confirmation à 6 chiffres a été envoyé à :<br><strong style="color:var(--encre)">${esc(a.email)}</strong>
+    </p>
+
+    ${a.verificationSent ? `<div style="background:rgba(46,125,50,0.1);color:#2E7D32;border:1px solid rgba(46,125,50,0.25);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px">Un nouveau code vient d'être envoyé.</div>` : ""}
+
+    <label for="au-verify-code" style="display:block;font-size:12.5px;color:var(--gris);margin-bottom:6px">Code de confirmation (6 chiffres)</label>
+    <input class="inp" id="au-verify-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" value="${esc(a.verificationCode || "")}" style="text-align:center;font-size:28px;letter-spacing:8px;font-family:monospace;font-weight:700;padding:12px;margin-bottom:12px" autofocus>
+
+    ${a.error ? `<p style="color:#A6555E;font-size:13.5px;margin:4px 0 12px">${esc(a.error)}</p>` : ""}
+
+    <button class="btn" id="au-verify-submit" style="width:100%;padding:14px;font-size:15px;margin-bottom:12px" ${a.busy ? "disabled" : ""}>
+      ${a.busy ? "Vérification…" : "Confirmer mon compte →"}
+    </button>
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+      <button class="chip" id="au-resend-code" type="button">Renvoyer le code</button>
+      <button class="chip" id="au-switch" data-mode="register" type="button">Modifier l'email</button>
+      <button class="chip" id="au-switch" data-mode="login" type="button">Connexion</button>
+    </div>
+  </div>`;
+}
+
 function forgotPanel(): string {
   const a = state.auth;
   if (a.forgotSent) return `<div class="field"><p class="sub" style="margin:0">Si un compte existe avec cet email, un lien de réinitialisation vient d'être envoyé. Vérifie aussi tes spams.</p>
@@ -36,9 +67,14 @@ function forgotPanel(): string {
   </div>`;
 }
 
-/* ---------- AUTHENTIFICATION ---------- */
+/* ---------- AUTHENTIFICATION MOBILE-FIRST ---------- */
 export function Auth(): string {
   const a = state.auth;
+  if (a.mode === "verify") return `<div class="auth-wrap"><main class="auth-form">
+    <div class="logo" style="margin-bottom:20px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
+    ${verifyPanel()}
+  </main>${authVisual()}</div>`;
+
   if (a.mode === "forgot") return `<div class="auth-wrap"><main class="auth-form">
     <div class="logo" style="margin-bottom:26px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
     <h1 class="hi">Mot de passe oublié</h1>
@@ -47,17 +83,17 @@ export function Auth(): string {
   </main>${authVisual()}</div>`;
 
   return `<div class="auth-wrap"><main class="auth-form">
-    <div class="logo" style="margin-bottom:26px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
+    <div class="logo" style="margin-bottom:22px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
     <h1 class="hi">${a.mode === "login" ? "Content de te revoir" : "Créer ton compte"}</h1>
-    <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes projets." : "Un espace pour transformer tes idées en créations concrètes."}</p>
+    <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes studios et projets." : "Un espace mobile pour donner vie à toutes tes ambitions."}</p>
 
     <button class="btn ghost auth-google" disabled title="Bientôt disponible">
       <span>Continuer avec Google</span><small class="pill soon">Bientôt</small></button>
     <div class="auth-divider"><span>ou avec ton email</span></div>
 
     <div class="field">
-      ${a.mode === "register" ? `<label for="au-name">Prénom</label><input class="inp" id="au-name" value="${esc(a.name)}" style="margin-bottom:12px">` : ""}
-      <label for="au-email">Email</label><input class="inp" id="au-email" type="email" value="${esc(a.email)}" style="margin-bottom:12px">
+      ${a.mode === "register" ? `<label for="au-name">Prénom</label><input class="inp" id="au-name" value="${esc(a.name)}" placeholder="Ton prénom" style="margin-bottom:12px">` : ""}
+      <label for="au-email">Email</label><input class="inp" id="au-email" type="email" value="${esc(a.email)}" placeholder="ton-adresse@email.com" style="margin-bottom:12px">
       <label for="au-pass">Mot de passe</label>
       <div class="auth-pass-wrap">
         <input class="inp" id="au-pass" type="password" value="${esc(a.password)}" placeholder="Huit caractères minimum">
@@ -65,13 +101,11 @@ export function Auth(): string {
       </div>
       ${a.mode === "login" ? `<button type="button" class="auth-forgot" id="au-switch" data-mode="forgot">Mot de passe oublié ?</button>` : ""}
       ${
-        // target="_blank" et un vrai href, jamais data-go : un clic pendant l'inscription
-        // ne doit pas faire quitter la page et perdre l'email/mot de passe déjà tapés.
         a.mode === "register" ? `<label class="auth-consent"><input type="checkbox" id="au-legal" ${a.legalAccepted ? "checked" : ""}>
         <span>J'accepte les <a href="#/cgu" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="#/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>` : ""}
       ${a.error ? `<p style="color:#A6555E;font-size:13.5px;margin-top:12px">${esc(a.error)}</p>` : ""}
-      <button class="btn" id="au-submit" style="margin-top:18px" ${a.busy ? "disabled" : ""}>${a.busy ? "…" : a.mode === "login" ? "Se connecter" : "Créer mon compte →"}</button>
-      <br><button class="chip" id="au-mode-switch" style="margin-top:14px">${a.mode === "login" ? "Pas encore de compte ? En créer un" : "Déjà un compte ? Se connecter"}</button>
+      <button class="btn" id="au-submit" style="margin-top:18px;width:100%;padding:14px;font-size:15px" ${a.busy ? "disabled" : ""}>${a.busy ? "…" : a.mode === "login" ? "Se connecter" : "Créer mon compte →"}</button>
+      <br><button class="chip" id="au-mode-switch" style="margin-top:14px;width:100%">${a.mode === "login" ? "Pas encore de compte ? Créer un compte" : "Déjà inscrite ? Se connecter"}</button>
     </div>
   </main>
   ${authVisual()}</div>`;
@@ -91,7 +125,17 @@ export async function submitAuth(): Promise<void> {
   try {
     const path = a.mode === "login" ? "/auth/login" : "/auth/register";
     const body = a.mode === "login" ? { email: a.email, password: a.password } : { email: a.email, password: a.password, name: a.name || undefined };
-    const res = await api<{ token: string; user: User }>(path, { method: "POST", body });
+    const res = await api<{ token: string; user: User; requiresVerification?: boolean; mockCode?: string }>(path, { method: "POST", body });
+
+    // Si le compte nécessite une confirmation par email
+    if (res.requiresVerification) {
+      a.busy = false;
+      a.error = null;
+      a.mode = "verify";
+      if (res.mockCode) a.verificationCode = res.mockCode;
+      return renderFn();
+    }
+
     setAuthToken(res.token); state.user = res.user; state.draft.host = res.user.name;
     try { const me = await api<User>("/auth/me"); if (me.prefs) state.draft = { ...state.draft, ...(me.prefs as any) }; } catch {}
     a.busy = false; a.error = null;
@@ -99,6 +143,51 @@ export async function submitAuth(): Promise<void> {
     state.authNext = null; state.authTab = null;
     go(next, tab);
   } catch (err: any) { a.busy = false; a.error = err.message || "Une erreur est survenue"; renderFn(); }
+}
+
+export async function submitVerifyEmail(): Promise<void> {
+  const a = state.auth;
+  const inp = $("#au-verify-code") as HTMLInputElement | null;
+  const code = (inp ? inp.value : a.verificationCode || "").trim();
+  if (!code || code.length < 4) {
+    a.error = "Saisis le code de confirmation reçu par email.";
+    return renderFn();
+  }
+  a.busy = true; a.error = null; renderFn();
+  try {
+    const res = await api<{ token: string; user: User }>("/auth/verify-email", {
+      method: "POST",
+      body: { email: a.email, code },
+    });
+    setAuthToken(res.token);
+    state.user = res.user;
+    state.draft.host = res.user.name;
+    try { const me = await api<User>("/auth/me"); if (me.prefs) state.draft = { ...state.draft, ...(me.prefs as any) }; } catch {}
+    a.busy = false; a.error = null;
+    const next = state.authNext || "dashboard", tab = state.authTab ?? undefined;
+    state.authNext = null; state.authTab = null;
+    go(next, tab);
+  } catch (err: any) {
+    a.busy = false;
+    a.error = err.message || "Code invalide ou expiré.";
+    renderFn();
+  }
+}
+
+export async function resendVerificationCode(): Promise<void> {
+  const a = state.auth;
+  if (!a.email) return;
+  a.busy = true; a.error = null; renderFn();
+  try {
+    await api("/auth/resend-verification", { method: "POST", body: { email: a.email } });
+    a.busy = false;
+    a.verificationSent = true;
+    renderFn();
+  } catch (err: any) {
+    a.busy = false;
+    a.error = err.message || "Impossible de renvoyer le code pour le moment.";
+    renderFn();
+  }
 }
 
 export async function submitForgotPassword(): Promise<void> {

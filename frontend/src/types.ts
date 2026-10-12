@@ -125,6 +125,7 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  emailVerified?: boolean;
   prefs?: Record<string, unknown>;
 }
 
@@ -191,10 +192,12 @@ export interface DraftState {
 }
 
 export interface AuthFormState {
-  mode: "login" | "register" | "forgot";
+  mode: "login" | "register" | "forgot" | "verify";
   email: string;
   password: string;
   name: string;
+  verificationCode?: string;
+  verificationSent?: boolean;
   /** Case à cocher active, jamais une phrase passive sous le bouton : preuve d'un
       consentement explicite aux CGU/confidentialité, opposable en cas de contrôle. */
   legalAccepted: boolean;
@@ -429,7 +432,7 @@ export interface PublicInvite {
   invitation: Record<string, string> | null;
   /** Photo de fond de la carte (modules.images.invitation) ou photo de la marque. */
   photo: string | null;
-  /** Mention « Créé avec AI Studio for Girls » en bas de page (projet gratuit). */
+  /** Mention « Créé avec Wura » en bas de page (projet gratuit). */
   branding: boolean;
   theme: { name: string; dress: string } | null;
   host: string | null;

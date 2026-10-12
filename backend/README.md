@@ -1,4 +1,4 @@
-# AI Studio for Girls : backend
+# Wura · Maison de Création : backend
 
 API de l'atelier : authentification, projets, couche IA, pages d'invitation publiques.
 

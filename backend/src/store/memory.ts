@@ -9,10 +9,11 @@ export function memoryStore(): Store {
   const payments = new Map<string, PaymentRow>();
   const processedWebhooks = new Set<string>();
   const passwordResets = new Map<string, { userId: string; expiresAt: string }>();
+  const emailVerifications = new Map<string, { userId: string; email: string; code: string; tokenHash: string; expiresAt: string }>();
   const id = () => Math.random().toString(36).slice(2, 12);
   return {
     async createUser(u) {
-      const user: User = { ...u, id: id(), createdAt: new Date().toISOString() };
+      const user: User = { ...u, id: id(), createdAt: new Date().toISOString(), emailVerified: u.emailVerified ?? false };
       users.set(user.id, user);
       return user;
     },
@@ -28,6 +29,7 @@ export function memoryStore(): Store {
       subscriptions.delete(uid);
       for (const [payId, pay] of payments) if (pay.userId === uid) payments.delete(payId);
       for (const [t, r] of passwordResets) if (r.userId === uid) passwordResets.delete(t);
+      for (const [em, v] of emailVerifications) if (v.userId === uid) emailVerifications.delete(em);
     },
 
     async createPasswordReset(userId, tokenHash, expiresAt) { passwordResets.set(tokenHash, { userId, expiresAt }); },
@@ -36,6 +38,39 @@ export function memoryStore(): Store {
       passwordResets.delete(tokenHash); // à usage unique même si expiré ou déjà utilisé
       if (!r || r.expiresAt < new Date().toISOString()) return null;
       return { userId: r.userId };
+    },
+
+    async createEmailVerification(userId, email, code, tokenHash, expiresAt) {
+      emailVerifications.set(email.toLowerCase(), { userId, email: email.toLowerCase(), code, tokenHash, expiresAt });
+    },
+    async consumeEmailVerification(email, codeOrTokenHash) {
+      const normEmail = email.toLowerCase();
+      // Cherche soit par email, soit par tokenHash directement si email non fourni
+      let matchKey: string | null = null;
+      let matchRecord: { userId: string; email: string; code: string; tokenHash: string; expiresAt: string } | null = null;
+      if (normEmail && emailVerifications.has(normEmail)) {
+        matchKey = normEmail;
+        matchRecord = emailVerifications.get(normEmail)!;
+      } else {
+        for (const [k, v] of emailVerifications.entries()) {
+          if (v.tokenHash === codeOrTokenHash || v.code === codeOrTokenHash) {
+            matchKey = k;
+            matchRecord = v;
+            break;
+          }
+        }
+      }
+      if (!matchRecord || !matchKey) return null;
+      if (matchRecord.code !== codeOrTokenHash && matchRecord.tokenHash !== codeOrTokenHash) return null;
+      if (matchRecord.expiresAt < new Date().toISOString()) return null;
+      emailVerifications.delete(matchKey);
+      const u = users.get(matchRecord.userId);
+      if (u) u.emailVerified = true;
+      return { userId: matchRecord.userId };
+    },
+    async setEmailVerified(userId) {
+      const u = users.get(userId);
+      if (u) u.emailVerified = true;
     },
 
     async saveProject(p) { projects.set(p.id, p); return p; },

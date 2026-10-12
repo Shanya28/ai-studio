@@ -1,21 +1,22 @@
-# AI Studio for Girls
+# Wura · Maison de Création
 
-> Atelier en ligne où une utilisatrice décrit une idée en une phrase et repart avec un projet concret : un événement (invitations, budget, planning), une marque (nom, logo, packaging, plan de lancement) ou une routine beauté (profil, routines, looks, shopping). Public visé : femmes de 18 à 35 ans, Afrique de l'Ouest (Cotonou), autres régions bienvenues.
+> Application mobile où une utilisatrice décrit une idée en une phrase et repart avec un projet concret : un événement (invitations, budget, planning), une marque (nom, logo, packaging, plan de lancement), une routine beauté (profil, routines, looks, shopping), ses finances ou sa carrière. Public visé : femmes de 18 à 35 ans, Afrique de l'Ouest (Cotonou), autres régions bienvenues.
 
-Interface et contenu générés entièrement en français. L'IA est intégrée dans des actions ciblées à l'intérieur de chaque module (régénérer un moodboard, ajuster un budget, etc.), pas dans une conversation ouverte : ce n'est pas un chatbot.
+Interface et contenu générés entièrement en français. L'IA est intégrée dans des actions ciblées à l'intérieur de chaque studio, pas dans une conversation ouverte : ce n'est pas un chatbot.
 
 ## Studios
 - Event Studio : anniversaire, baby shower, soirée entre amies. Produit une invitation en ligne partageable, un budget chiffré, une liste de tâches, un planning.
+- Cérémonies : dot, mariage traditionnel, baptême & pagne.
 - Brand Studio : nom de marque, identité visuelle, packaging, plan de lancement.
 - Beauty Studio : profil peau/cheveux, routines matin et soir, looks, liste de courses.
+- Money Studio : budget 50/30/20, plan d'épargne, rentabilité business.
+- Carrière Studio : CV Word, lettre de motivation, simulation d'entretien.
 
-## Pages publiques
-- / : présentation du produit et des quatre studios (Event, Brand, Beauty, Tech)
-- #/pricing : grille tarifaire (crédits, abonnements)
-- #/i/:slug : page d'invitation publique à un événement précis (générée par utilisatrice, un lien par événement)
+## Application mobile
+- Application mobile PWA installable sur l'écran d'accueil iOS & Android.
 
 ## Comptes et données
-La création de compte nécessite un email et un mot de passe. Voir /#/confidentialite (politique de confidentialité), /#/cgu (conditions générales d'utilisation, y compris remboursement) et /#/cookies (cookies et stockage local) pour le détail des données traitées.
+La création de compte nécessite un email, un mot de passe et une confirmation par code email. Voir /#/confidentialite (politique de confidentialité), /#/cgu (conditions générales d'utilisation) et /#/cookies (stockage local).
 
 ## Contact
 shanyaoniloude@gmail.com

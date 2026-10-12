@@ -32,7 +32,7 @@ publicRoutes.get("/i/:slug", asyncRoute(async (req, res) => {
     vibe: p.vibe,
     host: null,
     responded: p.guestList.length,
-    /** Mention « Créé avec AI Studio for Girls » : sur le projet gratuit, jamais payé ou Créatrice. */
+    /** Mention « Créé avec Wura » : sur le projet gratuit, jamais payé ou Créatrice. */
     branding: access.branding,
   });
 }));

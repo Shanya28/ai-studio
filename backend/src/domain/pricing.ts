@@ -3,7 +3,7 @@
 
     Modèle : on paie par projet, pas par « crédits ». Beauty et Tech sont gratuits et complets
     (porte d'entrée ; Tech le temps de le tester avec de vraies utilisatrices) ; le premier projet Event est gratuit et complet, avec la mention « Créé avec
-    AI Studio for Girls » sur la page d'invitation ; à partir du deuxième Event, et pour tout
+    Wura » sur la page d'invitation ; à partir du deuxième Event, et pour tout
     projet Brand (dont seul l'aperçu positionnement + noms est gratuit), on débloque le projet
     à l'unité via MoMo, ou on prend l'offre Créatrice qui débloque tout, sans mention.
     Repères : une invitation imprimée coûte 200 à 500 FCFA pièce, une carte par une graphiste

@@ -125,7 +125,7 @@ export function Profile(): string {
             <h2 style="font-size:20px;margin:0;color:var(--encre)">${esc(state.user?.name || d.host || "Créatrice")}</h2>
             ${d.brandName ? `<span class="pill" style="font-size:11px;background:var(--fond-carte-subtil)">${esc(d.brandName)}</span>` : ""}
           </div>
-          <p style="margin:4px 0 0;font-size:13px;color:var(--gris)">${esc(state.user?.email || "compte@aistudio.app")}</p>
+          <p style="margin:4px 0 0;font-size:13px;color:var(--gris)">${esc(state.user?.email || "compte@wura.app")}</p>
           <div style="display:flex;gap:14px;margin-top:6px;font-size:12px;color:var(--gris);flex-wrap:wrap">
             <span>Ville : ${esc(d.city || "Cotonou")}</span>
             ${d.contactPhone ? `<span>WhatsApp : ${esc(d.contactPhone)}</span>` : ""}

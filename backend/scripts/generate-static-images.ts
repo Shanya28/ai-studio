@@ -17,7 +17,7 @@ import { generateImage, paletteWords, type ImageSize } from "../src/ai/images.js
 
 const OUT = resolve(import.meta.dirname, "../../frontend/public/images");
 const STYLE = "Photographie éditoriale, lumière naturelle douce, décor et objets uniquement, surfaces unies.";
-/** Couleurs de la marque AI Studio for Girls (CLAUDE.md, identité visuelle). */
+/** Couleurs de la marque Wura (or champagne, prune, crème, blush). */
 const BRAND = "crème, blush, bois de rose";
 
 type Job = { file: string; prompt: string; size: ImageSize };

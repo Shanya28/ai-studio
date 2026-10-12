@@ -23,7 +23,7 @@ export const env = {
   kkiapaySecret: process.env.KKIAPAY_SECRET ?? "",
   nodeEnv: process.env.NODE_ENV ?? "development",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
-  resendFrom: process.env.RESEND_FROM_EMAIL ?? "AI Studio for Girls <onboarding@resend.dev>",
+  resendFrom: process.env.RESEND_FROM_EMAIL ?? "Wura <onboarding@resend.dev>",
   /** Numéro qui reçoit les paiements MTN MoMo tant qu'aucun agrégateur (Kkiapay) n'est branché :
       voir billing/momo-manual-provider.ts. La cliente paie à la main depuis son appli MoMo,
       l'opératrice confirme à la main depuis /admin/paiements. */

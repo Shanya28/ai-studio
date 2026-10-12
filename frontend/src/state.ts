@@ -1,5 +1,5 @@
-import type { AppState, Project, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment } from "./types";
-import { api, authToken } from "./lib/api";
+import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment } from "./types";
+import { api, authToken, setAuthToken } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, MONEY_TYPES, fcfa } from "./lib/palettes";
 import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE, ZONES_MONEY_BUDGET, ZONES_MONEY_BUSINESS, ZONES_MONEY_SAVINGS } from "./lib/zones";
 
@@ -8,7 +8,7 @@ const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile
 export const state: AppState = {
   view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, askOpen: false, flash: null, fxBusy: null,
   projects: [], projectsLoaded: false, projectsLoading: false, current: null, rsvpDone: false, user: null, authNext: null, authTab: null,
-  auth: { mode: "login", email: "", password: "", name: "", legalAccepted: false, forgotSent: false, error: null, busy: false },
+  auth: { mode: "login", email: "", password: "", name: "", verificationCode: "", verificationSent: false, legalAccepted: false, forgotSent: false, error: null, busy: false },
   genStatus: {}, briefReceived: false,
   draft: {
     studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000,
@@ -159,6 +159,16 @@ export function restoreFromHash(): boolean {
   // landing page au lieu de l'invitation quand l'appli était déjà chargée dans l'onglet cible).
   let m = h.match(/^#\/reset-password\?token=([^&]+)$/);
   if (m) { openResetPassword(m[1]!); return true; }
+  let vm = h.match(/^#\/verify-email\?(.*)$/);
+  if (vm) {
+    const params = new URLSearchParams(vm[1]);
+    const token = params.get("token");
+    const email = params.get("email");
+    if (token) {
+      handleEmailTokenVerification(email || "", token);
+      return true;
+    }
+  }
   m = h.match(/^#\/i\/([^/]+)$/);
   if (m) { loadPublicInvite(m[1]!); return true; }
   m = h.match(/^#\/project\/([^/]+)\/([^/]+)$/);
@@ -197,6 +207,32 @@ export async function loadPublicInvite(slug: string): Promise<void> {
 export function openResetPassword(token: string): void {
   state.view = "reset-password";
   state.resetPassword = { token, password: "", busy: false, error: null, done: false };
+}
+
+export async function handleEmailTokenVerification(email: string, token: string): Promise<void> {
+  state.view = "auth";
+  state.auth.mode = "verify";
+  state.auth.email = email;
+  state.auth.busy = true;
+  state.auth.error = null;
+  renderFn();
+  try {
+    const res = await api<{ token: string; user: any }>("/auth/verify-email", {
+      method: "POST",
+      body: { email: email || undefined, token },
+    });
+    setAuthToken(res.token);
+    state.user = res.user;
+    state.draft.host = res.user.name;
+    try { const me = await api<User>("/auth/me"); if (me.prefs) state.draft = { ...state.draft, ...(me.prefs as any) }; } catch {}
+    state.auth.busy = false;
+    toast("Adresse email confirmée ! Bienvenue chez Wura ✨");
+    go("dashboard");
+  } catch (err: any) {
+    state.auth.busy = false;
+    state.auth.error = err.message || "Lien de confirmation expiré ou invalide.";
+    renderFn();
+  }
 }
 
 export const progress = (p: Project): number => p.progress;

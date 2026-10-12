@@ -32,7 +32,7 @@ export type ProjectAccess = {
   reason: AccessReason;
   /** Prix pour débloquer ce projet à l'unité, null si rien à payer (déjà ouvert ou Beauty). */
   priceFcfa: number | null;
-  /** Mention « Créé avec AI Studio for Girls » sur la page publique : gratuit oui, payé ou Créatrice non. */
+  /** Mention « Créé avec Wura » sur la page publique : gratuit oui, payé ou Créatrice non. */
   branding: boolean;
 };
 

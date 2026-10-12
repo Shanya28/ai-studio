@@ -6,7 +6,7 @@ import { readPhotoFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
 import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, resetDraft } from "./state";
 import { runFx } from "./fx";
-import { submitAuth, submitForgotPassword } from "./views/auth";
+import { submitAuth, submitForgotPassword, submitVerifyEmail, resendVerificationCode } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
 import { submitCreateBeauty, stepsFor } from "./views/createBeautyWizard";
 import { submitPublicRsvp } from "./views/public";
@@ -70,6 +70,10 @@ document.addEventListener("click", async e => {
   if ((n = el("[data-go]"))) {
     e.preventDefault();
     const dest = n.dataset.go!;
+    if (n.dataset.authMode) {
+      state.auth.mode = n.dataset.authMode as any;
+      state.auth.error = null;
+    }
     if (dest === "create") resetDraft();
     return go(dest, dest === "project" ? state.tab : undefined);
   }
@@ -174,6 +178,8 @@ document.addEventListener("click", async e => {
     return;
   }
   if (el("#au-submit")) return submitAuth();
+  if (el("#au-verify-submit")) return submitVerifyEmail();
+  if (el("#au-resend-code")) return resendVerificationCode();
   if (el("#au-forgot-submit")) return submitForgotPassword();
   if (el("#rp-submit")) return submitResetPassword();
   if (el("#au-mode-switch")) { state.auth = { ...state.auth, mode: state.auth.mode === "login" ? "register" : "login", error: null }; return renderFn(); }
@@ -1412,6 +1418,10 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && ["au-email", "au-pass", "au-name"].includes(target.id)) {
     e.preventDefault();
     (document.getElementById("au-submit") ?? document.getElementById("au-forgot-submit") as HTMLElement | null)?.click();
+  }
+  if (e.key === "Enter" && target.id === "au-verify-code") {
+    e.preventDefault();
+    (document.getElementById("au-verify-submit") as HTMLElement | null)?.click();
   }
   if (e.key === "Enter" && target.id === "rp-pass") { e.preventDefault(); (document.getElementById("rp-submit") as HTMLElement | null)?.click(); }
 });

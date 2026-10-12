@@ -95,7 +95,7 @@ export function Create(): string {
     </button>
     <div class="wizard">
     ${wizProgress(1)}
-    <h1 class="hi">Dans quel studio ?</h1><p class="sub">Quatre ateliers d'artisanat et de gestion : pose tes envies, ton dossier complet prend vie.</p>
+    <h1 class="hi">Dans quel studio ?</h1><p class="sub">Cinq ateliers d'artisanat et de gestion : pose tes envies, ton dossier complet prend vie.</p>
     <div class="studios-grid" style="margin-top:24px">${STUDIOS.map(x => `
       <button class="studio-card" data-studio="${x.id}"><span class="pill">Disponible</span>
         <h3>${x.name}</h3><p>${x.desc}</p><span class="tail">Commencer</span></button>`).join("")}</div>

@@ -31,7 +31,7 @@ export async function migrate(connectionString: string): Promise<void> {
 
 export function pgStore(connectionString: string): Store {
   const pool = new pg.Pool({ connectionString, max: 10 });
-  const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, createdAt: r.created_at.toISOString() });
+  const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, emailVerified: r.email_verified ?? false, createdAt: r.created_at.toISOString() });
   const toPayment = (r: any): PaymentRow => ({
     id: r.id, userId: r.user_id, kind: r.kind, planCode: r.plan_code, period: r.period, projectId: r.project_id,
     amountFcfa: r.amount_fcfa, provider: r.provider, providerRef: r.provider_ref, status: r.status, method: r.method,
@@ -40,8 +40,8 @@ export function pgStore(connectionString: string): Store {
   return {
     async createUser(u) {
       const { rows } = await pool.query(
-        `insert into users (email, password_hash, name, prefs) values ($1,$2,$3,$4) returning *`,
-        [u.email.toLowerCase(), u.passwordHash, u.name, u.prefs]
+        `insert into users (email, password_hash, name, prefs, email_verified) values ($1,$2,$3,$4,$5) returning *`,
+        [u.email.toLowerCase(), u.passwordHash, u.name, u.prefs, u.emailVerified ?? false]
       );
       return toUser(rows[0]);
     },
@@ -79,6 +79,29 @@ export function pgStore(connectionString: string): Store {
       const r = rows[0];
       if (!r || new Date(r.expires_at).toISOString() < new Date().toISOString()) return null;
       return { userId: r.user_id };
+    },
+    async createEmailVerification(userId, email, code, tokenHash, expiresAt) {
+      await pool.query(`delete from email_verifications where email=$1`, [email.toLowerCase()]);
+      await pool.query(
+        `insert into email_verifications (user_id, email, code, token_hash, expires_at) values ($1,$2,$3,$4,$5)`,
+        [userId, email.toLowerCase(), code, tokenHash, expiresAt]
+      );
+    },
+    async consumeEmailVerification(email, codeOrTokenHash) {
+      const normEmail = email.toLowerCase();
+      const { rows } = await pool.query(
+        `delete from email_verifications
+         where (email=$1 and code=$2) or token_hash=$2
+         returning user_id, expires_at`,
+        [normEmail, codeOrTokenHash]
+      );
+      const r = rows[0];
+      if (!r || new Date(r.expires_at).toISOString() < new Date().toISOString()) return null;
+      await pool.query(`update users set email_verified=true where id=$1`, [r.user_id]);
+      return { userId: r.user_id };
+    },
+    async setEmailVerified(userId) {
+      await pool.query(`update users set email_verified=true where id=$1`, [userId]);
     },
     async saveProject(p) {
       await pool.query(

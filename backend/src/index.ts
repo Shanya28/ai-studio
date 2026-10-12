@@ -36,7 +36,7 @@ export function createApp() {
 const isMain = process.argv[1]?.endsWith("index.ts") || process.argv[1]?.endsWith("index.js");
 if (isMain) {
   createApp().listen(env.port, () => {
-    console.log(`AI Studio API sur http://localhost:${env.port}`);
+    console.log(`Wura API sur http://localhost:${env.port}`);
     console.log(`Modèle : ${aiMode === "gemini" ? env.model : "maquette (pas de clé GEMINI_API_KEY)"} | Stockage : ${storeMode} | Images : ${imageMode === "gemini" ? env.imageModel : "aucune (pas de clé GEMINI_API_KEY, ou IMAGE_GENERATION=off)"} | Paiements : ${paymentMode}`);
   });
   // Jamais dans createApp() : un minuteur créé à chaque appel (les tests appellent createApp()

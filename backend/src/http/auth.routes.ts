@@ -4,8 +4,9 @@ import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, rateLimit, sign, type AuthedRequest } from "./middleware.js";
 import { generateResetToken, hashResetToken } from "../domain/passwordReset.js";
-import { sendPasswordResetEmail } from "../email/index.js";
-import { env } from "../env.js";
+import { generateEmailVerification, hashVerificationToken } from "../domain/emailVerification.js";
+import { sendPasswordResetEmail, sendVerificationEmail } from "../email/index.js";
+import { env, emailMode } from "../env.js";
 
 export const authRoutes = Router();
 const resetLimit = rateLimit(5, 15 * 60 * 1000);
@@ -19,13 +20,64 @@ const Credentials = z.object({
 authRoutes.post("/register", asyncRoute(async (req, res) => {
   const { email, password, name } = Credentials.parse(req.body);
   if (await store.findUserByEmail(email)) return res.status(409).json({ error: "Ce compte existe déjà" });
+
   const user = await store.createUser({
     email: email.toLowerCase(),
     passwordHash: await bcrypt.hash(password, 10),
     name: name ?? email.split("@")[0]!,
     prefs: {},
+    emailVerified: false,
   });
-  res.status(201).json({ token: sign(user.id), user: { id: user.id, email: user.email, name: user.name } });
+
+  const { code, token, hash, expiresAt } = generateEmailVerification();
+  await store.createEmailVerification(user.id, user.email, code, hash, expiresAt);
+  const verifyUrl = `${env.frontendUrl}/#/verify-email?email=${encodeURIComponent(user.email)}&token=${token}`;
+  await sendVerificationEmail(user.email, user.name, code, verifyUrl);
+
+  res.status(201).json({
+    requiresVerification: true,
+    email: user.email,
+    token: sign(user.id),
+    user: { id: user.id, email: user.email, name: user.name, emailVerified: false },
+    mockCode: emailMode === "mock" ? code : undefined,
+    message: "Compte créé. Saisis le code reçu par email pour confirmer ton inscription.",
+  });
+}));
+
+authRoutes.post("/verify-email", asyncRoute(async (req, res) => {
+  const { email, code, token } = z.object({
+    email: z.string().email().optional(),
+    code: z.string().min(4).max(10).optional(),
+    token: z.string().min(10).optional(),
+  }).refine((d) => d.code || d.token, "Code ou lien de confirmation requis").parse(req.body);
+
+  const key = token ? hashVerificationToken(token) : code!;
+  const claim = await store.consumeEmailVerification(email ?? "", key);
+  if (!claim) {
+    return res.status(400).json({ error: "Code ou lien de confirmation invalide ou expiré." });
+  }
+
+  const user = await store.findUserById(claim.userId);
+  if (!user) return res.status(404).json({ error: "Compte introuvable." });
+
+  res.json({
+    ok: true,
+    token: sign(user.id),
+    user: { id: user.id, email: user.email, name: user.name, emailVerified: true },
+    message: "Ton adresse email a été confirmée avec succès !",
+  });
+}));
+
+authRoutes.post("/resend-verification", resetLimit, asyncRoute(async (req, res) => {
+  const { email } = z.object({ email: z.string().email() }).parse(req.body);
+  const user = await store.findUserByEmail(email);
+  if (user && !user.emailVerified) {
+    const { code, token, hash, expiresAt } = generateEmailVerification();
+    await store.createEmailVerification(user.id, user.email, code, hash, expiresAt);
+    const verifyUrl = `${env.frontendUrl}/#/verify-email?email=${encodeURIComponent(user.email)}&token=${token}`;
+    await sendVerificationEmail(user.email, user.name, code, verifyUrl);
+  }
+  res.json({ ok: true, message: "Si ton compte est en attente, un nouveau code a été envoyé." });
 }));
 
 authRoutes.post("/login", asyncRoute(async (req, res) => {
@@ -33,13 +85,13 @@ authRoutes.post("/login", asyncRoute(async (req, res) => {
   const user = await store.findUserByEmail(email);
   if (!user || !(await bcrypt.compare(password, user.passwordHash)))
     return res.status(401).json({ error: "Identifiants incorrects" });
-  res.json({ token: sign(user.id), user: { id: user.id, email: user.email, name: user.name } });
+  res.json({ token: sign(user.id), user: { id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified ?? false } });
 }));
 
 authRoutes.get("/me", auth, asyncRoute(async (req: AuthedRequest, res) => {
   const user = await store.findUserById(req.userId!);
   if (!user) return res.status(404).json({ error: "Compte introuvable" });
-  res.json({ id: user.id, email: user.email, name: user.name, prefs: user.prefs });
+  res.json({ id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified ?? false, prefs: user.prefs });
 }));
 
 authRoutes.put("/me/prefs", auth, asyncRoute(async (req: AuthedRequest, res) => {

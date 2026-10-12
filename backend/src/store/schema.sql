@@ -6,8 +6,22 @@ create table if not exists users (
   password_hash text not null,
   name          text not null,
   prefs         jsonb not null default '{}',
+  email_verified boolean not null default false,
   created_at    timestamptz not null default now()
 );
+alter table users add column if not exists email_verified boolean not null default false;
+
+create table if not exists email_verifications (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references users(id) on delete cascade,
+  email         text not null,
+  code          text not null,
+  token_hash    text not null,
+  expires_at    timestamptz not null,
+  created_at    timestamptz not null default now()
+);
+create index if not exists email_verifications_email_idx on email_verifications (email);
+create index if not exists email_verifications_token_idx on email_verifications (token_hash);
 
 create table if not exists projects (
   id         text primary key,
