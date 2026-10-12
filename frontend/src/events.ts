@@ -285,6 +285,8 @@ document.addEventListener("click", async e => {
   if (el("#pf-save-prefs")) {
     const curInp = ($("#pf-currency") as HTMLSelectElement)?.value || state.draft.currency || "FCFA";
     const momoNum = ($("#pf-momo-number") as HTMLInputElement)?.value.trim() || "";
+    const toneInp = ($("#pf-ai-tone") as HTMLSelectElement)?.value;
+    if (toneInp) state.draft.aiTone = toneInp;
     const budgetInp = parseInt(($("#pf-budget") as HTMLInputElement)?.value || "", 10);
     const guestsInp = parseInt(($("#pf-guests") as HTMLInputElement)?.value || "", 10);
 
@@ -300,12 +302,13 @@ document.addEventListener("click", async e => {
         currency: state.draft.currency,
         momoNumber: state.draft.momoNumber,
         momoProvider: state.draft.momoProvider || "mtn",
+        aiTone: state.draft.aiTone || "chaleureux",
         budget: state.draft.budget,
         guests: state.draft.guests,
       };
       await api("/auth/me/prefs", { method: "PUT", body: merged });
       if (state.user) state.user.prefs = merged;
-      toast("Préférences financières enregistrées");
+      toast("Préférences enregistrées");
     } catch (err: any) { toast(err.message); }
     return renderFn();
   }

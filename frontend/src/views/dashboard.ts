@@ -89,10 +89,17 @@ export function Dashboard(): string {
       <button class="btn rose sm" data-go="create" style="margin-top:12px">Créer un projet</button></div>`;
   if (!state.billing && !state.billingLoading) loadBillingState();
   return `<div class="shell">${Side("dashboard")}<main class="main">
+    <div class="mobile-app-header">
+      <div class="logo" data-go="dashboard">
+        <img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="28" height="28">
+        <div class="logo-text"><b>Wura</b><span>Maison de Création</span></div>
+      </div>
+      <button class="credit-pill" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
+    </div>
+
     <div class="topline"><h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)}</h1>
       <div style="display:flex;gap:10px;align-items:center">
         <button class="credit-pill" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
-        <button class="btn ghost sm" data-go="create">Studios</button>
       </div></div>
 
     <div class="mir-card mir-hero">

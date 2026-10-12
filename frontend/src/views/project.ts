@@ -228,17 +228,23 @@ export function Project(): string {
       <h1 class="p-title">${esc(p.title)}</h1>
       ${desc ? `<p class="p-desc">${esc(desc)}</p>` : ""}
       <div class="p-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span style="text-align:center" title="Avancement de la checklist et des réponses reçues, différent de la progression de création plus bas"><span class="pct">${progress(p)}%</span><small style="display:block;font-size:10px;color:var(--gris);margin-top:-3px">Checklist</small></span>
-        ${p.access && !p.access.unlocked
-          ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>`
-          : `<button class="btn sm" data-act="open-share-hub" style="background:#25D366;color:#fff;border:none;display:flex;align-items:center;gap:6px"><span>Partager</span></button>
-             <button class="btn ghost sm" data-act="export-pdf" title="Télécharger ou imprimer la fiche PDF officielle">PDF</button>
-             <button class="btn ghost sm" data-act="open-quote-modal" title="Établir un devis proforma ou un reçu MoMo officiel">Devis / Reçu</button>
-             <button class="btn ghost sm" data-act="export-story-916" title="Générer un visuel Story format 9:16">Statut 9:16</button>
-             <button class="btn ghost sm" data-act="duplicate-project" title="Dupliquer ce projet pour tester une variante">Dupliquer</button>
-             <button class="btn ghost sm" data-act="delete-current-project" title="Supprimer ce projet définitivement" style="color:#A6555E;border-color:rgba(166,85,94,0.3)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-right:4px;vertical-align:-2px"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>Supprimer</button>`}
-        <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Ajuster un élément"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-right:4px;vertical-align:-2px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Ajuster</button></div></div>
+      <div class="p-actions-wrap" style="display:flex;flex-direction:column;gap:8px;width:100%;margin-top:10px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span style="text-align:center" title="Avancement de la checklist"><span class="pct">${progress(p)}%</span><small style="display:block;font-size:10px;color:var(--gris);margin-top:-3px">Checklist</small></span>
+          ${p.access && !p.access.unlocked
+            ? `<button class="btn sm" data-act="unlock-project" style="flex:1">Débloquer le projet</button>`
+            : `<button class="btn sm" data-act="open-share-hub" style="background:#25D366;color:#fff;border:none;display:inline-flex;align-items:center;gap:6px;flex:1;justify-content:center"><span>Partager</span></button>
+               <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Ajuster un élément"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-right:4px;vertical-align:-2px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Ajuster</button>`}
+        </div>
+        ${p.access && !p.access.unlocked ? "" : `
+        <div class="project-actions-scroll">
+          <button class="btn ghost sm" data-act="export-pdf" title="Télécharger ou imprimer la fiche PDF officielle">Fiche PDF</button>
+          <button class="btn ghost sm" data-act="open-quote-modal" title="Établir un devis proforma ou un reçu MoMo officiel">Devis / Reçu</button>
+          <button class="btn ghost sm" data-act="export-story-916" title="Générer un visuel Story format 9:16">Statut 9:16</button>
+          <button class="btn ghost sm" data-act="duplicate-project" title="Dupliquer ce projet pour tester une variante">Dupliquer</button>
+          <button class="btn ghost sm" data-act="delete-current-project" title="Supprimer ce projet définitivement" style="color:#A6555E;border-color:rgba(166,85,94,0.3)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-right:4px;vertical-align:-2px"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>Supprimer</button>
+        </div>`}
+      </div></div>
     ${Cover(p)}
     ${state.askOpen ? `<div class="ask"><span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Ajuster :</span>
       <input id="ai-in" placeholder="Ex : donne plus à la réception, passe la palette en bordeaux...">

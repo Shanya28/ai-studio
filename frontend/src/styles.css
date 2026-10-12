@@ -228,50 +228,52 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
 @media(max-width:860px){
   .shell{display:block;min-height:100vh;width:100%}
   .desktop-sidebar{display:none !important}
-  
-  /* Topbar mobile épurée */
-  .mobile-topbar{
+  .mobile-topbar{display:none !important}
+
+  /* En-tête mobile épuré intégré à la page */
+  .mobile-app-header{
     display:flex;
     align-items:center;
     justify-content:space-between;
-    position:sticky;
-    top:0;
-    z-index:40;
-    height:54px;
-    padding:0 14px;
-    background:var(--fond-topbar);
-    backdrop-filter:blur(14px);
-    -webkit-backdrop-filter:blur(14px);
+    margin-bottom:16px;
+    padding-bottom:12px;
     border-bottom:1px solid var(--trait);
-    gap:8px;
   }
-  .mobile-topbar .logo{cursor:pointer;gap:8px;flex-shrink:0}
-  .mobile-topbar .logo-mark{width:28px;height:28px;border-radius:7px}
-  .mobile-topbar .logo b{font-size:16.5px}
-  .mobile-topbar .logo span{font-size:12px;margin-left:0}
-  .mobile-topbar-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
-  .mobile-wa-btn{
-    display:inline-flex;
+  .mobile-app-header .logo{cursor:pointer;gap:8px}
+  .mobile-app-header .logo-mark{width:28px;height:28px;border-radius:7px}
+  .mobile-app-header .logo b{font-size:16.5px}
+  .mobile-app-header .logo span{font-size:12px;margin-left:0}
+
+  /* Bouton retour mobile élégant */
+  .back-nav-btn{
+    display:inline-flex !important;
     align-items:center;
-    justify-content:center;
-    width:32px;
-    height:32px;
-    border-radius:50%;
-    background:#E8F8EE;
-    color:#1B9E4B;
-    border:1px solid rgba(27,158,75,.2);
-    transition:transform .15s;
-    text-decoration:none;
-  }
-  .mobile-wa-btn:active{transform:scale(.92)}
-  @media(max-width:440px){
-    .mobile-topbar .logo span{display:none}
-    .mobile-topbar-actions{gap:4px}
+    gap:6px;
+    font-size:13px !important;
+    padding:6px 14px !important;
+    border-radius:999px !important;
+    background:var(--fond-carte) !important;
+    border:1px solid var(--trait) !important;
+    color:var(--encre) !important;
+    margin-bottom:14px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.04);
   }
 
-  /* Main : padding bas pour ne jamais chevaucher la Bottom Bar */
+  /* Ruban d'actions secondaires défilant pour smartphone */
+  .project-actions-scroll{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    padding:4px 0 8px;
+    width:100%;
+  }
+  .project-actions-scroll::-webkit-scrollbar{display:none}
+
+  /* Main : padding fluide et confort sous la barre de navigation */
   .main{
-    padding:16px 14px calc(76px + env(safe-area-inset-bottom, 0px));
+    padding:18px 16px calc(76px + env(safe-area-inset-bottom, 0px));
     min-width:0;
     max-width:100%;
   }

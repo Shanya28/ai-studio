@@ -1,7 +1,8 @@
 import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { whatsappUrl } from "../lib/whatsapp";
-import { THEMES, getTheme } from "../lib/theme";
+import { THEMES, getTheme, getThemeDef } from "../lib/theme";
+import { isStandalone } from "../lib/pwa";
 import { state, esc } from "../state";
 import { Side } from "./side";
 import type { ProfileTab, StudioId } from "../types";
@@ -82,415 +83,232 @@ const VIBES = ["Élégant", "Festif", "Cosy et intime", "Bohème"];
 export function Profile(): string {
   const d = state.draft;
   const c = PALETTES[d.palette]?.c || ["#B76E79", "#D4AF37", "#2D1B2D"];
-  const activeTab: ProfileTab = state.profileTab || "identite";
 
   const curAvatarId = d.avatarIcon || "initials";
   const curAvatar = AVATAR_OPTIONS.find(a => a.id === curAvatarId) || AVATAR_OPTIONS[0]!;
 
   const curToneId = d.aiTone || "chaleureux";
-  const curMomoId = d.momoProvider || "mtn";
-  const curSkin = d.beautySkin || "Normale";
-  const curHair = d.beautyHair || "Crépus 4C";
   const curCurrency = d.currency || "FCFA";
-  const curFavStudio = d.favoriteStudio || null;
+  const curTheme = getThemeDef();
 
   const isCreatorPlan = state.billing?.plan === "creator";
   const pwdState = state.changePasswordState;
 
   return `<div class="shell">${Side("profile")}<main class="main">
-    <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
+    <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
       Retour à l'accueil
     </button>
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
-      <div>
-        <h1 class="hi">Profil & Préférences</h1>
-        <p class="sub">Ton espace personnel et professionnel : personnalise ta signature de créatrice, ton univers et tes paramètres.</p>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <span class="pill" style="background:${isCreatorPlan ? "rgba(46,125,50,0.1)" : "var(--fond-carte-subtil)"};color:${isCreatorPlan ? "#2E7D32" : "var(--gris)"};border:1px solid ${isCreatorPlan ? "#A5D6A7" : "var(--trait)"};padding:6px 14px;font-size:12px;font-weight:600">
-          ${isCreatorPlan ? "Plan Créatrice Actif" : "Plan Découverte"}
-        </span>
-      </div>
-    </div>
 
-    <!-- En-tête Profil -->
-    <div class="pf-header">
-      <div class="pf-avatar-box">
-        <div class="pf-avatar-circle" style="background:linear-gradient(135deg, ${c[0]}22, ${c[1]}33);border-color:${c[0]}">
+    <!-- En-tête Profil Élégant & Sobre -->
+    <div class="card" style="padding:22px;border-radius:18px;margin-bottom:18px">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div class="pf-avatar-circle" style="width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg, ${c[0]}22, ${c[1]}33);border:2px solid ${c[0]};flex-shrink:0">
           ${curAvatar.renderSvg(c[0])}
         </div>
-        <div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <h2 style="font-size:20px;margin:0;color:var(--encre)">${esc(state.user?.name || d.host || "Créatrice")}</h2>
-            ${d.brandName ? `<span class="pill" style="font-size:11px;background:var(--fond-carte-subtil)">${esc(d.brandName)}</span>` : ""}
-          </div>
-          <p style="margin:4px 0 0;font-size:13px;color:var(--gris)">${esc(state.user?.email || "compte@wura.app")}</p>
-          <div style="display:flex;gap:14px;margin-top:6px;font-size:12px;color:var(--gris);flex-wrap:wrap">
-            <span>Ville : ${esc(d.city || "Cotonou")}</span>
-            ${d.contactPhone ? `<span>WhatsApp : ${esc(d.contactPhone)}</span>` : ""}
-            <span>Palette : ${esc(PALETTES[d.palette]?.name || "Rose poudré")}</span>
-          </div>
-        </div>
-      </div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-        <div style="text-align:center;padding:8px 16px;background:var(--fond-carte-subtil);border-radius:12px;border:1px solid var(--trait)">
-          <b style="font-size:16px;color:var(--encre);display:block">${state.projects.length}</b>
-          <span style="font-size:11px;color:var(--gris)">Projet(s)</span>
-        </div>
-        <div style="text-align:center;padding:8px 16px;background:var(--fond-carte-subtil);border-radius:12px;border:1px solid var(--trait)">
-          <b style="font-size:16px;color:var(--encre);display:block">${esc(curCurrency)}</b>
-          <span style="font-size:11px;color:var(--gris)">Devise</span>
+        <div style="flex:1;min-width:0">
+          <h2 style="font-size:20px;margin:0 0 2px;color:var(--encre);font-family:Fraunces,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+            ${esc(state.user?.name || d.host || "Créatrice")}
+          </h2>
+          <p style="margin:0 0 6px;font-size:13px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+            ${esc(state.user?.email || "compte@wura.app")}
+          </p>
+          <span class="pill" style="font-size:11px;font-weight:600;background:${isCreatorPlan ? "rgba(46,125,50,0.12)" : "var(--fond-carte-subtil)"};color:${isCreatorPlan ? "#2E7D32" : "var(--bois-fonce)"}">
+            ${isCreatorPlan ? "Compte Créatrice Actif" : "Plan Découverte"}
+          </span>
         </div>
       </div>
     </div>
 
-    <!-- Barre d'Onglets -->
-    <div class="pf-tabs">
-      <button class="pf-tab ${activeTab === "identite" ? "on" : ""}" data-profile-tab="identite">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
-        Mon Identité & Contact
-      </button>
-      <button class="pf-tab ${activeTab === "dna" ? "on" : ""}" data-profile-tab="dna">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></svg>
-        Signature Créative
-      </button>
-      <button class="pf-tab ${activeTab === "preferences" ? "on" : ""}" data-profile-tab="preferences">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-        Affichage & Finances
-      </button>
-      <button class="pf-tab ${activeTab === "securite" ? "on" : ""}" data-profile-tab="securite">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        Compte & Sécurité
-      </button>
-    </div>
-
-    <!-- CONTENU ONGLET 1 : IDENTITÉ & CONTACT -->
-    ${activeTab === "identite" ? `
-    <div style="margin-top:20px;display:flex;flex-direction:column;gap:18px">
-      <div class="card">
-        <h3>Symbole de profil</h3>
-        <p class="note">Choisis le symbole ou monogramme qui apparaît sur ton profil et tes documents.</p>
-        <div class="pf-avatars-grid">
-          ${AVATAR_OPTIONS.map(a => `
-            <button class="pf-avatar-pick ${curAvatarId === a.id ? "on" : ""}" data-set-avatar="${a.id}">
-              <div style="height:32px;display:grid;place-items:center">${a.renderSvg("var(--encre)")}</div>
-              <span>${esc(a.label)}</span>
-            </button>
-          `).join("")}
-        </div>
+    <!-- Raccourcis Rapides (Abonnement, Inspirations, Parrainage) -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:10px;margin-bottom:18px">
+      <div class="card" data-go="subscription" style="cursor:pointer;padding:14px;border-radius:14px;text-align:center;border:1px solid var(--trait)">
+        <div style="font-size:20px;margin-bottom:4px">💎</div>
+        <b style="font-size:13px;display:block;color:var(--encre)">Abonnement</b>
+        <small style="font-size:11px;color:var(--gris)">${isCreatorPlan ? "Gérer mon offre" : "Passer à Créatrice"}</small>
       </div>
-
-      <div class="card">
-        <h3>Coordonnées professionnelles & personnelles</h3>
-        <p class="note">Ces informations préremplissent automatiquement tes devis officiels, tes invitations et ta boutique Link-in-Bio.</p>
-
-        <div class="grid2">
-          <div>
-            <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Prénom ou nom d'usage</label>
-            <input class="inp" id="pf-name" value="${esc(state.user?.name || d.host)}" placeholder="ex: Shanya">
-            <small style="font-size:11.5px;color:var(--gris);display:block;margin-top:4px">Nom utilisé dans tes messages et invitations.</small>
-          </div>
-          <div>
-            <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Nom de ta marque / Studio</label>
-            <input class="inp" id="pf-brand" value="${esc(d.brandName || "")}" placeholder="ex: Maison Awa, Kenza Traiteur...">
-            <small style="font-size:11.5px;color:var(--gris);display:block;margin-top:4px">Nom de marque affiché en entête de tes devis et boutique.</small>
-          </div>
-        </div>
-
-        <div class="grid2" style="margin-top:14px">
-          <div>
-            <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Numéro WhatsApp professionnel</label>
-            <input class="inp" id="pf-phone" value="${esc(d.contactPhone || "")}" placeholder="ex: +229 97 00 00 00">
-            <small style="font-size:11.5px;color:var(--gris);display:block;margin-top:4px">Pour recevoir directement les commandes de tes clientes.</small>
-          </div>
-          <div>
-            <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Ville & Pays de résidence</label>
-            <input class="inp" id="pf-city" value="${esc(d.city || "")}" placeholder="ex: Cotonou, Bénin ou Abidjan, CI">
-            <small style="font-size:11.5px;color:var(--gris);display:block;margin-top:4px">Permet d'adapter les propositions à ton écosystème local.</small>
-          </div>
-        </div>
-
-        <div style="margin-top:20px;display:flex;justify-content:flex-end">
-          <button class="btn" id="pf-save-identite">Enregistrer mon identité</button>
-        </div>
+      <div class="card" data-go="inspirations" style="cursor:pointer;padding:14px;border-radius:14px;text-align:center;border:1px solid var(--trait)">
+        <div style="font-size:20px;margin-bottom:4px">🌟</div>
+        <b style="font-size:13px;display:block;color:var(--encre)">Inspirations</b>
+        <small style="font-size:11px;color:var(--gris)">Vitrine créations</small>
+      </div>
+      <div class="card" data-go="referral" style="cursor:pointer;padding:14px;border-radius:14px;text-align:center;border:1px solid var(--trait)">
+        <div style="font-size:20px;margin-bottom:4px">🤝</div>
+        <b style="font-size:13px;display:block;color:var(--encre)">Parrainage</b>
+        <small style="font-size:11px;color:var(--gris)">1 mois offert</small>
       </div>
     </div>
-    ` : ""}
 
-    <!-- CONTENU ONGLET 2 : SIGNATURE CRÉATIVE -->
-    ${activeTab === "dna" ? `
-    <div style="margin-top:20px;display:flex;flex-direction:column;gap:18px">
-      <!-- Ligne Éditoriale & Ton -->
-      <div class="card">
-        <h3>Ligne Éditoriale & Ton (Voice & Tone)</h3>
-        <p class="note">Choisis le style d'écriture qui porte tes présentations, conseils et propositions.</p>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:12px;margin-top:12px">
-          ${AI_TONES.map(t => {
-            const isSel = curToneId === t.id;
-            return `
-            <button class="pf-tone-card ${isSel ? "on" : ""}" data-set-ai-tone="${t.id}">
-              <div style="display:flex;justify-content:space-between;align-items:center">
-                <b style="font-size:14px;color:var(--encre)">${esc(t.name)}</b>
-                <span class="pill" style="font-size:10px;padding:2px 8px;background:${isSel ? "var(--bois)" : "var(--fond-carte-subtil)"};color:${isSel ? "#fff" : "var(--gris)"}">${esc(t.badge)}</span>
-              </div>
-              <p style="font-size:12.5px;color:var(--gris);margin:4px 0 0;line-height:1.4">${esc(t.desc)}</p>
-            </button>`;
-          }).join("")}
-        </div>
-      </div>
+    <!-- 1. Mes Coordonnées Essentielles -->
+    <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
+      <h3 style="font-size:17px;margin:0 0 6px">Mes Coordonnées</h3>
+      <p class="note" style="margin:0 0 16px">Utilisées pour préremplir tes invitations, devis et boutique.</p>
 
-      <!-- Studio de prédilection -->
-      <div class="card">
-        <h3>Mon Studio de prédilection</h3>
-        <p class="note">Quel studio utilises-tu le plus souvent ?</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
-          ${STUDIO_OPTIONS.map(s => `
-            <button class="chip ${curFavStudio === s.id ? "on" : ""}" data-set-fav-studio="${s.id}">
-              ${esc(s.name)}
-            </button>
-          `).join("")}
-        </div>
-      </div>
-
-      <!-- Beauty DNA par défaut -->
-      <div class="card">
-        <h3>Mon Beauty DNA par défaut</h3>
-        <p class="note">Calibre le Studio Beauté pour des routines et cosmétiques immédiatement adaptés à ta nature.</p>
-        <div class="grid2">
-          <div>
-            <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:6px">Type de peau principal</label>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              ${BEAUTY_SKIN_OPTIONS.map(sk => `
-                <button class="chip ${curSkin === sk ? "on" : ""}" data-set-beauty-skin="${esc(sk)}">${esc(sk)}</button>
-              `).join("")}
-            </div>
-          </div>
-          <div>
-            <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:6px">Type de texture de cheveux</label>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              ${BEAUTY_HAIR_OPTIONS.map(hr => `
-                <button class="chip ${curHair === hr ? "on" : ""}" data-set-beauty-hair="${esc(hr)}">${esc(hr)}</button>
-              `).join("")}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Univers Visuel & Palette -->
       <div class="grid2">
-        <div class="card">
-          <h3>Palette & Couleurs</h3>
-          <p class="note">Palette appliquée par défaut à chaque nouveau projet.</p>
-          <div class="pf-swatches">${Object.entries(PALETTES).map(([key, p]) => `
-            <button class="pf-sw ${d.palette === key ? "on" : ""}" data-draft-palette="${key}" title="${esc(p.name)}">${p.c.slice(0, 3).map(x => `<i style="background:${x}"></i>`).join("")}</button>`).join("")}</div>
-          <label style="font-size:12.5px;color:var(--gris);margin-top:16px;display:block">Ambiance</label>
-          <div class="chips">${VIBES.map(v => `<button class="chip ${d.vibe === v ? "on" : ""}" data-draft-vibe="${esc(v)}">${esc(v)}</button>`).join("")}</div>
-          <label style="font-size:12.5px;color:var(--gris);margin-top:16px;display:block">Style esthétique</label>
-          <div class="chips">${DNA_STYLES.map(s => `<button class="chip ${d.styleDNA === s ? "on" : ""}" data-draft-dna="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+        <div>
+          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Prénom d'usage</label>
+          <input class="inp" id="pf-name" value="${esc(state.user?.name || d.host)}" placeholder="ex: Shanya">
         </div>
-
-        <div class="card visual-dna">
-          <h3>Aperçu de ton univers</h3>
-          <div class="dna-preview on" style="margin-top:10px">
-            <div class="dna-preview-visual">${uiPhoto(paletteUiPhoto(d.palette), `Aperçu de la palette ${PALETTES[d.palette].name}`)}</div>
-            <div class="dna-preview-meta">
-              <b>${esc(PALETTES[d.palette].name)}</b>
-              <div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div>
-              <span>${esc(d.vibe)}${d.styleDNA ? ` · ${esc(d.styleDNA)}` : ""}</span>
-            </div>
-          </div>
+        <div>
+          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Nom de marque / Studio</label>
+          <input class="inp" id="pf-brand" value="${esc(d.brandName || "")}" placeholder="ex: Maison Kenza">
         </div>
       </div>
 
-      <div style="display:flex;justify-content:flex-end">
-        <button class="btn" id="pf-save-dna">Enregistrer ma signature créative</button>
+      <div class="grid2" style="margin-top:12px">
+        <div>
+          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Numéro WhatsApp</label>
+          <input class="inp" id="pf-phone" value="${esc(d.contactPhone || "")}" placeholder="ex: +229 97 00 00 00">
+        </div>
+        <div>
+          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Ville de résidence</label>
+          <input class="inp" id="pf-city" value="${esc(d.city || "")}" placeholder="ex: Cotonou">
+        </div>
+      </div>
+
+      <div style="margin-top:16px;text-align:right">
+        <button class="btn sm" id="pf-save-identite">Enregistrer mes coordonnées</button>
       </div>
     </div>
-    ` : ""}
 
-    <!-- CONTENU ONGLET 3 : AFFICHAGE & FINANCES -->
-    ${activeTab === "preferences" ? `
-    <div style="margin-top:20px;display:flex;flex-direction:column;gap:18px">
-      <!-- Thème visuel -->
-      <div class="card">
-        <h3>Thème d'affichage de l'Atelier</h3>
-        <p class="note">Choisis l'ambiance visuelle qui t'accompagne au quotidien dans l'Atelier.</p>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(210px, 1fr));gap:10px;margin-top:14px">
-          ${THEMES.map(t => {
-            const isSel = t.id === getTheme();
-            return `
-            <button class="theme-choice-card ${isSel ? "on" : ""}" data-act="select-theme" data-theme-id="${t.id}" style="
-              display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;
-              border-radius:14px;border:1.5px solid ${isSel ? "var(--bois)" : "var(--trait)"};
-              background:${isSel ? "var(--fond-carte-subtil)" : "var(--fond-carte)"};
-              cursor:pointer;text-align:left;width:100%;transition:border-color .15s,background .15s
-            ">
-              <div style="display:flex;align-items:center;gap:10px;min-width:0">
-                <div style="display:flex;gap:3px;padding:4px;border-radius:8px;background:rgba(0,0,0,.04);border:1px solid var(--trait);flex-shrink:0">
-                  ${t.colors.map(col => `<span style="width:10px;height:20px;border-radius:3px;background:${col};display:inline-block"></span>`).join("")}
-                </div>
-                <div style="min-width:0">
-                  <b style="font-size:13px;color:var(--encre);display:block">${esc(t.name)}</b>
-                  <span class="pill" style="font-size:9.5px;padding:1px 6px;margin-top:2px">${esc(t.badge)}</span>
-                </div>
-              </div>
-              <div style="color:${isSel ? "var(--bois)" : "var(--trait)"};flex-shrink:0">
-                ${isSel ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>` : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/></svg>`}
-              </div>
-            </button>`;
-          }).join("")}
+    <!-- 2. Préférences de l'Application -->
+    <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
+      <h3 style="font-size:17px;margin:0 0 6px">Préférences de l'Application</h3>
+      <p class="note" style="margin:0 0 16px">Affichage visuel, sons et gestion financière.</p>
+
+      <div class="kv">
+        <div>
+          <b>Thème d'affichage</b>
+          <small style="display:block;color:var(--gris)">Actuel : ${esc(curTheme.name)}</small>
+        </div>
+        <button class="btn ghost sm" data-act="open-theme-picker">Changer de thème</button>
+      </div>
+
+      <div class="kv">
+        <div>
+          <b>Sons de l'Atelier</b>
+          <small style="display:block;color:var(--gris)">Effets sonores doux et clochettes</small>
+        </div>
+        <button class="btn ghost sm" data-act="toggle-sound">Activer / Désactiver</button>
+      </div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div>
+          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Devise par défaut</label>
+          <select class="inp" id="pf-currency">
+            ${CURRENCIES.map(curr => `<option value="${curr.id}" ${curCurrency === curr.id ? "selected" : ""}>${esc(curr.label)}</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Ton d'écriture de l'IA</label>
+          <select class="inp" id="pf-ai-tone">
+            ${AI_TONES.map(t => `<option value="${t.id}" ${curToneId === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}
+          </select>
         </div>
       </div>
 
-      <!-- Paramètres Financiers & MoMo -->
-      <div class="card">
-        <h3>Finances & Mobile Money par défaut</h3>
-        <p class="note">Préremplit la section règlement de tes devis, factures et estimations budgétaires.</p>
+      <div style="margin-top:12px">
+        <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Numéro Mobile Money (pour tes règlements)</label>
+        <input class="inp" id="pf-momo-number" value="${esc(d.momoNumber || "")}" placeholder="ex: 97 XX XX XX">
+      </div>
 
-        <div class="grid2">
-          <div>
-            <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Devise de travail</label>
-            <select class="inp" id="pf-currency">
-              ${CURRENCIES.map(curr => `<option value="${curr.id}" ${curCurrency === curr.id ? "selected" : ""}>${esc(curr.label)}</option>`).join("")}
-            </select>
-          </div>
-          <div>
-            <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Numéro Mobile Money (Réception)</label>
-            <input class="inp" id="pf-momo-number" value="${esc(d.momoNumber || "")}" placeholder="ex: +229 97 00 00 00">
-            <small style="font-size:11.5px;color:var(--gris);display:block;margin-top:4px">Affiché sur tes devis et factures imprimables.</small>
-          </div>
-        </div>
-
-        <div style="margin-top:14px">
-          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:6px">Opérateur Mobile Money favori</label>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            ${MOMO_PROVIDERS.map(m => `
-              <button class="chip ${curMomoId === m.id ? "on" : ""}" data-set-momo-provider="${m.id}" style="display:inline-flex;align-items:center;gap:8px">
-                <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${m.color}"></span>
-                ${esc(m.name)}
-              </button>
-            `).join("")}
-          </div>
-        </div>
-
-        <div class="grid2" style="margin-top:18px">
-          <div>
-            <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Budget moyen par projet (estimation)</label>
-            <input class="inp" id="pf-budget" type="number" value="${d.budget || 150000}" step="5000">
-            <small style="font-size:11.5px;color:var(--gris);display:block;margin-top:4px">Actuel : ${fcfa(d.budget)}</small>
-          </div>
-          <div>
-            <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Taille d'événement moyenne</label>
-            <input class="inp" id="pf-guests" type="number" value="${d.guests || 15}" min="2">
-            <small style="font-size:11.5px;color:var(--gris);display:block;margin-top:4px">Actuel : ${d.guests} personnes</small>
-          </div>
-        </div>
-
-        <div style="margin-top:20px;display:flex;justify-content:flex-end">
-          <button class="btn" id="pf-save-prefs">Enregistrer mes préférences financières</button>
-        </div>
+      <div style="margin-top:16px;text-align:right">
+        <button class="btn sm" id="pf-save-prefs">Enregistrer mes préférences</button>
       </div>
     </div>
-    ` : ""}
 
-    <!-- CONTENU ONGLET 4 : COMPTE & SÉCURITÉ -->
-    ${activeTab === "securite" ? `
-    <div style="margin-top:20px;display:flex;flex-direction:column;gap:18px">
-      <!-- Offre & Abonnement -->
-      <div class="card">
-        <h3>Mon Offre & Statut</h3>
-        <p class="note">Gère ton niveau d'accès et débloque l'intégralité des modules créatifs sans filigrane.</p>
-        <div class="kv">
-          <span>Formule actuelle</span>
-          <b>${isCreatorPlan ? "Créatrice (Actif)" : "Plan Découverte (Gratuit)"}</b>
+    <!-- 3. Assistance & Légal -->
+    <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
+      <h3 style="font-size:17px;margin:0 0 6px">Assistance & Informations</h3>
+      <p class="note" style="margin:0 0 16px">Guides, support humain et cadre légal.</p>
+
+      <div class="kv">
+        <span>Centre d'aide & FAQ</span>
+        <button class="btn ghost sm" data-go="aide">Consulter les guides</button>
+      </div>
+
+      ${whatsappUrl() ? `
+      <div class="kv">
+        <span>Aide sur WhatsApp</span>
+        <a href="${whatsappUrl("Bonjour, j'ai besoin d'aide sur Wura.")}" target="_blank" rel="noopener" class="btn ghost sm" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;color:#1B9E4B">
+          Contacter l'opératrice
+        </a>
+      </div>` : ""}
+
+      ${!isStandalone() ? `
+      <div class="kv">
+        <span>Application mobile</span>
+        <button class="btn ghost sm" data-act="install-pwa">Installer sur l'écran d'accueil</button>
+      </div>` : ""}
+
+      <div class="kv">
+        <span>Conditions & Confidentialité</span>
+        <span style="font-size:13px"><a href="#/cgu" data-go="cgu">CGU</a> · <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a></span>
+      </div>
+    </div>
+
+    <!-- 4. Sécurité & Données -->
+    <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
+      <h3 style="font-size:17px;margin:0 0 6px">Sécurité & Sauvegarde</h3>
+      <p class="note" style="margin:0 0 16px">Changement de mot de passe et export de tes créations.</p>
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
+        <div>
+          <label style="font-size:12px;color:var(--gris);display:block;margin-bottom:4px">Mot de passe actuel</label>
+          <input class="inp" id="pf-old-pwd" type="password" placeholder="••••••••">
         </div>
-        <div class="kv">
-          <span>Gestion de l'abonnement</span>
-          <button class="btn ghost sm" data-go="subscription">${isCreatorPlan ? "Gérer mon abonnement" : "Passer à Créatrice"}</button>
+        <div>
+          <label style="font-size:12px;color:var(--gris);display:block;margin-bottom:4px">Nouveau mot de passe</label>
+          <input class="inp" id="pf-new-pwd" type="password" placeholder="••••••••">
         </div>
-        <div class="kv">
-          <span>Validation des paiements MoMo</span>
-          <button class="btn ghost sm" data-go="admin-paiements">Espace Admin</button>
+        <div>
+          <label style="font-size:12px;color:var(--gris);display:block;margin-bottom:4px">Confirmer le nouveau mot de passe</label>
+          <input class="inp" id="pf-confirm-pwd" type="password" placeholder="••••••••">
+        </div>
+
+        ${pwdState?.error ? `<div style="color:#C0392B;font-size:13px;padding:8px 12px;background:rgba(192,57,43,0.08);border-radius:8px;border:1px solid rgba(192,57,43,0.2)">${esc(pwdState.error)}</div>` : ""}
+        ${pwdState?.success ? `<div style="color:#27AE60;font-size:13px;padding:8px 12px;background:rgba(39,174,96,0.08);border-radius:8px;border:1px solid rgba(39,174,96,0.2)">${esc(pwdState.success)}</div>` : ""}
+
+        <div>
+          <button class="btn sm" id="pf-change-pwd-btn" ${pwdState?.busy ? "disabled" : ""}>
+            ${pwdState?.busy ? "Mise à jour…" : "Mettre à jour mon mot de passe"}
+          </button>
         </div>
       </div>
 
-      <!-- Changement de mot de passe connecté -->
-      <div class="card">
-        <h3>Sécurité du compte</h3>
-        <p class="note">Mets à jour ton mot de passe de connexion directement ici.</p>
-        <div style="max-width:380px;display:flex;flex-direction:column;gap:10px">
-          <div>
-            <label style="font-size:12px;color:var(--gris);display:block;margin-bottom:4px">Mot de passe actuel</label>
-            <input class="inp" id="pf-old-pwd" type="password" placeholder="••••••••">
-          </div>
-          <div>
-            <label style="font-size:12px;color:var(--gris);display:block;margin-bottom:4px">Nouveau mot de passe (min. 8 caractères)</label>
-            <input class="inp" id="pf-new-pwd" type="password" placeholder="••••••••">
-          </div>
-          <div>
-            <label style="font-size:12px;color:var(--gris);display:block;margin-bottom:4px">Confirmer le nouveau mot de passe</label>
-            <input class="inp" id="pf-confirm-pwd" type="password" placeholder="••••••••">
-          </div>
-
-          ${pwdState?.error ? `<div style="color:#C0392B;font-size:13px;padding:8px 12px;background:rgba(192,57,43,0.08);border-radius:8px;border:1px solid rgba(192,57,43,0.2)">${esc(pwdState.error)}</div>` : ""}
-          ${pwdState?.success ? `<div style="color:#27AE60;font-size:13px;padding:8px 12px;background:rgba(39,174,96,0.08);border-radius:8px;border:1px solid rgba(39,174,96,0.2)">${esc(pwdState.success)}</div>` : ""}
-
-          <div style="margin-top:6px">
-            <button class="btn sm" id="pf-change-pwd-btn" ${pwdState?.busy ? "disabled" : ""}>
-              ${pwdState?.busy ? "Mise à jour en cours…" : "Changer mon mot de passe"}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Export de données & Sauvegarde -->
-      <div class="card">
-        <h3>Sauvegarde & Portabilité de mes données</h3>
-        <p class="note">Télécharge l'intégralité de tes projets, inspirations et préférences créatives dans un fichier JSON structuré.</p>
+      <div style="padding-top:14px;border-top:1px solid var(--trait)">
         <button class="btn ghost sm" id="pf-export-data" style="display:inline-flex;align-items:center;gap:6px">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Télécharger une sauvegarde complète (JSON)
         </button>
       </div>
+    </div>
 
-      <!-- Histoire & Manifeste Wura -->
-      <div class="card" style="background:var(--fond-carte-subtil);border-color:var(--trait)">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-          <img src="/icons/logo-mark.png" alt="Wura" width="28" height="28" style="border-radius:8px">
-          <h3 style="margin:0;font-family:Fraunces,serif">Wura - L'Histoire de notre Maison</h3>
-        </div>
-        <p style="font-size:13.5px;color:var(--texte);line-height:1.6;margin:0 0 12px">
-          <strong>Wùrà</strong> signifie <strong>« Or »</strong> en langue Yoruba. Dans notre vision, ce que tu conçois ici dans nos 5 studios (tes finances, ta carrière, ta marque, tes célébrations ou tes rituels de beauté) est d'une valeur inestimable, comme l'or pur façonné avec patience et excellence.
-        </p>
-        <button class="btn ghost sm" data-go="aide" style="font-size:12px">Découvrir le manifeste complet dans l'Aide</button>
-      </div>
+    <!-- 5. DÉCONNEXION & ZONE SENSIBLE (TOTALEMENT VISIBLE ET ACCESSIBLE DIRECTEMENT) -->
+    <div class="card" style="padding:22px;border-radius:18px;margin-bottom:24px;border:1.5px solid rgba(166,85,94,0.25);background:rgba(166,85,94,0.03);text-align:center">
+      <h3 style="font-size:16px;margin:0 0 6px;color:#A6555E">Session & Compte</h3>
+      <p class="note" style="margin:0 auto 16px;max-width:320px">Tu pourras te reconnecter à tout moment pour retrouver tous tes projets.</p>
 
-      <!-- Support & Légal -->
-      <div class="card">
-        <h3>Assistance & Confidentialité</h3>
-        <div class="kv"><span>Centre d'aide & FAQ</span><button class="btn ghost sm" data-go="aide">Consulter les guides</button></div>
-        ${whatsappUrl() ? `<div class="kv"><span>Assistance en direct</span><a href="${whatsappUrl("Bonjour, j'ai besoin d'aide sur Wura.")}" target="_blank" rel="noopener" class="btn ghost sm" style="text-decoration:none">Support WhatsApp</a></div>` : ""}
-        <div class="kv"><span>Mentions légales</span><span style="display:flex;gap:12px;font-size:13.5px"><a href="#/cgu" data-go="cgu">CGU</a> · <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a></span></div>
-        <div class="kv"><span>Session active</span><button class="btn ghost sm" data-act="logout">Se déconnecter</button></div>
-      </div>
+      <button class="btn" data-act="logout" style="width:100%;padding:14px;background:#A6555E;color:#fff;border-radius:14px;font-size:15.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 14px rgba(166,85,94,0.25);border:none">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Se déconnecter
+      </button>
 
-      <!-- Zone dangereuse -->
-      <div class="card" style="border-color:#E7B9B9">
-        <h3 style="color:#A6555E">Zone dangereuse</h3>
+      <div style="margin-top:16px">
         ${!state.accountDelete.confirming ? `
-        <p class="note">Supprime ton compte et tout ce qu'il contient : projets, invitations, historique. Action irréversible.</p>
-        <button class="btn ghost sm" style="color:#A6555E;border-color:#E7B9B9" data-act="account-delete-start">Supprimer mon compte définitivement</button>` : `
-        <p class="note">Cette action est <strong>irréversible</strong>. Entre ton mot de passe pour confirmer la suppression.</p>
-        <input class="inp" id="ad-pass" type="password" placeholder="Mot de passe" style="margin-top:10px;max-width:280px">
-        ${state.accountDelete.error ? `<p style="color:#A6555E;font-size:13.5px;margin-top:10px">${esc(state.accountDelete.error)}</p>` : ""}
-        <div style="display:flex;gap:8px;margin-top:12px">
-          <button class="btn sm" style="background:#A6555E" data-act="account-delete-confirm" ${state.accountDelete.busy ? "disabled" : ""}>${state.accountDelete.busy ? "…" : "Confirmer la suppression"}</button>
-          <button class="btn ghost sm" data-act="account-delete-cancel">Annuler</button>
-        </div>`}
+          <button class="btn ghost sm" style="color:var(--gris);border:none;font-size:12px" data-act="account-delete-start">Supprimer mon compte définitivement</button>
+        ` : `
+          <div style="padding:12px;background:#fff;border-radius:12px;border:1px solid #E7B9B9;margin-top:10px">
+            <p class="note" style="color:#A6555E;margin:0 0 8px">Action irréversible. Entre ton mot de passe :</p>
+            <input class="inp" id="ad-pass" type="password" placeholder="Mot de passe" style="margin-bottom:8px">
+            ${state.accountDelete.error ? `<p style="color:#A6555E;font-size:13px;margin:0 0 8px">${esc(state.accountDelete.error)}</p>` : ""}
+            <div style="display:flex;gap:8px;justify-content:center">
+              <button class="btn sm" style="background:#A6555E" data-act="account-delete-confirm">Confirmer</button>
+              <button class="btn ghost sm" data-act="account-delete-cancel">Annuler</button>
+            </div>
+          </div>
+        `}
       </div>
     </div>
-    ` : ""}
-
   </main></div>`;
 }
