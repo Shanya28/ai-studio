@@ -27,7 +27,7 @@ export function Subscription(): string {
   return `<div class="shell">${Side("subscription")}<main class="main">
     <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-      Retour à l'accueil
+      Retour
     </button>
     <h1 class="hi">Mon offre et mes paiements</h1>
     <div class="card" style="margin-top:22px;max-width:520px">

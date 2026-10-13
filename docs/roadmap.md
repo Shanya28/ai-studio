@@ -2,7 +2,7 @@
 
 ## Fait
 
-- Prototype d'interface complet : landing, dashboard, trois studios, projets, créations, profil, page publique d'invitation avec RSVP.
+- Prototype d'interface complet : landing, dashboard, cinq studios (Event & Cérémonies, Brand, Beauty, Money, Carrière), projets, créations, profil, page publique d'invitation avec RSVP.
 - Visuels générés en SVG : cinq gabarits d'invitation, sept scènes de moodboard, trois concepts de logo, quatre concepts de nail art. Tous pilotés par la palette du projet.
 - 31 actions IA intégrées aux modules, réversibles.
 - API : authentification JWT, projets, orchestration par modules en parallèle, sorties structurées validées, assistant à opérations, limites de débit, suivi du coût.

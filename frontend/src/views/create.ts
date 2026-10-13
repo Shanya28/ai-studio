@@ -91,7 +91,7 @@ export function Create(): string {
   if (!d.studio) return `<div class="shell">${Side("create")}<main class="main">
     <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-      Retour à l'accueil
+      Retour
     </button>
     <div class="wizard">
     ${wizProgress(1)}
@@ -110,7 +110,7 @@ export function Create(): string {
   return `<div class="shell">${Side("create")}<main class="main">
     <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-      Retour à l'accueil
+      Retour
     </button>
     <div class="wizard">
     ${wizProgress(2)}

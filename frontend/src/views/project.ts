@@ -166,26 +166,39 @@ function visualDNACard(p: ProjectType): string {
 /** Prochaine étape : calculée depuis les vrais modules du studio (GEN_MODULES) comparés à
     ce qui est réellement dans p.modules, jamais une suite d'étapes inventée. Les photos sont
     exclues : elles suivent les modules texte, chacune se régénère depuis sa propre case. */
+/** Progression compacte et dépliable : évite la surcharge cognitive sur mobile tout en
+    donnant un accès instantané aux étapes suivantes si l'utilisatrice le souhaite. */
 function nextStepPanel(p: ProjectType): string {
-  // Pour Beauty, un module hors du focus choisi n'apparaît jamais dans p.modules ni
-  // p.failed (jamais tenté) : il ne doit pas compter comme "à faire", sinon la progression
-  // resterait bloquée sous 100% pour un focus étroit qui a pourtant tout généré avec succès.
-  // Même règle pour Tech : une entrée (entretien ou étude de cas) ne génère jamais les
-  // modules de l'autre.
   const relevant = ([k]: [string, string]) => (p.studio !== "beauty" && p.studio !== "tech" && p.studio !== "money") || p.modules[k] !== undefined || p.failed.includes(k);
   const modules = (p.ceremony ? CEREMONY_MODULES : GEN_MODULES[p.studio]).filter(([k]) => k !== "images").filter(relevant);
   const isDone = (k: string) => p.modules[k] != null && !p.failed.includes(k);
   const done = modules.filter(([k]) => isDone(k));
   const next = modules.find(([k]) => !isDone(k));
   const pct = Math.round((done.length / modules.length) * 100);
-  return `<div class="card next-panel"><h3>Ta progression créative</h3>
-    <div class="next-progress"><b>${pct}%</b><span>de ton univers créatif est prêt</span></div>
-    <div class="bar"><i style="width:${pct}%"></i></div>
-    <ul class="next-checklist">${modules.map(([k, l]) => `<li class="${isDone(k) ? "done" : next?.[0] === k ? "next" : ""}"><i></i>${esc(l)}</li>`).join("")}</ul>
-    ${next ? `<div class="next-step-cta"><p>Prochaine étape : <b>${esc(next[1])}</b></p>
-      <button class="btn sm" data-next-create="${next[0]}">Créer ${esc(next[1])} →</button></div>`
-      : `<p class="next-step-done">Ton univers créatif est complet.</p>`}
-    <button class="btn ghost sm" data-act="board-create" style="margin-top:10px">Créer depuis cet univers</button></div>`;
+  const expanded = !!state.projectChecklistExpanded;
+
+  return `<div class="card next-panel-compact" style="padding:12px 14px;border-radius:14px;margin:12px 0 16px;box-sizing:border-box;background:var(--fond-carte);border:1px solid var(--trait)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:140px">
+        <span class="pill" style="font-size:11.5px;font-weight:700;padding:2px 8px;background:rgba(185,131,122,0.14);color:var(--bois-fonce)">${pct}% prêt</span>
+        <div class="bar" style="flex:1;margin:0;min-width:60px;height:6px"><i style="width:${pct}%"></i></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        ${next ? `<button class="btn sm" data-next-create="${next[0]}" style="font-size:11.5px;padding:5px 10px">Créer ${esc(next[1])} →</button>` : `<span style="font-size:11.5px;color:#2E7D32;font-weight:600">✓ Tout est prêt</span>`}
+        <button class="btn ghost sm" data-act="toggle-project-checklist" style="font-size:11.5px;padding:4px 8px" title="Afficher ou masquer la liste des modules">
+          ${expanded ? "Masquer ▲" : `Étapes (${done.length}/${modules.length}) ▼`}
+        </button>
+      </div>
+    </div>
+    ${expanded ? `
+      <ul class="next-checklist" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--trait);animation:fadeIn .2s ease-out">
+        ${modules.map(([k, l]) => `<li class="${isDone(k) ? "done" : next?.[0] === k ? "next" : ""}"><i></i>${esc(l)}</li>`).join("")}
+      </ul>
+      <div style="margin-top:10px;text-align:right">
+        <button class="btn ghost sm" data-act="board-create" style="font-size:11.5px;padding:4px 10px">Créer depuis cet univers</button>
+      </div>
+    ` : ""}
+  </div>`;
 }
 
 export function Project(): string {
@@ -220,14 +233,18 @@ export function Project(): string {
       : ["Je n'ai que 100 000 FCFA", "Ajoute 5 invitées", "Passe la palette en sauge"];
   const { desc } = heroSummary(p);
   return `<div class="shell">${Side("projects")}<main class="main">
-    <button class="btn ghost sm back-nav-btn" data-go="projects" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
+    <button class="btn ghost sm back-nav-btn" data-go="projects" style="margin-bottom:12px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-      Retour à mes projets
+      Retour
     </button>
-    <div class="p-head"><div><p class="p-eyebrow">Atelier de Création</p><div class="crumb">${S.name} · Mes projets</div>
-      <h1 class="p-title">${esc(p.title)}</h1>
-      ${desc ? `<p class="p-desc">${esc(desc)}</p>` : ""}
-      <div class="p-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div></div>
+    <div class="p-head">
+      <div>
+        <p class="p-eyebrow">Atelier de Création</p>
+        <div class="crumb">${S.name} · Mes projets</div>
+        <h1 class="p-title">${esc(p.title)}</h1>
+        ${desc ? `<p class="p-desc">${esc(desc)}</p>` : ""}
+        <div class="p-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>
+      </div>
       <div class="p-actions-wrap" style="display:flex;flex-direction:column;gap:8px;width:100%;margin-top:10px">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <span style="text-align:center" title="Avancement de la checklist"><span class="pct">${progress(p)}%</span><small style="display:block;font-size:10px;color:var(--gris);margin-top:-3px">Checklist</small></span>
@@ -244,15 +261,25 @@ export function Project(): string {
           <button class="btn ghost sm" data-act="duplicate-project" title="Dupliquer ce projet pour tester une variante">Dupliquer</button>
           <button class="btn ghost sm" data-act="delete-current-project" title="Supprimer ce projet définitivement" style="color:#A6555E;border-color:rgba(166,85,94,0.3)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-right:4px;vertical-align:-2px"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>Supprimer</button>
         </div>`}
-      </div></div>
+      </div>
+    </div>
+
     ${Cover(p)}
+
     ${state.askOpen ? `<div class="ask"><span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Ajuster :</span>
       <input id="ai-in" placeholder="Ex : donne plus à la réception, passe la palette en bordeaux...">
       <button class="mic-btn" data-act="voice-input" data-target="ai-in" title="Parler au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
       <button class="btn sm" data-act="ai-send">Appliquer</button></div>
       <div class="chips" style="margin:-8px 0 18px">${sugg.map(c => `<button class="chip" data-ai="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
+
     ${lockPanel(p)}
-    ${p.access && !p.access.unlocked ? "" : p.studio === "beauty" || p.studio === "tech" || p.studio === "money" ? `<div class="next-grid">${nextStepPanel(p)}</div>` : `<div class="grid2 next-grid">${visualDNACard(p)}${nextStepPanel(p)}</div>`}
-    ${p.access && !p.access.unlocked ? "" : `<div class="tabs">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>`}
-    ${panelOf(p)}</main></div>`;
+
+    <!-- ONGLETS DE NAVIGATION DIRECTEMENT VISIBLES ET ACCESSIBLES -->
+    ${p.access && !p.access.unlocked ? "" : `<div class="tabs project-tabs-bar">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>`}
+
+    <!-- PROGRESSION COMPACTE SANS ENCOMBREMENT -->
+    ${p.access && !p.access.unlocked ? "" : nextStepPanel(p)}
+
+    ${panelOf(p)}
+  </main></div>`;
 }

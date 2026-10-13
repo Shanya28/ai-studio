@@ -4,7 +4,7 @@ Contexte pour Claude Code. Lis ce fichier avant toute modification.
 
 ## Ce qu'est le produit
 
-Un atelier en ligne où une utilisatrice arrive avec une idée floue et repart avec un projet monté. Quatre studios : Event (événements), Brand (marques), Beauty (routines et looks), Carrière (CV et lettre de motivation, préparer un entretien, présenter un projet, pour tous les métiers ; clé interne `tech`). Public visé : femmes de 18 à 35 ans, contexte Afrique de l'Ouest, Cotonou, monnaie FCFA.
+Un atelier en ligne où une utilisatrice arrive avec une idée floue et repart avec un projet monté. Cinq studios : Event (événements et cérémonies), Brand (marques), Beauty (routines et looks), Carrière (CV et lettre de motivation, préparer un entretien, présenter un projet, pour tous les métiers ; clé interne `tech`) et Money (budget 50/30/20, rentabilité micro-business, challenge d'épargne). Public visé : femmes de 18 à 35 ans, contexte Afrique de l'Ouest, Cotonou, monnaie FCFA.
 
 Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'actions, pas dans une barre de conversation. Si une évolution ramène une interface de chat au centre, elle va contre l'intention du produit.
 

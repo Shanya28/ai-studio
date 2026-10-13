@@ -20,6 +20,7 @@ Ce document dresse l'état des lieux sans complaisance des limites, dettes techn
    - Studio Brand (Identité, Produits & Lancement)
    - Studio Beauty (Routines, Catalogues & Looks)
    - Studio Carrière / Tech (Candidature, Entretien, Étude de cas)
+   - Studio Money (Budget 50/30/20, Rentabilité Business & Épargne)
 4. [Incohérences & Bogues Identifiés dans le Code](#4-incohérences--bogues-identifiés-dans-le-code)
 5. [Plan d'Action Recommandé pour la Correction](#5-plan-daction-recommandé-pour-la-correction)
 
@@ -143,6 +144,12 @@ Ce document dresse l'état des lieux sans complaisance des limites, dettes techn
   * Le téléchargement du CV et de la lettre repose sur l'impression native du navigateur. Sur smartphone, l'impression génère souvent des sauts de page désastreux, coupe des sections ou fait apparaître les en-têtes d'URL.
 * **Absence de synchronisation cloud des coordonnées :**
   * Si l'utilisatrice prépare sa candidature sur son téléphone et souhaite imprimer depuis un cybercafé, ses coordonnées saisies disparaissent car elles sont isolées dans le `localStorage` local.
+
+### E. Studio Money (clé interne `money`)
+* **Parcours et granularité financière :**
+  * Trois volets distincts : **Budget mensuel 50/30/20** (postes et enveloppes MoMo / Cash), **Rentabilité Business** (marge unitaire, seuil de rentabilité / point mort), et **Objectif Épargne** (challenge par paliers et coussin de sécurité).
+  * *Point fort :* Approche pragmatique adaptée aux réalités ouest-africaines (gestion en FCFA, enveloppes MTN MoMo et liquidités réelles).
+  * *Améliorations requises :* Adapter la saisie aux petits commerces informels et garantir la cohérence des indicateurs affichés sur le tableau de bord (Board).
 
 ---
 

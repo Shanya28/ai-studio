@@ -1,5 +1,5 @@
 import type { Project as ProjectType, BoardNote } from "../types";
-import { PALETTES } from "../lib/palettes";
+import { PALETTES, fcfa } from "../lib/palettes";
 import { invitationCard, logoCard } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
@@ -54,29 +54,32 @@ function creationTiles(p: ProjectType): string {
   if (p.studio === "money") {
     const m = p.modules;
     if (p.type === "budget" && m.budgetPlan) {
+      const b = m.budgetPlan;
       return [
-        `<div class="tile big txt"><b class="tile-lab">Répartition Budget</b><p style="font-size:16px;font-weight:600">${esc(m.budgetPlan.regle)}</p><p style="margin-top:4px">Revenu mensuel : ${esc(m.budgetPlan.revenuTotal)}</p></div>`,
-        `<div class="tile txt"><b class="tile-lab">Besoins (${m.budgetPlan.besoins.pourcentage}%)</b><p>${esc(m.budgetPlan.besoins.montant)}</p><div class="pv-tl"><u>·</u>${esc(m.budgetPlan.besoins.postes.slice(0, 2).map((x: any) => x.nom).join(", "))}</div></div>`,
-        `<div class="tile txt"><b class="tile-lab">Épargne (${m.budgetPlan.epargne.pourcentage}%)</b><p>${esc(m.budgetPlan.epargne.montant)}</p><div class="pv-tl"><u>·</u>${esc(m.budgetPlan.epargne.postes.slice(0, 2).map((x: any) => x.nom).join(", "))}</div></div>`,
-        m.budgetPlan.conseilCle ? `<div class="tile txt"><b class="tile-lab">Conseil clé</b><p>${esc(m.budgetPlan.conseilCle)}</p></div>` : "",
+        `<div class="tile big txt"><b class="tile-lab">Répartition Budget</b><p style="font-size:16px;font-weight:600">Règle 50/30/20</p><p style="margin-top:4px">Revenu mensuel : ${fcfa(b.revenuEstime)}</p></div>`,
+        `<div class="tile txt"><b class="tile-lab">Besoins (${Math.round(b.partBesoins * 100)}%)</b><p>${fcfa(Math.round(b.revenuEstime * b.partBesoins))}</p><div class="pv-tl"><u>·</u>${esc(b.postes?.filter((x: any) => x.categorie === "besoins").slice(0, 2).map((x: any) => x.label).join(", ") || "Dépenses courantes")}</div></div>`,
+        `<div class="tile txt"><b class="tile-lab">Épargne (${Math.round(b.partEpargne * 100)}%)</b><p>${fcfa(Math.round(b.revenuEstime * b.partEpargne))}</p><div class="pv-tl"><u>·</u>${esc(b.postes?.filter((x: any) => x.categorie === "epargne").slice(0, 2).map((x: any) => x.label).join(", ") || "Fonds d'urgence")}</div></div>`,
+        b.conseilsOptimisation?.length ? `<div class="tile txt"><b class="tile-lab">Conseil clé</b><p>${esc(b.conseilsOptimisation[0])}</p></div>` : "",
         swatchTile("Palette"),
       ].filter(Boolean).join("");
     }
     if (p.type === "business" && m.businessPlan) {
+      const bp = m.businessPlan;
       return [
-        `<div class="tile big txt"><b class="tile-lab">Rentabilité Business</b><p style="font-size:16px;font-weight:600">${esc(m.businessPlan.activite)}</p><p style="margin-top:4px">Prix conseillé : ${esc(m.businessPlan.prixVenteConseille)}</p></div>`,
-        `<div class="tile txt"><b class="tile-lab">Marge unitaire</b><p style="font-size:16px;font-weight:700;color:var(--rose)">${esc(m.businessPlan.margeUnitaire)} (${m.businessPlan.pourcentageMarge}%)</p></div>`,
-        `<div class="tile txt"><b class="tile-lab">Point mort</b><p>${esc(m.businessPlan.pointMortUnites)} ventes / mois</p><p style="font-size:11.5px;color:var(--gris)">CA min : ${esc(m.businessPlan.pointMortChiffreAffaires)}</p></div>`,
-        m.businessPlan.verdict ? `<div class="tile txt"><b class="tile-lab">Verdict</b><p>${esc(m.businessPlan.verdict)}</p></div>` : "",
+        `<div class="tile big txt"><b class="tile-lab">Rentabilité Business</b><p style="font-size:16px;font-weight:600">${esc(bp.activite)}</p><p style="margin-top:4px">Prix conseillé : ${fcfa(bp.prixVenteConseille)}</p></div>`,
+        `<div class="tile txt"><b class="tile-lab">Marge unitaire</b><p style="font-size:16px;font-weight:700;color:var(--rose)">+${fcfa(bp.margeUnitaireFcfa)} (${bp.tauxMargePourcent}%)</p></div>`,
+        `<div class="tile txt"><b class="tile-lab">Point mort</b><p>${bp.pointMortUnitesParMois} ventes / mois</p><p style="font-size:11.5px;color:var(--gris)">CA seuil : ${fcfa(bp.chiffreAffairesSeuil)}</p></div>`,
+        bp.leviersRentabilite?.length ? `<div class="tile txt"><b class="tile-lab">Levier clé</b><p>${esc(bp.leviersRentabilite[0])}</p></div>` : "",
         swatchTile("Palette"),
       ].filter(Boolean).join("");
     }
     if (p.type === "savings" && m.savingsPlan) {
+      const sp = m.savingsPlan;
       return [
-        `<div class="tile big txt"><b class="tile-lab">Objectif Épargne</b><p style="font-size:16px;font-weight:600">${esc(m.savingsPlan.objectif)}</p><p style="margin-top:4px">Cible : ${esc(m.savingsPlan.montantCible)} en ${esc(m.savingsPlan.delaiMois)}</p></div>`,
-        `<div class="tile txt"><b class="tile-lab">Effort mensuel</b><p style="font-size:16px;font-weight:700;color:var(--rose)">${esc(m.savingsPlan.effortMensuel)}</p></div>`,
-        `<div class="tile txt"><b class="tile-lab">Coussin sécurité</b><p>${esc(m.savingsPlan.coussinSecurite.cible)}</p><p style="font-size:11.5px;color:var(--gris)">${esc(m.savingsPlan.coussinSecurite.conseil)}</p></div>`,
-        m.savingsPlan.reglesAntiDepenses?.length ? `<div class="tile txt"><b class="tile-lab">Règle d'or</b><p>${esc(m.savingsPlan.reglesAntiDepenses[0])}</p></div>` : "",
+        `<div class="tile big txt"><b class="tile-lab">Objectif Épargne</b><p style="font-size:16px;font-weight:600">${esc(sp.objectif)}</p><p style="margin-top:4px">Cible : ${fcfa(sp.montantCible)} en ${sp.dureeMois} mois</p></div>`,
+        `<div class="tile txt"><b class="tile-lab">Effort mensuel</b><p style="font-size:16px;font-weight:700;color:var(--rose)">${fcfa(sp.effortMensuel)} / mois</p></div>`,
+        `<div class="tile txt"><b class="tile-lab">Coussin de sécurité</b><p>${fcfa(sp.coussinSecuriteConseille)}</p><p style="font-size:11.5px;color:var(--gris)">Fonds de prévoyance</p></div>`,
+        sp.reglesAntiDepenses?.length ? `<div class="tile txt"><b class="tile-lab">Règle d'or</b><p>${esc(sp.reglesAntiDepenses[0])}</p></div>` : "",
         swatchTile("Palette"),
       ].filter(Boolean).join("");
     }

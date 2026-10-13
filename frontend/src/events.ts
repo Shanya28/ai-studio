@@ -1,4 +1,4 @@
-import { api, ApiError, setAuthToken } from "./lib/api";
+import { api, ApiError, setAuthToken, authToken } from "./lib/api";
 import type { GuestStatus, PaletteKey, Project, ProfileTab, StudioId } from "./types";
 import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, type PhotoField } from "./lib/photo";
@@ -66,6 +66,52 @@ document.addEventListener("click", async e => {
     return renderFn();
   }
   let n: HTMLElement | null;
+
+  if ((n = el("[data-act='open-studio-info']"))) {
+    const sId = n.dataset.studio as StudioId;
+    if (sId) {
+      state.studioInfoModal = sId;
+      return renderFn();
+    }
+  }
+  if ((n = el("[data-act='close-studio-info']")) || target.classList?.contains("studio-info-backdrop")) {
+    state.studioInfoModal = null;
+    return renderFn();
+  }
+  if ((n = el("[data-act='start-studio']"))) {
+    const studio = n.dataset.studio as any;
+    state.studioInfoModal = null;
+    if (!authToken()) {
+      state.authNext = "create";
+      state.draft.studio = studio;
+      return go("auth", "register");
+    }
+    state.draft = {
+      ...state.draft, studio, type: null, text: "", title: "",
+      beautyStep: 0, beautyFocus: ["peau"], peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
+      tempsMatin: null, tempsSoir: null, tempsCheveux: null, onglesForme: null, onglesEnvie: "", onglesPhoto: null, beautyDelegated: [],
+      techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, ceremonyTemps: [], date: "",
+      budget: studio === "beauty" ? 25000 : state.draft.budget,
+    };
+    return go("create");
+  }
+  if ((n = el("[data-act='toggle-project-checklist']"))) {
+    state.projectChecklistExpanded = !state.projectChecklistExpanded;
+    return renderFn();
+  }
+  if ((n = el("[data-act='delete-avatar-photo']"))) {
+    state.draft.avatarPhoto = null;
+    if (state.user) {
+      const curPrefs = { ...((state.user.prefs ?? {}) as Record<string, any>) };
+      delete curPrefs.avatarPhoto;
+      try {
+        await api("/auth/me/prefs", { method: "PUT", body: curPrefs });
+        state.user.prefs = curPrefs;
+        toast("Photo de profil retirée");
+      } catch (err: any) { toast(err.message); }
+    }
+    return renderFn();
+  }
 
   if ((n = el("[data-go]"))) {
     e.preventDefault();
@@ -1183,6 +1229,28 @@ document.addEventListener("change", async e => {
       replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { [field]: uri } }));
       toast(field === "techCapture" ? "Capture enregistrée, régénère la photo pour la voir sur un écran" : "Photo enregistrée, régénère un nail art pour le voir sur ta main");
     } catch (err: any) { toast(err.message); }
+    return renderFn();
+  }
+
+  // Upload photo de profil
+  const avatarInput = target.closest("#pf-avatar-input") as HTMLInputElement | null;
+  if (avatarInput) {
+    const file = avatarInput.files?.[0];
+    avatarInput.value = "";
+    if (!file) return;
+    try {
+      const uri = await readPhotoFile(file);
+      state.draft.avatarPhoto = uri;
+      if (state.user) {
+        const curPrefs = (state.user.prefs ?? {}) as Record<string, any>;
+        const merged = { ...curPrefs, avatarPhoto: uri };
+        await api("/auth/me/prefs", { method: "PUT", body: merged });
+        state.user.prefs = merged;
+      }
+      toast("Photo de profil mise à jour");
+    } catch (err: any) {
+      toast(err.message || "Photo illisible");
+    }
     return renderFn();
   }
   const c = target.closest("[data-check]") as HTMLInputElement | null;

@@ -6,7 +6,7 @@ import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN,
 const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin-paiements", "referral"]);
 
 export const state: AppState = {
-  view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, askOpen: false, flash: null, fxBusy: null,
+  view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, studioInfoModal: null, projectChecklistExpanded: false, askOpen: false, flash: null, fxBusy: null,
   projects: [], projectsLoaded: false, projectsLoading: false, current: null, rsvpDone: false, user: null, authNext: null, authTab: null,
   auth: { mode: "login", email: "", password: "", name: "", verificationCode: "", verificationSent: false, legalAccepted: false, forgotSent: false, error: null, busy: false },
   genStatus: {}, briefReceived: false,
@@ -66,6 +66,7 @@ export function resetDraft(): void {
     aiTone: prefs.aiTone ?? "chaleureux", beautySkin: prefs.beautySkin ?? "Normale", beautyHair: prefs.beautyHair ?? "Crépus 4C",
     favoriteStudio: prefs.favoriteStudio ?? null, momoProvider: prefs.momoProvider ?? "mtn", momoNumber: prefs.momoNumber ?? "",
     avatarIcon: prefs.avatarIcon ?? "sparkle",
+    avatarPhoto: prefs.avatarPhoto ?? null,
     peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
     onglesForme: null, onglesEnvie: "", onglesPhoto: null,
     beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],

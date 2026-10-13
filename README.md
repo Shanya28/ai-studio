@@ -23,7 +23,7 @@ Sans clé API, le backend tourne en mode maquette. Sans base de données, il sto
 
 ## Contenu
 
-- `frontend/index.html` : prototype complet, un seul fichier, sans dépendance. Landing, dashboard, trois studios, projets, créations, page publique d'invitation. Les visuels (moodboards, invitations, logos, packaging, nail art) sont des photos générées dans la palette du projet.
+- `frontend/index.html` : application web et mobile PWA complète. Landing, dashboard, cinq studios (Event & Cérémonies, Brand, Beauty, Money, Carrière), projets, créations, page publique d'invitation. Les visuels (moodboards, invitations, logos, packaging, nail art) sont des photos générées dans la palette du projet.
 - `backend/` : API TypeScript. Authentification, projets, couche IA à sorties structurées, pages d'invitation publiques. Voir `backend/README.md`.
 - `CLAUDE.md` : contexte du projet pour le travail assisté.
 

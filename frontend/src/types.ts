@@ -154,6 +154,7 @@ export interface DraftState {
   momoProvider?: string;
   momoNumber?: string;
   avatarIcon?: string;
+  avatarPhoto?: string | null;
   /** Réponses explicites de l'onboarding Beauty, miroir des champs du même nom sur Project
       côté backend (backend/src/ai/orchestrator.ts). null = "je ne sais pas" ou "tu décides
       pour moi" (distingués par beautyDelegated), jamais un troisième état dupliqué. */
@@ -324,6 +325,8 @@ export interface AppState {
   hero: StudioId;
   heroLock: boolean;
   heroTimer: ReturnType<typeof setInterval> | null;
+  studioInfoModal: StudioId | null;
+  projectChecklistExpanded: boolean;
   askOpen: boolean;
   flash: FlashState | null;
   fxBusy: string | null;

@@ -2,6 +2,7 @@ import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { whatsappUrl } from "../lib/whatsapp";
 import { THEMES, getTheme, getThemeDef } from "../lib/theme";
+import { isSoundEnabled } from "../lib/sound";
 import { isStandalone } from "../lib/pwa";
 import { state, esc } from "../state";
 import { Side } from "./side";
@@ -97,44 +98,49 @@ export function Profile(): string {
   return `<div class="shell">${Side("profile")}<main class="main">
     <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-      Retour à l'accueil
+      Retour
     </button>
 
-    <!-- En-tête Profil Élégant & Sobre -->
+    <!-- En-tête Profil Élégant & Sobre avec Photo de Profil -->
     <div class="card" style="padding:22px;border-radius:18px;margin-bottom:18px">
-      <div style="display:flex;align-items:center;gap:16px">
-        <div class="pf-avatar-circle" style="width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg, ${c[0]}22, ${c[1]}33);border:2px solid ${c[0]};flex-shrink:0">
-          ${curAvatar.renderSvg(c[0])}
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div class="pf-avatar-circle" style="width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg, ${c[0]}22, ${c[1]}33);border:2px solid ${c[0]};flex-shrink:0;overflow:hidden;position:relative">
+          ${(d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto)
+            ? `<img src="${d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto}" alt="Photo de profil" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`
+            : curAvatar.renderSvg(c[0])}
         </div>
-        <div style="flex:1;min-width:0">
+        <div style="flex:1;min-width:200px">
           <h2 style="font-size:20px;margin:0 0 2px;color:var(--encre);font-family:Fraunces,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
             ${esc(state.user?.name || (d.host && d.host !== "Shanya" ? d.host : "") || "Créatrice")}
           </h2>
           <p style="margin:0 0 6px;font-size:13px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
             ${esc(state.user?.email || "compte@wura.app")}
           </p>
-          <span class="pill" style="font-size:11px;font-weight:600;background:${isCreatorPlan ? "rgba(46,125,50,0.12)" : "var(--fond-carte-subtil)"};color:${isCreatorPlan ? "#2E7D32" : "var(--bois-fonce)"}">
-            ${isCreatorPlan ? "Compte Créatrice Actif" : "Plan Découverte"}
-          </span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="pill" style="font-size:11px;font-weight:600;background:${isCreatorPlan ? "rgba(46,125,50,0.12)" : "var(--fond-carte-subtil)"};color:${isCreatorPlan ? "#2E7D32" : "var(--bois-fonce)"}">
+              ${isCreatorPlan ? "Compte Créatrice Actif" : "Plan Découverte"}
+            </span>
+            <label class="btn ghost sm" style="cursor:pointer;font-size:11.5px;padding:4px 10px;border-radius:14px;display:inline-flex;align-items:center;gap:5px" title="Téléverser une photo de profil">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>${(d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto) ? "Changer photo" : "Ajouter photo"}</span>
+              <input type="file" id="pf-avatar-input" accept="image/*" style="display:none">
+            </label>
+            ${(d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto) ? `
+              <button class="btn ghost sm" data-act="delete-avatar-photo" style="font-size:11px;padding:4px 8px;border-radius:14px;color:#A6555E;border-color:rgba(166,85,94,0.3)" title="Supprimer ma photo de profil">Retirer</button>
+            ` : ""}
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Raccourcis Rapides (Abonnement, Inspirations, Parrainage) -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:10px;margin-bottom:18px">
+    <!-- Raccourcis Rapides (Abonnement, Parrainage) -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px">
       <div class="card" data-go="subscription" style="cursor:pointer;padding:14px;border-radius:14px;text-align:center;border:1px solid var(--trait)">
         <div style="display:grid;place-items:center;height:24px;margin-bottom:6px;color:var(--bois-fonce)">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M11 3 8 9l4 12 4-12-3-6"/><path d="M2 9h20"/></svg>
         </div>
         <b style="font-size:13px;display:block;color:var(--encre)">Abonnement</b>
         <small style="font-size:11px;color:var(--gris)">${isCreatorPlan ? "Gérer mon offre" : "Passer à Créatrice"}</small>
-      </div>
-      <div class="card" data-go="inspirations" style="cursor:pointer;padding:14px;border-radius:14px;text-align:center;border:1px solid var(--trait)">
-        <div style="display:grid;place-items:center;height:24px;margin-bottom:6px;color:var(--bois-fonce)">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        </div>
-        <b style="font-size:13px;display:block;color:var(--encre)">Inspirations</b>
-        <small style="font-size:11px;color:var(--gris)">Vitrine créations</small>
       </div>
       <div class="card" data-go="referral" style="cursor:pointer;padding:14px;border-radius:14px;text-align:center;border:1px solid var(--trait)">
         <div style="display:grid;place-items:center;height:24px;margin-bottom:6px;color:var(--bois-fonce)">
@@ -193,9 +199,16 @@ export function Profile(): string {
       <div class="kv">
         <div>
           <b>Sons de l'Atelier</b>
-          <small style="display:block;color:var(--gris)">Effets sonores doux et clochettes</small>
+          <small style="display:block;color:var(--gris)">Effets sonores feutrés et clochettes douces</small>
         </div>
-        <button class="btn ghost sm" data-act="toggle-sound">Activer / Désactiver</button>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="pill" style="font-size:11.5px;font-weight:600;padding:3px 10px;background:${isSoundEnabled() ? "rgba(46,125,50,0.12)" : "rgba(126,111,113,0.12)"};color:${isSoundEnabled() ? "#2E7D32" : "var(--gris)"}">
+            ${isSoundEnabled() ? "Activés" : "Coupés"}
+          </span>
+          <button class="btn ghost sm" data-act="toggle-sound">
+            ${isSoundEnabled() ? "Couper" : "Activer"}
+          </button>
+        </div>
       </div>
 
       <div class="grid2" style="margin-top:14px">

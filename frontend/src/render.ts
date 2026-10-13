@@ -28,6 +28,7 @@ import { ShareModal } from "./lib/shareHub";
 import { PwaIosModal } from "./lib/pwa";
 import { ThemePickerModal } from "./lib/theme";
 import { QuoteModal } from "./lib/quotePdf";
+import { StudioInfoModal } from "./lib/studioInfo";
 import { cur } from "./state";
 import { NotFound } from "./views/not-found";
 
@@ -48,7 +49,7 @@ export function render(): void {
                       v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? AdminPayments() :
                         v === "project" ? Project() : NotFound();
 
-  const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.themeModalOpen ? ThemePickerModal() : ""}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}`;
+  const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.themeModalOpen ? ThemePickerModal() : ""}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}${StudioInfoModal(state.studioInfoModal)}`;
   root().innerHTML = `${mainHtml}${overlays}`;
 
   if (v === "landing" && !state.heroLock) state.heroTimer = setInterval(() => {
