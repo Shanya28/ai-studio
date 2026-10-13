@@ -1,9 +1,9 @@
 import type { Project } from "../types";
-import { PALETTES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
+import { PALETTES, BEAUTY_FOCUS_OPTIONS, STUDIOS } from "../lib/palettes";
 import { logoCard, invitationCard, studioIcon } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
-import { state, esc, studioOf, progress, skelRows, relativeTime, loadBillingState } from "../state";
+import { state, esc, studioOf, progress, loadBillingState } from "../state";
 import { Side } from "./side";
 
 export interface AssetTile { n: string; s: string; v: string; id: string; tab: string; }
@@ -78,15 +78,6 @@ export function assetsOf(p: Project): AssetTile[] {
 /* ---------- DASHBOARD ---------- */
 export function Dashboard(): string {
   const h = new Date().getHours(), hello = h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
-  const list = !state.projectsLoaded ? skelRows(3) :
-    state.projects.length ? state.projects.slice(0, 5).map(p => {
-      const n = Object.values(p.modules).filter(v => v != null).length;
-      return `<button class="proj" data-open="${p.id}"><span class="thumb" style="background:${PALETTES[p.palette].c[0]}">${studioIcon(studioOf(p).id)}</span>
-      <span><b>${esc(p.title)}</b><small>${n} créations · Modifié ${relativeTime(p.updatedAt)}</small>
-      <span class="bar"><i style="width:${progress(p)}%"></i></span></span><span class="pct">${progress(p)}%</span></button>`;
-    }).join("")
-      : `<div class="empty"><h3>Rien ici pour l'instant</h3><p>Ton premier projet prend environ une minute à créer.</p>
-      <button class="btn rose sm" data-go="create" style="margin-top:12px">Créer un projet</button></div>`;
   if (!state.billing && !state.billingLoading) loadBillingState();
   return `<div class="shell">${Side("dashboard")}<main class="main">
     <div class="mobile-app-header">
@@ -97,15 +88,17 @@ export function Dashboard(): string {
       <button class="credit-pill" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
     </div>
 
-    <div class="topline"><h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)}</h1>
+    <div class="topline">
+      <h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)}</h1>
       <div style="display:flex;gap:10px;align-items:center">
-        <button class="credit-pill" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
-      </div></div>
+        <button class="credit-pill desktop-only" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
+      </div>
+    </div>
 
     <div class="mir-card mir-hero">
       <h2 class="mir-heading">Nouvelle création</h2>
       <p class="mir-sub">Pose une envie ou une idée, l'Atelier compose l'ensemble de ton dossier.</p>
-      <textarea id="mir-input" rows="2" placeholder="Ex : un dîner de fiançailles, ma gamme de cosmétiques, mon budget mensuel..."></textarea>
+      <textarea id="mir-input" rows="2" placeholder="Ex : un dîner de fiançailles, ma gamme de cosmétiques, mon budget mensuel..." style="width:100%;box-sizing:border-box"></textarea>
       <div class="mir-row" style="display:flex;gap:8px;align-items:center">
         <button class="btn" id="mir-submit" style="flex:1">Créer mon projet →</button>
         <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter ton idée au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
@@ -118,24 +111,25 @@ export function Dashboard(): string {
       </div>
     </div>
 
-    <div style="display:flex;gap:12px;margin:24px 0 20px;flex-wrap:wrap">
-      <div class="card" style="flex:1;min-width:260px;padding:16px 20px;border-radius:14px;background:var(--fond-carte);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1px solid var(--trait)" data-go="inspirations">
-        <div>
-          <span class="pill" style="font-size:10px;background:var(--rose);color:#fff">Vitrine</span>
-          <b style="display:block;font-size:15px;margin-top:4px;color:var(--bois-fonce)">Inspirations de la communauté</b>
-          <small style="color:var(--gris)">Voir les projets créés par d'autres filles →</small>
-        </div>
+    <div style="margin-top:24px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <h2 style="font-size:18px;font-family:Fraunces,serif;color:var(--encre);margin:0">Les 5 Studios de Création</h2>
+        <span style="font-size:12px;color:var(--gris)">Ateliers complets</span>
       </div>
-      <div class="card" style="flex:1;min-width:260px;padding:16px 20px;border-radius:14px;background:var(--fond-carte);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:1px solid var(--trait)" data-go="referral">
-        <div>
-          <span class="pill" style="font-size:10px;background:#2e7d32;color:#fff">Duo & Équipe</span>
-          <b style="display:block;font-size:15px;margin-top:4px;color:var(--bois-fonce)">Parrainage & Collaboration</b>
-          <small style="color:var(--gris)">Invite une amie et gagne 1 mois offert →</small>
-        </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));gap:10px">
+        ${STUDIOS.map(s => `
+          <div class="card" data-studio="${s.id}" style="cursor:pointer;padding:14px 16px;border-radius:14px;display:flex;align-items:center;gap:14px;border:1px solid var(--trait);background:var(--fond-carte);box-sizing:border-box">
+            <div style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--fond-carte-subtil);color:var(--bois-fonce);flex-shrink:0">
+              ${studioIcon(s.id)}
+            </div>
+            <div style="flex:1;min-width:0">
+              <b style="font-size:14px;display:block;color:var(--encre)">${esc(s.name)}</b>
+              <small style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.desc)}</small>
+            </div>
+            <span style="color:var(--bois-fonce);font-size:15px;font-weight:600">→</span>
+          </div>
+        `).join("")}
       </div>
     </div>
-
-    <div class="sec-h"><h2>Mes projets</h2>${state.projects.length ? '<button data-go="projects">Voir tous mes projets →</button>' : ""}</div>
-    <div class="proj-list">${list}</div>
   </main></div>`;
 }

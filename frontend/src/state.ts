@@ -226,7 +226,7 @@ export async function handleEmailTokenVerification(email: string, token: string)
     state.draft.host = res.user.name;
     try { const me = await api<User>("/auth/me"); if (me.prefs) state.draft = { ...state.draft, ...(me.prefs as any) }; } catch {}
     state.auth.busy = false;
-    toast("Adresse email confirmée ! Bienvenue chez Wura ✨");
+    toast("Adresse email confirmée ! Bienvenue chez Wura !");
     go("dashboard");
   } catch (err: any) {
     state.auth.busy = false;
