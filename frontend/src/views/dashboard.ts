@@ -78,6 +78,8 @@ export function assetsOf(p: Project): AssetTile[] {
 /* ---------- DASHBOARD ---------- */
 export function Dashboard(): string {
   const h = new Date().getHours(), hello = h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
+  const userName = state.user?.name || (state.draft.host && state.draft.host !== "Shanya" ? state.draft.host : "");
+  const greeting = userName ? `${hello} ${esc(userName)}` : hello;
   if (!state.billing && !state.billingLoading) loadBillingState();
   return `<div class="shell">${Side("dashboard")}<main class="main">
     <div class="mobile-app-header">
@@ -89,10 +91,7 @@ export function Dashboard(): string {
     </div>
 
     <div class="topline">
-      <h1 class="hi">${hello} ${esc(state.user?.name || state.draft.host)}</h1>
-      <div style="display:flex;gap:10px;align-items:center">
-        <button class="credit-pill desktop-only" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
-      </div>
+      <h1 class="hi">${greeting}</h1>
     </div>
 
     <div class="mir-card mir-hero">

@@ -108,7 +108,7 @@ export function Profile(): string {
         </div>
         <div style="flex:1;min-width:0">
           <h2 style="font-size:20px;margin:0 0 2px;color:var(--encre);font-family:Fraunces,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-            ${esc(state.user?.name || d.host || "Créatrice")}
+            ${esc(state.user?.name || (d.host && d.host !== "Shanya" ? d.host : "") || "Créatrice")}
           </h2>
           <p style="margin:0 0 6px;font-size:13px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
             ${esc(state.user?.email || "compte@wura.app")}
@@ -153,7 +153,7 @@ export function Profile(): string {
       <div class="grid2">
         <div>
           <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Prénom d'usage</label>
-          <input class="inp" id="pf-name" value="${esc(state.user?.name || d.host)}" placeholder="ex: Shanya">
+          <input class="inp" id="pf-name" value="${esc(state.user?.name || (d.host && d.host !== "Shanya" ? d.host : ""))}" placeholder="ex: Nadia">
         </div>
         <div>
           <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Nom de marque / Studio</label>

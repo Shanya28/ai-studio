@@ -225,7 +225,7 @@ document.addEventListener("click", async e => {
 
   // Sauvegarde Identité & Contact
   if (el("#pf-save-identite") || el("#pf-save")) {
-    const name = ($("#pf-name") as HTMLInputElement)?.value.trim() || state.draft.host || "Shanya";
+    const name = ($("#pf-name") as HTMLInputElement)?.value.trim() || state.draft.host || state.user?.name || "";
     const brand = ($("#pf-brand") as HTMLInputElement)?.value.trim() || "";
     const phone = ($("#pf-phone") as HTMLInputElement)?.value.trim() || "";
     const city = ($("#pf-city") as HTMLInputElement)?.value.trim() || "";

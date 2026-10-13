@@ -23,7 +23,10 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
   if (authToken()) {
     try {
       state.user = await api<User>("/auth/me");
-      if (state.user.prefs) state.draft = { ...state.draft, ...(state.user.prefs as any) };
+      if (state.user) {
+        state.draft.host = state.user.name;
+        if (state.user.prefs) state.draft = { ...state.draft, ...(state.user.prefs as any) };
+      }
     } catch { setAuthToken(null); }
   }
   const restored = restoreFromHash();

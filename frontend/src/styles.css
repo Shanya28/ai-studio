@@ -224,6 +224,7 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
 .side-foot{margin-top:auto;background:var(--fond-gradient-cta);border-radius:14px;padding:14px;font-size:13px;color:var(--encre)}
 
 .main{padding:clamp(20px,3.4vw,40px) clamp(18px,3.4vw,44px) 70px;max-width:1180px}
+.mobile-app-header{display:none}
 
 @media(max-width:860px){
   .shell{display:block;min-height:100vh;width:100%}

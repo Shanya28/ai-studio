@@ -12,7 +12,7 @@ export const state: AppState = {
   genStatus: {}, briefReceived: false,
   draft: {
     studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000,
-    palette: "rose-or", vibe: "Élégant", host: "Shanya", styleDNA: null,
+    palette: "rose-or", vibe: "Élégant", host: "", styleDNA: null,
     peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
     onglesForme: null, onglesEnvie: "", onglesPhoto: null,
     beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],
@@ -61,7 +61,7 @@ export function resetDraft(): void {
   const prefs = (state.user?.prefs ?? {}) as Record<string, any>;
   state.draft = {
     studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: prefs.guests ?? 15, budget: prefs.budget ?? 150000,
-    palette: prefs.palette ?? "rose-or", vibe: prefs.vibe ?? "Élégant", host: prefs.host ?? state.user?.name ?? "Shanya", styleDNA: prefs.styleDNA ?? null,
+    palette: prefs.palette ?? "rose-or", vibe: prefs.vibe ?? "Élégant", host: prefs.host ?? state.user?.name ?? "", styleDNA: prefs.styleDNA ?? null,
     brandName: prefs.brandName ?? "", contactPhone: prefs.contactPhone ?? null, city: prefs.city ?? "Cotonou", currency: prefs.currency ?? "FCFA",
     aiTone: prefs.aiTone ?? "chaleureux", beautySkin: prefs.beautySkin ?? "Normale", beautyHair: prefs.beautyHair ?? "Crépus 4C",
     favoriteStudio: prefs.favoriteStudio ?? null, momoProvider: prefs.momoProvider ?? "mtn", momoNumber: prefs.momoNumber ?? "",
