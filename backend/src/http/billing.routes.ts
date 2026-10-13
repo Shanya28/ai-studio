@@ -27,6 +27,8 @@ billingRoutes.get("/config", asyncRoute(async (_req, res) => {
     launchFree: cfg.launchFree,
     launchFreeUntil: cfg.launchFreeUntil,
     paymentProvider,
+    kkiapayPublicKey: env.kkiapayPublicKey,
+    kkiapaySandbox: !env.kkiapaySecret || env.nodeEnv !== "production",
   });
 }));
 
@@ -138,6 +140,51 @@ billingRoutes.post("/_dev/resolve", writeLimit, asyncRoute(async (req: AuthedReq
   const eventId = `dev-${paymentId}-${Date.now()}`;
   await settlePayment(paymentId, eventId, outcome, "sandbox", eventId);
   res.json({ ok: true, status: outcome });
+}));
+
+/** Vérification directe d'une transaction complétée via le widget KKiaPay. */
+billingRoutes.post("/kkiapay/verify", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
+  const { paymentId, transactionId } = z.object({
+    paymentId: z.string().min(1),
+    transactionId: z.string().min(1),
+  }).parse(req.body);
+
+  const payment = await store.getPayment(paymentId);
+  if (!payment || payment.userId !== req.userId) return res.status(404).json({ error: "Paiement introuvable" });
+  if (payment.status === "successful") return res.json({ ok: true, status: "successful", alreadyProcessed: true });
+
+  let verified = false;
+  if (env.kkiapaySecret) {
+    try {
+      const verifyUrl = `https://api.kkiapay.me/api/v1/transactions/verify/${encodeURIComponent(transactionId)}`;
+      const verifyRes = await fetch(verifyUrl, {
+        headers: {
+          Accept: "application/json",
+          "x-api-key": env.kkiapayPublicKey,
+          "x-private-key": env.kkiapaySecret,
+          "x-secret-key": env.kkiapaySecret,
+        },
+      });
+      if (verifyRes.ok) {
+        const data = await verifyRes.json() as any;
+        if ((data.status === "SUCCESS" || data.state === "SUCCESS") && (data.amount == null || data.amount >= payment.amountFcfa)) {
+          verified = true;
+        }
+      }
+    } catch (err) {
+      console.error("Vérification KKiaPay en échec:", err);
+    }
+  } else {
+    // Mode Sandbox si aucune clé secrète configurée
+    verified = true;
+  }
+
+  if (!verified) {
+    return res.status(400).json({ error: "La transaction KKiaPay n'a pas pu être validée." });
+  }
+
+  await settlePayment(paymentId, transactionId, "successful", "kkiapay", transactionId);
+  res.json({ ok: true, status: "successful" });
 }));
 
 /** Monté séparément dans index.ts, avec express.raw() en amont du parseur JSON global,

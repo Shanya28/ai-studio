@@ -267,6 +267,8 @@ export interface PricingConfig {
   freeFullProjects: { event: number; brand: number };
   /** "momo_manual" restreint le choix de moyen de paiement à MTN MoMo, voir views/checkout.ts. */
   paymentProvider: "sandbox" | "kkiapay" | "momo_manual";
+  kkiapayPublicKey?: string;
+  kkiapaySandbox?: boolean;
   /** Offre de lancement gratuit */
   launchFree?: boolean;
   launchFreeUntil?: string;

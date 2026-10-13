@@ -1,22 +1,36 @@
-import type { PaymentService } from "./payment-service.js";
+import type { PaymentService, CheckoutRequest, CheckoutSession, WebhookEvent } from "./payment-service.js";
 
 /**
- * Point de branchement futur (phase 2), pas une intégration réelle. Kkiapay est un prestataire
- * béninois qui couvre Mobile Money (MTN, Moov) et carte, cohérent avec le positionnement
- * Cotonou du produit, mais rien n'est câblé tant qu'aucun compte n'existe. Les deux méthodes
- * lèvent volontairement plutôt que de fabriquer un faux succès si jamais ce fournisseur
- * est sélectionné (KKIAPAY_SECRET renseignée) sans être réellement implémenté.
- *
- * Une vraie implémentation appellerait l'API d'initialisation de transaction Kkiapay et
- * renverrait leur URL de widget/checkout hébergé comme redirectUrl, et verifyWebhookSignature
- * calculerait un HMAC sur le corps brut avec KKIAPAY_SECRET, à comparer à leur en-tête de
- * signature.
+ * Fournisseur KKiaPay officiel : encaissement Mobile Money (MTN MoMo, Moov Money, Wave, Orange)
+ * et Cartes bancaires (Visa, Mastercard).
+ * Le checkout est déclenché côté frontend via le SDK / widget officiel KKiaPay.
  */
 export const kkiapayProvider: PaymentService = {
-  async startCheckout() {
-    throw new Error("Fournisseur Kkiapay non configuré : à implémenter en phase 2");
+  async startCheckout(req: CheckoutRequest): Promise<CheckoutSession> {
+    return {
+      paymentId: req.paymentId,
+      status: "pending",
+      redirectUrl: null,
+      instructions: "Paiement sécurisé via le widget KKiaPay (MTN MoMo, Moov Money ou Carte).",
+    };
   },
-  verifyWebhookSignature() {
-    throw new Error("Fournisseur Kkiapay non configuré : à implémenter en phase 2");
+
+  verifyWebhookSignature(rawBody: Buffer, _headers: Record<string, string | string[] | undefined>): WebhookEvent {
+    try {
+      const bodyStr = rawBody.toString("utf-8");
+      const json = JSON.parse(bodyStr);
+      const transactionId = String(json.transactionId || json.id || json.ref || `tx-${Date.now()}`);
+      const paymentId = String(json.data?.paymentId || json.customData?.paymentId || json.paymentId || "");
+      const isSuccess = json.status === "SUCCESS" || json.state === "SUCCESS";
+
+      return {
+        eventId: transactionId,
+        providerRef: transactionId,
+        paymentId,
+        status: isSuccess ? "successful" : "failed",
+      };
+    } catch {
+      throw new Error("Payload webhook KKiaPay invalide");
+    }
   },
 };

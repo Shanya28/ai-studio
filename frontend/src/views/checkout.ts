@@ -59,6 +59,13 @@ function paymentPanel(): string {
       <button class="btn" style="margin-top:14px" data-act="momo-mark-sent" ${c.busy ? "disabled" : ""}>${c.busy ? "…" : "J'ai payé"}</button>
     </div>`;
   }
+  if (state.pricingConfig?.paymentProvider === "kkiapay") {
+    return `<div class="card" style="margin-top:16px;max-width:460px">
+      <span class="dev-badge" style="background:rgba(46,125,50,0.12);color:#2E7D32;border:1px solid rgba(46,125,50,0.25)">Paiement KKiaPay</span>
+      <p class="note" style="margin-top:10px">La fenêtre sécurisée KKiaPay est ouverte. Renseigne ton numéro Mobile Money ou ta carte pour valider ton accès.</p>
+      <button class="btn" style="margin-top:14px" data-act="start-checkout" ${c.busy ? "disabled" : ""}>${c.busy ? "En attente…" : "Rouvrir la fenêtre de paiement"}</button>
+    </div>`;
+  }
   if (c.instructions) {
     return `<div class="card dev-panel" style="margin-top:16px;max-width:460px">
       <span class="dev-badge">Bac à sable, aucun paiement réel</span>

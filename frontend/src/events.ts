@@ -24,6 +24,7 @@ import { exportProjectPdf } from "./lib/pdfExport";
 import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConfig } from "./lib/quotePdf";
 import { playSuccess, playTimerEnd, toggleSound } from "./lib/sound";
 import { haptic } from "./lib/haptics";
+import { openKkiapayPayment } from "./lib/kkiapay";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
 // que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
@@ -1182,6 +1183,44 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
               : { kind: "project", projectId: state.checkout.projectId, method: state.checkout.method },
           });
         state.checkout = { ...state.checkout, ...out, busy: false };
+
+        if (state.pricingConfig?.paymentProvider === "kkiapay") {
+          const cfg = state.pricingConfig;
+          openKkiapayPayment({
+            amountFcfa: out.amountFcfa,
+            paymentId: out.paymentId,
+            apiKey: cfg.kkiapayPublicKey || "test_pub_key",
+            sandbox: !!cfg.kkiapaySandbox,
+            email: state.user?.email,
+            name: state.user?.name,
+            reason: state.checkout.kind === "subscription" ? "Abonnement Wura Créatrice" : `Déblocage Wura « ${state.checkout.projectTitle || "Projet"} »`,
+            onSuccess: async (transactionId: string) => {
+              toast("Paiement reçu ! Validation en cours…");
+              try {
+                await api("/billing/kkiapay/verify", {
+                  method: "POST",
+                  body: { paymentId: out.paymentId, transactionId },
+                });
+                await loadBillingState();
+                if (state.checkout.kind === "project" && state.checkout.projectId) {
+                  replaceProject(await api<Project>(`/projects/${state.checkout.projectId}`));
+                }
+                playSuccess();
+                go("checkout-success");
+              } catch (err: any) {
+                toast(err.message || "Erreur de validation");
+                renderFn();
+              }
+            },
+            onFailed: (err: any) => {
+              state.checkout.busy = false;
+              toast(err?.message || "Paiement KKiaPay annulé ou interrompu");
+              renderFn();
+            },
+          });
+          return;
+        }
+
         if (out.redirectUrl) window.location.href = out.redirectUrl; else renderFn();
       } catch (err: any) { state.checkout.busy = false; toast(err.message); renderFn(); }
       return;
