@@ -34,112 +34,268 @@ function backdrop(url: string | null | undefined, w: number, h: number, fallback
 }
 
 interface BlockCol { ink: string; soft: string; titleStyle?: string; }
-/* bloc de texte centré, empilé séquentiellement */
-function block(i: InvitationView, cx: number, y0: number, w: number, title: string[], ts: number, col: BlockCol): { svg: string; end: number } {
+/* bloc de texte centré, empilé séquentiellement avec séparateur d'orfèvre */
+function block(i: InvitationView, cx: number, y0: number, w: number, title: string[], ts: number, col: BlockCol, goldGrad = ""): { svg: string; end: number } {
   const es = w * .028, ds = w * .04, fs = w * .027, lh = ts * 1.06;
   const t = (y: number, s: number, f: string, fill: string, txt: unknown, extra = "") =>
     `<text x="${cx}" y="${y.toFixed(1)}" text-anchor="middle" font-family="${f}" font-size="${s.toFixed(1)}" fill="${fill}" ${extra}>${E(txt)}</text>`;
   let y = y0, out = "";
-  out += t(y, es, SANS, col.soft, i.line1.toUpperCase(), `letter-spacing="${(w * .015).toFixed(1)}"`);
+  if (i.line1) {
+    out += t(y, es, SANS, col.soft, i.line1.toUpperCase(), `letter-spacing="${(w * .016).toFixed(1)}" font-weight="600"`);
+  }
   title.forEach((l, ix) => { y += ix ? lh : ts * 1.15; out += t(y, ts, SERIF, col.ink, l, col.titleStyle || ""); });
-  y += ts * .6;
-  out += `<line x1="${(cx - w * .06).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(cx + w * .06).toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col.soft}" stroke-width=".9"/>`;
-  y += ds * 1.6; out += t(y, ds, SERIF, col.ink, i.line3);
-  y += ds * 1.35; out += t(y, ds, SERIF, col.ink, i.line4);
-  y += ds * 2.1; out += t(y, fs, SANS, col.soft, i.line5.slice(0, 42), `letter-spacing="${(w * .004).toFixed(1)}"`);
+  y += ts * .55;
+  const strokeCol = goldGrad || col.soft;
+  const lw = w * .12;
+  out += `<line x1="${(cx - lw).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(cx + lw).toFixed(1)}" y2="${y.toFixed(1)}" stroke="${strokeCol}" stroke-width="0.8"/>
+    <polygon points="${cx},${(y - 2.5).toFixed(1)} ${(cx + 2.5).toFixed(1)},${y.toFixed(1)} ${cx},${(y + 2.5).toFixed(1)} ${(cx - 2.5).toFixed(1)},${y.toFixed(1)}" fill="${strokeCol}"/>`;
+  if (i.line3) { y += ds * 1.6; out += t(y, ds, SERIF, col.ink, i.line3, `font-weight="400"`); }
+  if (i.line4) { y += ds * 1.35; out += t(y, ds, SERIF, col.ink, i.line4, `font-weight="400"`); }
+  if (i.line5) { y += ds * 2.1; out += t(y, fs, SANS, col.soft, i.line5.slice(0, 42), `letter-spacing="${(w * .006).toFixed(1)}"`); }
   return { svg: out, end: y };
 }
 
-/** Carte d'invitation : cinq mises en page du texte sur la photo de fond. `photoUrl` vient de
-    photoUrl(p, "invitation") côté projet, ou de la page publique (PublicInvite.photo). */
+/** Carte d'invitation : cinq mises en page prestigieuses du texte sur photo de fond ou vélin d'orfèvre.
+    `photoUrl` vient de photoUrl(p, "invitation") côté projet, ou de la page publique (PublicInvite.photo). */
 export function invitationCard(p: { invitation: InvitationView }, w = 340, tpl?: string, photoUrl?: string | null): string {
   const i = p.invitation, t = tpl || i.template || "arche", h = w * 1.4, id = "i" + (_iid++);
   const c = i.palette || [i.bg, i.bg, i.accent, i.accent, i.ink];
   const title = wrap(i.line2, 12);
-  const box = (inner: string) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto;border-radius:3px;box-shadow:0 26px 52px -28px rgba(58,42,45,.6)">${inner}</svg>`;
+  const goldLight = "#F6E3BA", goldMid = "#D4AF37", goldDark = "#9B7216";
+  const defs = `
+    <defs>
+      <linearGradient id="${id}-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${goldLight}"/>
+        <stop offset="40%" stop-color="${goldMid}"/>
+        <stop offset="75%" stop-color="${goldDark}"/>
+        <stop offset="100%" stop-color="${goldLight}"/>
+      </linearGradient>
+      <linearGradient id="${id}-paper" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#FFFCFA"/>
+        <stop offset="100%" stop-color="#F9F4EE"/>
+      </linearGradient>
+      <linearGradient id="${id}-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFFDFB"/>
+        <stop offset="100%" stop-color="${c[0] || "#F5EFEB"}"/>
+      </linearGradient>
+      <filter id="${id}-shadow" x="-8%" y="-8%" width="120%" height="120%">
+        <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="rgba(43,31,34,0.18)"/>
+      </filter>
+      <filter id="${id}-soft-shadow" x="-6%" y="-6%" width="112%" height="112%">
+        <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="rgba(43,31,34,0.10)"/>
+      </filter>
+    </defs>`;
+  const box = (inner: string) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 26px 52px -28px rgba(43,31,34,.45);overflow:hidden">${defs}${inner}</svg>`;
   const lift = (title.length - 1) * w * .038;
-  const bg = backdrop(photoUrl, w, h, c[1]!);
+  const bg = backdrop(photoUrl, w, h, `url(#${id}-bg)`);
 
   if (t === "arche") {
-    const ts = fit(title, w * .62, w * .145), m = w * .085, aw = w - m * 2, top = h * .095, r = aw / 2, bot = h * .8;
-    const B = block(i, w / 2, h * .3 - lift, w, title, ts, { ink: c[4]!, soft: c[2]!, titleStyle: 'font-style="italic" font-weight="300"' });
+    const ts = fit(title, w * .62, w * .145), m = w * .085, aw = w - m * 2, top = h * .085, r = aw / 2, bot = h * .82;
+    const B = block(i, w / 2, h * .31 - lift, w, title, ts, { ink: c[4]!, soft: c[2]!, titleStyle: 'font-style="italic" font-weight="300"' }, `url(#${id}-gold)`);
+    const rsvpY = h * .9;
     return box(`${bg}
-      <path d="M${m} ${bot} V${top + r} A${r} ${r} 0 0 1 ${m + aw} ${top + r} V${bot} Z" fill="#FFFDFB" opacity=".94"/>
+      <!-- Arche principale en vélin ivoire avec ombre portée -->
+      <path d="M${m} ${bot} V${top + r} A${r} ${r} 0 0 1 ${m + aw} ${top + r} V${bot} Z" fill="url(#${id}-paper)" opacity="${photoUrl ? ".94" : "1"}" filter="url(#${id}-shadow)"/>
+      <!-- Filet d'or extérieur de l'arche -->
+      <path d="M${m + 4} ${bot - 4} V${top + r + 4} A${r - 4} ${r - 4} 0 0 1 ${m + aw - 4} ${top + r + 4} V${bot - 4} Z" fill="none" stroke="url(#${id}-gold)" stroke-width="1.2"/>
+      <!-- Filet pointillé intérieur -->
+      <path d="M${m + 7.5} ${bot - 7.5} V${top + r + 7.5} A${r - 7.5} ${r - 7.5} 0 0 1 ${m + aw - 7.5} ${top + r + 7.5} V${bot - 7.5} Z" fill="none" stroke="url(#${id}-gold)" stroke-width="0.6" stroke-dasharray="3 2" opacity=".7"/>
+      <!-- Clé de voûte : étoile d'orfèvre en sommet d'arche -->
+      <path d="M${w / 2} ${top + 13} L${w / 2 + 3} ${top + 18} L${w / 2 + 8} ${top + 19} L${w / 2 + 4} ${top + 22.5} L${w / 2 + 5} ${top + 27} L${w / 2} ${top + 24} L${w / 2 - 5} ${top + 27} L${w / 2 - 4} ${top + 22.5} L${w / 2 - 8} ${top + 19} L${w / 2 - 3} ${top + 18} Z" fill="url(#${id}-gold)"/>
       ${B.svg}
-      <text x="${w / 2}" y="${h * .9}" text-anchor="middle" font-family="${SANS}" font-size="${(w * .027).toFixed(1)}" fill="#FFFDFB" letter-spacing="${(w * .012).toFixed(1)}" opacity=".92" style="text-shadow:0 1px 6px rgba(0,0,0,.4)">${E((i.rsvp || "Réponds sur le lien").toUpperCase())}</text>`);
+      <!-- Capsule RSVP dorée -->
+      <rect x="${w * .16}" y="${rsvpY - h * .03}" width="${w * .68}" height="${h * .06}" rx="${h * .03}" fill="#FFFDFB" opacity=".96" stroke="url(#${id}-gold)" stroke-width="0.9" filter="url(#${id}-soft-shadow)"/>
+      <text x="${w / 2}" y="${rsvpY + h * .012}" text-anchor="middle" font-family="${SANS}" font-size="${(w * .027).toFixed(1)}" font-weight="600" fill="${c[4] || "#2B1F22"}" letter-spacing="${(w * .014).toFixed(1)}">${E((i.rsvp || "CONFIRMATION SOUHAITÉE").toUpperCase())}</text>`);
   }
 
   if (t === "botanique") {
     const ts = fit(title, w * .66, w * .15);
-    const B = block(i, w / 2, h * .33 - lift, w, title, ts, { ink: c[4]!, soft: c[2]! });
+    const B = block(i, w / 2, h * .34 - lift, w, title, ts, { ink: c[4]!, soft: c[2]! }, `url(#${id}-gold)`);
+    const m = w * .07;
     return box(`${bg}
-      <rect x="${w * .1}" y="${h * .2}" width="${w * .8}" height="${h * .6}" fill="#FFFCF9" opacity=".9"/>
-      <rect x="${w * .05}" y="${h * .036}" width="${w * .9}" height="${h * .928}" fill="none" stroke="#FFFCF9" stroke-width=".9" opacity=".8"/>
+      <!-- Cartouche vélin central -->
+      <rect x="${m}" y="${m}" width="${w - m * 2}" height="${h - m * 2}" rx="10" fill="url(#${id}-paper)" opacity="${photoUrl ? ".93" : "1"}" filter="url(#${id}-shadow)"/>
+      <rect x="${m + 5}" y="${m + 5}" width="${w - m * 2 - 10}" height="${h - m * 2 - 10}" rx="6" fill="none" stroke="url(#${id}-gold)" stroke-width="1.2"/>
+      <rect x="${m + 8.5}" y="${m + 8.5}" width="${w - m * 2 - 17}" height="${h - m * 2 - 17}" rx="4" fill="none" stroke="url(#${id}-gold)" stroke-width="0.6" stroke-dasharray="3 2" opacity=".7"/>
+      
+      <!-- Ornements floraux aux 4 coins -->
+      <!-- Haut gauche -->
+      <path d="M${m + 7} ${m + 22} L${m + 7} ${m + 7} L${m + 22} ${m + 7} M${m + 12} ${m + 12} Q${m + 19} ${m + 19} ${m + 25} ${m + 12} M${m + 12} ${m + 12} Q${m + 19} ${m + 19} ${m + 12} ${m + 25}" fill="none" stroke="url(#${id}-gold)" stroke-width="1.1"/>
+      <!-- Haut droite -->
+      <path d="M${w - m - 7} ${m + 22} L${w - m - 7} ${m + 7} L${w - m - 22} ${m + 7} M${w - m - 12} ${m + 12} Q${w - m - 19} ${m + 19} ${w - m - 25} ${m + 12} M${w - m - 12} ${m + 12} Q${w - m - 19} ${m + 19} ${w - m - 12} ${m + 25}" fill="none" stroke="url(#${id}-gold)" stroke-width="1.1"/>
+      <!-- Bas gauche -->
+      <path d="M${m + 7} ${h - m - 22} L${m + 7} ${h - m - 7} L${m + 22} ${h - m - 7} M${m + 12} ${h - m - 12} Q${m + 19} ${h - m - 19} ${m + 25} ${h - m - 12} M${m + 12} ${h - m - 12} Q${m + 19} ${h - m - 19} ${m + 12} ${h - m - 25}" fill="none" stroke="url(#${id}-gold)" stroke-width="1.1"/>
+      <!-- Bas droite -->
+      <path d="M${w - m - 7} ${h - m - 22} L${w - m - 7} ${h - m - 7} L${w - m - 22} ${h - m - 7} M${w - m - 12} ${h - m - 12} Q${w - m - 19} ${h - m - 19} ${w - m - 25} ${h - m - 12} M${w - m - 12} ${h - m - 12} Q${w - m - 19} ${h - m - 19} ${w - m - 12} ${h - m - 25}" fill="none" stroke="url(#${id}-gold)" stroke-width="1.1"/>
+      
+      <!-- Fleuron au centre supérieur -->
+      <path d="M${w / 2 - 18} ${m + 24} Q${w / 2} ${m + 21} ${w / 2 + 18} ${m + 24} M${w / 2} ${m + 18} L${w / 2} ${m + 25}" fill="none" stroke="url(#${id}-gold)" stroke-width="1.2"/>
+      <circle cx="${w / 2}" cy="${m + 18}" r="2" fill="url(#${id}-gold)"/>
       ${B.svg}`);
   }
 
   if (t === "editorial") {
     const L = w * .11, ts = fit(title, w * .78, w * .15), es = w * .028, ds = w * .038, lh = ts * 1.04;
-    let y = h * .17, bodyOut = "";
-    bodyOut += `<text x="${L}" y="${y}" font-family="${SANS}" font-size="${es.toFixed(1)}" fill="${c[1]}" letter-spacing="${(w * .016).toFixed(1)}">${E(i.line1.toUpperCase())}</text>`;
+    let y = h * .19, bodyOut = "";
+    bodyOut += `<text x="${L}" y="${y}" font-family="${SANS}" font-size="${es.toFixed(1)}" font-weight="600" fill="url(#${id}-gold)" letter-spacing="${(w * .02).toFixed(1)}">${E(i.line1.toUpperCase())}</text>`;
     title.forEach((l, ix) => { y += ix ? lh : ts * 1.25; bodyOut += `<text x="${L}" y="${y.toFixed(1)}" font-family="${SERIF}" font-size="${ts.toFixed(1)}" fill="#FFFDFB" font-weight="300">${E(l)}</text>`; });
-    y = Math.max(y + ts * .55, h * .55); bodyOut += `<rect x="${L}" y="${y.toFixed(1)}" width="${(w * .13).toFixed(1)}" height="1.6" fill="${c[1]}"/>`;
-    y += ds * 2; bodyOut += `<text x="${L}" y="${y.toFixed(1)}" font-family="${SERIF}" font-size="${ds.toFixed(1)}" fill="#FFFDFB" opacity=".93">${E(i.line3)}</text>`;
-    y += ds * 1.4; bodyOut += `<text x="${L}" y="${y.toFixed(1)}" font-family="${SERIF}" font-size="${ds.toFixed(1)}" fill="#FFFDFB" opacity=".93">${E(i.line4)}</text>`;
+    y = Math.max(y + ts * .55, h * .54);
+    bodyOut += `<line x1="${L}" y1="${y.toFixed(1)}" x2="${(L + w * .18).toFixed(1)}" y2="${y.toFixed(1)}" stroke="url(#${id}-gold)" stroke-width="1.5"/>`;
+    y += ds * 2; bodyOut += `<text x="${L}" y="${y.toFixed(1)}" font-family="${SERIF}" font-size="${ds.toFixed(1)}" fill="#FFFDFB" opacity=".95">${E(i.line3)}</text>`;
+    y += ds * 1.4; bodyOut += `<text x="${L}" y="${y.toFixed(1)}" font-family="${SERIF}" font-size="${ds.toFixed(1)}" fill="#FFFDFB" opacity=".95">${E(i.line4)}</text>`;
     return box(`${bg}
-      <rect width="${w}" height="${h}" fill="${c[4]}" opacity="${photoUrl ? ".72" : "1"}"/>
-      <line x1="${L}" y1="${h * .1}" x2="${w - L}" y2="${h * .1}" stroke="${c[0]}" stroke-width=".8" opacity=".45"/>
+      <!-- Voile sombre couture -->
+      <rect width="${w}" height="${h}" fill="${c[4] || "#1A1517"}" opacity="${photoUrl ? ".76" : "1"}"/>
+      <!-- Encadrement doré minimaliste -->
+      <rect x="${w * .05}" y="${w * .05}" width="${w * .9}" height="${h - w * .1}" fill="none" stroke="url(#${id}-gold)" stroke-width="0.8" opacity=".7"/>
+      <!-- Timbre d'édition en haut à droite -->
+      <rect x="${w * .71}" y="${h * .065}" width="${w * .21}" height="${h * .04}" rx="4" fill="none" stroke="url(#${id}-gold)" stroke-width="0.8"/>
+      <text x="${w * .815}" y="${h * .092}" text-anchor="middle" font-family="${SANS}" font-size="${(w * .024).toFixed(1)}" font-weight="600" fill="url(#${id}-gold)" letter-spacing="1.2">ÉDITION N° 1</text>
       ${bodyOut}
-      <line x1="${L}" y1="${h * .82}" x2="${w - L}" y2="${h * .82}" stroke="${c[0]}" stroke-width=".8" opacity=".28"/>
-      <text x="${L}" y="${h * .885}" font-family="${SANS}" font-size="${(w * .026).toFixed(1)}" fill="${c[1]}" letter-spacing="${(w * .005).toFixed(1)}">${E(i.line5.slice(0, 38))}</text>
-      <circle cx="${w - L}" cy="${h * .878}" r="${(w * .016).toFixed(1)}" fill="${c[1]}"/>`);
+      <!-- Ligne de pied et note -->
+      <line x1="${L}" y1="${h * .83}" x2="${w - L}" y2="${h * .83}" stroke="url(#${id}-gold)" stroke-width="0.8" opacity=".4"/>
+      <text x="${L}" y="${h * .89}" font-family="${SANS}" font-size="${(w * .026).toFixed(1)}" fill="url(#${id}-gold)" letter-spacing="${(w * .006).toFixed(1)}">${E(i.line5.slice(0, 38))}</text>
+      <circle cx="${w - L}" cy="${h * .885}" r="${(w * .016).toFixed(1)}" fill="url(#${id}-gold)"/>`);
   }
 
   if (t === "monogramme") {
-    const ts = fit(title, w * .6, w * .125), cy = h * .215, R = w * .105;
-    const B = block(i, w / 2, h * .4 - lift, w, title, ts, { ink: c[4]!, soft: c[2]! });
+    const ts = fit(title, w * .6, w * .125), cy = h * .215, R = w * .115;
+    const B = block(i, w / 2, h * .41 - lift, w, title, ts, { ink: c[4]!, soft: c[2]! }, `url(#${id}-gold)`);
+    const m = w * .06;
     return box(`${bg}
-      <rect x="${w * .06}" y="${h * .043}" width="${w * .88}" height="${h * .914}" fill="${c[0]}" opacity=".9"/>
-      <rect x="${w * .08}" y="${h * .057}" width="${w * .84}" height="${h * .886}" fill="none" stroke="${c[2]}" stroke-width=".6" opacity=".6"/>
-      <circle cx="${w / 2}" cy="${cy}" r="${R}" fill="${c[1]}" opacity=".5"/>
-      <circle cx="${w / 2}" cy="${cy}" r="${R}" fill="none" stroke="${c[2]}" stroke-width=".9"/>
-      <text x="${w / 2}" y="${cy + R * .32}" text-anchor="middle" font-family="${SERIF}" font-size="${(R * .82).toFixed(1)}" fill="${c[4]}" font-style="italic" font-weight="300">${E(initials(i.line2))}</text>
+      <!-- Cartouche vélin avec passe-partout -->
+      <rect x="${m}" y="${m}" width="${w - m * 2}" height="${h - m * 2}" rx="8" fill="url(#${id}-paper)" opacity="${photoUrl ? ".93" : "1"}" filter="url(#${id}-shadow)"/>
+      <rect x="${m + 5}" y="${m + 5}" width="${w - m * 2 - 10}" height="${h - m * 2 - 10}" rx="6" fill="none" stroke="url(#${id}-gold)" stroke-width="1.2"/>
+      <rect x="${m + 8.5}" y="${m + 8.5}" width="${w - m * 2 - 17}" height="${h - m * 2 - 17}" rx="4" fill="none" stroke="url(#${id}-gold)" stroke-width="0.6" stroke-dasharray="3 2" opacity=".7"/>
+      
+      <!-- Sceau doré circulaire en relief -->
+      <circle cx="${w / 2}" cy="${cy}" r="${R}" fill="#FFFDFB" filter="url(#${id}-soft-shadow)"/>
+      <circle cx="${w / 2}" cy="${cy}" r="${R}" fill="none" stroke="url(#${id}-gold)" stroke-width="1.8"/>
+      <circle cx="${w / 2}" cy="${cy}" r="${R}" fill="none" stroke="url(#${id}-gold)" stroke-width="0.7" stroke-dasharray="2.5 1.5"/>
+      <!-- Étoile d'orfèvre sur le sceau -->
+      <path d="M${w / 2} ${cy - R + 4} L${w / 2 + 2} ${cy - R + 7} L${w / 2 + 5} ${cy - R + 7} L${w / 2 + 2.5} ${cy - R + 9} L${w / 2 + 3.5} ${cy - R + 12} L${w / 2} ${cy - R + 10} L${w / 2 - 3.5} ${cy - R + 12} L${w / 2 - 2.5} ${cy - R + 9} L${w / 2 - 5} ${cy - R + 7} L${w / 2 - 2} ${cy - R + 7} Z" fill="url(#${id}-gold)"/>
+      <!-- Initiales gravées -->
+      <text x="${w / 2}" y="${cy + R * .33}" text-anchor="middle" font-family="${SERIF}" font-size="${(R * .82).toFixed(1)}" fill="${c[4] || "#2B1F22"}" font-style="italic" font-weight="300">${E(initials(i.line2))}</text>
       ${B.svg}`);
   }
 
   const ts = fit(title, w * .6, w * .14);
-  const B = block(i, w / 2, h * .36 - lift, w, title, ts, { ink: c[4]!, soft: c[2]! });
+  const B = block(i, w / 2, h * .36 - lift, w, title, ts, { ink: c[4]!, soft: c[2]! }, `url(#${id}-gold)`);
+  const m = w * .07;
   return box(`${bg}
-    <rect x="${w * .095}" y="${h * .11}" width="${w * .81}" height="${h * .78}" rx="${(w * .055).toFixed(1)}" fill="#FFFDFB" opacity=".95"/>
+    <!-- Cartouche central avec bordures festives et étoiles -->
+    <rect x="${m}" y="${m}" width="${w - m * 2}" height="${h - m * 2}" rx="14" fill="url(#${id}-paper)" opacity="${photoUrl ? ".93" : "1"}" filter="url(#${id}-shadow)"/>
+    <rect x="${m + 5}" y="${m + 5}" width="${w - m * 2 - 10}" height="${h - m * 2 - 10}" rx="10" fill="none" stroke="url(#${id}-gold)" stroke-width="1.2"/>
+    <rect x="${m + 8.5}" y="${m + 8.5}" width="${w - m * 2 - 17}" height="${h - m * 2 - 17}" rx="8" fill="none" stroke="url(#${id}-gold)" stroke-width="0.6" stroke-dasharray="3 2" opacity=".65"/>
+    
+    <!-- Étoiles d'or et confettis de gala -->
+    <circle cx="${w * .18}" cy="${h * .13}" r="2" fill="url(#${id}-gold)" opacity=".8"/>
+    <circle cx="${w * .82}" cy="${h * .14}" r="2.5" fill="url(#${id}-gold)" opacity=".7"/>
+    <circle cx="${w * .15}" cy="${h * .84}" r="2" fill="url(#${id}-gold)" opacity=".6"/>
+    <circle cx="${w * .85}" cy="${h * .83}" r="1.8" fill="url(#${id}-gold)" opacity=".7"/>
+    <!-- Étoile 4 branches orfèvre -->
+    <path d="M${w * .8} ${h * .18 - 4} L${w * .8 + 3} ${h * .18} L${w * .8} ${h * .18 + 4} L${w * .8 - 3} ${h * .18} Z" fill="url(#${id}-gold)"/>
+    <path d="M${w * .2} ${h * .8 - 4} L${w * .2 + 3} ${h * .8} L${w * .2} ${h * .8 + 4} L${w * .2 - 3} ${h * .8} Z" fill="url(#${id}-gold)"/>
     ${B.svg}`);
 }
 
 export const INV_TEMPLATES: [string, string][] = [["arche", "Arche"], ["botanique", "Botanique"], ["editorial", "Éditorial"], ["monogramme", "Monogramme"], ["confetti", "Confetti"]];
 export const TEMPLATES: string[] = INV_TEMPLATES.map(x => x[0]);
 
-/* ---------- LOGOS ---------- */
-/** Trois compositions typographiques du nom sur la photo d'ambiance de la marque
-    (photoUrl(p, "brand")). Le nom est le seul dessin : une marque se reconnaît à ses lettres. */
-export function logoCard(name: string, c: string[], kind: string, w = 200, photoUrl?: string | null): string {
-  const h = w * .72; void (_iid++);
-  const ini = initials(name), short = name.length > 14 ? name.slice(0, 14) : name;
+/* ---------- LOGOS HAUTE COUTURE ---------- */
+/** Trois compositions graphiques et typographiques prestigieuses du nom de marque
+    avec dégradés dorures, sceaux de joaillerie et cartouches de luxe. */
+export function logoCard(name: string, c: string[], kind: string, w = 240, photoUrl?: string | null): string {
+  const h = w * .72;
+  const uid = "lg" + (_iid++);
+  const ini = initials(name), short = name.length > 15 ? name.slice(0, 14) + "…" : name;
   const S = "Fraunces, Georgia, serif", N = "Instrument Sans, sans-serif";
-  const open = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">${backdrop(photoUrl, w, h, c[0]!)}`;
-  if (kind === "monogramme") return `${open}
-    <circle cx="${w / 2}" cy="${h * .42}" r="${h * .27}" fill="#FFFDFB" opacity=".88"/>
-    <circle cx="${w / 2}" cy="${h * .42}" r="${h * .24}" fill="none" stroke="${c[2]}" stroke-width="1"/>
-    <text x="${w / 2}" y="${h * .5}" text-anchor="middle" font-family="${S}" font-size="${h * .26}" font-style="italic" font-weight="300" fill="${c[4]}">${E(ini)}</text>
-    <rect x="${w * .2}" y="${h * .74}" width="${w * .6}" height="${h * .14}" fill="#FFFDFB" opacity=".85"/>
-    <text x="${w / 2}" y="${h * .84}" text-anchor="middle" font-family="${N}" font-size="${h * .075}" letter-spacing="${w * .02}" fill="${c[3]}">${E(short.toUpperCase())}</text></svg>`;
-  if (kind === "embleme") return `${open}
-    <rect x="${w * .16}" y="${h * .18}" width="${w * .68}" height="${h * .64}" fill="#FFFDFB" opacity=".88"/>
-    <rect x="${w * .2}" y="${h * .24}" width="${w * .6}" height="${h * .52}" fill="none" stroke="${c[2]}" stroke-width=".9"/>
-    <text x="${w / 2}" y="${h * .55}" text-anchor="middle" font-family="${S}" font-size="${Math.min(h * .16, w * .5 / (short.length * .5))}" fill="${c[4]}">${E(short)}</text></svg>`;
+  const primaryInk = c[4] || "#2B1F22";
+  const goldLight = "#F6E3BA", goldMid = "#D4AF37", goldDark = "#9B7216";
+
+  const defs = `
+    <defs>
+      <linearGradient id="${uid}-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${goldLight}"/>
+        <stop offset="40%" stop-color="${goldMid}"/>
+        <stop offset="75%" stop-color="${goldDark}"/>
+        <stop offset="100%" stop-color="${goldLight}"/>
+      </linearGradient>
+      <linearGradient id="${uid}-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFFCFA"/>
+        <stop offset="100%" stop-color="${c[0] || "#F7EFEA"}"/>
+      </linearGradient>
+      <filter id="${uid}-shadow" x="-8%" y="-8%" width="120%" height="120%">
+        <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="rgba(43,31,34,0.12)"/>
+      </filter>
+    </defs>`;
+
+  const open = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;border-radius:12px;box-shadow:0 8px 24px -10px rgba(43,31,34,0.18)">${defs}${backdrop(photoUrl, w, h, `url(#${uid}-bg)`)}`;
+
+  if (kind === "monogramme") {
+    const cx = w / 2, cy = h * .44, r = h * .27;
+    return `${open}
+      <!-- Carte médaillon joaillerie -->
+      <rect x="${w * .04}" y="${h * .06}" width="${w * .92}" height="${h * .88}" rx="10" fill="url(#${uid}-bg)" opacity="${photoUrl ? ".88" : "1"}" filter="url(#${uid}-shadow)"/>
+      <rect x="${w * .06}" y="${h * .085}" width="${w * .88}" height="${h * .83}" rx="8" fill="none" stroke="url(#${uid}-gold)" stroke-width="0.8" opacity=".7"/>
+      
+      <!-- Sceau circulaire brossé -->
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFFDFB" opacity=".95"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#${uid}-gold)" stroke-width="1.6"/>
+      <circle cx="${cx}" cy="${cy}" r="${r - 3.5}" fill="none" stroke="url(#${uid}-gold)" stroke-width="0.7" stroke-dasharray="2.5 1.5"/>
+      
+      <!-- Étoile d'orfèvre supérieure -->
+      <path d="M${cx} ${cy - r + 6} L${cx + 2} ${cy - r + 9} L${cx + 5} ${cy - r + 9} L${cx + 2.5} ${cy - r + 11} L${cx + 3.5} ${cy - r + 14} L${cx} ${cy - r + 12} L${cx - 3.5} ${cy - r + 14} L${cx - 2.5} ${cy - r + 11} L${cx - 5} ${cy - r + 9} L${cx - 2} ${cy - r + 9} Z" fill="url(#${uid}-gold)"/>
+      
+      <!-- Initiales Monogramme -->
+      <text x="${cx}" y="${cy + r * .33}" text-anchor="middle" font-family="${S}" font-size="${(r * .82).toFixed(1)}" font-style="italic" font-weight="300" fill="${primaryInk}" letter-spacing="1">${E(ini)}</text>
+      
+      <!-- Cartouche nom complet -->
+      <rect x="${w * .18}" y="${h * .75}" width="${w * .64}" height="${h * .15}" rx="999" fill="#FFFDFB" opacity=".95" stroke="url(#${uid}-gold)" stroke-width="0.8"/>
+      <text x="${cx}" y="${h * .85}" text-anchor="middle" font-family="${N}" font-size="${(h * .076).toFixed(1)}" font-weight="600" letter-spacing="${(w * .022).toFixed(1)}" fill="${primaryInk}">${E(short.toUpperCase())}</text>
+    </svg>`;
+  }
+
+  if (kind === "embleme") {
+    const cx = w / 2, cy = h * .5;
+    return `${open}
+      <!-- Blason haute couture biseauté -->
+      <rect x="${w * .05}" y="${h * .07}" width="${w * .9}" height="${h * .86}" rx="8" fill="url(#${uid}-bg)" opacity="${photoUrl ? ".88" : "1"}" filter="url(#${uid}-shadow)"/>
+      <rect x="${w * .08}" y="${h * .11}" width="${w * .84}" height="${h * .78}" rx="6" fill="none" stroke="url(#${uid}-gold)" stroke-width="1.2"/>
+      <rect x="${w * .105}" y="${h * .145}" width="${w * .79}" height="${h * .71}" rx="4" fill="none" stroke="url(#${uid}-gold)" stroke-width="0.6" stroke-dasharray="3 2" opacity=".7"/>
+      
+      <!-- Fleuron géométrique chic -->
+      <path d="M${cx} ${h * .22} L${cx + 6} ${h * .27} L${cx} ${h * .32} L${cx - 6} ${h * .27} Z" fill="url(#${uid}-gold)"/>
+      
+      <!-- Nom de marque majestueux -->
+      <text x="${cx}" y="${cy + 2}" text-anchor="middle" font-family="${S}" font-size="${Math.min(h * .19, (w * .68) / (short.length * .52)).toFixed(1)}" font-weight="400" fill="${primaryInk}" letter-spacing="0.5">${E(short)}</text>
+      
+      <!-- Filet d'or et sous-titre prestigieux -->
+      <line x1="${cx - w * .22}" y1="${h * .68}" x2="${cx + w * .22}" y2="${h * .68}" stroke="url(#${uid}-gold)" stroke-width="0.8"/>
+      <circle cx="${cx}" cy="${h * .68}" r="2" fill="url(#${uid}-gold)"/>
+      <text x="${cx}" y="${h * .79}" text-anchor="middle" font-family="${N}" font-size="${(h * .068).toFixed(1)}" font-weight="500" letter-spacing="${(w * .02).toFixed(1)}" fill="${c[2] || "#8A641B"}">MAISON DE CRÉATION</text>
+    </svg>`;
+  }
+
+  // Wordmark typographique Place Vendôme
+  const cx = w / 2;
   return `${open}
-    <rect x="0" y="${h * .3}" width="${w}" height="${h * .46}" fill="#FFFDFB" opacity=".86"/>
-    <text x="${w / 2}" y="${h * .55}" text-anchor="middle" font-family="${S}" font-size="${Math.min(h * .2, w * .72 / (short.length * .5))}" fill="${c[4]}">${E(short)}</text>
-    <line x1="${w * .35}" y1="${h * .63}" x2="${w * .65}" y2="${h * .63}" stroke="${c[2]}" stroke-width=".7"/>
-    <text x="${w / 2}" y="${h * .71}" text-anchor="middle" font-family="${N}" font-size="${h * .07}" letter-spacing="${w * .018}" fill="${c[3]}">COTONOU · PETITE SÉRIE</text></svg>`;
+    <!-- Plaque d'enseigne haute parfumerie -->
+    <rect x="${w * .04}" y="${h * .06}" width="${w * .92}" height="${h * .88}" rx="6" fill="url(#${uid}-bg)" opacity="${photoUrl ? ".88" : "1"}" filter="url(#${uid}-shadow)"/>
+    <rect x="${w * .07}" y="${h * .1}" width="${w * .86}" height="${h * .8}" fill="none" stroke="url(#${uid}-gold)" stroke-width="0.9"/>
+    
+    <!-- Ornements d'angle -->
+    <path d="M${w * .07} ${h * .1 + 8} L${w * .07} ${h * .1} L${w * .07 + 8} ${h * .1}" fill="none" stroke="url(#${uid}-gold)" stroke-width="1.6"/>
+    <path d="M${w * .93 - 8} ${h * .1} L${w * .93} ${h * .1} L${w * .93} ${h * .1 + 8}" fill="none" stroke="url(#${uid}-gold)" stroke-width="1.6"/>
+    <path d="M${w * .07} ${h * .9 - 8} L${w * .07} ${h * .9} L${w * .07 + 8} ${h * .9}" fill="none" stroke="url(#${uid}-gold)" stroke-width="1.6"/>
+    <path d="M${w * .93 - 8} ${h * .9} L${w * .93} ${h * .9} L${w * .93} ${h * .9 - 8}" fill="none" stroke="url(#${uid}-gold)" stroke-width="1.6"/>
+
+    <!-- Nom de marque en lettres capitales pures -->
+    <text x="${cx}" y="${h * .48}" text-anchor="middle" font-family="${S}" font-size="${Math.min(h * .21, (w * .72) / (short.length * .52)).toFixed(1)}" font-weight="400" fill="${primaryInk}" letter-spacing="${(w * .018).toFixed(1)}">${E(short.toUpperCase())}</text>
+    
+    <line x1="${w * .28}" y1="${h * .62}" x2="${w * .72}" y2="${h * .62}" stroke="url(#${uid}-gold)" stroke-width="0.8"/>
+    <text x="${cx}" y="${h * .75}" text-anchor="middle" font-family="${N}" font-size="${(h * .068).toFixed(1)}" font-weight="500" letter-spacing="${(w * .024).toFixed(1)}" fill="${c[2] || "#8A641B"}">ATELIER CRÉATIF · ÉDITION ORIGINALE</text>
+  </svg>`;
 }
 
 /* ---------- ICÔNES STUDIO ---------- */
