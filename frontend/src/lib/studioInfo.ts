@@ -134,14 +134,14 @@ export function StudioInfoModal(studioId: StudioId | null): string {
   if (!info) return "";
 
   return `
-  <div class="modal-backdrop studio-info-backdrop" data-act="close-studio-info" style="position:fixed;inset:0;background:rgba(43,31,34,0.55);backdrop-filter:blur(6px);z-index:999;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease-out">
-    <div class="modal-sheet studio-info-sheet" onclick="event.stopPropagation()" style="background:var(--fond);border-radius:24px 24px 0 0;max-width:540px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 -10px 40px rgba(0,0,0,0.2);border-top:1px solid var(--trait);padding:24px 20px calc(24px + env(safe-area-inset-bottom, 0px));position:relative;animation:slideUp .25s ease-out">
+  <div class="modal-backdrop studio-info-backdrop" id="studio-info-overlay" style="position:fixed;inset:0;background:rgba(43,31,34,0.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:999;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease-out">
+    <div class="modal-sheet studio-info-sheet" style="background:var(--fond);border-radius:24px 24px 0 0;max-width:540px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 -10px 40px rgba(0,0,0,0.2);border-top:1px solid var(--trait);padding:24px 20px calc(24px + env(safe-area-inset-bottom, 0px));position:relative;animation:slideUp .25s ease-out">
       
-      <!-- Barre d'accroche mobile -->
+      <!-- Barre d'accroche mobile (drag handle) -->
       <div style="width:38px;height:4px;border-radius:2px;background:var(--trait);margin:0 auto 16px"></div>
 
       <!-- Bouton Fermer -->
-      <button data-act="close-studio-info" style="position:absolute;top:18px;right:18px;width:32px;height:32px;border-radius:50%;background:rgba(58,42,45,0.06);display:grid;place-items:center;color:var(--encre);cursor:pointer;border:none" aria-label="Fermer">
+      <button class="studio-info-close-btn" data-act="close-studio-info" style="position:absolute;top:18px;right:18px;width:32px;height:32px;border-radius:50%;background:rgba(58,42,45,0.06);display:grid;place-items:center;color:var(--encre);cursor:pointer;border:none" aria-label="Fermer">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
 
@@ -177,12 +177,15 @@ export function StudioInfoModal(studioId: StudioId | null): string {
         </div>
       </div>
 
-      <!-- Exemples de projets -->
+      <!-- Exemples de projets (cliquables pour lancer l'idée) -->
       <div style="margin-bottom:22px">
         <b style="font-size:12.5px;letter-spacing:0.4px;color:var(--bois-fonce);text-transform:uppercase;display:block;margin-bottom:10px">Exemples de projets créés :</b>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
           ${info.examples.map(ex => `
-            <span style="font-size:12px;background:var(--fond-carte);border:1px solid var(--trait);padding:5px 10px;border-radius:20px;color:var(--gris)">${esc(ex)}</span>
+            <button data-act="start-studio" data-studio="${info.id}" data-example="${esc(ex)}" style="font-size:12px;background:var(--fond-carte);border:1px solid var(--trait);padding:5px 11px;border-radius:20px;color:var(--gris);cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:border-color .15s,color .15s" title="Lancer cette idée">
+              <span>${esc(ex)}</span>
+              <span style="font-size:10px;color:var(--bois)">+</span>
+            </button>
           `).join("")}
         </div>
       </div>

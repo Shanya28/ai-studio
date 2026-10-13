@@ -16,13 +16,14 @@ import type { PaymentMethod, BoardNote } from "./types";
 import { PALETTES, DEFAULT_CEREMONY_TEMPS, fcfa } from "./lib/palettes";
 import { exportToWord } from "./lib/wordExport";
 import { cvContact, saveCvContact, type CvContact } from "./panels/tech";
-import { copyWhatsAppText, openWhatsAppDirect, exportStoryImage } from "./lib/shareHub";
+import { copyWhatsAppText, openWhatsAppDirect, exportStoryImage, buildWhatsAppMessage } from "./lib/shareHub";
 import { promptPwaInstall } from "./lib/pwa";
 import { toggleVoiceInput } from "./lib/voiceInput";
 import { toggleTheme, setTheme, getThemeDef, isDarkTheme, type ThemeId } from "./lib/theme";
 import { exportProjectPdf } from "./lib/pdfExport";
 import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConfig } from "./lib/quotePdf";
 import { playSuccess, playTimerEnd, toggleSound } from "./lib/sound";
+import { haptic } from "./lib/haptics";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
 // que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
@@ -56,38 +57,55 @@ export async function sendAI(): Promise<void> {
 document.addEventListener("click", async e => {
   const target = e.target as HTMLElement;
   const p = cur(), el = (t: string) => target.closest(t) as HTMLElement | null;
-  if ((e.target as HTMLElement).id === "theme-modal-overlay") {
+  if (target.id === "theme-modal-overlay") {
     state.themeModalOpen = false;
     return renderFn();
   }
-  if ((e.target as HTMLElement).id === "quote-modal-overlay") {
+  if (target.id === "quote-modal-overlay") {
     state.quoteModalOpen = false;
     state.quoteModalProject = null;
+    return renderFn();
+  }
+  if (target.id === "studio-info-overlay" || target.classList?.contains("studio-info-backdrop")) {
+    haptic(10);
+    state.studioInfoModal = null;
+    return renderFn();
+  }
+  if (target.id === "share-modal-overlay") {
+    state.shareModalProject = null;
     return renderFn();
   }
   let n: HTMLElement | null;
 
   if ((n = el("[data-act='open-studio-info']"))) {
+    haptic(15);
     const sId = n.dataset.studio as StudioId;
     if (sId) {
       state.studioInfoModal = sId;
       return renderFn();
     }
   }
-  if ((n = el("[data-act='close-studio-info']")) || target.classList?.contains("studio-info-backdrop")) {
+  if ((n = el("[data-act='close-studio-info']"))) {
+    haptic(10);
     state.studioInfoModal = null;
     return renderFn();
   }
   if ((n = el("[data-act='start-studio']"))) {
+    haptic([20, 40, 20]);
     const studio = n.dataset.studio as any;
+    const example = n.dataset.example;
     state.studioInfoModal = null;
     if (!authToken()) {
       state.authNext = "create";
+      state.auth.mode = "register";
+      state.auth.error = null;
       state.draft.studio = studio;
-      return go("auth", "register");
+      if (example) state.draft.text = example;
+      toast("Inscris-toi en 30 secondes pour créer ton projet");
+      return go("auth");
     }
     state.draft = {
-      ...state.draft, studio, type: null, text: "", title: "",
+      ...state.draft, studio, type: null, text: example || "", title: "",
       beautyStep: 0, beautyFocus: ["peau"], peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
       tempsMatin: null, tempsSoir: null, tempsCheveux: null, onglesForme: null, onglesEnvie: "", onglesPhoto: null, beautyDelegated: [],
       techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, ceremonyTemps: [], date: "",
@@ -114,6 +132,7 @@ document.addEventListener("click", async e => {
   }
 
   if ((n = el("[data-go]"))) {
+    haptic(10);
     e.preventDefault();
     const dest = n.dataset.go!;
     if (n.dataset.authMode) {
@@ -123,7 +142,11 @@ document.addEventListener("click", async e => {
     if (dest === "create") resetDraft();
     return go(dest, dest === "project" ? state.tab : undefined);
   }
-  if ((n = el("[data-open]"))) { state.current = n.dataset.open!; return go("project", n.dataset.tab || "apercu"); }
+  if ((n = el("[data-open]"))) {
+    haptic(10);
+    state.current = n.dataset.open!;
+    return go("project", n.dataset.tab || "apercu");
+  }
   if ((n = el("[data-studio]"))) {
     const studio = n.dataset.studio as any;
     state.draft = {
@@ -620,22 +643,42 @@ document.addEventListener("click", async e => {
       return;
     }
     if (a === "open-share-hub") {
+      haptic(15);
       state.shareModalProject = p || null;
       return renderFn();
     }
     if (a === "close-share-modal") {
+      haptic(10);
       state.shareModalProject = null;
       return renderFn();
     }
+    if (a === "native-share") {
+      haptic(15);
+      const pr = state.shareModalProject || p;
+      if (pr) {
+        const text = buildWhatsAppMessage(pr);
+        const slug = (pr.link || "").replace(/^i\//, "");
+        const url = slug ? `${location.origin}${location.pathname}#/i/${slug}` : `${location.origin}${location.pathname}#/project/${pr.id}/apercu`;
+        if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+          navigator.share({ title: pr.title, text, url }).catch(() => {});
+        } else {
+          openWhatsAppDirect(pr);
+        }
+      }
+      return;
+    }
     if (a === "copy-wa-text") {
+      haptic(15);
       if (state.shareModalProject) await copyWhatsAppText(state.shareModalProject);
       return;
     }
     if (a === "open-wa-direct") {
+      haptic(15);
       if (state.shareModalProject) openWhatsAppDirect(state.shareModalProject);
       return;
     }
     if (a === "export-story-916") {
+      haptic(20);
       const pr = state.shareModalProject || p;
       if (pr) await exportStoryImage(pr);
       return;
@@ -1475,10 +1518,12 @@ document.addEventListener("pointerup", async () => {
 });
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && (state.themeModalOpen || state.quoteModalOpen)) {
+  if (e.key === "Escape" && (state.themeModalOpen || state.quoteModalOpen || state.studioInfoModal || state.shareModalProject)) {
     state.themeModalOpen = false;
     state.quoteModalOpen = false;
     state.quoteModalProject = null;
+    state.studioInfoModal = null;
+    state.shareModalProject = null;
     return renderFn();
   }
   const target = e.target as HTMLElement;
