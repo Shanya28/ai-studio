@@ -1,14 +1,9 @@
 import { authToken } from "../lib/api";
 import { studioThumbnail } from "../lib/cards";
 import { isSoundEnabled } from "../lib/sound";
-import { go } from "../state";
 
 export function Landing(): string {
-  if (authToken()) {
-    go("dashboard");
-    return "";
-  }
-
+  const loggedIn = Boolean(authToken());
   const soundOn = isSoundEnabled();
 
   return `
@@ -39,7 +34,11 @@ export function Landing(): string {
           <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
         </svg>
       </button>
-      <button class="btn ghost sm" data-go="auth" data-auth-mode="login" style="padding:7px 12px;font-size:12.5px;border-radius:20px">Connexion</button>
+      ${loggedIn ? `
+        <button class="btn ghost sm" data-go="dashboard" style="padding:7px 12px;font-size:12.5px;border-radius:20px;font-weight:600">Mon Atelier →</button>
+      ` : `
+        <button class="btn ghost sm" data-go="auth" data-auth-mode="login" style="padding:7px 12px;font-size:12.5px;border-radius:20px">Connexion</button>
+      `}
     </div>
   </header>
 
@@ -125,12 +124,18 @@ export function Landing(): string {
 
       <!-- BOUTONS D'ACTION MOBILES -->
       <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn" data-go="auth" data-auth-mode="register" style="width:100%;padding:15px;font-size:15.5px;font-weight:600;border-radius:26px;box-shadow:0 4px 14px rgba(185,131,122,0.35);justify-content:center">
-          Commencer l'expérience →
-        </button>
-        <button class="btn ghost" data-go="auth" data-auth-mode="login" style="width:100%;padding:13px;font-size:14px;border-radius:26px;justify-content:center">
-          J'ai déjà un compte · Connexion
-        </button>
+        ${loggedIn ? `
+          <button class="btn" data-go="dashboard" style="width:100%;padding:15px;font-size:15.5px;font-weight:600;border-radius:26px;box-shadow:0 4px 14px rgba(185,131,122,0.35);justify-content:center">
+            Accéder à mon Atelier →
+          </button>
+        ` : `
+          <button class="btn" data-go="auth" data-auth-mode="register" style="width:100%;padding:15px;font-size:15.5px;font-weight:600;border-radius:26px;box-shadow:0 4px 14px rgba(185,131,122,0.35);justify-content:center">
+            Commencer l'expérience →
+          </button>
+          <button class="btn ghost" data-go="auth" data-auth-mode="login" style="width:100%;padding:13px;font-size:14px;border-radius:26px;justify-content:center">
+            J'ai déjà un compte · Connexion
+          </button>
+        `}
       </div>
 
       <p style="font-size:12px;color:var(--gris);margin:16px 0 0">

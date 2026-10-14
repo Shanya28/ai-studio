@@ -36,6 +36,7 @@ export interface ApiOptions {
   method?: string;
   body?: unknown;
   headers?: Record<string, string>;
+  signal?: AbortSignal;
 }
 
 export function userFriendlyMessage(raw: unknown, status = 0): string {
@@ -102,8 +103,12 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
       method: opts.method || "GET",
       headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: opts.signal,
     });
   } catch (err: any) {
+    if (err?.name === "AbortError") {
+      throw new ApiError("Le serveur met trop de temps à répondre.", 408);
+    }
     throw new ApiError(userFriendlyMessage(err?.message || "Failed to fetch"), 0);
   }
   let body: any = null;
@@ -130,8 +135,12 @@ export async function apiStream<T>(path: string, opts: ApiOptions, onEvent: (evt
       method: opts.method || "POST",
       headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: opts.signal,
     });
   } catch (err: any) {
+    if (err?.name === "AbortError") {
+      throw new ApiError("Le serveur met trop de temps à répondre.", 408);
+    }
     throw new ApiError(userFriendlyMessage(err?.message || "Failed to fetch"), 0);
   }
   if (!res.ok) {

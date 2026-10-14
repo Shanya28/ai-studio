@@ -52,13 +52,16 @@
 @keyframes boot-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.92)}}
 @media(prefers-reduced-motion:reduce){#boot-splash img,#boot-splash svg{animation:none}}
 </style>
+<script defer src="https://cdn.kkiapay.me/k.js"></script>
 </head>
 <body>
-<div id="root"><div id="boot-splash">
-  <img src="/icons/logo-mark.png" alt="Wura" width="56" height="56">
-  <b>Wura</b><span>Maison de Création</span>
+<div id="root">
+  <div id="boot-splash">
+    <img src="/icons/logo-mark.png" alt="Wura" width="56" height="56">
+    <b>Wura</b><span>Maison de Création</span>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
-<script src="https://cdn.kkiapay.me/k.js"></script>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
