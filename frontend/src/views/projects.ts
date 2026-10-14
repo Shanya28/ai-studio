@@ -1,5 +1,5 @@
 import { PALETTES } from "../lib/palettes";
-import { studioIcon } from "../lib/cards";
+import { studioThumbnail } from "../lib/cards";
 import { state, esc, studioOf, progress, skelRows } from "../state";
 import { Side } from "./side";
 
@@ -21,7 +21,7 @@ export function Projects(): string {
       ${!state.projectsLoaded ? skelRows(4) : state.projects.length ? state.projects.map(p => `
         <div class="proj-item-row" style="display:flex;align-items:center;gap:8px;position:relative;width:100%">
           <button class="proj" data-open="${p.id}" style="flex:1;margin:0">
-            <span class="thumb" style="background:${PALETTES[p.palette].c[0]}">${studioIcon(studioOf(p).id)}</span>
+            ${studioThumbnail(studioOf(p).id, 52, "12px")}
             <span><b>${esc(p.title)}</b><small>${studioOf(p).name} · ${new Date(p.createdAt).toLocaleDateString("fr-FR")}</small>
             <span class="bar"><i style="width:${progress(p)}%"></i></span></span>
             <span class="pct">${progress(p)}%</span>

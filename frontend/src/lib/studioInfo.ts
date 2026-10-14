@@ -1,4 +1,4 @@
-import { studioIcon } from "./cards";
+import { studioThumbnail } from "./cards";
 import { esc, state } from "../state";
 import type { StudioId } from "../types";
 
@@ -147,9 +147,7 @@ export function StudioInfoModal(studioId: StudioId | null): string {
 
       <!-- En-tête Studio -->
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
-        <div style="width:48px;height:48px;border-radius:14px;background:${info.bgColor};color:${info.accentColor};display:grid;place-items:center;flex-shrink:0">
-          ${studioIcon(info.id)}
-        </div>
+        ${studioThumbnail(info.id, 50, "50%")}
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
             <h2 style="font-family:Fraunces,serif;font-size:20px;color:var(--encre);margin:0">${esc(info.name)}</h2>

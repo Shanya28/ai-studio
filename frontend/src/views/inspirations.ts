@@ -1,5 +1,5 @@
 import { PALETTES } from "../lib/palettes";
-import { studioIcon } from "../lib/cards";
+import { studioThumbnail } from "../lib/cards";
 import { Side } from "./side";
 import { state, esc } from "../state";
 
@@ -122,7 +122,7 @@ export function Inspirations(filter = "all"): string {
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
                 <span class="pill" style="font-size:11.5px;display:flex;align-items:center;gap:6px">
-                  ${studioIcon(it.studio)} ${esc(it.studioLabel)}
+                  ${studioThumbnail(it.studio, 18, "50%")} <span>${esc(it.studioLabel)}</span>
                 </span>
                 <span class="note" style="font-size:12px">${esc(it.category)}</span>
               </div>

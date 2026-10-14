@@ -1,6 +1,6 @@
 import type { Project } from "../types";
 import { PALETTES, BEAUTY_FOCUS_OPTIONS, STUDIOS } from "../lib/palettes";
-import { logoCard, invitationCard, studioIcon } from "../lib/cards";
+import { logoCard, invitationCard, studioThumbnail } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
 import { state, esc, studioOf, progress, loadBillingState } from "../state";
@@ -118,9 +118,7 @@ export function Dashboard(): string {
       <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));gap:10px">
         ${STUDIOS.map(s => `
           <div class="card" data-studio="${s.id}" style="cursor:pointer;padding:14px 16px;border-radius:14px;display:flex;align-items:center;gap:14px;border:1px solid var(--trait);background:var(--fond-carte);box-sizing:border-box">
-            <div style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--fond-carte-subtil);color:var(--bois-fonce);flex-shrink:0">
-              ${studioIcon(s.id)}
-            </div>
+            ${studioThumbnail(s.id, 42, "50%")}
             <div style="flex:1;min-width:0">
               <b style="font-size:14px;display:block;color:var(--encre)">${esc(s.name)}</b>
               <small style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.desc)}</small>

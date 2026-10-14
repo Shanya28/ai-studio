@@ -334,9 +334,18 @@ export const UI_PHOTO: Record<"event" | "brand" | "beauty" | "tech" | "money" | 
   brand: "/images/ui/brand.jpg",
   beauty: "/images/ui/beauty.jpg",
   tech: "/images/ui/tech.jpg",
-  money: "/images/ui/tech.jpg",
+  money: "/images/ui/money.jpg",
   invitation: "/images/ui/invitation.jpg",
 };
+
+/** Vignette photographique éditoriale pour un studio (remplace les icônes/emojis) */
+export function studioThumbnail(id: string, size = 44, radius = "50%"): string {
+  const photo = UI_PHOTO[id as keyof typeof UI_PHOTO] || UI_PHOTO.event;
+  return `<div class="studio-thumb" style="width:${size}px;height:${size}px;min-width:${size}px;min-height:${size}px;border-radius:${radius};overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(58,42,45,0.14);border:1.5px solid rgba(185,131,122,0.32);position:relative;background:#f5efe8;aspect-ratio:1/1">
+    <img src="${E(photo)}" alt="${E(id)}" loading="lazy" style="width:100%;height:100%;display:block;object-fit:cover;border-radius:${radius}">
+  </div>`;
+}
+
 /** Aperçu d'une palette (écran de création, profil) : une photo par clé de palette. */
 export const paletteUiPhoto = (key: string) => `/images/palettes/${key}.jpg`;
 /** Fiche produit du catalogue beauté : une photo par catégorie (nettoyant, serum...). */

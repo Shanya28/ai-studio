@@ -1,6 +1,6 @@
 import { state, esc } from "../state";
 import { priceFcfa } from "../lib/palettes";
-import { studioIcon } from "../lib/cards";
+import { studioThumbnail } from "../lib/cards";
 import type { PlanDef, BillingPeriod, StudioId } from "../types";
 import { Footer } from "./legal";
 
@@ -118,9 +118,7 @@ function studioTable(): string {
       <div class="card pricing-mobile-card" style="padding:16px;border-radius:16px;border:1px solid var(--trait);background:var(--fond-carte);box-sizing:border-box;margin-bottom:12px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
           <div style="display:flex;align-items:center;gap:10px">
-            <div style="width:34px;height:34px;border-radius:10px;background:var(--fond-carte-subtil);color:var(--bois-fonce);display:grid;place-items:center;flex-shrink:0">
-              ${studioIcon(r.id === "ceremony" ? "event" : r.id)}
-            </div>
+            ${studioThumbnail(r.id === "ceremony" ? "event" : r.id, 38, "50%")}
             <div>
               <b style="font-size:14.5px;color:var(--encre);display:block">${esc(r.name)}</b>
               <small style="font-size:11.5px;color:var(--gris)">${esc(r.badge)}</small>

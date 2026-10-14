@@ -1,5 +1,5 @@
 import { authToken } from "../lib/api";
-import { studioIcon } from "../lib/cards";
+import { studioThumbnail } from "../lib/cards";
 import { isSoundEnabled } from "../lib/sound";
 import { go } from "../state";
 
@@ -63,7 +63,7 @@ export function Landing(): string {
       <!-- APERÇU ÉLÉGANT DES 5 UNIVERS (CLIQUABLES POUR VOIR LES INFOS) -->
       <div style="display:flex;flex-direction:column;gap:10px;text-align:left;margin-bottom:26px">
         <div class="landing-studio-bar" data-act="open-studio-info" data-studio="event" role="button" tabindex="0" title="Cliquer pour voir les détails d'Event Studio">
-          <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg, #FFF5F2, #F7DFD8);border:1.2px solid #E8C5BC;color:#9A5B52;box-shadow:0 2px 8px rgba(185,131,122,0.18);display:flex;align-items:center;justify-content:center;flex-shrink:0">${studioIcon("event")}</div>
+          ${studioThumbnail("event", 44, "50%")}
           <div style="flex:1;min-width:0">
             <b style="font-size:13.5px;color:var(--encre);display:block">Événements & Cérémonies</b>
             <span style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Invitations d'art, plannings, dots & pagnes</span>
@@ -75,7 +75,7 @@ export function Landing(): string {
         </div>
 
         <div class="landing-studio-bar" data-act="open-studio-info" data-studio="brand" role="button" tabindex="0" title="Cliquer pour voir les détails de Brand Studio">
-          <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg, #FAF4FA, #EFE1EF);border:1.2px solid #D8BFD8;color:#723772;box-shadow:0 2px 8px rgba(142,74,142,0.18);display:flex;align-items:center;justify-content:center;flex-shrink:0">${studioIcon("brand")}</div>
+          ${studioThumbnail("brand", 44, "50%")}
           <div style="flex:1;min-width:0">
             <b style="font-size:13.5px;color:var(--encre);display:block">Marque & Identité</b>
             <span style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Logos d'orfèvre, packaging & boutique Link-in-bio</span>
@@ -87,7 +87,7 @@ export function Landing(): string {
         </div>
 
         <div class="landing-studio-bar" data-act="open-studio-info" data-studio="beauty" role="button" tabindex="0" title="Cliquer pour voir les détails de Beauty Studio">
-          <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg, #FFF7F7, #FCE3E3);border:1.2px solid #F3C4C4;color:#C24848;box-shadow:0 2px 8px rgba(229,115,115,0.18);display:flex;align-items:center;justify-content:center;flex-shrink:0">${studioIcon("beauty")}</div>
+          ${studioThumbnail("beauty", 44, "50%")}
           <div style="flex:1;min-width:0">
             <b style="font-size:13.5px;color:var(--encre);display:block">Beauté & Routines</b>
             <span style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Soins sur-mesure, nail art & shopping list</span>
@@ -99,7 +99,7 @@ export function Landing(): string {
         </div>
 
         <div class="landing-studio-bar" data-act="open-studio-info" data-studio="money" role="button" tabindex="0" title="Cliquer pour voir les détails de Money Studio">
-          <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg, #F4FAF0, #DEEED4);border:1.2px solid #C4DFC3;color:#1E6322;box-shadow:0 2px 8px rgba(46,125,50,0.18);display:flex;align-items:center;justify-content:center;flex-shrink:0">${studioIcon("money")}</div>
+          ${studioThumbnail("money", 44, "50%")}
           <div style="flex:1;min-width:0">
             <b style="font-size:13.5px;color:var(--encre);display:block">Finances & Budget</b>
             <span style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Règle 50/30/20 & rentabilité business</span>
@@ -111,7 +111,7 @@ export function Landing(): string {
         </div>
 
         <div class="landing-studio-bar" data-act="open-studio-info" data-studio="tech" role="button" tabindex="0" title="Cliquer pour voir les détails de Carrière Studio">
-          <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg, #F0F2FA, #DCE0F5);border:1.2px solid #BFC6EE;color:#2C3C96;box-shadow:0 2px 8px rgba(63,81,181,0.18);display:flex;align-items:center;justify-content:center;flex-shrink:0">${studioIcon("tech")}</div>
+          ${studioThumbnail("tech", 44, "50%")}
           <div style="flex:1;min-width:0">
             <b style="font-size:13.5px;color:var(--encre);display:block">Carrière & Ambition</b>
             <span style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">CV Word professionnel & simulation d'entretien</span>
