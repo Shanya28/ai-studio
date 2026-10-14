@@ -10,7 +10,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/src/index.js",
-    "test": "NODE_ENV=test GEMINI_API_KEY= DATABASE_URL= RESEND_API_KEY= tsx --test tests/*.test.ts",
+    "test": "NODE_ENV=test PAYMENT_PROVIDER=sandbox GEMINI_API_KEY= DATABASE_URL= RESEND_API_KEY= tsx --test tests/*.test.ts",
     "eval": "IMAGE_GENERATION=off tsx evals/run.ts",
     "typecheck": "tsc --noEmit"
   },

@@ -36,12 +36,16 @@ function paymentPanel(): string {
   const c = state.checkout;
   if (!c.paymentId) {
     return `<div class="card" style="margin-top:16px;max-width:460px">
-      <h3 style="font-size:16px">Moyen de paiement</h3>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <h3 style="font-size:16px;margin:0">Moyen de paiement</h3>
+        <span class="pill" style="background:rgba(46,125,50,0.12);color:#2E7D32;font-size:11px;font-weight:600">KKiaPay Sécurisé</span>
+      </div>
+      <p style="font-size:12.5px;color:var(--gris);margin:0 0 14px">Choisis ton mode de règlement : le guichet officiel KKiaPay s'ouvrira pour valider la transaction.</p>
       <div class="pm-grid">${methodsFor().map(m => `
         <button class="pm-chip ${c.method === m.id ? "on" : ""}" data-pm="${m.id}">
           <b>${m.label}</b><small>${m.hint}</small></button>`).join("")}</div>
-      <button class="btn" style="margin-top:16px" data-act="start-checkout" ${c.busy ? "disabled" : ""}>
-        ${c.busy ? "…" : "Payer"}</button>
+      <button class="btn" style="margin-top:16px;width:100%" data-act="start-checkout" ${c.busy ? "disabled" : ""}>
+        ${c.busy ? "Ouverture de KKiaPay…" : "Payer avec KKiaPay"}</button>
     </div>`;
   }
   if (c.status === "processing") {
@@ -79,15 +83,6 @@ function paymentPanel(): string {
   return "";
 }
 
-function launchFreePanel(): string {
-  return `<div class="card" style="margin-top:16px;max-width:460px;text-align:center;padding:24px">
-    <span class="pill" style="background:var(--prune);color:#fff;font-weight:600">Offre de Lancement</span>
-    <h3 style="font-size:18px;margin:12px 0 6px;color:var(--bois-fonce)">Accès 100% Offert</h3>
-    <p class="note" style="margin:0 0 16px;line-height:1.5">Pendant toute la période de lancement, tous les projets et studios sont débloqués d'office. Aucun paiement n'est nécessaire !</p>
-    <button class="btn" data-go="${state.checkout.kind === "project" ? "project" : "dashboard"}">Accéder à mon projet →</button>
-  </div>`;
-}
-
 /** La peur de l'arnaque freine le paiement MoMo à distance : une personne joignable rassure. */
 function helpLine(s: { title: string; sub: string; price: string }): string {
   const link = whatsappLink("Écris-moi sur WhatsApp", `Bonjour, j'ai une question sur mon paiement : ${s.sub || "commande"} ${s.title} ${s.price}.`.replace(/\s+/g, " ").trim());
@@ -98,13 +93,21 @@ export function Checkout(): string {
   const s = summary();
   const isLaunch = !!state.pricingConfig?.launchFree;
   return `<div class="shell">${Side("subscription")}<main class="main checkout-page">
-    <h1 class="hi">Récapitulatif</h1>
+    <h1 class="hi">Paiement & Abonnement</h1>
     <div class="card" style="margin-top:22px;max-width:460px">
       <div class="kv"><span>${s.sub || "Commande"}</span><b>${s.title}</b></div>
-      <div class="kv"><span>Montant</span><b class="money">${isLaunch ? "Offert (0 FCFA)" : s.price}</b></div>
+      <div class="kv"><span>Montant</span><b class="money">${s.price || "4 900 FCFA"}</b></div>
     </div>
-    ${isLaunch ? launchFreePanel() : paymentPanel()}
-    ${isLaunch ? "" : helpLine(s)}
+    ${isLaunch ? `
+      <div class="card" style="margin-top:14px;max-width:460px;background:rgba(46,125,50,0.06);border:1px solid rgba(46,125,50,0.22);padding:12px 14px;border-radius:12px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="pill" style="background:#2E7D32;color:#fff;font-size:10.5px;font-weight:600">Accès Lancement</span>
+          <b style="color:#2E7D32;font-size:12.5px">Studios 100% offerts</b>
+        </div>
+        <p style="font-size:12px;color:var(--gris);margin:4px 0 0">Pendant le lancement, tout est utilisable gratuitement. Tu peux aussi tester le paiement KKiaPay ci-dessous en direct.</p>
+      </div>` : ""}
+    ${paymentPanel()}
+    ${helpLine(s)}
     <button class="btn ghost sm" style="margin-top:18px" data-go="${state.checkout.kind === "project" ? "project" : "pricing"}">← Retour</button>
   </main></div>`;
 }

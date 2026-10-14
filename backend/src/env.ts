@@ -38,5 +38,5 @@ export const env = {
 export const aiMode = env.geminiKey ? "gemini" : "mock";
 export const storeMode = env.databaseUrl ? "postgres" : "memory";
 export const imageMode = env.geminiKey && env.imageGeneration !== "off" ? "gemini" : "mock";
-export const paymentMode = env.kkiapaySecret ? "kkiapay" : env.momoManualNumber ? "momo_manual" : "sandbox";
+export const paymentMode = (process.env.PAYMENT_PROVIDER as "kkiapay" | "momo_manual" | "sandbox" | undefined) ?? (env.momoManualNumber ? "momo_manual" : "kkiapay");
 export const emailMode = env.resendApiKey ? "resend" : "mock";

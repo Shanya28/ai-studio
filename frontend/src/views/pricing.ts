@@ -160,8 +160,6 @@ function planCard(plan: PlanDef, period: BillingPeriod, launchFree = false): str
     ? `<p class="plan-save">Économise ${priceFcfa(plan.yearlySavingsFcfa)} par an (${plan.yearlySavingsPercent} %)</p>` : "";
   const cta = plan.code === "free"
     ? `<button class="btn ghost tail" data-go="create">Commencer gratuitement</button>`
-    : launchFree
-    ? `<button class="btn tail" data-go="create">Profiter de l'accès offert →</button>`
     : `<button class="btn tail" data-act="choose-plan" data-plan="creator" data-period="${period}">Passer à Créatrice →</button>`;
   return `<div class="plan-card ${plan.code === "creator" ? "on" : ""}">
     <span class="pill ${plan.code === "free" ? "soon" : ""}">${esc(plan.label)}</span>
