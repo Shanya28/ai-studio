@@ -1469,16 +1469,27 @@ html.theme-dark .board-note {
   gap: 16px;
 }
 .pf-avatar-circle {
-  width: 60px;
-  height: 60px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
+  aspect-ratio: 1 / 1;
   display: grid;
   place-items: center;
-  font-size: 28px;
-  border: 2.5px solid var(--bois);
+  font-size: 24px;
+  border: 2px solid var(--bois);
   box-shadow: 0 4px 14px rgba(0,0,0,.08);
   flex-shrink: 0;
+  overflow: hidden;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  isolation: isolate;
   user-select: none;
+}
+.pf-avatar-circle img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
 }
 .pf-tabs {
   display: flex;

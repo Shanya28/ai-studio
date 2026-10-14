@@ -1,4 +1,4 @@
-import { api, setAuthToken } from "../lib/api";
+import { api, setAuthToken, userFriendlyMessage } from "../lib/api";
 import type { User } from "../types";
 import { state, esc, $, go, renderFn } from "../state";
 import { PALETTES } from "../lib/palettes";
@@ -111,6 +111,8 @@ export function Auth(): string {
   ${authVisual()}</div>`;
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export async function submitAuth(): Promise<void> {
   const a = state.auth;
   a.email = ($("#au-email") as HTMLInputElement).value.trim();
@@ -119,8 +121,25 @@ export async function submitAuth(): Promise<void> {
     a.name = ($("#au-name") as HTMLInputElement).value.trim();
     a.legalAccepted = ($("#au-legal") as HTMLInputElement).checked;
   }
-  if (!a.email || a.password.length < 8) { a.error = "Email valide et mot de passe de huit caractères minimum."; return renderFn(); }
-  if (a.mode === "register" && !a.legalAccepted) { a.error = "Tu dois accepter les conditions d'utilisation et la politique de confidentialité pour créer un compte."; return renderFn(); }
+
+  // Validation soignée côté client
+  if (!a.email || !EMAIL_REGEX.test(a.email)) {
+    a.error = "Merci de renseigner une adresse email valide (ex: contact@exemple.com).";
+    return renderFn();
+  }
+  if (a.mode === "register" && (!a.name || a.name.length < 2)) {
+    a.error = "Merci d'indiquer ton prénom (au moins 2 lettres) pour personnaliser ton atelier.";
+    return renderFn();
+  }
+  if (!a.password || a.password.length < 8) {
+    a.error = "Ton mot de passe doit comporter au moins 8 caractères pour sécuriser ton compte.";
+    return renderFn();
+  }
+  if (a.mode === "register" && !a.legalAccepted) {
+    a.error = "Merci d'accepter les conditions d'utilisation pour créer ton compte.";
+    return renderFn();
+  }
+
   a.error = null; a.busy = true; renderFn();
   try {
     const path = a.mode === "login" ? "/auth/login" : "/auth/register";
@@ -142,7 +161,11 @@ export async function submitAuth(): Promise<void> {
     const next = state.authNext || "dashboard", tab = state.authTab ?? undefined;
     state.authNext = null; state.authTab = null;
     go(next, tab);
-  } catch (err: any) { a.busy = false; a.error = err.message || "Une erreur est survenue"; renderFn(); }
+  } catch (err: any) {
+    a.busy = false;
+    a.error = userFriendlyMessage(err);
+    renderFn();
+  }
 }
 
 export async function submitVerifyEmail(): Promise<void> {
@@ -150,7 +173,7 @@ export async function submitVerifyEmail(): Promise<void> {
   const inp = $("#au-verify-code") as HTMLInputElement | null;
   const code = (inp ? inp.value : a.verificationCode || "").trim();
   if (!code || code.length < 4) {
-    a.error = "Saisis le code de confirmation reçu par email.";
+    a.error = "Saisis le code de confirmation à 6 chiffres reçu dans ta boîte mail.";
     return renderFn();
   }
   a.busy = true; a.error = null; renderFn();
@@ -169,7 +192,7 @@ export async function submitVerifyEmail(): Promise<void> {
     go(next, tab);
   } catch (err: any) {
     a.busy = false;
-    a.error = err.message || "Code invalide ou expiré.";
+    a.error = userFriendlyMessage(err);
     renderFn();
   }
 }
@@ -185,7 +208,7 @@ export async function resendVerificationCode(): Promise<void> {
     renderFn();
   } catch (err: any) {
     a.busy = false;
-    a.error = err.message || "Impossible de renvoyer le code pour le moment.";
+    a.error = userFriendlyMessage(err);
     renderFn();
   }
 }
@@ -193,10 +216,17 @@ export async function resendVerificationCode(): Promise<void> {
 export async function submitForgotPassword(): Promise<void> {
   const a = state.auth;
   a.email = ($("#au-email") as HTMLInputElement).value.trim();
-  if (!a.email) { a.error = "Écris ton email d'abord."; return renderFn(); }
+  if (!a.email || !EMAIL_REGEX.test(a.email)) {
+    a.error = "Merci de saisir une adresse email valide.";
+    return renderFn();
+  }
   a.error = null; a.busy = true; renderFn();
   try {
     await api("/auth/forgot-password", { method: "POST", body: { email: a.email } });
     a.busy = false; a.forgotSent = true; renderFn();
-  } catch (err: any) { a.busy = false; a.error = err.message || "Une erreur est survenue"; renderFn(); }
+  } catch (err: any) {
+    a.busy = false;
+    a.error = userFriendlyMessage(err);
+    renderFn();
+  }
 }

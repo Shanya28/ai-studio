@@ -101,32 +101,32 @@ export function Profile(): string {
       Retour
     </button>
 
-    <!-- En-tête Profil Élégant & Sobre avec Photo de Profil -->
-    <div class="card" style="padding:22px;border-radius:18px;margin-bottom:18px">
-      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-        <div class="pf-avatar-circle" style="width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg, ${c[0]}22, ${c[1]}33);border:2px solid ${c[0]};flex-shrink:0;overflow:hidden;position:relative">
+    <!-- En-tête Profil Élégant & Sobre avec Photo de Profil (Sans débordement) -->
+    <div class="card" style="padding:20px 18px;border-radius:18px;margin-bottom:18px;box-sizing:border-box;overflow:hidden;width:100%">
+      <div style="display:flex;align-items:center;gap:14px;box-sizing:border-box;width:100%">
+        <div class="pf-avatar-circle" style="width:64px;height:64px;min-width:64px;min-height:64px;max-width:64px;max-height:64px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg, ${c[0]}22, ${c[1]}33);border:2px solid ${c[0]};flex-shrink:0;overflow:hidden;position:relative;-webkit-mask-image:-webkit-radial-gradient(white,black);aspect-ratio:1/1">
           ${(d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto)
-            ? `<img src="${d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto}" alt="Photo de profil" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`
+            ? `<img src="${d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto}" alt="Photo de profil" style="width:100%;height:100%;display:block;object-fit:cover;border-radius:50%">`
             : curAvatar.renderSvg(c[0])}
         </div>
-        <div style="flex:1;min-width:200px">
-          <h2 style="font-size:20px;margin:0 0 2px;color:var(--encre);font-family:Fraunces,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+        <div style="flex:1;min-width:0;overflow:hidden">
+          <h2 style="font-size:18.5px;margin:0 0 2px;color:var(--encre);font-family:Fraunces,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
             ${esc(state.user?.name || (d.host && d.host !== "Shanya" ? d.host : "") || "Créatrice")}
           </h2>
-          <p style="margin:0 0 6px;font-size:13px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+          <p style="margin:0 0 6px;font-size:12.5px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
             ${esc(state.user?.email || "compte@wura.app")}
           </p>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="pill" style="font-size:11px;font-weight:600;background:${isCreatorPlan ? "rgba(46,125,50,0.12)" : "var(--fond-carte-subtil)"};color:${isCreatorPlan ? "#2E7D32" : "var(--bois-fonce)"}">
-              ${isCreatorPlan ? "Compte Créatrice Actif" : "Plan Découverte"}
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="pill" style="font-size:10.5px;font-weight:600;padding:2px 8px;background:${isCreatorPlan ? "rgba(46,125,50,0.12)" : "var(--fond-carte-subtil)"};color:${isCreatorPlan ? "#2E7D32" : "var(--bois-fonce)"}">
+              ${isCreatorPlan ? "Compte Créatrice" : "Plan Découverte"}
             </span>
-            <label class="btn ghost sm" style="cursor:pointer;font-size:11.5px;padding:4px 10px;border-radius:14px;display:inline-flex;align-items:center;gap:5px" title="Téléverser une photo de profil">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              <span>${(d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto) ? "Changer photo" : "Ajouter photo"}</span>
+            <label class="btn ghost sm" style="cursor:pointer;font-size:11px;padding:3px 8px;border-radius:12px;display:inline-flex;align-items:center;gap:4px" title="Téléverser une photo de profil">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>${(d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto) ? "Changer" : "Photo"}</span>
               <input type="file" id="pf-avatar-input" accept="image/*" style="display:none">
             </label>
             ${(d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto) ? `
-              <button class="btn ghost sm" data-act="delete-avatar-photo" style="font-size:11px;padding:4px 8px;border-radius:14px;color:#A6555E;border-color:rgba(166,85,94,0.3)" title="Supprimer ma photo de profil">Retirer</button>
+              <button class="btn ghost sm" data-act="delete-avatar-photo" style="font-size:10.5px;padding:3px 6px;border-radius:12px;color:#A6555E;border-color:rgba(166,85,94,0.3)" title="Supprimer ma photo de profil">Retirer</button>
             ` : ""}
           </div>
         </div>
@@ -293,13 +293,6 @@ export function Profile(): string {
             ${pwdState?.busy ? "Mise à jour…" : "Mettre à jour mon mot de passe"}
           </button>
         </div>
-      </div>
-
-      <div style="padding-top:14px;border-top:1px solid var(--trait)">
-        <button class="btn ghost sm" id="pf-export-data" style="display:inline-flex;align-items:center;gap:6px">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Télécharger une sauvegarde complète (JSON)
-        </button>
       </div>
     </div>
 

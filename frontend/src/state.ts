@@ -1,5 +1,5 @@
 import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment } from "./types";
-import { api, authToken, setAuthToken } from "./lib/api";
+import { api, authToken, setAuthToken, userFriendlyMessage } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, MONEY_TYPES, fcfa } from "./lib/palettes";
 import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE, ZONES_MONEY_BUDGET, ZONES_MONEY_BUSINESS, ZONES_MONEY_SAVINGS } from "./lib/zones";
 
@@ -97,9 +97,9 @@ export const skelRows = (n = 3): string =>
     <div><div class="skel-bar w1"></div><div class="skel-bar w2"></div></div>
     <div class="skel-pct"></div></div>`).join("");
 
-export function toast(m: string): void {
+export function toast(m: unknown): void {
   const t = $("#toast"); if (!t) return;
-  t.textContent = m; t.classList.add("on");
+  t.textContent = userFriendlyMessage(m); t.classList.add("on");
   clearTimeout((t as any)._h);
   (t as any)._h = setTimeout(() => t.classList.remove("on"), 2800);
 }

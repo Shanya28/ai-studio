@@ -52,9 +52,7 @@ export function render(): void {
   const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.themeModalOpen ? ThemePickerModal() : ""}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}${StudioInfoModal(state.studioInfoModal)}`;
   root().innerHTML = `${mainHtml}${overlays}`;
 
-  if (v === "landing" && !state.heroLock) state.heroTimer = setInterval(() => {
-    const o = STUDIOS.map(x => x.id); state.hero = o[(o.indexOf(state.hero || "event") + 1) % o.length]!; render();
-  }, 5200);
+  // Le contenu principal et les modals overlays sont montés proprement
 }
 
 setRenderFn(render);

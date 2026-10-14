@@ -38,18 +38,80 @@ export interface ApiOptions {
   headers?: Record<string, string>;
 }
 
+export function userFriendlyMessage(raw: unknown, status = 0): string {
+  if (!raw) return "Une petite erreur est survenue. Réessaie dans quelques instants.";
+  const msg = typeof raw === "string" ? raw : (raw as any)?.message ? String((raw as any).message) : JSON.stringify(raw);
+  const lower = msg.toLowerCase();
+
+  // Erreurs réseau & connectivité
+  if (lower.includes("failed to fetch") || lower.includes("networkerror") || lower.includes("load failed") || lower.includes("econnrefused")) {
+    return "Connexion impossible. Vérifie ta connexion internet ou réessaie dans quelques instants.";
+  }
+
+  // Codes HTTP clés
+  if (status === 401 || lower.includes("jwt") || lower.includes("non authentifié") || lower.includes("token expiré") || lower.includes("token invalide")) {
+    return "Ta session a expiré. Reconnecte-toi pour continuer.";
+  }
+  if (status === 402 || lower.includes("project_locked") || lower.includes("verrouillé")) {
+    return "Ce projet nécessite l'accès Créatrice pour être débloqué.";
+  }
+  if (status === 403 || lower.includes("interdit") || lower.includes("non autorisé")) {
+    return "Tu n'as pas l'autorisation d'accéder à cette ressource.";
+  }
+  if (status === 404 || lower.includes("introuvable") || lower.includes("not found")) {
+    return "Cet élément est introuvable ou a été déplacé.";
+  }
+  if (status === 429 || lower.includes("quota exceeded") || lower.includes("rate limit") || lower.includes("trop de requêtes")) {
+    return "L'Atelier est très sollicité en ce moment. Patiente quelques secondes avant de réessayer.";
+  }
+  if (status >= 500 || lower.includes("erreur serveur") || lower.includes("internal server error")) {
+    return "L'Atelier a rencontré un petit imprévu technique. Réessaie dans quelques instants.";
+  }
+
+  // Messages d'authentification
+  if (lower.includes("identifiants invalides") || lower.includes("mot de passe incorrect") || lower.includes("compte introuvable")) {
+    return "Adresse email ou mot de passe incorrect.";
+  }
+  if (lower.includes("existe déjà") || lower.includes("already registered") || lower.includes("already exists")) {
+    return "Un compte existe déjà avec cette adresse email. Connecte-toi directement.";
+  }
+  if (lower.includes("code") && (lower.includes("invalide") || lower.includes("expiré") || lower.includes("incorrect"))) {
+    return "Le code de confirmation est incorrect ou a expiré. Demande un nouveau code.";
+  }
+
+  // Erreurs de validation techniques (Zod, JSON, etc.)
+  if (lower.includes("zod") || lower.includes("validation error") || lower.includes("invalid input") || lower.includes("syntaxerror")) {
+    return "Certaines informations saisies sont incomplètes ou incorrectes. Vérifie les champs du formulaire.";
+  }
+
+  // Message français déjà propre
+  if (msg.length < 120 && !msg.includes("{") && !msg.includes("Error:") && !msg.includes("HTTP") && !msg.includes("TypeError")) {
+    return msg;
+  }
+
+  return "Une petite erreur est survenue. Réessaie dans quelques instants.";
+}
+
 export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(opts.headers || {}) };
   const token = authToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(API_BASE + path, {
-    method: opts.method || "GET",
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(API_BASE + path, {
+      method: opts.method || "GET",
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+  } catch (err: any) {
+    throw new ApiError(userFriendlyMessage(err?.message || "Failed to fetch"), 0);
+  }
   let body: any = null;
   try { body = await res.json(); } catch {}
-  if (!res.ok) throw new ApiError(body?.error || `Erreur serveur (${res.status})`, res.status);
+  if (!res.ok) {
+    const raw = body?.error || `Erreur serveur (${res.status})`;
+    throw new ApiError(userFriendlyMessage(raw, res.status), res.status);
+  }
   return body as T;
 }
 
@@ -62,17 +124,23 @@ export async function apiStream<T>(path: string, opts: ApiOptions, onEvent: (evt
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(opts.headers || {}) };
   const token = authToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(API_BASE + path, {
-    method: opts.method || "POST",
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(API_BASE + path, {
+      method: opts.method || "POST",
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+  } catch (err: any) {
+    throw new ApiError(userFriendlyMessage(err?.message || "Failed to fetch"), 0);
+  }
   if (!res.ok) {
     let body: any = null;
     try { body = await res.json(); } catch {}
-    throw new ApiError(body?.error || `Erreur serveur (${res.status})`, res.status);
+    const raw = body?.error || `Erreur serveur (${res.status})`;
+    throw new ApiError(userFriendlyMessage(raw, res.status), res.status);
   }
-  if (!res.body) throw new ApiError("Réponse invalide du serveur", 500);
+  if (!res.body) throw new ApiError("Réponse du serveur temporairement indisponible", 500);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";

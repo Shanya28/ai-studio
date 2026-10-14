@@ -1,4 +1,4 @@
-import { apiStream, authToken } from "../lib/api";
+import { apiStream, authToken, userFriendlyMessage } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
 import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, TECH_COPY, MONEY_TYPES, MONEY_COPY, moneyModulesFor, STUDY_TIME_OPTIONS, GEN_MODULES, techModulesFor, eventModulesFor, DNA_STYLES, DNA_PALETTE, PALETTES, CEREMONY_TYPES, CEREMONY_TEMPS_OPTIONS, DEFAULT_CEREMONY_TEMPS, CEREMONY_COPY, isCeremonyType, priceFcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
@@ -200,9 +200,9 @@ export async function runGeneration(text: string, overrides: Record<string, unkn
       : project.ceremony ? (project.access?.unlocked ? "Ta cérémonie est prête" : "Ta cérémonie est prête, découvre-la avant de la débloquer")
       : project.studio === "tech" ? (project.type === "etude-de-cas" ? "Ton étude de cas est prête" : project.type === "candidature" ? "Ton CV et ta lettre sont prêts" : "Ta préparation est prête")
         : "Projet créé, ton lien d'invitation est prêt");
-  } catch (err: any) {
+   } catch (err: any) {
     go(overrides.studio ? "create" : "dashboard");
-    toast(err.message || "La génération a échoué, réessaie");
+    toast(userFriendlyMessage(err));
   }
 }
 
@@ -212,14 +212,18 @@ export async function submitCreate(): Promise<void> {
   d.title = ($("#f-title") as HTMLInputElement).value;
   if (d.studio === "money") {
     const bInp = $("#f-budget") as HTMLInputElement | null;
-    if (bInp && bInp.value) d.budget = Number(bInp.value);
+    if (bInp && bInp.value) {
+      const parsed = Number(bInp.value);
+      if (isNaN(parsed) || parsed < 0) return toast("Renseigne un montant ou budget valide en FCFA");
+      d.budget = parsed;
+    }
   }
   if (d.studio === "event") {
     d.place = ($("#f-place") as HTMLInputElement | null)?.value || "";
     d.date = ($("#f-date") as HTMLInputElement | null)?.value || "";
     d.time = ($("#f-time") as HTMLInputElement | null)?.value || "18:00";
   }
-  if (d.text.trim().length < 10) return toast("Écris une phrase un peu plus longue pour que je comprenne ton projet");
+  if (d.text.trim().length < 8) return toast("Décris ton projet en quelques mots (au moins une phrase) pour que l'Atelier puisse le concevoir");
   const overrides: Record<string, unknown> = {};
   if (d.studio) overrides.studio = d.studio;
   if (d.studio === "money" && d.budget) overrides.budget = d.budget;
@@ -260,7 +264,7 @@ export async function submitCreate(): Promise<void> {
 export async function submitIdea(): Promise<void> {
   const ta = $("#mir-input") as HTMLTextAreaElement | null;
   const text = (ta?.value || "").trim();
-  if (text.length < 10) return toast("Écris une phrase un peu plus longue pour que je comprenne ton idée");
+  if (text.length < 8) return toast("Décris ton idée en au moins une phrase pour que l'Atelier puisse lui donner vie");
   state.draft = { ...state.draft, studio: null, type: null, text };
   if (!authToken()) {
     state.authNext = "create";

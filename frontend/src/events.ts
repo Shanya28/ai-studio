@@ -415,47 +415,7 @@ document.addEventListener("click", async e => {
     return renderFn();
   }
 
-  // Export complet des données
-  if (el("#pf-export-data")) {
-    const exportPayload = {
-      exportedAt: new Date().toISOString(),
-      user: {
-        id: state.user?.id,
-        email: state.user?.email,
-        name: state.user?.name,
-      },
-      preferences: state.user?.prefs ?? {},
-      draftSettings: {
-        host: state.draft.host,
-        brandName: state.draft.brandName,
-        contactPhone: state.draft.contactPhone,
-        city: state.draft.city,
-        currency: state.draft.currency,
-        palette: state.draft.palette,
-        vibe: state.draft.vibe,
-        styleDNA: state.draft.styleDNA,
-        aiTone: state.draft.aiTone,
-        beautySkin: state.draft.beautySkin,
-        beautyHair: state.draft.beautyHair,
-        favoriteStudio: state.draft.favoriteStudio,
-        momoProvider: state.draft.momoProvider,
-        momoNumber: state.draft.momoNumber,
-      },
-      projectsCount: state.projects.length,
-      projects: state.projects,
-    };
-    const jsonBlob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
-    const dlUrl = URL.createObjectURL(jsonBlob);
-    const dlAnchor = document.createElement("a");
-    dlAnchor.href = dlUrl;
-    dlAnchor.download = `wura-sauvegarde-${new Date().toISOString().split("T")[0]}.json`;
-    document.body.appendChild(dlAnchor);
-    dlAnchor.click();
-    dlAnchor.remove();
-    URL.revokeObjectURL(dlUrl);
-    toast("Sauvegarde complète téléchargée");
-    return;
-  }
+
   if ((n = el("[data-fx]"))) { return runFx(p, n.dataset.fx!); }
   if ((n = el("[data-tech-temps]"))) { state.draft.techTemps = state.draft.techTemps === n.dataset.techTemps ? null : n.dataset.techTemps!; return renderFn(); }
   if ((n = el("[data-photo-clear]"))) {
