@@ -1,7 +1,7 @@
 import { apiStream, authToken, userFriendlyMessage } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
 import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, TECH_COPY, MONEY_TYPES, MONEY_COPY, moneyModulesFor, STUDY_TIME_OPTIONS, GEN_MODULES, techModulesFor, eventModulesFor, DNA_STYLES, DNA_PALETTE, PALETTES, CEREMONY_TYPES, CEREMONY_TEMPS_OPTIONS, DEFAULT_CEREMONY_TEMPS, CEREMONY_COPY, isCeremonyType, priceFcfa } from "../lib/palettes";
-import { paletteUiPhoto, uiPhoto } from "../lib/cards";
+import { paletteUiPhoto, uiPhoto, UI_PHOTO, studioThumbnail } from "../lib/cards";
 import { photoPick } from "../lib/photo";
 import { state, esc, $, go, zonesOf, replaceProject, toast, renderFn, loadPricingConfig, resetDraft } from "../state";
 import { Side } from "./side";
@@ -85,91 +85,225 @@ function ceremonyPriceNote(): string {
   return `<p class="sub" style="margin-top:10px;font-size:13px">Une cérémonie se débloque à ${price ? priceFcfa(price) : "l'unité"} le projet, ou avec l'offre Créatrice. Tu vois le thème et le moodboard avant de payer.</p>`;
 }
 
+export const ATELIER_DETAILS: Record<string, {
+  name: string;
+  tagline: string;
+  badge: string;
+  highlights: string[];
+  placeholder: string;
+}> = {
+  event: {
+    name: "Événements & Cérémonies",
+    tagline: "Mariages, dots traditionnelles, réceptions, dîners & invitations d'art.",
+    badge: "Célébration",
+    highlights: ["Invitations RSVP", "Déroulé des temps", "Pagne 6 yards", "Cagnotte MoMo"],
+    placeholder: "Ex : J'organise la dot traditionnelle de ma sœur en décembre à Cotonou avec 120 invités. Une ambiance chaleureuse, des pagnes bordeaux et or, un déroulé soigné et les cotisations par MoMo...",
+  },
+  brand: {
+    name: "Marque & Identité",
+    tagline: "Logo vectoriel d'artisan, univers visuel noble, packaging & collection.",
+    badge: "Haute Création",
+    highlights: ["Logo vectoriel", "Palette de couleurs", "Collection & Lookbook", "Boutique Link-in-bio"],
+    placeholder: "Ex : Je lance une marque de maroquinerie haut de gamme en cuir et tissu noble africain. Des tons chocolat et or champagne, un monogramme chic et une première collection de sacs...",
+  },
+  beauty: {
+    name: "Beauté & Soins",
+    tagline: "Routine sur-mesure peau mélanique & métissée, cheveux texturés & nail art.",
+    badge: "Soin & Glow",
+    highlights: ["Diagnostic peau & cheveux", "Routine matin & soir", "Guide d'achat avec prix", "Concepts Nail Art"],
+    placeholder: "Ex : J'ai une peau mixte à imperfections et des cheveux crépus 4C. Je souhaite une routine naturelle et rapide de 10 min par jour, avec des soins hydratants et du nail art sobre...",
+  },
+  money: {
+    name: "Finances & Business",
+    tagline: "Règle 50/30/20, seuil de rentabilité business & stratégie d'épargne.",
+    badge: "Patrimoine & Budget",
+    highlights: ["Règle 50/30/20", "Marges & Rentabilité", "Enveloppes MoMo/Cash", "Coussin de sécurité"],
+    placeholder: "Ex : J'ai un revenu mensuel de 250 000 FCFA et je veux structurer mon budget avec la règle 50/30/20, me constituer un fonds de sécurité et calculer la marge de mon commerce...",
+  },
+  tech: {
+    name: "Carrière & Ambition",
+    tagline: "CV Word professionnel, lettre d'impact & entraînement d'entretien.",
+    badge: "Leadership & Métier",
+    highlights: ["CV Word prêt à imprimer", "Lettre de motivation", "Questions d'entretien", "Planning de révision"],
+    placeholder: "Ex : Je postule comme assistante de direction bilingue dans un cabinet international. J'ai 3 ans d'expérience en gestion administrative et je prépare un entretien d'embauche...",
+  },
+};
+
 /* ---------- ONBOARDING ---------- */
 export function Create(): string {
   const d = state.draft;
-  if (!d.studio) return `<div class="shell">${Side("create")}<main class="main">
-    <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-      Retour
-    </button>
-    <div class="wizard">
-    ${wizProgress(1)}
-    <h1 class="hi">Dans quel studio ?</h1><p class="sub">Cinq ateliers d'artisanat et de gestion : pose tes envies, ton dossier complet prend vie.</p>
-    <div class="studios-grid" style="margin-top:24px">${STUDIOS.map(x => `
-      <button class="studio-card" data-studio="${x.id}"><span class="pill">Disponible</span>
-        <h3>${x.name}</h3><p>${x.desc}</p><span class="tail">Commencer</span></button>`).join("")}</div>
-  </div></main></div>`;
-  if (d.studio === "beauty") return BeautyWizard();
-  const tech = d.studio === "tech", money = d.studio === "money", ceremony = d.studio === "event" && isCeremonyType(d.type);
-  const C = tech && d.type ? { ...STUDIO_COPY.tech, ...TECH_COPY[d.type] } : money && d.type ? { ...STUDIO_COPY.money, ...MONEY_COPY[d.type] } : ceremony ? { ...STUDIO_COPY.event, ...CEREMONY_COPY } : STUDIO_COPY[d.studio];
-  const types = d.studio === "event" ? EVENT_TYPES : d.studio === "brand" ? BRAND_TYPES : tech ? TECH_TYPES : money ? MONEY_TYPES : BEAUTY_TYPES;
-  const kit = tech ? techModulesFor(d.type) : money ? moneyModulesFor(d.type) : d.studio === "event" ? eventModulesFor(d.type) : GEN_MODULES[d.studio];
-  const typeButton = (t: { id: string; label: string; hint: string }) => `<button class="type ${d.type === t.id ? "on" : ""}" data-type="${t.id}">
-      <b>${t.label}</b><small>${t.hint}</small></button>`;
+
+  // 1. ÉCRAN D'ACCUEIL : LE LOOKBOOK DES 5 ATELIERS (ZÉRO SÉLECTEUR)
+  if (!d.studio) {
+    return `<div class="shell">${Side("create")}<main class="main">
+      <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+        Retour
+      </button>
+
+      <div style="max-width:880px;margin:0 auto">
+        <div style="margin-bottom:24px">
+          <h1 style="font-family:Fraunces,serif;font-size:clamp(24px,5.5vw,34px);color:var(--encre);margin:0 0 6px;line-height:1.2">
+            Les Ateliers de Création
+          </h1>
+          <p style="font-size:14.5px;color:var(--gris);margin:0;line-height:1.5">
+            Choisis ton atelier d'artisanat ou de gestion pour donner vie à ton projet sur-mesure.
+          </p>
+        </div>
+
+        <div class="studios-lookbook-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(270px, 1fr));gap:18px">
+          ${STUDIOS.map(x => {
+            const info = ATELIER_DETAILS[x.id] || { name: x.name, tagline: x.desc, badge: "Atelier", highlights: [] };
+            return `
+            <div class="card studio-lookbook-card" data-studio="${x.id}" role="button" tabindex="0" style="padding:0;border-radius:20px;overflow:hidden;cursor:pointer;border:1px solid var(--trait);background:var(--fond-carte);box-shadow:0 4px 16px rgba(58,42,45,0.06);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;display:flex;flex-direction:column">
+              <div style="height:140px;width:100%;position:relative;overflow:hidden;background:var(--fond-carte-subtil)">
+                <img src="${UI_PHOTO[x.id as keyof typeof UI_PHOTO] || UI_PHOTO.event}" alt="${esc(info.name)}" style="width:100%;height:100%;object-fit:cover;display:block">
+                <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(0,0,0,0.02) 0%, rgba(43,31,34,0.48) 100%)"></div>
+                <span class="pill" style="position:absolute;top:12px;left:12px;background:rgba(255,255,255,0.92);backdrop-filter:blur(6px);color:var(--bois-fonce);font-weight:600;font-size:11px;padding:3px 10px;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,0.1)">
+                  ${esc(info.badge)}
+                </span>
+              </div>
+
+              <div style="padding:18px 20px 20px;flex:1;display:flex;flex-direction:column;gap:8px">
+                <h3 style="font-family:Fraunces,serif;font-size:20px;color:var(--encre);margin:0">
+                  ${esc(info.name)}
+                </h3>
+                <p style="font-size:13.5px;color:var(--gris);line-height:1.5;margin:0">
+                  ${esc(info.tagline)}
+                </p>
+
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px">
+                  ${info.highlights.map(h => `<span style="font-size:11px;color:var(--bois-fonce);background:rgba(185,131,122,0.1);padding:3px 8px;border-radius:8px;font-weight:500">• ${esc(h)}</span>`).join("")}
+                </div>
+
+                <div style="margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--trait)">
+                  <span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Entrer dans l'Atelier</span>
+                  <span style="width:28px;height:28px;border-radius:50%;background:var(--blush);color:var(--bois-fonce);display:grid;place-items:center;font-size:14px;font-weight:700">→</span>
+                </div>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>
+    </main></div>`;
+  }
+
+  // Si l'utilisatrice demande spécifiquement le diagnostic Beauté pas-à-pas
+  if (d.studio === "beauty" && (d as any).beautyWizardMode) {
+    return BeautyWizard();
+  }
+
+  const info = ATELIER_DETAILS[d.studio] || {
+    name: STUDIOS.find(s => s.id === d.studio)?.name || "Atelier",
+    tagline: "Conception sur-mesure de ton projet.",
+    badge: "Atelier",
+    highlights: [],
+    placeholder: "Décris ton projet avec tes mots...",
+  };
+
+  // 2. LE CARNET D'ATELIER (EXPRESSION LIBRE & CALME SANS SÉLECTEURS FORCÉS)
   return `<div class="shell">${Side("create")}<main class="main">
     <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
       Retour
     </button>
-    <div class="wizard">
-    ${wizProgress(2)}
-    <button class="chip" data-act="back-studio" style="margin-bottom:16px">‹ Changer de studio</button>
-    <h1 class="hi">${C.h}</h1><p class="sub">${C.p}</p>
 
-    <p class="wiz-sec">01 · Direction <small style="color:var(--gris);font-weight:400">(facultatif, l'Atelier s'adapte à tes envies)</small></p>
-    ${d.studio === "event" ? `
-      <div style="display:grid;gap:12px;margin-bottom:8px">
-        <div class="card" style="padding:14px;background:var(--fond-carte)">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-            <b style="font-size:15px">Fêtes & Événements privés</b>
-            <span class="pill" style="font-size:11px">1er projet offert</span>
-          </div>
-          <p class="note" style="margin:0 0 10px;font-size:12.5px">Anniversaire, soirée entre copines, dîner : ambiance, menu, invitation RSVP et musique.</p>
-          <div class="types">${EVENT_TYPES.map(typeButton).join("")}</div>
+    <div style="max-width:680px;margin:0 auto">
+      <button class="btn ghost sm" data-act="back-studio" style="margin-bottom:18px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border-radius:18px">
+        ← Choisir un autre atelier
+      </button>
+
+      <!-- En-tête de l'Atelier -->
+      <div class="card" style="padding:18px 20px;border-radius:18px;margin-bottom:18px;display:flex;align-items:center;gap:16px;background:var(--fond-carte-subtil);border:1px solid var(--trait)">
+        ${studioThumbnail(d.studio, 54, "50%")}
+        <div style="flex:1;min-width:0">
+          <span class="pill" style="font-size:10.5px;padding:2px 8px;font-weight:600;margin-bottom:4px;display:inline-block">Atelier de création</span>
+          <h2 style="font-family:Fraunces,serif;font-size:21px;color:var(--encre);margin:0 0 2px">
+            ${esc(info.name)}
+          </h2>
+          <p style="font-size:12.5px;color:var(--gris);margin:0">
+            ${esc(info.tagline)}
+          </p>
         </div>
-        <div class="card" style="padding:14px;background:var(--fond-gradient-mir);border-color:var(--bois)">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-            <b style="font-size:15px">Cérémonies familiales & traditionnelles</b>
-            <span class="pill" style="font-size:11px;background:var(--champagne)">3 000 FCFA</span>
-          </div>
-          <p class="note" style="margin:0 0 10px;font-size:12.5px">Mariage, dot, baptême : pagne en pièces de 6 yards, déroulé par temps, cotisations MoMo et rôles.</p>
-          <div class="types">${CEREMONY_TYPES.map(typeButton).join("")}</div>
+      </div>
+
+      <!-- Le Carnet d'Expression Libre (Zéro questionnaire ni sélecteurs forcés) -->
+      <div class="card" style="padding:22px 20px;border-radius:20px;border:1px solid var(--trait)">
+        <div style="margin-bottom:16px">
+          <label for="brief" style="font-family:Fraunces,serif;font-size:17.5px;color:var(--encre);display:block;margin-bottom:4px">
+            Raconte ton projet
+          </label>
+          <p style="font-size:13px;color:var(--gris);margin:0;line-height:1.45">
+            Exprime librement tes envies : l'ambiance, les matières, tes invités ou tes objectifs. L'Atelier comprend chaque nuance pour concevoir ton dossier complet.
+          </p>
         </div>
-      </div>` : `<div class="types">${types.map(typeButton).join("")}</div>`}
 
-    <p class="wiz-sec">02 · Signature & Style</p>
-    <div class="kit-panel">
-      <p class="kit-title">Ton ${esc(STUDIOS.find(s => s.id === d.studio)!.name)}</p>
-      <div class="kit-tiles">${kit.map(([, l]) => `<div class="kit-tile"><small>${esc(l)}</small></div>`).join("")}</div>
-      <p class="kit-note">Conçu sur-mesure, harmonieux et entièrement personnalisable.</p>
-    </div>
-    <div class="field">
-      <label>Ton style, si tu en as un en tête <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
-      <div class="chips dna-chips">${DNA_STYLES.map(s => `<button class="chip ${d.styleDNA === s ? "on" : ""}" data-dna="${s}">${s}</button>`).join("")}</div>
-      ${dnaPreview(d.styleDNA)}
-    </div>
-    <div class="field" id="brief-zone">
-      <label for="brief">${C.label}</label>
-      <textarea id="brief" rows="4" placeholder="${C.ph}">${esc(d.text)}</textarea>
-      <div class="chips">${C.chips.map(c => `<button class="chip" data-add="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-      <p class="sub" style="margin-top:16px;font-size:13px">${tech
-        ? "Rien n'est inventé sur toi : seuls les chiffres et les expériences que tu écris ici apparaîtront. Ce qui manque, je te dis quoi ajouter."
-        : "Les chiffres, les matières et l'ambiance sont analysés pour composer chaque détail sur-mesure."}</p>
+        <textarea id="brief" rows="6" class="inp" style="width:100%;padding:14px 16px;font-size:14.5px;line-height:1.6;border-radius:14px;resize:vertical;min-height:140px;box-sizing:border-box;border:1.5px solid var(--trait);background:var(--fond-carte)" placeholder="${esc(info.placeholder)}">${esc(d.text)}</textarea>
 
-      <p class="wiz-sec">03 · Projet</p>
-      <div class="row2">
-        <div><label for="f-title">${d.studio === "brand" ? "Nom de la marque" : d.studio === "money" ? "Titre ou activité" : "Nom du projet"} <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
-          <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="${d.studio === "brand" ? "Je peux en proposer trois" : d.studio === "money" ? "Ex : Mon budget 2026, Vente de sacs" : "Je peux en choisir un"}"></div>
-        ${d.studio === "money" ? `<div><label for="f-budget">Montant estimé (revenu mensuel, objectif ou capital en FCFA) <small style="color:var(--gris);font-weight:400">(facultatif)</small></label>
-          <input class="inp" id="f-budget" type="number" value="${d.budget || ""}" placeholder="Ex : 150000" data-draft="budget"></div>` : ""}
-        ${d.studio === "event" ? `<div><label for="f-place">Lieu</label><input class="inp" id="f-place" value="${esc(d.place)}" placeholder="Chez moi, Cotonou"></div>
-        <div><label for="f-date">Date</label><input class="inp" id="f-date" type="date" value="${d.date}"></div>
-        <div><label for="f-time">Heure</label><input class="inp" id="f-time" type="time" value="${d.time}"></div>` : ""}</div>
-      ${tech ? techFields() : ""}
-      ${ceremony ? ceremonyFields() + ceremonyPriceNote() : ""}
-      <button class="btn" id="go-generate" style="margin-top:18px">Créer mon projet</button></div>
-  </div></main></div>`;
+        <!-- Champs optionnels essentiels (Directs & discrets) -->
+        <div style="margin-top:20px;display:flex;flex-direction:column;gap:14px">
+          <div>
+            <label for="f-title" style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">
+              ${d.studio === "brand" ? "Nom de la marque" : d.studio === "money" ? "Titre ou activité" : "Nom du projet"} <small style="font-weight:400">(facultatif)</small>
+            </label>
+            <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="${d.studio === "brand" ? "Si tu en as un en tête (sinon l'Atelier t'en proposera trois)" : "Donne un titre ou laisse l'Atelier en trouver un"}">
+          </div>
+
+          ${d.studio === "money" ? `
+            <div>
+              <label for="f-budget" style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">
+                Montant estimé (revenu mensuel, objectif ou capital en FCFA) <small style="font-weight:400">(facultatif)</small>
+              </label>
+              <input class="inp" id="f-budget" type="number" value="${d.budget || ""}" placeholder="Ex : 200000" data-draft="budget">
+            </div>
+          ` : ""}
+
+          ${d.studio === "event" ? `
+            <div class="row2">
+              <div>
+                <label for="f-date" style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Date prévue <small style="font-weight:400">(facultatif)</small></label>
+                <input class="inp" id="f-date" type="date" value="${d.date}">
+              </div>
+              <div>
+                <label for="f-place" style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Ville ou lieu <small style="font-weight:400">(facultatif)</small></label>
+                <input class="inp" id="f-place" value="${esc(d.place)}" placeholder="Ex : Cotonou, Chez moi...">
+              </div>
+            </div>
+          ` : ""}
+
+          ${d.studio === "tech" ? `
+            <div class="row2">
+              <div>
+                <label for="f-tech-poste" style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Poste visé <small style="font-weight:400">(facultatif)</small></label>
+                <input class="inp" id="f-tech-poste" value="${esc(d.techPoste)}" placeholder="Ex : Assistante de direction...">
+              </div>
+              <div>
+                <label for="f-tech-entreprise" style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Entreprise <small style="font-weight:400">(facultatif)</small></label>
+                <input class="inp" id="f-tech-entreprise" value="${esc(d.techEntreprise)}" placeholder="Si tu la connais">
+              </div>
+            </div>
+          ` : ""}
+
+          ${d.studio === "beauty" ? `
+            <div style="padding:10px 14px;background:var(--fond-carte-subtil);border-radius:12px;border:1px dashed var(--trait);display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <span style="font-size:12.5px;color:var(--gris)">Tu souhaites un diagnostic beauté guidé étape par étape ?</span>
+              <button class="btn ghost sm" data-act="open-beauty-wizard" style="font-size:11.5px;flex-shrink:0;padding:4px 10px">Lancer le diagnostic</button>
+            </div>
+          ` : ""}
+        </div>
+
+        <!-- Bouton de Création -->
+        <div style="margin-top:24px">
+          <button class="btn" id="go-generate" style="width:100%;padding:15px;font-size:15.5px;font-weight:600;border-radius:24px;justify-content:center;box-shadow:0 4px 16px rgba(185,131,122,0.3)">
+            Donner vie à mon projet →
+          </button>
+          <p style="text-align:center;font-size:12px;color:var(--gris);margin:10px 0 0">
+            Chaque détail pourra être modifié, ajusté et personnalisé à tout moment.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main></div>`;
 }
 
 /* ---------- SÉQUENCE DE GÉNÉRATION ---------- */

@@ -572,9 +572,11 @@ document.addEventListener("click", async e => {
     if (a === "ai-send") return sendAI();
     if (a === "toggle-ask") { state.askOpen = !state.askOpen; renderFn(); if (state.askOpen) ($("#ai-in") as HTMLInputElement | null)?.focus(); return; }
     if (a === "back-studio") { resetDraft(); return renderFn(); }
+    if (a === "open-beauty-wizard") { (state.draft as any).beautyWizardMode = true; return renderFn(); }
+    if (a === "close-beauty-wizard") { (state.draft as any).beautyWizardMode = false; return renderFn(); }
     if (a === "beauty-wizard-next") { state.draft.beautyStep = Math.min(stepsFor(state.draft.beautyFocus).length - 1, state.draft.beautyStep + 1); return renderFn(); }
     if (a === "beauty-wizard-back") {
-      if (state.draft.beautyStep === 0) { resetDraft(); return renderFn(); }
+      if (state.draft.beautyStep === 0) { (state.draft as any).beautyWizardMode = false; return renderFn(); }
       state.draft.beautyStep = Math.max(0, state.draft.beautyStep - 1);
       return renderFn();
     }
