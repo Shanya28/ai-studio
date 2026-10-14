@@ -607,7 +607,9 @@ document.addEventListener("click", async e => {
     }
     if (a === "open-share-hub") {
       haptic(15);
-      state.shareModalProject = p || null;
+      const projId = n.dataset.projId;
+      const targetProj = projId ? state.projects.find(x => x.id === projId) : p;
+      state.shareModalProject = targetProj || p || null;
       return renderFn();
     }
     if (a === "close-share-modal") {

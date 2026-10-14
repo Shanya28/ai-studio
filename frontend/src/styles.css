@@ -428,6 +428,12 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
 .sec-h h2{font-size:21px}
 .sec-h button{font-size:13.5px;color:var(--bois-fonce)}
 .proj-list{display:grid;gap:10px}
+.editorial-proj-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:16px}
+@media(max-width:680px){.editorial-proj-grid{grid-template-columns:1fr;gap:14px}}
+.editorial-proj-card{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.editorial-proj-card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(58,42,45,.08)!important;border-color:var(--bois)!important}
+.btn-icon-subtle:hover{background:var(--fond-carte)!important;color:var(--encre)!important;border-color:var(--bois)!important}
+.btn-icon-subtle.is-danger:hover{color:#D32F2F!important;border-color:rgba(211,47,47,.35)!important;background:rgba(211,47,47,.08)!important}
 .proj{display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center;background:var(--fond-carte);border:1px solid var(--trait);border-radius:14px;padding:12px 16px;text-align:left;width:100%;transition:border-color .2s,transform .2s}
 .proj:hover{border-color:var(--bois);transform:translateX(2px)}
 .thumb{width:52px;height:52px;border-radius:10px;display:grid;place-items:center;font-size:21px}
