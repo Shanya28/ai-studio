@@ -20,11 +20,19 @@ export function initPwa(): void {
 }
 
 export function isIos(): boolean {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+  try {
+    return typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any)?.MSStream;
+  } catch {
+    return false;
+  }
 }
 
 export function isStandalone(): boolean {
-  return window.matchMedia("(display-mode: standalone)").matches || (window.navigator as any).standalone === true;
+  try {
+    return Boolean(window?.matchMedia?.("(display-mode: standalone)")?.matches || (window?.navigator as any)?.standalone === true);
+  } catch {
+    return false;
+  }
 }
 
 export async function promptPwaInstall(): Promise<void> {

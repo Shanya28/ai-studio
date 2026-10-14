@@ -31,8 +31,8 @@ export function Projects(): string {
 
     <div class="editorial-proj-grid" style="margin-top:16px">
       ${!state.projectsLoaded ? skelRows(4) : count ? state.projects.map(p => {
-        const pal = PALETTES[p.palette] || PALETTES["rose-or"];
-        const c = pal.c;
+        const pal = (p.palette && PALETTES[p.palette]) ? PALETTES[p.palette] : PALETTES["rose-or"];
+        const c = pal?.c || PALETTES["rose-or"].c;
         const pct = progress(p);
         const sub = subtitleOf(p);
 

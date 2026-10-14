@@ -55,13 +55,15 @@ export const THEMES: ThemeDef[] = [
 ];
 
 export function getTheme(): ThemeId {
-  const t = document.documentElement.getAttribute("data-theme") as ThemeId;
+  const t = document?.documentElement?.getAttribute?.("data-theme") as ThemeId;
   if (t && THEMES.some(x => x.id === t)) return t;
-  const saved = localStorage.getItem("ai_studio_theme");
-  if (saved === "dark") return "velours";
-  if (saved === "light") return "rose";
-  if (saved && THEMES.some(x => x.id === saved)) return saved as ThemeId;
-  if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) return "velours";
+  try {
+    const saved = localStorage.getItem("ai_studio_theme");
+    if (saved === "dark") return "velours";
+    if (saved === "light") return "rose";
+    if (saved && THEMES.some(x => x.id === saved)) return saved as ThemeId;
+  } catch {}
+  if (window?.matchMedia?.("(prefers-color-scheme: dark)")?.matches) return "velours";
   return "rose";
 }
 
@@ -72,7 +74,7 @@ export function getThemeDef(id?: ThemeId): ThemeDef {
 
 export function isDarkTheme(): boolean {
   const t = getThemeDef();
-  return t.kind === "dark" || document.documentElement.classList.contains("theme-dark");
+  return t.kind === "dark" || Boolean(document?.documentElement?.classList?.contains("theme-dark"));
 }
 
 export function setTheme(themeId: ThemeId): void {

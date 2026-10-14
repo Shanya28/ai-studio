@@ -78,7 +78,11 @@ export function resetDraft(): void {
 /** "il y a 2h", "hier", ou une date : jamais une horloge qui tourne, un texte recalculé
     à chaque rendu à partir d'une vraie date, pour rester honnête sur ce qui a changé. */
 export function relativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
+  if (!iso) return "Récemment";
+  const date = new Date(iso);
+  const time = date.getTime();
+  if (isNaN(time)) return "Récemment";
+  const diffMs = Date.now() - time;
   const min = Math.floor(diffMs / 60000);
   if (min < 1) return "à l'instant";
   if (min < 60) return `il y a ${min} min`;
@@ -87,7 +91,7 @@ export function relativeTime(iso: string): string {
   const d = Math.floor(h / 24);
   if (d === 1) return "hier";
   if (d < 7) return `il y a ${d}j`;
-  return new Date(iso).toLocaleDateString("fr-FR");
+  return date.toLocaleDateString("fr-FR");
 }
 
 /** Squelette de chargement pour une liste de projets, plutôt qu'une page vide ou un
@@ -259,40 +263,40 @@ export const zonesOf = (p: Project) => {
 };
 
 export function subtitleOf(p: Project): string {
+  if (!p) return "";
+  const mods = p.modules || {};
   if (p.studio === "money") {
     if (p.type === "business") {
-      const m = p.modules.businessPlan;
+      const m = mods.businessPlan;
       return m ? `${m.activite} · Marge ${m.tauxMargePourcent}% · Seuil ${m.pointMortUnitesParMois} ventes` : "Rentabilité Business";
     }
     if (p.type === "savings") {
-      const m = p.modules.savingsPlan;
+      const m = mods.savingsPlan;
       return m ? `${m.objectif} · Cible ${fcfa(m.montantCible)}` : "Objectif d'Épargne";
     }
-    const m = p.modules.budgetPlan;
+    const m = mods.budgetPlan;
     return m ? `Revenu ${fcfa(m.revenuEstime)} · 50% Besoins · 20% Épargne` : "Budget Mensuel";
   }
   if (p.studio === "brand") {
     const label = (BRAND_TYPES.find(t => t.id === p.type) || { label: "Marque" }).label;
-    const n = p.modules.products?.products?.length || 0, tag = p.modules.names?.taglines?.[0];
+    const n = mods.products?.products?.length || 0, tag = mods.names?.taglines?.[0];
     return `${label} · ${n} pièces${tag ? ` · ${tag}` : ""}`;
   }
   if (p.studio === "tech") {
-    if (p.type === "etude-de-cas") return p.modules.story?.accroche || "Étude de cas";
+    if (p.type === "etude-de-cas") return mods.story?.accroche || "Étude de cas";
     if (p.type === "candidature") return `Candidature${p.techPoste ? ` · ${p.techPoste}` : ""}${p.techEntreprise ? ` · ${p.techEntreprise}` : ""}`;
     const when = p.date ? ` · le ${new Date(p.date).toLocaleDateString("fr-FR")}` : "";
     return `Entretien${p.techPoste ? ` · ${p.techPoste}` : ""}${when}`;
   }
   if (p.studio === "beauty") {
-    const pf = p.modules.profile;
+    const pf = mods.profile;
     if (!pf) return "Génération en cours";
-    // "peau X" n'a rien à faire dans le sous-titre d'un projet qui ne travaille pas la peau
-    // (ex. focus "dents" seul) : le champ existe toujours en interne (voir buildProfileSchema)
-    // mais ne doit s'afficher que si l'utilisatrice l'a réellement choisi au Focus.
-    return p.beautyFocus.includes("peau") ? `${pf.style} · peau ${pf.peau.toLowerCase()}` : pf.style;
+    return (p.beautyFocus || []).includes("peau") ? `${pf.style} · peau ${(pf.peau || "").toLowerCase()}` : pf.style;
   }
-  const yes = p.guestList.filter(g => g.status === "Vient").length;
+  const guestList = Array.isArray(p.guestList) ? p.guestList : [];
+  const yes = guestList.filter(g => g?.status === "Vient").length;
   if (p.ceremony) return `${CEREMONY_TYPES.find(t => t.id === p.ceremony!.kind)?.label ?? "Cérémonie"} · ${yes}/${p.guests ?? "?"} confirmés · ${fcfa(p.budget)}`;
-  return `${p.modules.theme ? p.modules.theme.name : p.title} · ${yes}/${p.guests ?? "?"} confirmées · ${fcfa(p.budget)}`;
+  return `${mods.theme?.name ? mods.theme.name : p.title} · ${yes}/${p.guests ?? "?"} confirmées · ${fcfa(p.budget)}`;
 }
 
 export function replaceProject(project: Project): Project {
