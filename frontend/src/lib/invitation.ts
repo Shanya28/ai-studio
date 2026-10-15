@@ -18,10 +18,23 @@ export function invitationView(p: InvitationSource): InvitationView {
   const m = p.modules.invitation || {};
   const c = PALETTES[p.palette].c;
   const dateFR = p.date ? new Date(p.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "date à confirmer";
+
+  // Filtre de sécurité : jamais de demande de MoMo, d'acompte ou de paiement sur une carte d'invitation
+  const sanitize = (text: string, fallback: string): string => {
+    if (!text) return fallback;
+    if (/\b(momo|mobile money|acompte|paiement|payer|versement|avance|frais|dépôt|depot|cagnotte)\b/i.test(text)) {
+      return fallback;
+    }
+    return text;
+  };
+
+  const line1 = sanitize(m.line1 || "", "Tu es invitée");
+  const line5 = sanitize(m.line5 || "", "Réponds sur le lien");
+
   return {
-    template: m.template || "arche", line1: m.line1 || "Tu es invitée", line2: p.title,
+    template: m.template || "arche", line1, line2: p.title,
     line3: `${dateFR} · ${p.time || "18:00"}`, line4: p.place || "À la maison",
-    line5: m.line5 || "Réponds sur le lien", rsvp: "Réponds sur le lien",
+    line5, rsvp: "Réponds sur le lien",
     bg: c[0], ink: c[4], accent: c[2], palette: c,
   };
 }

@@ -69,11 +69,9 @@ export function Panel(p: Project): string {
 
   if (z === "invitees") {
     const iv = invitationView(p);
-    const rows = p.guestList.map((g, ix) => `<tr><td>${esc(g.name)} ${g.via === "lien" ? '<span class="tag">via le lien</span>' : ""}
-        <input class="guest-email" type="email" placeholder="+ email (pour le rappel)" data-guest-email="${ix}" value="${esc(g.email || "")}"></td>
+    const rows = p.guestList.map((g, ix) => `<tr><td>${esc(g.name)} ${g.via === "lien" ? '<span class="tag">via le lien</span>' : ""}</td>
       <td style="text-align:right"><button class="chip" data-rsvp="${ix}">${g.status}</button></td></tr>`).join("");
     const msgs = p.modules.messages;
-    const withEmail = p.guestList.filter((g) => g.email).length;
     return `
       ${H("Invitation", "modifie à gauche, le résultat est à droite")}
       <div class="card">${cardHead("Ta carte", `Gabarit ${iv.template}`, ["inv-template", "inv-regen"])}
@@ -102,8 +100,7 @@ export function Panel(p: Project): string {
           <button class="btn ghost sm" data-act="simulate">Simuler 3 réponses</button></div></div>
       ${H("Liste des invitées", `${yes} confirmées · ${wait} en attente · ${p.guests ?? "?"} places`)}
       <div class="card"><div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
-        <input class="inp" id="g-name" placeholder="Prénom" style="flex:1;min-width:120px">
-        <input class="inp" id="g-email" type="email" placeholder="Email (optionnel)" style="flex:1;min-width:160px">
+        <input class="inp" id="g-name" placeholder="Prénom de l'invitée" style="flex:1;min-width:160px">
         <button class="btn sm" data-act="add-guest">Ajouter</button></div>
         <table class="table"><tbody>${rows || `<tr><td style="color:var(--gris)">Personne pour l'instant. Envoie le lien, la liste se remplit toute seule.</td></tr>`}</tbody></table></div>
       ${H("Messages", "prêts à coller ou partager directement")}
@@ -118,21 +115,7 @@ export function Panel(p: Project): string {
           <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
             <button class="btn ghost sm" data-copy="${id}">Copier</button>
             ${id !== "m2" ? `<button class="btn sm" data-share-msg="${id}" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>` : ""}
-          </div></div>`).join("")}</div>` : ""}
-      ${H("Rappel automatique par email", "pas WhatsApp ni Instagram : ces réseaux n'ont pas d'API ouverte pour envoyer à ta place")}
-      <div class="card">${cardHead("Programmer l'envoi",
-        `${withEmail} invitée${withEmail > 1 ? "s" : ""} avec un email sur ${p.guestList.length || 0}`)}
-        <p class="note">Envoie automatiquement le message « Rappel (J-2) » ci-dessus par email, à la date choisie, à toutes les invitées qui ont laissé leur email (à la ligne, ou toi-même juste au-dessus).</p>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
-          <input class="inp" type="datetime-local" id="reminder-at" style="max-width:220px" value="${p.reminderScheduledAt ? toDatetimeLocal(p.reminderScheduledAt) : ""}">
-          <button class="btn sm" data-act="schedule-reminder">${p.reminderScheduledAt ? "Reprogrammer" : "Programmer"}</button>
-          ${p.reminderScheduledAt ? `<button class="btn ghost sm" data-act="cancel-reminder">Annuler</button>` : ""}
-        </div>
-        <p class="note" style="margin-top:10px">${
-          p.reminderSentAt ? `Envoyé le ${new Date(p.reminderSentAt).toLocaleString("fr-FR")}.`
-          : p.reminderScheduledAt ? `Programmé pour le ${new Date(p.reminderScheduledAt).toLocaleString("fr-FR")}.`
-          : "Pas encore programmé."
-        }</p></div>`;
+          </div></div>`).join("")}</div>` : ""}`;
   }
 
   if (z === "logistique") {

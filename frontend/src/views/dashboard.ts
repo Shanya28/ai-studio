@@ -111,16 +111,16 @@ export function Dashboard(): string {
     <div class="mir-card mir-hero">
       <h2 class="mir-heading">Nouvelle création</h2>
       <p class="mir-sub">Pose une envie ou une idée, l'Atelier compose l'ensemble de ton dossier.</p>
-      <textarea id="mir-input" rows="2" placeholder="Ex : un dîner de fiançailles, ma gamme de cosmétiques, mon budget mensuel..." style="width:100%;box-sizing:border-box"></textarea>
+      <textarea id="mir-input" rows="2" placeholder="Ex : un dîner entre amies, ma marque de cosmétiques, mon budget mensuel…" style="width:100%;box-sizing:border-box"></textarea>
       <div class="mir-row" style="display:flex;gap:8px;align-items:center">
         <button class="btn" id="mir-submit" style="flex:1">Créer mon projet →</button>
         <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter ton idée au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
       </div>
-      <div class="mir-suggest">
-        <button class="chip" data-mir-fill="Organiser mon anniversaire, je n'ai pas encore d'idée de thème précise">Anniversaire</button>
-        <button class="chip" data-mir-fill="Lancer une petite marque, je n'ai pas encore de nom">Lancer une marque</button>
-        <button class="chip" data-mir-fill="Un nouveau look pour une occasion à venir">Nouveau look</button>
-        <button class="chip" data-mir-fill="Gérer mon budget mensuel ou calculer la rentabilité de mon business">Budget & Rentabilité</button>
+      <div class="mir-suggest" role="group" aria-label="Suggestions d'idées">
+        <button class="chip" data-mir-fill="Dîner entre amies pour fêter une nouvelle étape">Soirée & Dîner</button>
+        <button class="chip" data-mir-fill="Lancer ma marque de cosmétiques naturels">Créer ma marque</button>
+        <button class="chip" data-mir-fill="Nouveau look chic et moderne pour une célébration">Look & Style</button>
+        <button class="chip" data-mir-fill="Organiser mon budget mensuel et mes économies">Mon budget</button>
       </div>
     </div>
 

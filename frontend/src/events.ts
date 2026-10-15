@@ -244,7 +244,12 @@ document.addEventListener("click", async e => {
   if (el("#mir-submit")) return submitIdea();
   if ((n = el("[data-mir-fill]"))) {
     const ta = $("#mir-input") as HTMLTextAreaElement | null;
-    if (ta) { ta.value = n.dataset.mirFill!; ta.focus(); }
+    if (ta) {
+      ta.value = n.dataset.mirFill!;
+      ta.style.height = "auto";
+      ta.style.height = Math.max(82, ta.scrollHeight) + "px";
+      ta.focus();
+    }
     return;
   }
   if (el("#au-submit")) return submitAuth();
@@ -1408,6 +1413,12 @@ document.addEventListener("change", async e => {
 
 document.addEventListener("input", e => {
   const target = e.target as HTMLElement;
+  if (target.id === "mir-input") {
+    const ta = target as HTMLTextAreaElement;
+    ta.style.height = "auto";
+    ta.style.height = Math.max(82, ta.scrollHeight) + "px";
+    return;
+  }
   const inv = target.closest("[data-inv]") as HTMLInputElement | null;
   if (inv) {
     const stage = $("#inv-stage"); if (!stage) return;

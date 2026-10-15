@@ -43,6 +43,7 @@ export function toggleVoiceInput(targetInputId: string, buttonElement?: HTMLElem
         transcript += event.results[i][0].transcript;
       }
       input.value = originalText + transcript;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
     };
 
     recognition.onerror = (event: any) => {

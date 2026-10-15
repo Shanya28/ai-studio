@@ -37,10 +37,9 @@ export function Public(): string {
   return `<div class="public"><div class="pub-inner">
     <div class="pub-card" role="img" aria-label="Invitation : ${esc(p.title)}${p.date ? `, ${esc(p.date)}` : ""}${p.place ? `, ${esc(p.place)}` : ""}">${invitationCard({ invitation: iv }, 360, undefined, photoUrl(p, "invitation"))}</div>
     ${state.rsvpDone ? `<div class="rsvp" style="text-align:center"><h3>C'est noté</h3>
-      <p style="margin:6px 0 0">Ta réponse est enregistrée. Un rappel arrive avant le jour J.</p></div>`
+      <p style="margin:6px 0 0">Ta réponse est bien enregistrée ! Hâte de te retrouver.</p></div>`
       : `<div class="rsvp"><h3>Tu viens ?</h3><p>Réponds en deux secondes, sans créer de compte.</p>
       <input id="rsvp-name" placeholder="Ton prénom">
-      <input id="rsvp-email" type="email" placeholder="Email (optionnel, pour recevoir le rappel)" style="margin-top:8px">
       <div class="hp-field" aria-hidden="true"><label>Site web<input id="rsvp-website" tabindex="-1" autocomplete="off"></label></div>
       <div class="rsvp-btns"><button class="y" data-rsvp-answer="Vient">Je viens</button>
         <button data-rsvp-answer="Peut-être">Peut-être</button>

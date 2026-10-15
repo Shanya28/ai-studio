@@ -73,3 +73,12 @@ test("invitationView() : le texte généré par le modèle prime, mais titre/dat
   assert.equal(iv.line4, "Rooftop, Cotonou");
   assert.equal(iv.line5, "RSVP obligatoire");
 });
+
+test("invitationView() : ne laisse jamais passer de MoMo, acompte ou paiement sur la carte", () => {
+  const iv = invitationView({
+    title: "Soirée filles", date: "2026-11-01", time: "20:00", place: "Haie Vive", palette: "rose-or",
+    modules: { invitation: { line1: "Acompte MoMo requis", line5: "Confirmation par MoMo avant jeudi" } },
+  });
+  assert.equal(iv.line1, "Tu es invitée");
+  assert.equal(iv.line5, "Réponds sur le lien");
+});
