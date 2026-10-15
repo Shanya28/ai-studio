@@ -269,10 +269,10 @@ export function Profile(): string {
       </div>
     </div>
 
-    <!-- 4. Sécurité & Données -->
+    <!-- 4. Sécurité du Compte -->
     <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
-      <h3 style="font-size:17px;margin:0 0 6px">Sécurité & Sauvegarde</h3>
-      <p class="note" style="margin:0 0 16px">Changement de mot de passe et export de tes créations.</p>
+      <h3 style="font-size:17px;margin:0 0 6px">Sécurité du Compte</h3>
+      <p class="note" style="margin:0 0 16px">Modification et mise à jour de ton mot de passe.</p>
 
       <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
         <div>

@@ -318,24 +318,32 @@ export const FAQ_ITEMS: FaqItem[] = [
     categoryLabel: "Compte & Sécurité",
     question: "Comment changer mon mot de passe ou mettre à jour mes informations personnelles ?",
     answerHtml: `
-      <p>Clique sur <strong>Profil</strong> dans le menu de gauche (ou en bas sur mobile) :</p>
+      <p>Ouvre la page <strong>Profil</strong> depuis le menu :</p>
       <ul>
-        <li>Dans l'onglet <strong>Identité</strong> : modifie ton nom, ta ville, ta devise (FCFA, EUR, USD, GHS) et ton numéro WhatsApp.</li>
-        <li>Dans l'onglet <strong>Sécurité</strong> : entre ton mot de passe actuel puis saisis ton nouveau mot de passe (8 caractères minimum) pour le mettre à jour instantanément.</li>
+        <li>Dans la section <strong>Mes Coordonnées</strong> : mets à jour ton prénom, ton nom de marque, ta ville et ton numéro WhatsApp de contact.</li>
+        <li>Dans la section <strong>Préférences de l'Application</strong> : personnalise ton thème visuel, les sons de l'Atelier, ta devise par défaut (FCFA, EUR, USD, GHS) et ton numéro Mobile Money.</li>
+        <li>Dans la section <strong>Sécurité du Compte</strong> : saisis ton mot de passe actuel puis ton nouveau mot de passe (au moins 8 caractères) pour le valider immédiatement.</li>
       </ul>
     `,
-    keywords: "mot de passe securite profil modifier email compte",
+    keywords: "mot de passe securite profil modifier email compte identite preferences",
   },
   {
-    id: "securite-export-sauvegarde",
+    id: "securite-export-projets",
     category: "securite",
     categoryLabel: "Compte & Sécurité",
-    question: "Puis-je exporter une sauvegarde intégrale de toutes mes données ?",
+    question: "Comment exporter ou sauvegarder mes projets créés ?",
     answerHtml: `
-      <p>Oui, tu gardes l'entière propriété de ton travail. Dans la page <strong>Profil</strong> → onglet <strong>Sécurité</strong>, clique sur le bouton <em>« Télécharger une sauvegarde complète (JSON) »</em>.</p>
-      <p>Un fichier contenant l'intégralité de tes projets, listes d'invités, devis, notes et préférences est généré et téléchargé sur ton appareil.</p>
+      <p>Tu restes l'unique propriétaire de ton travail. Tous tes projets sont automatiquement sauvegardés sur ton compte et accessibles dès ta connexion.</p>
+      <p>Pour exporter et partager tes créations, chaque projet propose des options de téléchargement adaptées :</p>
+      <ul>
+        <li><strong>Fiche projet officielle en PDF :</strong> Dossier complet et soigné prêt à imprimer ou à transmettre.</li>
+        <li><strong>Devis & Reçu Pro en PDF :</strong> Document officiel avec décompte des prestations et coordonnées MoMo.</li>
+        <li><strong>Synthèse Word (.docx) :</strong> Pour archiver et relire tes contenus sur ordinateur.</li>
+        <li><strong>Visuel Story (format 9:16) :</strong> Image élégante adaptée aux statuts WhatsApp et réseaux sociaux.</li>
+        <li><strong>Récapitulatifs pour WhatsApp :</strong> Copie en un clic d'un texte clair et formaté.</li>
+      </ul>
     `,
-    keywords: "sauvegarde backup export json donnees portabilite telecharger",
+    keywords: "export sauvegarder documents pdf word docx story telecharger formats conserver",
   },
   {
     id: "securite-confidentialite-ia",
