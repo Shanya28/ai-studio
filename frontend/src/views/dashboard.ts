@@ -3,7 +3,7 @@ import { PALETTES, BEAUTY_FOCUS_OPTIONS, STUDIOS } from "../lib/palettes";
 import { logoCard, invitationCard, studioThumbnail } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
-import { state, esc, studioOf, progress, loadBillingState } from "../state";
+import { state, esc, studioOf, progress, loadBillingState, relativeTime, subtitleOf } from "../state";
 import { Side } from "./side";
 
 export interface AssetTile { n: string; s: string; v: string; id: string; tab: string; }
@@ -81,6 +81,21 @@ export function Dashboard(): string {
   const userName = state.user?.name || (state.draft.host && state.draft.host !== "Shanya" ? state.draft.host : "");
   const greeting = userName ? `${hello} ${esc(userName)}` : hello;
   if (!state.billing && !state.billingLoading) loadBillingState();
+
+  const projects = state.projects || [];
+  const sorted = [...projects].sort((a, b) => {
+    const ta = new Date(a.updatedAt || a.createdAt || 0).getTime();
+    const tb = new Date(b.updatedAt || b.createdAt || 0).getTime();
+    return tb - ta;
+  });
+  const latest = sorted[0];
+  const otherRecents = sorted.slice(1, 3);
+
+  const latestPal = latest ? ((latest.palette && PALETTES[latest.palette]) ? PALETTES[latest.palette] : PALETTES["rose-or"]) : PALETTES["rose-or"];
+  const latestC = latestPal?.c || PALETTES["rose-or"].c;
+  const latestPct = latest ? progress(latest) : 0;
+  const latestSub = latest ? subtitleOf(latest) : "";
+
   return `<div class="shell">${Side("dashboard")}<main class="main">
     <div class="mobile-app-header">
       <div class="logo" data-go="dashboard">
@@ -110,7 +125,96 @@ export function Dashboard(): string {
       </div>
     </div>
 
-    <div style="margin-top:24px">
+    ${latest ? `
+      <div style="margin-top:26px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <h2 style="font-size:18px;font-family:Fraunces,serif;color:var(--encre);margin:0">Reprendre ma création</h2>
+            <span style="font-size:11px;font-weight:600;color:var(--rose);background:rgba(185,131,122,0.12);padding:2px 8px;border-radius:10px">En cours</span>
+          </div>
+          <a href="#/projects" data-go="projects" style="font-size:12.5px;color:var(--bois-fonce);font-weight:600;text-decoration:none">
+            Voir tous mes projets (${projects.length}) →
+          </a>
+        </div>
+
+        <article class="editorial-proj-card" style="background:var(--fond-carte);border:1px solid var(--trait);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;position:relative;box-shadow:0 4px 20px rgba(58,42,45,0.04);box-sizing:border-box;overflow:hidden">
+          <div style="height:3px;border-radius:3px;background:linear-gradient(90deg, ${latestC[1]}, ${latestC[2]}, ${latestC[3]});margin:-20px -20px 4px -20px"></div>
+
+          <div class="editorial-proj-body" data-open="${latest.id}" style="cursor:pointer;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;gap:14px;align-items:flex-start">
+              ${studioThumbnail(studioOf(latest).id, 52, "13px")}
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap">
+                  <span style="font-size:11px;font-weight:600;color:var(--rose);letter-spacing:0.3px;text-transform:uppercase">${esc(studioOf(latest).name)}</span>
+                  <span style="font-size:10px;color:var(--gris)">·</span>
+                  <span style="font-size:11.5px;color:var(--gris)">Modifié ${relativeTime(latest.updatedAt || latest.createdAt)}</span>
+                </div>
+                <h3 style="font-family:Fraunces,Georgia,serif;font-size:18px;font-weight:600;color:var(--encre);margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                  ${esc(latest.title)}
+                </h3>
+              </div>
+            </div>
+
+            <div style="background:var(--fond-carte-subtil);padding:10px 14px;border-radius:12px;border:1px solid rgba(58,42,45,0.04);font-size:12.5px;color:var(--encre);line-height:1.45">
+              ${esc(latestSub)}
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;padding-top:2px">
+              <div style="display:flex;align-items:center;gap:4px">
+                ${latestC.map(hex => `<span style="width:9px;height:9px;border-radius:50%;background:${hex};display:inline-block"></span>`).join("")}
+                <span style="font-size:11px;color:var(--gris);margin-left:5px">${esc(latestPal.name)}</span>
+              </div>
+              <span style="font-size:11.5px;font-style:italic;color:var(--bois-fonce);opacity:0.9">${esc(latest.vibe || "Élégant")}</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--trait);margin-top:2px">
+            <div>
+              ${latestPct >= 95 ? `
+                <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:#2E7D32;background:rgba(46,125,50,0.08);padding:4px 10px;border-radius:12px">
+                  <span style="width:6px;height:6px;border-radius:50%;background:#2E7D32"></span>
+                  Prêt à partager
+                </span>
+              ` : `
+                <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;color:var(--bois-fonce);background:rgba(185,131,122,0.1);padding:4px 10px;border-radius:12px">
+                  <span style="width:6px;height:6px;border-radius:50%;background:var(--rose)"></span>
+                  En cours (${latestPct}%)
+                </span>
+              `}
+            </div>
+
+            <button class="btn sm" data-open="${latest.id}" style="padding:7px 16px;font-size:12.5px;border-radius:18px;font-weight:600">
+              Continuer cette création →
+            </button>
+          </div>
+        </article>
+
+        ${otherRecents.length ? `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:10px;margin-top:10px">
+            ${otherRecents.map(op => `
+              <div class="card" data-open="${op.id}" style="cursor:pointer;padding:12px 14px;border-radius:14px;display:flex;align-items:center;gap:12px;border:1px solid var(--trait);background:var(--fond-carte);box-sizing:border-box">
+                ${studioThumbnail(studioOf(op).id, 40, "10px")}
+                <div style="flex:1;min-width:0">
+                  <b style="font-size:13px;display:block;color:var(--encre);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(op.title)}</b>
+                  <small style="font-size:11.5px;color:var(--gris);display:block">${esc(studioOf(op).name)} · ${relativeTime(op.updatedAt || op.createdAt)}</small>
+                </div>
+                <span style="color:var(--bois-fonce);font-size:13px;font-weight:600">→</span>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+      </div>
+    ` : `
+      <div style="margin-top:24px">
+        <div class="card" style="border-radius:20px;padding:22px 18px;text-align:center;background:var(--fond-carte-subtil);border:1px solid var(--trait);box-sizing:border-box">
+          <p style="font-size:13.5px;color:var(--encre);font-weight:500;margin:0 0 6px">Prête à donner vie à ton premier projet ?</p>
+          <p style="font-size:12.5px;color:var(--gris);margin:0 auto 14px;max-width:360px">Décris simplement ton souhait dans l'encadré ci-dessus ou explore nos 5 univers de création.</p>
+          <button class="btn ghost sm" data-go="create" style="padding:7px 16px;font-size:12px;border-radius:18px">Explorer les Studios →</button>
+        </div>
+      </div>
+    `}
+
+    <div style="margin-top:28px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
         <h2 style="font-size:18px;font-family:Fraunces,serif;color:var(--encre);margin:0">Les 5 Studios de Création</h2>
         <span style="font-size:12px;color:var(--gris)">Ateliers complets</span>

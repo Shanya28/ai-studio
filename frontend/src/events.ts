@@ -545,6 +545,15 @@ document.addEventListener("click", async e => {
   }
   if ((n = el("[data-act]"))) {
     const a = n.dataset.act;
+    if (a === "clear-proj-search") {
+      const input = document.getElementById("proj-search-input") as HTMLInputElement | null;
+      if (input) {
+        input.value = "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
+      }
+      return;
+    }
     if (a === "logout") {
       e.preventDefault();
       setAuthToken(null);
@@ -1427,6 +1436,33 @@ document.addEventListener("input", e => {
     }
     return;
   }
+  if ((target as HTMLElement).id === "proj-search-input") {
+    const val = (target as HTMLInputElement).value.toLowerCase().trim();
+    const clearBtn = document.getElementById("proj-search-clear");
+    const feedbackEl = document.getElementById("proj-search-feedback");
+    const emptyEl = document.getElementById("proj-search-empty");
+    if (clearBtn) clearBtn.style.display = val ? "block" : "none";
+
+    const cards = document.querySelectorAll<HTMLElement>(".editorial-proj-grid .editorial-proj-card");
+    let matchCount = 0;
+    cards.forEach(card => {
+      const text = (card.dataset.searchContent || card.textContent || "").toLowerCase();
+      const matches = !val || text.includes(val);
+      card.style.display = matches ? "" : "none";
+      if (matches) matchCount++;
+    });
+
+    if (emptyEl) emptyEl.style.display = (cards.length > 0 && matchCount === 0) ? "block" : "none";
+    if (feedbackEl) {
+      if (val) {
+        feedbackEl.style.display = "block";
+        feedbackEl.textContent = `${matchCount} création${matchCount > 1 ? "s" : ""} trouvée${matchCount > 1 ? "s" : ""}`;
+      } else {
+        feedbackEl.style.display = "none";
+      }
+    }
+    return;
+  }
   if ((target as HTMLElement).id === "help-search") {
     const val = (target as HTMLInputElement).value.toLowerCase().trim();
     state.helpSearch = (target as HTMLInputElement).value;
@@ -1530,6 +1566,11 @@ document.addEventListener("keydown", e => {
     return renderFn();
   }
   const target = e.target as HTMLElement;
+  if (e.key === "Escape" && target.id === "proj-search-input") {
+    (target as HTMLInputElement).value = "";
+    target.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
   if (e.key === "Enter" && target.id === "ai-in") { e.preventDefault(); sendAI(); }
   if (e.key === "Enter" && target.id === "g-name") { e.preventDefault(); (document.querySelector('[data-act="add-guest"]') as HTMLElement | null)?.click(); }
   if (e.key === "Enter" && target.id === "rsvp-name") { e.preventDefault(); (document.querySelector('[data-rsvp-answer="Vient"]') as HTMLElement | null)?.click(); }

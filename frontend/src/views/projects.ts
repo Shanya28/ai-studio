@@ -29,15 +29,43 @@ export function Projects(): string {
       </button>
     </div>
 
+    ${count > 0 ? `
+      <div class="proj-search-wrap" style="position:relative;margin-bottom:18px">
+        <div style="position:relative;display:flex;align-items:center">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:14px;color:var(--gris);pointer-events:none">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            type="text"
+            id="proj-search-input"
+            placeholder="Rechercher une création (nom, univers, ambiance, détails…)"
+            autocomplete="off"
+            style="width:100%;padding:11px 38px 11px 40px;border-radius:20px;border:1px solid var(--trait);background:var(--fond-carte);font-size:13px;color:var(--encre);outline:none;transition:all .15s;box-sizing:border-box"
+          />
+          <button
+            id="proj-search-clear"
+            data-act="clear-proj-search"
+            title="Effacer la recherche"
+            aria-label="Effacer la recherche"
+            style="display:none;position:absolute;right:12px;background:none;border:none;color:var(--gris);cursor:pointer;padding:4px;font-size:15px;line-height:1"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="proj-search-feedback" style="display:none;margin-top:6px;font-size:12px;color:var(--gris);padding-left:12px"></div>
+      </div>
+    ` : ""}
+
     <div class="editorial-proj-grid" style="margin-top:16px">
       ${!state.projectsLoaded ? skelRows(4) : count ? state.projects.map(p => {
         const pal = (p.palette && PALETTES[p.palette]) ? PALETTES[p.palette] : PALETTES["rose-or"];
         const c = pal?.c || PALETTES["rose-or"].c;
         const pct = progress(p);
         const sub = subtitleOf(p);
+        const searchContent = `${p.title} ${studioOf(p).name} ${p.vibe || ""} ${sub} ${pal.name}`.toLowerCase();
 
         return `
-        <article class="editorial-proj-card" style="background:var(--fond-carte);border:1px solid var(--trait);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;position:relative;box-shadow:0 4px 20px rgba(58,42,45,0.04);box-sizing:border-box;overflow:hidden">
+        <article class="editorial-proj-card" data-search-content="${esc(searchContent)}" style="background:var(--fond-carte);border:1px solid var(--trait);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;position:relative;box-shadow:0 4px 20px rgba(58,42,45,0.04);box-sizing:border-box;overflow:hidden">
           <!-- Liseré supérieur aux teintes de la palette du projet -->
           <div style="height:3px;border-radius:3px;background:linear-gradient(90deg, ${c[1]}, ${c[2]}, ${c[3]});margin:-20px -20px 4px -20px"></div>
 
@@ -109,7 +137,12 @@ export function Projects(): string {
             </div>
           </div>
         </article>`;
-      }).join("") : `
+      }).join("") + `
+        <div id="proj-search-empty" style="display:none;grid-column:1/-1;text-align:center;padding:36px 16px;background:var(--fond-carte-subtil);border:1px solid var(--trait);border-radius:20px;box-sizing:border-box">
+          <p style="font-size:14px;color:var(--gris);margin:0 0 12px">Aucune création ne correspond à cette recherche.</p>
+          <button class="btn ghost sm" data-act="clear-proj-search" style="font-size:12px;border-radius:16px;padding:6px 16px">Effacer la recherche</button>
+        </div>
+      ` : `
         <div class="card" style="grid-column:1/-1;border-radius:24px;padding:40px 20px;text-align:center;background:var(--fond-carte-subtil);border:1px solid var(--trait);max-width:520px;margin:20px auto 0;box-sizing:border-box">
           <div style="width:60px;height:60px;border-radius:20px;background:rgba(185,131,122,0.12);display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;color:var(--rose)">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
