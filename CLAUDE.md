@@ -12,8 +12,8 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 
 | Partie | État |
 | --- | --- |
-| `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public. |
-| `backend/` | API réelle en TypeScript. Compile, 113 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
+| `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public, carnet éditorial avec recherche instantanée. 14 tests unitaires. |
+| `backend/` | API réelle en TypeScript. Compile, 121 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
 | Liaison des deux | Faite, diffusion en flux comprise : l'écran de génération suit les modules au fur et à mesure qu'ils arrivent, plus une attente chronométrée. |
 
 ## Commandes
@@ -21,7 +21,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 ```bash
 cd backend && npm install
 npm run dev        # http://localhost:3000
-npm test           # 113 tests, aucune clé API requise (le script vide lui-même GEMINI_API_KEY :
+npm test           # 121 tests, aucune clé API requise (le script vide lui-même GEMINI_API_KEY :
                    #   sinon chaque exécution paierait des dizaines de projets et de photos réels)
 npm run eval        # jeu d'évaluations de pertinence, voir plus bas (texte seulement, IMAGE_GENERATION=off)
 npm run typecheck
@@ -30,6 +30,7 @@ cd ../frontend && npm install
 npm run dev         # http://localhost:5173, nécessite le backend sur :3000
 npm run build        # tsc -b && vite build
 npm run typecheck
+npm test            # 14 tests unitaires frontend
 ```
 
 Sans `GEMINI_API_KEY` le backend tourne en mode maquette et aucune photo n'est générée (chaque case affiche « Photo non générée »), sans `DATABASE_URL` il stocke en mémoire, `IMAGE_GENERATION=off` coupe les seules photos. Les modes sont annoncés sur `GET /health`. La clé doit venir d'un projet Google Cloud **à facturation activée** : sur le palier gratuit, Google peut utiliser le contenu envoyé pour améliorer ses produits.

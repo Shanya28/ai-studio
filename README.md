@@ -1,38 +1,43 @@
 # Wura · Maison de Création
 
-L'atelier et application mobile où une idée devient un projet réalisable. Cinq studios : Event & Cérémonies, Brand, Beauty, Money, Carrière.
+L'atelier et application mobile où une idée devient un projet réalisable. Cinq studios : Event & Cérémonies, Brand, Beauty, Money, Carrière. Contexte Afrique de l'Ouest, Cotonou, monnaie FCFA.
 
-L'utilisatrice décrit ce qu'elle veut en une phrase. L'application produit un projet complet et modifiable : thème, moodboard, invitation partageable, budget en FCFA, liste de courses, menu, planning, messages, checklist. Pour une marque : positionnement, noms, logo, collection, packaging, plan de lancement. Pour la beauté : profil, routines, looks, ongles, liste de produits, plan de préparation.
+L'utilisatrice décrit ce qu'elle veut en une phrase ou explore l'un des 5 studios. L'application produit un projet complet et modifiable : thème, moodboard photographique, invitation partageable avec RSVP en direct, budget calculé au franc près, devis PDF pro, liste de courses, menu, planning, messages, checklist. Pour une marque : positionnement, noms, logo, collection, packaging, plan de lancement et mini-site Link-in-Bio. Pour la beauté : diagnostic, routines peaux noires et métissées, soins afro 3C-4C, nail art personnalisé. Pour la carrière : CV et lettre de motivation en PDF, préparation et pitch d'entretien. Pour les finances : budget 50/30/20, rentabilité micro-business et challenge d'épargne.
 
 ## Démarrer
 
 ```bash
-# API
+# 1. API Backend (Node.js / TypeScript)
 cd backend
 npm install
 cp .env.example .env
 npm run dev              # http://localhost:3000
-npm test                 # 19 tests, aucune clé API requise
+npm test                 # 121 tests automatisés (aucune clé requise, mode maquette automatique)
+npm run typecheck
 
-# Interface (prototype)
+# 2. Interface Frontend (Vite + TypeScript vanilla)
 cd ../frontend
-python3 -m http.server 5173
+npm install
+npm run dev              # http://localhost:5173
+npm run build            # tsc -b && vite build
+npm test                 # 14 tests unitaires frontend
+npm run typecheck
 ```
 
-Sans clé API, le backend tourne en mode maquette. Sans base de données, il stocke en mémoire. `GET /health` annonce les deux modes.
+Sans clé `GEMINI_API_KEY`, le backend tourne en mode maquette conforme aux schémas. Sans `DATABASE_URL`, il stocke en mémoire. `GET /health` annonce les modes actifs.
 
-## Contenu
+## Architecture & Organisation
 
-- `frontend/index.html` : application web et mobile PWA complète. Landing, dashboard, cinq studios (Event & Cérémonies, Brand, Beauty, Money, Carrière), projets, créations, page publique d'invitation. Les visuels (moodboards, invitations, logos, packaging, nail art) sont des photos générées dans la palette du projet.
-- `backend/` : API TypeScript. Authentification, projets, couche IA à sorties structurées, pages d'invitation publiques. Voir `backend/README.md`.
-- `CLAUDE.md` : contexte du projet pour le travail assisté.
+- **Tableau de bord ciblé** : saisie spontanée d'idées (texte ou dictée vocale au micro) et mise en avant immédiate de la dernière création en cours (*« Reprendre ma création »*) pour continuer son travail sans distraction.
+- **Onglet Studios dédié** : navigation claire vers les 5 univers d'atelier sans doublons sur la page d'accueil.
+- **Carnet « Mes créations »** : galerie éditoriale haute couture avec recherche instantanée (titre, studio, ambiance, palette) et actions rapides.
+- **Photographies réelles** : les visuels de projet (moodboards, packagings, produits, nail art, visuels réseaux sociaux) sont générés par l'API Google Gemini dans les teintes de la palette choisie.
+- **Paiements locaux** : intégration KKiaPay (widget officiel) et Mobile Money manuel (MTN, Moov, Wave) avec espace d'administration de confirmation.
 
-## Principe
+## Règle fondatrice
 
-Le modèle décide, le serveur calcule. Aucun total, aucune quantité, aucun horaire ne sort d'un modèle de langage : il propose des parts et des ratios, l'arithmétique est faite en TypeScript et testée.
+**Le modèle décide, le serveur calcule.**
 
-L'IA n'est pas une conversation posée à côté de l'application. Elle est dans chaque module, sous forme d'actions qui modifient le projet et qui s'annulent.
+Aucun total, aucune quantité, aucun pourcentage de progression, aucun horaire absolu ne sort d'un modèle de langage : il propose des parts, des ratios et des durées relatives ; l'arithmétique exacte est exécutée de façon déterministe dans le domaine TypeScript (`backend/src/domain/`) et couverte par des tests stricts.
 
-## État
-
-Prototype d'interface et API fonctionnels, mais pas encore reliés. Les prochaines étapes sont listées dans `CLAUDE.md`.
+L'IA n'est pas un chatbot bavard posé à côté : elle est intégrée dans chaque module sous forme d'actions concrètes, réversibles et auditables.

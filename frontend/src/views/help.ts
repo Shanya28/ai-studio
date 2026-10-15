@@ -76,6 +76,36 @@ export const FAQ_ITEMS: FaqItem[] = [
     `,
     keywords: "micro microphone vocal dicter voix parole smartphone",
   },
+  {
+    id: "studios-reprendre-creation",
+    category: "studios",
+    categoryLabel: "Studios & Démarrage",
+    question: "Comment reprendre une création en cours ou explorer un atelier spécifique ?",
+    answerHtml: `
+      <p>Dès ton arrivée sur le <strong>Tableau de bord</strong> :</p>
+      <ul>
+        <li>Le bloc <strong>« Reprendre ma création »</strong> met directement en lumière ton projet le plus récent, avec sa vignette d'atelier, ses couleurs et son niveau d'avancement. Clique sur <em>« Continuer cette création → »</em> pour rouvrir immédiatement ton espace de travail.</li>
+        <li>Tu peux également formuler une nouvelle idée dans le champ de saisie rapide (au clavier ou au micro) pour lancer instantanément une création assistée.</li>
+        <li>Pour choisir librement un univers parmi nos 5 ateliers complets (Événement & Cérémonies, Marque, Beauté, Carrière, Finances), ouvre l'onglet <strong>Studios</strong> dans le menu latéral.</li>
+      </ul>
+    `,
+    keywords: "reprendre creation accueil tableau de bord continuer projet studios atelier demarrage",
+  },
+  {
+    id: "studios-rechercher-projets",
+    category: "studios",
+    categoryLabel: "Studios & Démarrage",
+    question: "Comment retrouver et filtrer rapidement mes projets créés ?",
+    answerHtml: `
+      <p>Dans l'onglet <strong>Projets</strong> (<em>Mes créations</em>) :</p>
+      <ul>
+        <li>Une barre de recherche instantanée est disponible en tête de galerie dès que tu possèdes des projets.</li>
+        <li>Tu peux rechercher en direct par <strong>nom de création</strong>, par <strong>nom de studio</strong> (Event, Brand, Beauté, Carrière, Money), par <strong>ambiance</strong> (ex: <em>Élégant, Minimaliste, Royal</em>) ou par <strong>palette de couleurs</strong>.</li>
+        <li>Pour effacer la recherche et réafficher l'ensemble de tes créations, clique sur la croix <strong>✕</strong> à droite du champ ou appuie simplement sur la touche <strong>Échap</strong>.</li>
+      </ul>
+    `,
+    keywords: "rechercher chercher filtrer projets mes creations carnet trouver filtre mot cle",
+  },
 
   // Boutique, Link-in-Bio & Devis
   {

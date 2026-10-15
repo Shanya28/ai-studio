@@ -1,5 +1,5 @@
 import type { Project } from "../types";
-import { PALETTES, BEAUTY_FOCUS_OPTIONS, STUDIOS } from "../lib/palettes";
+import { PALETTES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
 import { logoCard, invitationCard, studioThumbnail } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
@@ -89,7 +89,6 @@ export function Dashboard(): string {
     return tb - ta;
   });
   const latest = sorted[0];
-  const otherRecents = sorted.slice(1, 3);
 
   const latestPal = latest ? ((latest.palette && PALETTES[latest.palette]) ? PALETTES[latest.palette] : PALETTES["rose-or"]) : PALETTES["rose-or"];
   const latestC = latestPal?.c || PALETTES["rose-or"].c;
@@ -188,49 +187,15 @@ export function Dashboard(): string {
             </button>
           </div>
         </article>
-
-        ${otherRecents.length ? `
-          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:10px;margin-top:10px">
-            ${otherRecents.map(op => `
-              <div class="card" data-open="${op.id}" style="cursor:pointer;padding:12px 14px;border-radius:14px;display:flex;align-items:center;gap:12px;border:1px solid var(--trait);background:var(--fond-carte);box-sizing:border-box">
-                ${studioThumbnail(studioOf(op).id, 40, "10px")}
-                <div style="flex:1;min-width:0">
-                  <b style="font-size:13px;display:block;color:var(--encre);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(op.title)}</b>
-                  <small style="font-size:11.5px;color:var(--gris);display:block">${esc(studioOf(op).name)} · ${relativeTime(op.updatedAt || op.createdAt)}</small>
-                </div>
-                <span style="color:var(--bois-fonce);font-size:13px;font-weight:600">→</span>
-              </div>
-            `).join("")}
-          </div>
-        ` : ""}
       </div>
     ` : `
       <div style="margin-top:24px">
         <div class="card" style="border-radius:20px;padding:22px 18px;text-align:center;background:var(--fond-carte-subtil);border:1px solid var(--trait);box-sizing:border-box">
           <p style="font-size:13.5px;color:var(--encre);font-weight:500;margin:0 0 6px">Prête à donner vie à ton premier projet ?</p>
-          <p style="font-size:12.5px;color:var(--gris);margin:0 auto 14px;max-width:360px">Décris simplement ton souhait dans l'encadré ci-dessus ou explore nos 5 univers de création.</p>
-          <button class="btn ghost sm" data-go="create" style="padding:7px 16px;font-size:12px;border-radius:18px">Explorer les Studios →</button>
+          <p style="font-size:12.5px;color:var(--gris);margin:0 auto 14px;max-width:360px">Décris simplement ton souhait dans l'encadré ci-dessus ou explore l'Atelier dans l'onglet Studios.</p>
+          <button class="btn ghost sm" data-go="create" style="padding:7px 16px;font-size:12px;border-radius:18px">Ouvrir l'Atelier Studios →</button>
         </div>
       </div>
     `}
-
-    <div style="margin-top:28px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-        <h2 style="font-size:18px;font-family:Fraunces,serif;color:var(--encre);margin:0">Les 5 Studios de Création</h2>
-        <span style="font-size:12px;color:var(--gris)">Ateliers complets</span>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));gap:10px">
-        ${STUDIOS.map(s => `
-          <div class="card" data-studio="${s.id}" style="cursor:pointer;padding:14px 16px;border-radius:14px;display:flex;align-items:center;gap:14px;border:1px solid var(--trait);background:var(--fond-carte);box-sizing:border-box">
-            ${studioThumbnail(s.id, 42, "50%")}
-            <div style="flex:1;min-width:0">
-              <b style="font-size:14px;display:block;color:var(--encre)">${esc(s.name)}</b>
-              <small style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.desc)}</small>
-            </div>
-            <span style="color:var(--bois-fonce);font-size:15px;font-weight:600">→</span>
-          </div>
-        `).join("")}
-      </div>
-    </div>
   </main></div>`;
 }
