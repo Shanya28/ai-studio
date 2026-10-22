@@ -1,156 +1,106 @@
 import { assetUrl } from "../lib/api";
-import type { PublicInvite } from "../types";
+import type { Project, PublicInvite } from "../types";
 import { PALETTES, fcfa } from "../lib/palettes";
 import { logoCard } from "../lib/cards";
+import { photoUrl } from "../lib/photo";
+import { waTo } from "../lib/whatsapp";
 import { esc } from "../state";
 
-export function BrandLinkInBio(pv: PublicInvite, isOwner = false): string {
+/* ---------- VITRINE D'UNE MARQUE (#/i/:slug d'un projet Brand) ----------
+   La page que la créatrice met dans sa bio Instagram ou sur son statut WhatsApp. Tout part de
+   sa palette (une palette, cinq teintes : c[0] la plus claire, c[4] l'encre), de sa photo
+   d'ambiance et de ses textes écrits pour ses clientes (slogan, bio) ; jamais de la stratégie
+   interne (positionnement, cible), qui n'est pas faite pour être lue par elles. Les photos sont
+   celles générées pour la marque ; une photo absente n'est remplacée par rien d'autre que les
+   aplats de la palette (voir CLAUDE.md). Styles dans styles.css, préfixe .bb-. */
+
+const WA_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.23 8.23 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.19 8.19 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.75-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.12-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.12.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29"/></svg>`;
+const SHARE_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>`;
+
+/** La vitrine d'un projet chargé, pour l'aperçu de la créatrice : mêmes champs que la page
+    publique (backend public.routes.ts), lus dans le projet. */
+export function storefrontOf(p: Project): PublicInvite {
+  return {
+    title: p.title, studio: p.studio, type: p.type, date: p.date, time: p.time, place: p.place,
+    palette: p.palette, invitation: null, photo: photoUrl(p, "brand") || photoUrl(p, "product"),
+    branding: !!p.access?.branding, theme: null, host: null, responded: 0, vibe: p.vibe,
+    strategy: p.modules.strategy ?? null, visual: p.modules.visual ?? null,
+    products: p.modules.products?.products ?? [], contactPhone: p.contactPhone ?? null,
+    tagline: p.modules.names?.taglines?.[0] ?? null, bio: p.modules.social?.bio ?? null,
+    photos: { brand: photoUrl(p, "brand"), product: photoUrl(p, "product"), packaging: photoUrl(p, "packaging"), social: photoUrl(p, "social") },
+  };
+}
+
+/** mode : "page" pour la page entière (publique, ou aperçu avec bandeau de retour),
+    "embed" pour l'aperçu posé dans le panneau Boutique. */
+export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" | "embed" = "page"): string {
   const P = PALETTES[pv.palette] || PALETTES["rose-or"];
-  const bgMain = P.c[2] || "#FAF5F2";
-  const darkInk = P.c[3] || "#2B1F22";
-  const primary = P.c[0] || "#9A655D";
+  const [c0, c1, c2, c3, c4] = P.c;
+  const vars = `--bb-bg:${c0};--bb-soft:${c1};--bb-accent:${c2};--bb-alt:${c3};--bb-ink:${c4}`;
+  const photos = pv.photos ?? { brand: pv.photo, product: null, packaging: null, social: null };
+  const hero = assetUrl(photos.brand ?? pv.photo);
+  const products = pv.products ?? [];
+  // La photo produit ouvre la collection ; sans produits, elle rejoint la galerie.
+  const feature = products.length ? assetUrl(photos.product) : null;
+  const gallery = [products.length ? null : photos.product, photos.packaging, photos.social]
+    .map((u) => assetUrl(u)).filter((u): u is string => !!u);
+  const values = pv.strategy?.valeurs ?? [];
+  const intro = pv.bio || pv.strategy?.promesse || "";
+  const order = (text: string) => waTo(pv.contactPhone, text);
+  const shareUrl = mode === "page" && !isOwner ? location.href : "";
 
-  const rawPhone = (pv.contactPhone || "").replace(/[^0-9]/g, "");
-  const waUrl = rawPhone
-    ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(`Bonjour ${pv.title} ! Je vous contacte depuis votre boutique Link-in-Bio.`)}`
-    : `https://wa.me/?text=${encodeURIComponent(`Découvre la boutique officielle de ${pv.title} : ${location.href}`)}`;
+  return `<div class="bb ${mode === "embed" ? "bb-embed" : ""}" style="${vars}">
+    ${isOwner && mode === "page" ? `<div class="bb-owner"><span>Aperçu de ta vitrine</span>
+      <button class="btn ghost sm" data-go="project">Revenir au projet</button></div>` : ""}
 
-  const products = pv.products || [];
-  const strat = pv.strategy;
-  const visual = pv.visual;
-
-  return `
-    <div class="brand-bio-page" style="
-      min-height:100vh;
-      background:linear-gradient(180deg, ${bgMain} 0%, #FFFFFF 100%);
-      padding:24px 16px 80px;
-      display:flex;
-      flex-direction:column;
-      align-items:center;
-      color:${darkInk};
-      font-family:'Instrument Sans',-apple-system,sans-serif;
-    ">
-      <div style="width:min(480px, 100%);text-align:center">
-        
-        ${isOwner ? `
-          <div style="background:rgba(0,0,0,0.06);border-radius:12px;padding:8px 14px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px">
-            <span>Aperçu de ton Mini-Site Link-in-Bio</span>
-            <button class="btn ghost sm" data-go="project" style="padding:4px 10px;font-size:12px">Revenir au projet</button>
-          </div>
-        ` : ""}
-
-        <!-- HEADER MARQUE -->
-        <div style="margin-bottom:20px;position:relative">
-          ${pv.photo ? `
-            <div style="width:96px;height:96px;border-radius:24px;margin:0 auto 14px;overflow:hidden;box-shadow:0 12px 28px -10px rgba(0,0,0,0.2);border:2px solid #fff">
-              <img src="${esc(assetUrl(pv.photo))}" alt="${esc(pv.title)}" style="width:100%;height:100%;object-fit:cover">
-            </div>
-          ` : `
-            <div style="width:96px;height:96px;border-radius:24px;margin:0 auto 14px;overflow:hidden;box-shadow:0 12px 28px -10px rgba(0,0,0,0.2);background:#fff;border:1px solid rgba(0,0,0,0.08);display:grid;place-items:center;padding:10px">
-              ${logoCard(pv.title, P.c, visual?.logo || "wordmark", 120)}
-            </div>
-          `}
-
-          <h1 style="font-family:'Fraunces',Georgia,serif;font-size:26px;margin:0;letter-spacing:-0.02em;color:${darkInk}">
-            ${esc(pv.title)}
-          </h1>
-
-          <div style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,0.05);font-size:11.5px;font-weight:600;color:${primary}">
-            <span>✓ Maison Créatrice Officielle</span>
-          </div>
-
-          ${strat?.positionnement ? `
-            <p style="margin:12px 0 0;font-size:14px;line-height:1.5;color:#475569;font-style:italic">
-              « ${esc(strat.positionnement)} »
-            </p>
-          ` : ""}
-        </div>
-
-        <!-- BOUTONS D'ACTION LINK-IN-BIO -->
-        <div style="display:grid;gap:10px;margin-bottom:28px">
-          <a href="${waUrl}" target="_blank" rel="noopener" class="btn" style="
-            display:flex;align-items:center;justify-content:center;gap:10px;
-            padding:14px 20px;border-radius:16px;background:#25D366;color:#fff;
-            text-decoration:none;font-weight:600;font-size:15px;box-shadow:0 8px 20px -8px rgba(37,211,102,0.5);
-            transition:transform .15s ease;
-          ">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/></svg>
-            <span>Commander sur WhatsApp</span>
-          </a>
-
-          ${pv.contactPhone ? `
-            <div style="font-size:12px;color:#64748B">
-              Ligne directe atelier : <b>${esc(pv.contactPhone)}</b> · Réponse rapide
-            </div>
-          ` : ""}
-        </div>
-
-        <!-- CATALOGUE PRODUITS -->
-        ${products.length > 0 ? `
-          <div style="margin-bottom:30px;text-align:left">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:0 4px">
-              <h2 style="font-size:18px;font-family:'Fraunces',serif;margin:0;color:${darkInk}">Collection de Lancement</h2>
-              <span style="font-size:12px;color:#64748B">${products.length} pièce${products.length > 1 ? "s" : ""}</span>
-            </div>
-
-            <div style="display:grid;gap:12px">
-              ${products.map(prod => {
-                const prodMsg = encodeURIComponent(`Bonjour ${pv.title} ! Je souhaite commander la pièce « ${prod.name} » (${fcfa(prod.price)}) vue sur votre vitrine Link-in-Bio.`);
-                const prodWa = rawPhone ? `https://wa.me/${rawPhone}?text=${prodMsg}` : `https://wa.me/?text=${prodMsg}`;
-                return `
-                  <div style="
-                    background:#FFFFFF;border-radius:18px;padding:16px 18px;
-                    border:1px solid rgba(0,0,0,0.07);box-shadow:0 6px 18px -8px rgba(0,0,0,0.06);
-                    display:flex;justify-content:space-between;align-items:center;gap:12px;
-                  ">
-                    <div style="min-width:0;flex:1">
-                      <b style="font-size:15px;display:block;color:#0F172A;font-weight:600">${esc(prod.name)}</b>
-                      ${prod.note ? `<small style="color:#64748B;font-size:12px;display:block;margin-top:2px">${esc(prod.note)}</small>` : ""}
-                      <div style="margin-top:6px;display:inline-block;padding:3px 10px;border-radius:8px;background:${bgMain};color:${primary};font-weight:700;font-size:13.5px">
-                        ${fcfa(prod.price)}
-                      </div>
-                    </div>
-                    <a href="${prodWa}" target="_blank" rel="noopener" class="btn sm" style="
-                      background:${primary};color:#fff;border-radius:12px;padding:8px 14px;
-                      text-decoration:none;font-size:12.5px;white-space:nowrap;flex-shrink:0
-                    ">
-                      Commander
-                    </a>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        ` : ""}
-
-        <!-- VALEURS & CHARTE DE LA MAISON -->
-        ${strat?.valeurs?.length ? `
-          <div style="background:#FFFFFF;border-radius:18px;padding:18px;border:1px solid rgba(0,0,0,0.07);margin-bottom:24px;text-align:left">
-            <h3 style="font-size:14px;text-transform:uppercase;letter-spacing:0.06em;color:#64748B;margin:0 0 10px;font-weight:600">
-              Engagements & Esprit
-            </h3>
-            <div style="display:flex;flex-wrap:wrap;gap:6px">
-              ${strat.valeurs.map((val: string) => `
-                <span style="font-size:12px;padding:4px 10px;border-radius:999px;background:${bgMain};color:${darkInk};border:1px solid rgba(0,0,0,0.05)">
-                  ${esc(val)}
-                </span>
-              `).join("")}
-            </div>
-          </div>
-        ` : ""}
-
-        <!-- FOOTER & BRANDING -->
-        <div style="margin-top:30px;font-size:12.5px;color:#94A3B8">
-          ${pv.branding ? `
-            <a href="${location.origin}${location.pathname}#/landing" style="text-decoration:none;color:inherit;display:inline-block">
-              Boutique propulsée par <b>L'Atelier de Création</b> · Lance ta marque
-            </a>
-          ` : `
-            <span>© ${new Date().getFullYear()} ${esc(pv.title)} · Tous droits réservés</span>
-          `}
-        </div>
-
+    <header class="bb-hero ${hero ? "has-photo" : ""}">
+      ${hero ? `<img class="bb-hero-img" src="${esc(hero)}" alt="L'univers de ${esc(pv.title)}">` : ""}
+      <div class="bb-hero-text">
+        <div class="bb-logo">${logoCard(pv.title, P.c, pv.visual?.logo || "wordmark", 84)}</div>
+        <h1>${esc(pv.title)}</h1>
+        ${pv.tagline ? `<p class="bb-tagline">${esc(pv.tagline)}</p>` : ""}
       </div>
-    </div>
-  `;
+    </header>
+
+    <main class="bb-body">
+      ${intro ? `<p class="bb-intro">${esc(intro)}</p>` : ""}
+
+      <div class="bb-actions">
+        <a class="bb-btn bb-btn-main" href="${esc(order(`Bonjour ${pv.title}, je viens de voir votre boutique et j'aimerais passer commande.`))}" target="_blank" rel="noopener">${WA_ICON}<span>Commander sur WhatsApp</span></a>
+        ${shareUrl ? `<button class="bb-btn bb-btn-ghost" data-act="share-storefront" data-title="${esc(pv.title)}" data-url="${esc(shareUrl)}" aria-label="Partager la boutique" title="Partager la boutique">${SHARE_ICON}</button>` : ""}
+      </div>
+
+      ${products.length ? `<section class="bb-section">
+        <div class="bb-section-head"><h2>La collection</h2><span>${products.length} pièce${products.length > 1 ? "s" : ""}</span></div>
+        ${feature ? `<img class="bb-feature" src="${esc(feature)}" alt="La collection ${esc(pv.title)}">` : ""}
+        <div class="bb-grid">
+          ${products.map((prod) => `<article class="bb-card">
+            <h3>${esc(prod.name)}</h3>
+            ${prod.note ? `<p>${esc(prod.note)}</p>` : ""}
+            <div class="bb-card-foot">
+              <b>${fcfa(prod.price)}</b>
+              <a href="${esc(order(`Bonjour ${pv.title}, je souhaite commander « ${prod.name} » (${fcfa(prod.price)}) vu sur votre boutique.`))}" target="_blank" rel="noopener" aria-label="Commander ${esc(prod.name)} sur WhatsApp">Commander</a>
+            </div>
+          </article>`).join("")}
+        </div>
+      </section>` : ""}
+
+      ${gallery.length ? `<section class="bb-section">
+        <div class="bb-section-head"><h2>L'univers</h2></div>
+        <div class="bb-gallery">${gallery.map((u) => `<img src="${esc(u)}" alt="L'univers de ${esc(pv.title)}" loading="lazy">`).join("")}</div>
+      </section>` : ""}
+
+      ${values.length ? `<section class="bb-section bb-values">
+        ${values.map((v) => `<span>${esc(v)}</span>`).join("")}
+      </section>` : ""}
+
+      ${pv.contactPhone ? `<p class="bb-contact">Une question ? Écris-nous au <b>${esc(pv.contactPhone)}</b>, sur WhatsApp.</p>` : ""}
+    </main>
+
+    <footer class="bb-foot">
+      ${pv.branding
+        ? `<a href="${location.origin}${location.pathname}#/landing">Boutique créée avec <b>Wura</b> · Crée la tienne</a>`
+        : `<span>© ${new Date().getFullYear()} ${esc(pv.title)}</span>`}
+    </footer>
+  </div>`;
 }

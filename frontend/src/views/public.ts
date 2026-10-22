@@ -3,36 +3,14 @@ import type { GuestStatus, Project, PublicInvite } from "../types";
 import { invitationCard } from "../lib/cards";
 import { photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
-import { BrandLinkInBio } from "./brandLinkBio";
+import { BrandLinkInBio, storefrontOf } from "./brandLinkBio";
 import { state, cur, esc, refreshProject } from "../state";
 import { Dashboard } from "./dashboard";
 
 /* ---------- PAGE PUBLIQUE (ce que reçoit une invitée ou aperçu créatrice) ---------- */
 export function Public(): string {
   const p = cur(); if (!p) return Dashboard();
-  if (p.studio === "brand") {
-    const pv: PublicInvite = {
-      title: p.title,
-      studio: p.studio,
-      type: p.type,
-      date: p.date,
-      time: p.time,
-      place: p.place,
-      palette: p.palette,
-      invitation: p.modules.invitation ?? null,
-      photo: photoUrl(p, "brand") || photoUrl(p, "product") || null,
-      branding: !!p.access?.branding,
-      theme: p.modules.theme ? { name: p.modules.theme.name, dress: p.modules.theme.dress } : null,
-      strategy: p.modules.strategy ?? null,
-      visual: p.modules.visual ?? null,
-      products: p.modules.products?.products ?? [],
-      contactPhone: p.contactPhone ?? null,
-      vibe: p.vibe,
-      host: null,
-      responded: p.guestList.length,
-    };
-    return BrandLinkInBio(pv, true);
-  }
+  if (p.studio === "brand") return BrandLinkInBio(storefrontOf(p), true);
   const iv = invitationView(p);
   return `<div class="public"><div class="pub-inner">
     <div class="pub-card" role="img" aria-label="Invitation : ${esc(p.title)}${p.date ? `, ${esc(p.date)}` : ""}${p.place ? `, ${esc(p.place)}` : ""}">${invitationCard({ invitation: iv }, 360, undefined, photoUrl(p, "invitation"))}</div>

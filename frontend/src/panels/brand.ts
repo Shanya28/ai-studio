@@ -2,7 +2,7 @@ import type { Project } from "../types";
 import { PALETTES, fcfa } from "../lib/palettes";
 import { logoCard } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
-import { BrandLinkInBio } from "../views/brandLinkBio";
+import { BrandLinkInBio, storefrontOf } from "../views/brandLinkBio";
 import { state, esc } from "../state";
 import { cardHead } from "../fx";
 
@@ -149,26 +149,7 @@ export function PanelBrand(p: Project): string {
 
       ${H("Aperçu de ta vitrine", "ce que voient tes visiteurs sur smartphone")}
       <div style="border-radius:24px;border:1px solid var(--trait);overflow:hidden;margin-top:14px;box-shadow:var(--card-shadow)">
-        ${BrandLinkInBio({
-          title: p.title,
-          studio: p.studio,
-          type: p.type,
-          date: p.date,
-          time: p.time,
-          place: p.place,
-          palette: p.palette,
-          invitation: null,
-          photo: photoUrl(p, "brand") || photoUrl(p, "product") || null,
-          branding: !!p.access?.branding,
-          theme: null,
-          strategy: p.modules.strategy ?? null,
-          visual: p.modules.visual ?? null,
-          products: p.modules.products?.products ?? [],
-          contactPhone: p.contactPhone ?? null,
-          vibe: p.vibe,
-          host: null,
-          responded: 0,
-        }, true)}
+        ${BrandLinkInBio(storefrontOf(p), true, "embed")}
       </div>
     `;
   }

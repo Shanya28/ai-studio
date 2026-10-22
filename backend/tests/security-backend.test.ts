@@ -120,3 +120,20 @@ test("messages pour l'utilisatrice : marqués, les erreurs techniques ne le sont
   assert.equal(invalid.status, 400);
   assert.equal(invalid.body.pourUtilisatrice, undefined);
 });
+
+test("vitrine d'une marque : un lien public, et les textes écrits pour ses clientes", async (t) => {
+  await start(); t.after(stop);
+  const u = as((await signup({ email: "vitrine@example.com", password: "motdepasse1" })).body.token);
+  const p = await u.send("POST", "/projects", { text: "Une marque de bijoux en perles pour femmes", overrides: { studio: "brand" } });
+  assert.match(p.body.link, /^i\/.+-[0-9a-f]{10}$/, "une marque a un lien, comme un Event");
+  // Une marque se paie (hors lancement) : verrouillée, sa vitrine n'est pas publique.
+  assert.equal((await call(`/public/i/${p.body.link.slice(2)}`)).status, 404);
+  const co = await u.send("POST", "/billing/checkout", { kind: "project", projectId: p.body.id, method: "mtn_momo" });
+  await u.send("POST", "/billing/_dev/resolve", { paymentId: co.body.paymentId });
+  const pub = await call(`/public/i/${p.body.link.slice(2)}`);
+  assert.equal(pub.status, 200);
+  const full = (await u.get(`/projects/${p.body.id}`)).body;
+  assert.equal(pub.body.tagline, full.modules.names.taglines[0]);
+  assert.equal(pub.body.bio, full.modules.social.bio);
+  assert.deepEqual(Object.keys(pub.body.photos).sort(), ["brand", "packaging", "product", "social"]);
+});

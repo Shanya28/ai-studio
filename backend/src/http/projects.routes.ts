@@ -2,7 +2,7 @@ import { Router, type NextFunction, type Response } from "express";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, rateLimit, requireAdmin, type AuthedRequest } from "./middleware.js";
-import { createProject, createProjectStreaming, regenerate, ask, applyOps, derive, restoreVersion } from "../ai/orchestrator.js";
+import { createProject, createProjectStreaming, regenerate, ask, applyOps, derive, restoreVersion, ensureLink } from "../ai/orchestrator.js";
 import { PatchOpSchema } from "../ai/schemas.js";
 import { checkPhoto } from "../domain/imageInput.js";
 import { parseTemps, parsePagneOverrides, parseCotisations, parseAssignees } from "../domain/ceremony.js";
@@ -102,6 +102,8 @@ projectRoutes.post("/stream", aiLimit, asyncRoute(async (req: AuthedRequest, res
 projectRoutes.get("/:id", asyncRoute(async (req: AuthedRequest, res) => {
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  // Marques créées avant que leur vitrine ait un lien : il est posé à la première ouverture.
+  if (ensureLink(p)) await store.saveProject(p);
   res.json(await serveProject(req.userId!, p));
 }));
 

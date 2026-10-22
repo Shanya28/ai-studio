@@ -872,6 +872,17 @@ document.addEventListener("click", async e => {
         return;
       }
     }
+    if (a === "share-storefront") {
+      // Vitrine publique : le partage du téléphone (WhatsApp, Instagram...) s'il existe, sinon
+      // le lien copié. Une annulation du partage n'est pas une erreur.
+      const url = n.dataset.url || location.href, title = n.dataset.title || "Boutique";
+      if ((navigator as any).share) {
+        try { await (navigator as any).share({ title, text: `Découvre ${title}`, url }); } catch {}
+        return;
+      }
+      try { await navigator.clipboard.writeText(url); toast("Lien de la boutique copié"); } catch { toast(url); }
+      return;
+    }
     if (a === "copy-link-in-bio") {
       const url = n.dataset.url || "";
       if (navigator.clipboard) await navigator.clipboard.writeText(url);

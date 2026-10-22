@@ -1892,3 +1892,50 @@ html.theme-dark .board-note {
 }
 
 
+
+/* ---------- Vitrine d'une marque (views/brandLinkBio.ts) ----------
+   Tout vient de la palette de la marque (variables --bb-*, posées sur .bb) : fond c[0], tons
+   doux c[1], accent c[2], encre c[4]. Pas de gris génériques : la page doit ressembler à la
+   marque, pas à un modèle. Mobile d'abord, colonne de 480 px au plus sur grand écran. */
+.bb{min-height:100vh;background:var(--bb-bg);color:var(--bb-ink);font-family:"Instrument Sans",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center}
+.bb>*{width:min(480px,100%)}
+.bb-embed{min-height:0}
+.bb-owner{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;font-size:12.5px;background:color-mix(in srgb,var(--bb-ink) 8%,transparent)}
+.bb-hero{position:relative;min-height:300px;display:flex;align-items:flex-end;overflow:hidden;background:linear-gradient(160deg,var(--bb-soft),var(--bb-bg));border-radius:0 0 28px 28px}
+.bb-hero.has-photo{min-height:420px}
+.bb-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bb-hero.has-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,color-mix(in srgb,var(--bb-ink) 78%,transparent))}
+.bb-hero-text{position:relative;z-index:1;width:100%;padding:28px 22px 26px;text-align:center}
+.bb-logo{width:84px;height:84px;margin:0 auto 14px;border-radius:22px;overflow:hidden;background:var(--bb-bg);box-shadow:0 10px 26px -12px rgba(0,0,0,.45);display:grid;place-items:center}
+.bb-logo svg{width:100%;height:100%;display:block}
+.bb-hero h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;font-weight:500}
+.bb-hero.has-photo h1,.bb-hero.has-photo .bb-tagline{color:var(--bb-bg)}
+.bb-tagline{margin:8px auto 0;max-width:30ch;font-family:"Fraunces",Georgia,serif;font-style:italic;font-size:16px;opacity:.92}
+.bb-body{padding:22px 18px 8px}
+.bb-intro{margin:0 0 20px;font-size:15px;line-height:1.6;text-align:center}
+.bb-actions{display:flex;gap:10px;margin-bottom:30px}
+.bb-btn{display:flex;align-items:center;justify-content:center;gap:9px;padding:14px 16px;white-space:nowrap;border-radius:16px;font-weight:600;font-size:15px;text-decoration:none;transition:transform .15s ease}
+.bb-btn:active{transform:scale(.98)}
+.bb-btn-main{flex:1;background:var(--bb-ink);color:var(--bb-bg);box-shadow:0 10px 24px -12px var(--bb-ink)}
+.bb-btn-ghost{flex:none;width:52px;padding:0;border:1.5px solid color-mix(in srgb,var(--bb-ink) 30%,transparent);color:var(--bb-ink)}
+.bb-section{margin-bottom:30px}
+.bb-section-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.bb-section-head h2{font-size:22px}
+.bb-section-head span{font-size:12.5px;opacity:.7}
+.bb-feature{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:20px;margin-bottom:12px;display:block}
+.bb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bb-card{display:flex;flex-direction:column;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--bb-soft) 45%,var(--bb-bg));border:1px solid color-mix(in srgb,var(--bb-accent) 30%,transparent)}
+.bb-card h3{font-size:16px;line-height:1.2;font-weight:500}
+.bb-card p{margin:6px 0 0;font-size:12.5px;line-height:1.45;opacity:.78}
+.bb-card-foot{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.bb-card-foot b{font-size:15px}
+.bb-card-foot a{text-align:center;padding:8px 10px;border-radius:12px;background:var(--bb-ink);color:var(--bb-bg);font-size:13px;font-weight:600;text-decoration:none}
+.bb-gallery{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+/* min-width:0 : sans lui, une image d'une rangée flexible ne descend pas sous sa taille réelle. */
+.bb-gallery img{flex:0 0 72%;width:72%;min-width:0;height:auto;aspect-ratio:1;object-fit:cover;border-radius:18px;scroll-snap-align:start}
+.bb-values{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.bb-values span{padding:6px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--bb-accent) 45%,transparent);font-size:13px}
+.bb-contact{text-align:center;font-size:13px;opacity:.8;margin:0 0 10px}
+.bb-foot{padding:18px 18px 40px;text-align:center;font-size:12.5px;opacity:.7}
+.bb-foot a{color:inherit;text-decoration:none}
+@media (max-width:340px){.bb-grid{grid-template-columns:1fr}}

@@ -458,6 +458,10 @@ export interface PublicInvite {
   theme: { name: string; dress: string } | null;
   host: string | null;
   responded: number;
+  /** Vitrine d'une marque : slogan et bio écrits pour ses clientes, et ses photos générées. */
+  tagline?: string | null;
+  bio?: string | null;
+  photos?: { brand: string | null; product: string | null; packaging: string | null; social: string | null } | null;
   /** Brand Link-in-Bio */
   strategy?: {
     positionnement?: string;

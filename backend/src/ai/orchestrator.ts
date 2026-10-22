@@ -485,9 +485,20 @@ async function runBeautyModules(p: Project, names?: string[], onEach?: (name: st
   return p;
 }
 
+/** Lien public : la page d'invitation d'un Event, la vitrine d'une marque. Posé une fois, il ne
+    change plus (un lien déjà envoyé doit rester bon). Vrai s'il vient d'être posé. 10 caractères
+    hexadécimaux de suffixe (10^12 combinaisons) : le titre se devine, le suffixe non. */
+export function ensureLink(p: Project): boolean {
+  if (p.link || (p.studio !== "event" && p.studio !== "brand")) return false;
+  p.link = `i/${slugify(p.title)}-${p.id.slice(0, 10)}`;
+  return true;
+}
+
 /** Tout ce qui est chiffré, daté ou compté est recalculé ici, jamais renvoyé par le modèle. */
 export function derive(p: Project) {
   const m = p.modules;
+  // Les marques n'avaient pas de lien : leur vitrine n'était visible que par leur propriétaire.
+  if (p.studio === "brand") ensureLink(p);
   if (p.studio === "event") {
     if (m.budgetSplit && p.budget != null) {
       const previous: BudgetLine[] = m.budget?.lines ?? [];
@@ -498,8 +509,7 @@ export function derive(p: Project) {
     if (m.shopping?.groups) m.shoppingList = buildShopping(m.shopping.groups, p.guests ?? 1);
     if (m.schedule?.steps) m.timeline = buildSchedule(p.time ?? "18:00", m.schedule.steps);
     if (p.ceremony) deriveCeremony(p);
-    // 10 caractères hexadécimaux (10^12 combinaisons) : le titre se devine, le suffixe non.
-    if (!p.link) p.link = `i/${slugify(p.title)}-${p.id.slice(0, 10)}`;
+    ensureLink(p);
     p.checkTotal =
       (m.checklist?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
       (m.shoppingList ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +

@@ -37,6 +37,13 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
     strategy: p.modules.strategy ?? null,
     visual: p.modules.visual ?? null,
     products: p.modules.products?.products ?? [],
+    /** Vitrine d'une marque : les textes écrits pour ses clientes (slogan, bio Instagram), jamais
+        la stratégie interne, et ses photos générées, chacune à son adresse (http/imageLinks.ts). */
+    tagline: p.modules.names?.taglines?.[0] ?? null,
+    bio: p.modules.social?.bio ?? null,
+    photos: p.studio === "brand"
+      ? { brand: imageLink(p, "brand"), product: imageLink(p, "product"), packaging: imageLink(p, "packaging"), social: imageLink(p, "social") }
+      : null,
     contactPhone: p.contactPhone ?? null,
     vibe: p.vibe,
     host: null,

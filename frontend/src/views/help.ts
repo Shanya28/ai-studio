@@ -116,12 +116,12 @@ export const FAQ_ITEMS: FaqItem[] = [
     answerHtml: `
       <p>Le mini-site <strong>Link-in-Bio</strong> est une page vitrine ultra-légère conçue pour remplacer Linktree avec une élégance sur-mesure. Elle regroupe :</p>
       <ul>
-        <li>Le nom de ta marque, ta signature et ta ville.</li>
+        <li>Le nom de ta marque, ton slogan et ta bio.</li>
         <li>Tes offres, services ou produits phares avec tarifs détaillés.</li>
         <li>Un bouton de commande directe vers ton WhatsApp avec un message pré-rédigé.</li>
-        <li>Ton numéro Mobile Money (MTN, Moov, Wave) pour les acomptes rapides.</li>
+        <li>Les photos de ta marque, générées dans tes couleurs : ambiance, collection, packaging.</li>
       </ul>
-      <p>Pour l'activer, ouvre un projet dans <strong>Brand Studio</strong>, puis sélectionne l'onglet <em>Boutique & Bio</em>.</p>
+      <p>Pour l'activer, ouvre un projet dans <strong>Brand Studio</strong>, puis sélectionne l'onglet <em>Vitrine & Bio</em>.</p>
     `,
     keywords: "linkinbio link in bio linktree vitrine boutique instagram tiktok whatsapp vente",
   },
