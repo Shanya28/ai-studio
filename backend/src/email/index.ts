@@ -8,10 +8,12 @@ import { env, emailMode } from "../env.js";
 
 const RESEND_URL = "https://api.resend.com/emails";
 
-async function sendEmail(to: string, subject: string, html: string, mockLabel: string): Promise<void> {
+/** Vrai si l'email est parti (ou, en maquette, journalisé) : les rappels s'en servent pour ne
+    marquer reçues que les invitées réellement servies. */
+async function sendEmail(to: string, subject: string, html: string, mockLabel: string): Promise<boolean> {
   if (emailMode === "mock") {
     console.log(`[email maquette] ${mockLabel} pour ${to} : ${subject}`);
-    return;
+    return true;
   }
   try {
     const res = await fetch(RESEND_URL, {
@@ -19,11 +21,16 @@ async function sendEmail(to: string, subject: string, html: string, mockLabel: s
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.resendApiKey}` },
       body: JSON.stringify({ from: env.resendFrom, to: [to], subject, html }),
     });
-    if (!res.ok) console.error(`Envoi d'email refusé par Resend (${res.status}) : ${await res.text().catch(() => "")}`);
+    if (!res.ok) {
+      console.error(`Envoi d'email refusé par Resend (${res.status}) : ${await res.text().catch(() => "")}`);
+      return false;
+    }
+    return true;
   } catch (err) {
     // Ne remonte jamais à l'appelant : un envoi qui échoue ne doit jamais faire échouer la
     // requête qui l'a déclenché (demande de reset, minuteur de rappels).
     console.error("Envoi d'email échoué :", err);
+    return false;
   }
 }
 
@@ -61,8 +68,8 @@ export async function sendVerificationEmail(to: string, name: string, code: stri
   await sendEmail(to, `${code} est ton code de confirmation · Wura`, html, "Confirmation d'inscription");
 }
 
-export async function sendGuestReminderEmail(to: string, eventTitle: string, message: string): Promise<void> {
-  await sendEmail(to, `Rappel : ${eventTitle}`,
+export async function sendGuestReminderEmail(to: string, eventTitle: string, message: string): Promise<boolean> {
+  return sendEmail(to, `Rappel : ${eventTitle}`,
     `<p style="white-space:pre-wrap">${message.replace(/</g, "&lt;")}</p>
      <p style="color:#8A7A7C;font-size:12px;margin-top:24px">Envoyé automatiquement à la date prévue par l'organisatrice de l'événement via Wura.</p>`,
     "Rappel d'événement");

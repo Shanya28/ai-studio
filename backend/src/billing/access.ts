@@ -26,9 +26,26 @@ async function rankOf(userId: string, project: Pick<Project, "id" | "studio" | "
   return siblings.length;
 }
 
+/** Rang d'un Event ordinaire : 0 seulement pour celui qui a pris la gratuité du compte. Compter
+    les projets encore présents (rankOf seul) laissait supprimer l'Event gratuit pour rendre le
+    suivant gratuit, indéfiniment. Le premier Event à rang 0 la prend, pour toujours ; un compte
+    d'avant cette règle la donne à son plus ancien Event encore présent. */
+async function eventRank(userId: string, project: Project): Promise<number> {
+  const user = await store.findUserById(userId);
+  let claimed = user?.freeEventProjectId ?? null;
+  if (!claimed) {
+    const rank = await rankOf(userId, project);
+    if (rank > 0) return rank;
+    claimed = await store.claimFreeEvent(userId, project.id);
+  }
+  return claimed === project.id ? 0 : 1;
+}
+
 export async function accessFor(userId: string, project: Project): Promise<ProjectAccess> {
   const premium = await isPremium(userId);
-  const rank = premium ? 0 : await rankOf(userId, project);
+  const rank = premium ? 0
+    : project.studio === "event" && !project.ceremony ? await eventRank(userId, project)
+    : await rankOf(userId, project);
   return projectAccess({
     studio: project.studio,
     rank,

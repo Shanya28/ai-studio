@@ -1,0 +1,99 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { signupWith } from "./signup.js";
+import { createApp } from "../src/index.js";
+import { getUsage, recordUsage, budgetExhausted } from "../src/ai/client.js";
+import { checkAndSendDueReminders, MAX_REMINDER_RECIPIENTS } from "../src/email/reminders.js";
+import type { Server } from "node:http";
+
+let server: Server;
+const base = () => `http://127.0.0.1:${(server.address() as any).port}`;
+const start = () => new Promise<void>((r) => { server = createApp().listen(0, r); });
+const stop = () => new Promise<void>((r) => { server.close(() => r()); });
+const call = async (path: string, init: RequestInit = {}) => {
+  const res = await fetch(base() + path, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
+  return { status: res.status, body: await res.json().catch(() => null) as any };
+};
+const signup = signupWith(call);
+const as = (token: string) => ({
+  get: (path: string) => call(path, { headers: { Authorization: `Bearer ${token}` } }),
+  send: (method: string, path: string, body: unknown) =>
+    call(path, { method, headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }),
+});
+const EVENT = { text: "anniversaire 20 personnes budget 100 000 FCFA", overrides: { studio: "event" } };
+
+test("/ops : les opérations qui appellent Gemini passent par la limite IA, une seule régénération par lot", async (t) => {
+  await start(); t.after(stop);
+  const u = as((await signup({ email: "ops@example.com", password: "motdepasse1" })).body.token);
+  const p = await u.send("POST", "/projects", { text: "ma peau est mixte, une routine simple" });
+
+  const before = getUsage().filter((r) => r.module === "routine").length;
+  const many = await u.send("POST", `/projects/${p.body.id}/ops`, { ops: Array(6).fill({ op: "regenerate", module: "routine" }) });
+  assert.equal(many.status, 200);
+  assert.equal(getUsage().filter((r) => r.module === "routine").length - before, 1, "six regenerate, un seul appel");
+
+  // 12 par heure : la première requête ci-dessus en a déjà pris une.
+  const statuses: number[] = [];
+  for (let i = 0; i < 12; i++) statuses.push((await u.send("POST", `/projects/${p.body.id}/ops`, { ops: [{ op: "setPalette", value: "sauge" }] })).status);
+  assert.equal(statuses.filter((s) => s === 200).length, 11);
+  assert.equal(statuses.at(-1), 429);
+
+  // Une opération sans appel au modèle reste sous la limite large.
+  assert.equal((await u.send("POST", `/projects/${p.body.id}/ops`, { ops: [{ op: "trimRoutine", value: 3 }] })).status, 200);
+});
+
+test("Event gratuit : supprimer le premier ne rend pas le suivant gratuit", async (t) => {
+  await start(); t.after(stop);
+  const u = as((await signup({ email: "rang@example.com", password: "motdepasse1" })).body.token);
+  const a = await u.send("POST", "/projects", EVENT);
+  const b = await u.send("POST", "/projects", EVENT);
+  assert.equal(a.body.access.unlocked, true);
+  assert.equal(b.body.access.unlocked, false);
+  await u.send("DELETE", `/projects/${a.body.id}`, {});
+  assert.equal((await u.get(`/projects/${b.body.id}`)).body.access.unlocked, false);
+  assert.equal((await u.send("POST", "/projects", EVENT)).body.access.unlocked, false);
+});
+
+test("rappels : plafonnés par rappel, une adresse servie n'est jamais renvoyée", async (t) => {
+  await start(); t.after(stop);
+  const u = as((await signup({ email: "rappel-plafond@example.com", password: "motdepasse1" })).body.token);
+  const p = await u.send("POST", "/projects", EVENT);
+  const guestList = Array.from({ length: 200 }, (_, i) => ({ name: `Invitée ${i}`, status: "Vient", via: "manuel", email: `invitee${i}@example.com` }));
+  await u.send("PATCH", `/projects/${p.body.id}`, { guestList, reminderScheduledAt: new Date(Date.now() - 1000).toISOString() });
+
+  await checkAndSendDueReminders();
+  const after = await u.get(`/projects/${p.body.id}`);
+  assert.equal(after.body.reminderDelivered.length, MAX_REMINDER_RECIPIENTS);
+  assert.ok(after.body.reminderSentAt);
+});
+
+test("PATCH : l'invitation n'accepte que ses deux textes, les cases cochées sont plafonnées", async (t) => {
+  await start(); t.after(stop);
+  const u = as((await signup({ email: "gonfle@example.com", password: "motdepasse1" })).body.token);
+  const p = await u.send("POST", "/projects", EVENT);
+
+  const inv = await u.send("PATCH", `/projects/${p.body.id}`, { invitation: { line1: "Samedi", n_importe_quoi: "x".repeat(100) } });
+  assert.equal(inv.body.modules.invitation.line1, "Samedi");
+  assert.equal(inv.body.modules.invitation.n_importe_quoi, undefined);
+
+  const checked = Object.fromEntries(Array.from({ length: 2001 }, (_, i) => [`case-${i}`, true]));
+  assert.equal((await u.send("PATCH", `/projects/${p.body.id}`, { checked })).status, 400);
+  assert.equal(Object.keys((await u.get(`/projects/${p.body.id}`)).body.checked).length, 0, "rien n'a été écrit");
+});
+
+test("historique sans photos, lien public long et non devinable", async (t) => {
+  await start(); t.after(stop);
+  const u = as((await signup({ email: "histo@example.com", password: "motdepasse1" })).body.token);
+  const p = await u.send("POST", "/projects", EVENT);
+  assert.match(p.body.link, /-[0-9a-f]{10}$/);
+
+  const after = await u.send("POST", `/projects/${p.body.id}/ops`, { ops: [{ op: "setGuests", value: 30 }] });
+  assert.equal(after.body.history[0].snapshot.modules.images, undefined);
+});
+
+test("coupe-circuit : au-delà du budget du jour, plus d'appel au modèle", () => {
+  assert.equal(budgetExhausted(10), false);
+  recordUsage({ module: "test", ms: 0, inputTokens: 0, outputTokens: 0, costUsd: 12, repaired: false });
+  assert.equal(budgetExhausted(10), true);
+  assert.equal(budgetExhausted(0), false, "0 = sans plafond");
+});

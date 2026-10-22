@@ -18,6 +18,10 @@ export const env = {
       pas payer des photos qu'il ne juge pas. */
   imageGeneration: process.env.IMAGE_GENERATION ?? "on",
   databaseUrl: process.env.DATABASE_URL ?? "",
+  /** Coupe-circuit : au-delà de cette dépense Gemini dans la journée (UTC, textes et photos, tous
+      comptes confondus), plus aucun appel ne part jusqu'au lendemain. Garde-fou contre une
+      facture qui s'emballe, pas une politique de quotas (celle-ci reste à décider). 0 = sans plafond. */
+  aiDailyBudgetUsd: Number(process.env.AI_DAILY_BUDGET_USD ?? 10),
   publicBaseUrl: process.env.PUBLIC_BASE_URL ?? "http://localhost:3000",
   /** Origine du frontend (routage par hash, voir frontend/src/state.ts), pour construire le
       lien de réinitialisation de mot de passe envoyé par email. Distincte de publicBaseUrl,

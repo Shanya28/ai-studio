@@ -7,6 +7,8 @@ import { billingRoutes, billingWebhookHandler } from "./http/billing.routes.js";
 import { adminRoutes } from "./http/admin.routes.js";
 import { errorHandler } from "./http/middleware.js";
 import { checkAndSendDueReminders } from "./email/reminders.js";
+import { store } from "./store/index.js";
+import { seedDailySpend } from "./ai/client.js";
 
 export function createApp() {
   const app = express();
@@ -46,6 +48,10 @@ if (isMain) {
     console.log(`Wura API sur http://localhost:${env.port}`);
     console.log(`Modèle : ${aiMode === "gemini" ? env.model : "maquette (pas de clé GEMINI_API_KEY)"} | Stockage : ${storeMode} | Images : ${imageMode === "gemini" ? env.imageModel : "aucune (pas de clé GEMINI_API_KEY, ou IMAGE_GENERATION=off)"} | Paiements : ${paymentMode}`);
   });
+  // Le coupe-circuit IA reprend la dépense déjà faite aujourd'hui (ai_calls en Postgres).
+  store.aiSpendSince(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z")
+    .then((usd) => seedDailySpend(usd))
+    .catch((err) => console.error("Lecture de la dépense IA du jour échouée :", err));
   // Jamais dans createApp() : un minuteur créé à chaque appel (les tests appellent createApp()
   // des dizaines de fois) fuirait d'une exécution à l'autre sans jamais être arrêté.
   setInterval(() => { checkAndSendDueReminders().catch((err) => console.error("Envoi des rappels échoué :", err)); }, 60_000);

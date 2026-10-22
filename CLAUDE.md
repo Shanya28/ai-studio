@@ -13,7 +13,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 | Partie | État |
 | --- | --- |
 | `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public, carnet éditorial avec recherche instantanée. 15 tests unitaires. |
-| `backend/` | API réelle en TypeScript. Compile, 130 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
+| `backend/` | API réelle en TypeScript. Compile, 136 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
 | Liaison des deux | Faite, diffusion en flux comprise : l'écran de génération suit les modules au fur et à mesure qu'ils arrivent, plus une attente chronométrée. |
 
 ## Commandes
@@ -21,7 +21,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 ```bash
 cd backend && npm install
 npm run dev        # http://localhost:3000
-npm test           # 130 tests, aucune clé API requise (le script vide lui-même GEMINI_API_KEY :
+npm test           # 136 tests, aucune clé API requise (le script vide lui-même GEMINI_API_KEY :
                    #   sinon chaque exécution paierait des dizaines de projets et de photos réels)
 npm run eval        # jeu d'évaluations de pertinence, voir plus bas (texte seulement, IMAGE_GENERATION=off)
 npm run typecheck
@@ -135,7 +135,12 @@ Chantiers identifiés, non commencés :
   - Le code à 6 chiffres exige son email et meurt après 5 essais faux (`MAX_VERIFICATION_ATTEMPTS`). `mockCode` n'est renvoyé qu'en mode maquette hors production.
   - En production (`configProblems`, env.ts), le serveur refuse de démarrer sans `JWT_SECRET` de 32 caractères ou avec KKiaPay sans ses trois clés. Sans `RESEND_API_KEY` ou sans moyen de paiement, il démarre avec un avertissement dans le journal : rien ne s'ouvre (le code n'est jamais affiché en production, le bac à sable ne règle rien en production), la fonction reste juste inactive. `TRUST_PROXY` (1 par défaut en production) donne la vraie IP aux limites de débit.
   - Limites par IP sur `/login`, `/register`, `/verify-email`. `/projects/_usage/recent` est réservé à l'admin.
-  - RSVP public : une réponse qui porte un email ne change qu'avec ce même email, un email posé n'est jamais remplacé, 1 000 réponses au plus, rien sur un projet verrouillé.
+  - RSVP public : une réponse qui porte un email ne change qu'avec ce même email, un email posé n'est jamais remplacé, 1 000 réponses au plus, rien sur un projet verrouillé. Lecture de la page limitée par IP, suffixe du lien sur 10 caractères hexadécimaux.
+  - Toute route qui fait appeler Gemini passe par `aiLimit`, `/ops` compris dès qu'une opération est `regenerate`, `setPalette` ou `setTitle` (`aiOpsLimit`). `applyOps` ne régénère qu'une fois par lot.
+  - **Coupe-circuit IA** (`budgetExhausted`, ai/client.ts) : au-delà de `AI_DAILY_BUDGET_USD` (10 $ par défaut, 0 = sans plafond) dépensés dans la journée UTC, textes refusés et photos « non générées » jusqu'au lendemain. Rechargé depuis `ai_calls` au démarrage. Un garde-fou, pas la politique de quotas (toujours à décider).
+  - L'Event gratuit est retenu sur le compte (`users.free_event_project_id`, `eventRank` dans billing/access.ts) : le supprimer ne rend pas le suivant gratuit.
+  - Rappels : 150 destinataires par rappel, 300 par compte et par jour, un envoi toutes les 600 ms, adresses servies retenues (`reminderDelivered`), 3 passages au plus, un seul passage à la fois.
+  - Taille d'un projet bornée : `invitation` n'accepte que `line1`/`line5`, 2 000 cases cochées au plus, l'historique ne copie pas les photos.
 
 - **Mot de passe oublié.** `POST /auth/forgot-password` / `POST /auth/reset-password` (backend/src/http/auth.routes.ts), jeton à usage unique haché en base (`backend/src/domain/passwordReset.ts`, table `password_resets`), jamais stocké en clair. L'email part via `backend/src/email/index.ts` (API Resend, `RESEND_API_KEY`) ; sans clé, le lien est journalisé côté serveur au lieu d'être envoyé (mode maquette, même esprit que l'IA et les images).
 - **Suppression de compte.** `DELETE /auth/me` (mot de passe requis en plus du jeton de session), `store.deleteUser()` : cascade Postgres (`on delete cascade`/`set null`, voir schema.sql) reproduite à la main dans `memory.ts`. Bouton dans Profil, sous « Zone dangereuse ».

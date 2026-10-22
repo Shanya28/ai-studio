@@ -23,6 +23,12 @@ export function memoryStore(): Store {
     },
     async findUserById(uid) { return users.get(uid) ?? null; },
     async updatePrefs(uid, prefs) { const u = users.get(uid); if (u) u.prefs = prefs; },
+    async claimFreeEvent(uid, projectId) {
+      const u = users.get(uid);
+      if (!u) return null;
+      u.freeEventProjectId ??= projectId;
+      return u.freeEventProjectId;
+    },
     async updatePassword(uid, passwordHash) { const u = users.get(uid); if (u) { u.passwordHash = passwordHash; u.passwordChangedAt = new Date().toISOString(); } },
     async deleteUser(uid) {
       users.delete(uid);
@@ -96,6 +102,7 @@ export function memoryStore(): Store {
     // Rien à persister ici : en mode mémoire, ai/client.ts garde déjà les derniers appels
     // pour GET /projects/_usage/recent, et il n'y a de toute façon rien entre les redémarrages.
     async recordAiCall() {},
+    async aiSpendSince() { return 0; },
 
     async getSubscription(userId) {
       return subscriptions.get(userId) ?? {

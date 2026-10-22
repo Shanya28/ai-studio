@@ -13,8 +13,24 @@ let usageSink: ((row: UsageRow) => void) | null = null;
 export const onUsage = (fn: (row: UsageRow) => void) => { usageSink = fn; };
 function record(row: UsageRow) {
   usageLog.push(row);
+  addSpend(row.costUsd);
   usageSink?.(row);
 }
+
+/* ---------- Coupe-circuit de dépense journalière (env.aiDailyBudgetUsd) ---------- */
+let spend = { day: "", usd: 0 };
+const today = () => new Date().toISOString().slice(0, 10);
+function addSpend(usd: number) {
+  if (spend.day !== today()) spend = { day: today(), usd: 0 };
+  spend.usd += usd;
+}
+/** Au démarrage : ce qui a déjà été dépensé aujourd'hui (ai_calls), pour qu'un redémarrage du
+    serveur ne remette pas le compteur à zéro. */
+// Ajouté et non posé : les appels faits pendant la lecture de la base ne sont pas effacés.
+export const seedDailySpend = (usd: number) => addSpend(usd);
+export const dailySpendUsd = () => (spend.day === today() ? spend.usd : 0);
+export const budgetExhausted = (budget = env.aiDailyBudgetUsd) => budget > 0 && dailySpendUsd() >= budget;
+export const BUDGET_MESSAGE = "La génération est en pause pour aujourd'hui, réessaie demain.";
 
 /** Tarifs par million de jetons (ai.google.dev/gemini-api/docs/pricing, relevés le
     28 septembre 2026), ajustables sans toucher au code appelant. Gemini 3.8 Flash a un tarif
@@ -161,6 +177,10 @@ export async function generate<T extends z.ZodTypeAny>(args: GenArgs<T>): Promis
     record({ module: args.module, ms: Date.now() - started, inputTokens: 0, outputTokens: 0, costUsd: 0, repaired: false, userId: args.userId });
     return data;
   }
+  if (budgetExhausted()) {
+    console.error(`Coupe-circuit IA : ${dailySpendUsd().toFixed(2)} $ dépensés aujourd'hui, plafond ${env.aiDailyBudgetUsd} $. Appel ${args.module} refusé.`);
+    throw new AiError(args.module, "budget journalier atteint", BUDGET_MESSAGE);
+  }
   const schema = forGemini(toJsonSchema(args.schema));
   const contents: any[] = [{ role: "user", parts: [{ text: args.user }] }];
   let repaired = false;
@@ -210,7 +230,7 @@ export async function generate<T extends z.ZodTypeAny>(args: GenArgs<T>): Promis
 }
 
 export class AiError extends Error {
-  constructor(public module: string, public detail: string) {
-    super(`Le module ${module} n'a pas pu être généré`);
+  constructor(public module: string, public detail: string, message?: string) {
+    super(message ?? `Le module ${module} n'a pas pu être généré`);
   }
 }

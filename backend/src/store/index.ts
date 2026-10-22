@@ -6,7 +6,10 @@ import { pgStore, migrate } from "./pg.js";
 export type User = { id: string; email: string; passwordHash: string; name: string; prefs: Record<string, unknown>; createdAt: string; emailVerified?: boolean;
   /** Posé à chaque changement de mot de passe : toute session ouverte avant cette date est
       refusée par auth() (middleware.ts), pour qu'un jeton volé ne survive pas à un changement. */
-  passwordChangedAt?: string | null };
+  passwordChangedAt?: string | null;
+  /** Le projet Event qui a pris la gratuité du compte (billing/access.ts). Posé une fois, jamais
+      libéré : supprimer ce projet ne rend pas le suivant gratuit. */
+  freeEventProjectId?: string | null };
 
 export type AiCallRow = {
   userId?: string;
@@ -59,6 +62,10 @@ export interface Store {
   findUserById(id: string): Promise<User | null>;
   updatePrefs(id: string, prefs: Record<string, unknown>): Promise<void>;
   updatePassword(id: string, passwordHash: string): Promise<void>;
+  /** Pose freeEventProjectId s'il est encore vide, en une opération (deux créations simultanées
+      ne prennent pas chacune la gratuité). Renvoie la valeur finale : ce projet, ou celui qui
+      l'avait déjà. */
+  claimFreeEvent(userId: string, projectId: string): Promise<string | null>;
   /** Cascade sur projects/subscriptions/payments : voir schema.sql (on delete
       cascade) pour Postgres. memory.ts la reproduit à la main, rien n'y étant contraint par FK. */
   deleteUser(id: string): Promise<void>;
@@ -90,6 +97,8 @@ export interface Store {
   /** Journal des appels modèle (table ai_calls). Sert au suivi de coût, pas au chemin critique :
       un échec d'écriture ne doit jamais faire échouer la génération elle-même. */
   recordAiCall(row: AiCallRow): Promise<void>;
+  /** Somme des coûts journalisés depuis cette date (0 en mémoire, qui ne journalise rien). */
+  aiSpendSince(iso: string): Promise<number>;
 
   /** Facturation : contrairement à recordAiCall, ces méthodes SONT le chemin critique
       (elles décident de l'accès aux fonctionnalités payantes) et doivent lever en cas d'échec,

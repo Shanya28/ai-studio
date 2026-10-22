@@ -53,6 +53,10 @@ export type Project = {
       minuteur dans index.ts. reminderSentAt reste null tant que rien n'est parti. */
   reminderScheduledAt: string | null;
   reminderSentAt: string | null;
+  /** Adresses déjà servies pour le rappel en cours, et passages du minuteur (email/reminders.ts).
+      Remis à zéro quand le rappel est reprogrammé. */
+  reminderDelivered?: string[];
+  reminderAttempts?: number;
   /** Notes libres du Creative Board : jamais générées par le modèle, seulement écrites
       et déplacées par l'utilisatrice. Position en pourcentage du board, pas en pixels,
       pour rester correcte quelle que soit la taille d'écran. */
@@ -196,7 +200,9 @@ const beautyCtx = (p: Project) => {
 function snapshot(p: Project, label: string) {
   const entry = {
     id: Math.random().toString(36).slice(2, 10), label,
-    snapshot: { title: p.title, budget: p.budget, palette: p.palette, modules: JSON.parse(JSON.stringify(p.modules)) },
+    // Sans les photos : chacune pèse des dizaines de ko en URI data, et cinq copies par projet
+    // alourdissaient chaque chargement et la base. Restaurer garde les photos du moment.
+    snapshot: { title: p.title, budget: p.budget, palette: p.palette, modules: JSON.parse(JSON.stringify({ ...p.modules, images: undefined })) },
     createdAt: new Date().toISOString(),
   };
   p.history = [entry, ...p.history].slice(0, 5);
@@ -492,7 +498,8 @@ export function derive(p: Project) {
     if (m.shopping?.groups) m.shoppingList = buildShopping(m.shopping.groups, p.guests ?? 1);
     if (m.schedule?.steps) m.timeline = buildSchedule(p.time ?? "18:00", m.schedule.steps);
     if (p.ceremony) deriveCeremony(p);
-    if (!p.link) p.link = `i/${slugify(p.title)}-${p.id.slice(0, 5)}`;
+    // 10 caractères hexadécimaux (10^12 combinaisons) : le titre se devine, le suffixe non.
+    if (!p.link) p.link = `i/${slugify(p.title)}-${p.id.slice(0, 10)}`;
     p.checkTotal =
       (m.checklist?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
       (m.shoppingList ?? []).reduce((n: number, g: any) => n + g.items.length, 0) +
@@ -719,7 +726,10 @@ export function restoreVersion(p: Project, versionId: string): Project {
   p.title = v.snapshot.title;
   p.budget = v.snapshot.budget;
   p.palette = v.snapshot.palette;
+  const images = p.modules.images;
   p.modules = JSON.parse(JSON.stringify(v.snapshot.modules));
+  // Anciennes versions : elles portaient encore leurs photos, on garde celles du moment.
+  if (images) p.modules.images = images;
   derive(p);
   p.updatedAt = new Date().toISOString();
   return p;
@@ -767,6 +777,9 @@ function scaleTemps(p: Project, cat: string, factor: number) {
 
 export async function applyOps(p: Project, ops: S.PatchOp[]) {
   if (ops.length) snapshot(p, labelForOps(ops));
+  // Une seule régénération par lot (bouton ou réponse de l'assistant) : sans ça, six opérations
+  // « regenerate » d'une même demande coûtaient six appels pour un seul passage de limite.
+  let regenerated = false;
   for (const op of ops) {
     switch (op.op) {
       case "setBudget": p.budget = op.value; break;
@@ -798,7 +811,10 @@ export async function applyOps(p: Project, ops: S.PatchOp[]) {
           p.modules.routine.soir = p.modules.routine.soir.slice(0, op.value);
         }
         break;
-      case "regenerate": await (p.studio === "beauty" ? runBeautyModules(p, [op.module]) : runModules(p, [op.module])); break;
+      case "regenerate":
+        if (regenerated) break;
+        regenerated = true;
+        await (p.studio === "beauty" ? runBeautyModules(p, [op.module]) : runModules(p, [op.module])); break;
     }
   }
   derive(p);

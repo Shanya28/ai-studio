@@ -12,6 +12,9 @@ create table if not exists users (
 alter table users add column if not exists email_verified boolean not null default false;
 -- Toute session ouverte avant cette date est refusée (voir auth(), http/middleware.ts).
 alter table users add column if not exists password_changed_at timestamptz;
+-- Le projet Event qui a pris la gratuité, jamais libéré (voir billing/access.ts). Pas de clé
+-- étrangère : le projet peut être supprimé, la gratuité reste consommée.
+alter table users add column if not exists free_event_project_id text;
 
 create table if not exists email_verifications (
   id            uuid primary key default gen_random_uuid(),

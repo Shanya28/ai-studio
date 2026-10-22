@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type NextFunction, type Response } from "express";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, rateLimit, requireAdmin, type AuthedRequest } from "./middleware.js";
@@ -22,7 +22,16 @@ onUsage((row) => {
 
 /** Les routes qui appellent le modèle sont limitées plus sévèrement que les autres. */
 const aiLimit = rateLimit(12, 60 * 60 * 1000);
+/** Bien au-delà de toutes les cases d'un vrai projet (checklist, courses, routine, rôles). */
+const MAX_CHECKED = 2000;
 const writeLimit = rateLimit(120, 60 * 1000);
+
+/** Opérations qui relancent Gemini (texte ou photos, voir applyOps) : régénérer un module,
+    changer de palette (toutes les photos sont refaites), retitrer une marque (logo, packaging).
+    Sans ça, /ops servait de porte dérobée à 120 générations par minute, hors aiLimit. */
+const COSTLY_OPS = new Set(["regenerate", "setPalette", "setTitle"]);
+const aiOpsLimit = (req: AuthedRequest, res: Response, next: NextFunction) =>
+  Array.isArray(req.body?.ops) && req.body.ops.some((o: any) => COSTLY_OPS.has(o?.op)) ? aiLimit(req, res, next) : next();
 
 projectRoutes.get("/", asyncRoute(async (req: AuthedRequest, res) => {
   const list = await store.listProjects(req.userId!);
@@ -92,7 +101,7 @@ projectRoutes.delete("/:id", asyncRoute(async (req: AuthedRequest, res) => {
 /** Édition manuelle : cases cochées, dépenses réelles, textes modifiés à la main. */
 projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
   const body = z.object({
-    checked: z.record(z.boolean()).optional(),
+    checked: z.record(z.string().max(80), z.boolean()).optional(),
     spent: z.record(z.number().min(0)).optional(),
     title: z.string().min(2).max(60).optional(),
     /** Non exposées à la création par le modèle (raw text uniquement, voir orchestrator.ts
@@ -101,7 +110,9 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     date: z.string().max(40).optional(),
     time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide (HH:MM)").optional(),
     place: z.string().max(120).optional(),
-    invitation: z.record(z.string().max(120)).optional(),
+    /** Seuls les deux textes éditables de la carte (frontend : data-inv). Une table libre
+        fusionnée à chaque appel laissait grossir le projet sans fin. */
+    invitation: z.object({ line1: z.string().max(60).optional(), line5: z.string().max(120).optional() }).optional(),
     guestList: z.array(z.object({
       name: z.string().min(1).max(40),
       status: z.enum(["Vient", "Peut-être", "Ne vient pas"]),
@@ -167,14 +178,24 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
   const access = await requireUnlocked(req.userId!, p);
-  if (body.checked) Object.assign(p.checked, body.checked);
+  if (body.checked) {
+    // Une case décochée n'a rien à garder ; au-delà du plafond, le projet ne grossit plus.
+    // Calculé à part avant d'écrire : en mémoire, p est l'objet stocké lui-même.
+    const merged: Record<string, boolean> = { ...p.checked, ...body.checked };
+    for (const [k, v] of Object.entries(merged)) if (!v) delete merged[k];
+    if (Object.keys(merged).length > MAX_CHECKED) return res.status(400).json({ error: "Trop de cases cochées sur ce projet" });
+    p.checked = merged;
+  }
   if (body.title) p.title = body.title;
   if (body.date !== undefined) p.date = body.date || null;
   if (body.time) p.time = body.time;
   if (body.place !== undefined) p.place = body.place || null;
   if (body.invitation) p.modules.invitation = { ...(p.modules.invitation ?? {}), ...body.invitation };
   if (body.guestList) p.guestList = body.guestList;
-  if (body.reminderScheduledAt !== undefined) { p.reminderScheduledAt = body.reminderScheduledAt; p.reminderSentAt = null; }
+  if (body.reminderScheduledAt !== undefined) {
+    p.reminderScheduledAt = body.reminderScheduledAt; p.reminderSentAt = null;
+    p.reminderDelivered = []; p.reminderAttempts = 0;
+  }
   if (body.notes) p.notes = body.notes;
   if (body.onglesPhoto !== undefined) {
     p.onglesPhoto = body.onglesPhoto ? body.onglesPhoto.trim() : null;
@@ -235,7 +256,7 @@ projectRoutes.post("/:id/ask", aiLimit, asyncRoute(async (req: AuthedRequest, re
 }));
 
 /** Application directe d'opérations, sans passer par le modèle (boutons de l'interface). */
-projectRoutes.post("/:id/ops", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
+projectRoutes.post("/:id/ops", writeLimit, aiOpsLimit, asyncRoute(async (req: AuthedRequest, res) => {
   const { ops } = z.object({ ops: z.array(PatchOpSchema).max(6) }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });

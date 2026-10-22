@@ -11,7 +11,11 @@ const rsvpLimit = rateLimit(20, 10 * 60 * 1000);
 /** Borne la liste (et donc les rappels envoyés) qu'un robot pourrait remplir via le lien. */
 const MAX_GUESTS = 1000;
 
-publicRoutes.get("/i/:slug", asyncRoute(async (req, res) => {
+/** Lecture d'une invitation : assez large pour une invitée qui recharge, assez serrée pour
+    qu'on ne devine pas un lien en essayant des suffixes. */
+const readLimit = rateLimit(120, 10 * 60 * 1000);
+
+publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
   const p = await store.getProjectByLink(`i/${req.params.slug}`);
   if (!p) return res.status(404).json({ error: "Invitation introuvable" });
   // Un projet verrouillé (deuxième Event non payé) n'a pas de page publique : ses invitées ne

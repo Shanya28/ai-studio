@@ -32,7 +32,7 @@ export async function migrate(connectionString: string): Promise<void> {
 
 export function pgStore(connectionString: string): Store {
   const pool = new pg.Pool({ connectionString, max: 10 });
-  const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, emailVerified: r.email_verified ?? false, passwordChangedAt: r.password_changed_at ? r.password_changed_at.toISOString() : null, createdAt: r.created_at.toISOString() });
+  const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, emailVerified: r.email_verified ?? false, passwordChangedAt: r.password_changed_at ? r.password_changed_at.toISOString() : null, freeEventProjectId: r.free_event_project_id ?? null, createdAt: r.created_at.toISOString() });
   const toPayment = (r: any): PaymentRow => ({
     id: r.id, userId: r.user_id, kind: r.kind, planCode: r.plan_code, period: r.period, projectId: r.project_id,
     amountFcfa: r.amount_fcfa, provider: r.provider, providerRef: r.provider_ref, status: r.status, method: r.method,
@@ -56,6 +56,13 @@ export function pgStore(connectionString: string): Store {
     },
     async updatePrefs(id, prefs) {
       await pool.query(`update users set prefs=$2 where id=$1`, [id, prefs]);
+    },
+    async claimFreeEvent(id, projectId) {
+      const { rows } = await pool.query(
+        `update users set free_event_project_id = coalesce(free_event_project_id, $2) where id=$1 returning free_event_project_id`,
+        [id, projectId]
+      );
+      return rows[0]?.free_event_project_id ?? null;
     },
     async updatePassword(id, passwordHash) {
       await pool.query(`update users set password_hash=$2, password_changed_at=now() where id=$1`, [id, passwordHash]);
@@ -158,6 +165,10 @@ export function pgStore(connectionString: string): Store {
         [nowIso]
       );
       return rows.map((r) => r.data as Project);
+    },
+    async aiSpendSince(iso) {
+      const { rows } = await pool.query(`select coalesce(sum(cost_usd), 0) as usd from ai_calls where created_at >= $1`, [iso]);
+      return Number(rows[0]?.usd ?? 0);
     },
     async recordAiCall(c) {
       await pool.query(
