@@ -124,12 +124,13 @@ test("RSVP public : une réponse avec email ne se modifie pas sans cet email", a
   assert.deepEqual(now.body.guestList.map((g: any) => [g.name, g.status, g.email]), [["Awa", "Peut-être", "awa@example.com"]]);
 });
 
-test("production : démarrage refusé sans secret JWT, sans Resend ou sans moyen de paiement vérifiable", () => {
+test("production : refus sans secret JWT, simple avertissement sans Resend ou sans paiement", () => {
   const ok = { nodeEnv: "production", jwtSecret: "x".repeat(40), emailMode: "resend", paymentMode: "momo_manual", kkiapayPublicKey: "", kkiapayPrivateKey: "", kkiapaySecret: "" };
-  assert.deepEqual(configProblems(ok), []);
-  assert.equal(configProblems({ ...ok, jwtSecret: "dev-secret-change-me" }).length, 1);
-  assert.equal(configProblems({ ...ok, emailMode: "mock" }).length, 1);
-  assert.equal(configProblems({ ...ok, paymentMode: "sandbox" }).length, 1);
-  assert.equal(configProblems({ ...ok, paymentMode: "kkiapay", kkiapaySecret: "s" }).length, 1);
-  assert.deepEqual(configProblems({ ...ok, nodeEnv: "development", jwtSecret: "" }), []);
+  assert.deepEqual(configProblems(ok), { blocking: [], warnings: [] });
+  assert.equal(configProblems({ ...ok, jwtSecret: "dev-secret-change-me" }).blocking.length, 1);
+  assert.equal(configProblems({ ...ok, paymentMode: "kkiapay", kkiapaySecret: "s" }).blocking.length, 1);
+  const sansResend = configProblems({ ...ok, emailMode: "mock", paymentMode: "sandbox" });
+  assert.equal(sansResend.blocking.length, 0);
+  assert.equal(sansResend.warnings.length, 2);
+  assert.deepEqual(configProblems({ ...ok, nodeEnv: "development", jwtSecret: "" }), { blocking: [], warnings: [] });
 });

@@ -65,18 +65,21 @@ export type ConfigCheck = {
   kkiapayPublicKey: string; kkiapayPrivateKey: string; kkiapaySecret: string;
 };
 
-export function configProblems(c: ConfigCheck): string[] {
-  if (c.nodeEnv !== "production") return [];
-  const problems: string[] = [];
+/** blocking : le serveur refuse de démarrer (une faille ouverte). warnings : une fonction reste
+    inactive (personne ne reçoit de code, aucun paiement n'aboutit) sans rien ouvrir, le site
+    démarre et le journal le dit. */
+export function configProblems(c: ConfigCheck): { blocking: string[]; warnings: string[] } {
+  const blocking: string[] = [], warnings: string[] = [];
+  if (c.nodeEnv !== "production") return { blocking, warnings };
   if (c.jwtSecret === DEV_JWT_SECRET || c.jwtSecret.length < 32)
-    problems.push("JWT_SECRET manquant ou trop court (32 caractères au moins) : n'importe qui pourrait fabriquer une session.");
-  if (c.emailMode === "mock")
-    problems.push("RESEND_API_KEY manquant : les codes de confirmation ne partiraient pas par email.");
-  if (c.paymentMode === "sandbox")
-    problems.push("Aucun moyen de paiement configuré (KKIAPAY_SECRET ou MOMO_MANUAL_NUMBER).");
+    blocking.push("JWT_SECRET manquant ou trop court (32 caractères au moins) : n'importe qui pourrait fabriquer une session.");
   if (c.paymentMode === "kkiapay" && (!c.kkiapaySecret || !c.kkiapayPrivateKey || !c.kkiapayPublicKey))
-    problems.push("Paiement KKiaPay sans ses trois clés (KKIAPAY_PUBLIC_KEY, KKIAPAY_PRIVATE_KEY, KKIAPAY_SECRET) : aucun paiement ne pourrait être vérifié.");
-  return problems;
+    blocking.push("Paiement KKiaPay sans ses trois clés (KKIAPAY_PUBLIC_KEY, KKIAPAY_PRIVATE_KEY, KKIAPAY_SECRET).");
+  if (c.emailMode === "mock")
+    warnings.push("RESEND_API_KEY manquant : aucun code de confirmation ne part, personne ne peut finir son inscription.");
+  if (c.paymentMode === "sandbox")
+    warnings.push("Aucun moyen de paiement (MOMO_MANUAL_NUMBER ou clés KKiaPay) : aucun paiement ne peut aboutir.");
+  return { blocking, warnings };
 }
 
 export const productionConfigProblems = () => configProblems({ ...env, emailMode, paymentMode });

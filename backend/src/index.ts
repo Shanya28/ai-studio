@@ -36,9 +36,10 @@ export function createApp() {
 
 const isMain = process.argv[1]?.endsWith("index.ts") || process.argv[1]?.endsWith("index.js");
 if (isMain) {
-  const problems = productionConfigProblems();
-  if (problems.length) {
-    console.error("Démarrage refusé, configuration de production incomplète :\n- " + problems.join("\n- "));
+  const { blocking, warnings } = productionConfigProblems();
+  if (warnings.length) console.warn("Configuration incomplète, fonctions inactives :\n- " + warnings.join("\n- "));
+  if (blocking.length) {
+    console.error("Démarrage refusé, configuration de production dangereuse :\n- " + blocking.join("\n- "));
     process.exit(1);
   }
   createApp().listen(env.port, () => {
