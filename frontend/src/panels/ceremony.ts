@@ -3,6 +3,7 @@ import { fcfa, priceFcfa } from "../lib/palettes";
 import { photo, photoUrl } from "../lib/photo";
 import { esc, state } from "../state";
 import { cardHead } from "../fx";
+import { waTo } from "../lib/whatsapp";
 
 /* Cérémonie (mariage, dot, baptême) : les onglets propres, appelés par panels/event.ts. Tous
    les montants, dates, horaires et totaux affichés ici viennent du serveur
@@ -80,6 +81,15 @@ function pagneZone(p: Project): string {
       <div class="card"><h3 style="font-size:17px">Conseils d'achat</h3>${g.conseils.map((m: string) => `<div class="kv"><span>${esc(m)}</span></div>`).join("")}</div></div>`;
 }
 
+/** Relance personnelle, à la personne seule (jamais au groupe) : sa propre promesse, ce qui
+    reste, et où verser. L'appel collectif, lui, ne porte jamais de montant (voir CLAUDE.md). */
+function relanceMsg(p: Project, r: { name: string; promised: number; rest: number }): string {
+  const cer = p.ceremony;
+  const verser = cer?.tresorierNom
+    ? `\n\nPour verser : ${cer.tresorierNom}${cer.tresorierMomo ? `, MoMo ${cer.tresorierMomo}` : ""}.` : "";
+  return `Bonjour ${r.name}, j'espère que tu vas bien.\n\nUn petit rappel tout en douceur pour ${p.title} : sur ta promesse de ${priceFcfa(r.promised)}, il reste ${priceFcfa(r.rest)}.${verser}\n\nMerci infiniment pour ton soutien, il compte beaucoup pour nous.`;
+}
+
 function cotisationsZone(p: Project): string {
   const g = p.modules.cotisations, t = p.modules.cotisationTotals;
   const rows = (t?.rows ?? []) as any[];
@@ -100,19 +110,22 @@ function cotisationsZone(p: Project): string {
       ${t && t.gapToBudget != null ? `<div class="bar" style="max-width:none;margin:4px 0 12px"><i style="width:${t.coveredPct ?? 0}%"></i></div>
         <p class="note" style="margin:0 0 12px">${t.gapToBudget > 0 ? `Il manque ${priceFcfa(t.gapToBudget)} pour couvrir le budget de ${fcfa(p.budget)}.` : "Le budget est couvert."}</p>` : ""}
       <table class="table"><thead><tr><th>Personne</th><th style="text-align:right">Promis</th><th style="text-align:right">Donné</th><th style="text-align:right">Reste</th><th></th></tr></thead><tbody>
-        ${rows.map(r => `<tr><td>${esc(r.name)}</td>
+        ${rows.map(r => `<tr><td>${esc(r.name)}
+          <input class="kv-edit" type="tel" data-cotis="${esc(r.id)}" data-cotis-field="phone" value="${esc(r.phone || "")}" placeholder="WhatsApp (facultatif)" style="display:block;max-width:150px;margin-top:4px;font-size:12px"></td>
           <td style="text-align:right"><input class="spend" type="number" min="0" step="500" data-cotis="${esc(r.id)}" data-cotis-field="promised" value="${r.promised || ""}" placeholder="0"></td>
           <td style="text-align:right"><input class="spend" type="number" min="0" step="500" data-cotis="${esc(r.id)}" data-cotis-field="given" value="${r.given || ""}" placeholder="0"></td>
           <td class="money" style="text-align:right">${priceFcfa(r.rest)}</td>
-          <td style="text-align:right"><button class="chip" data-cotis-del="${esc(r.id)}" title="Retirer">Retirer</button></td></tr>`).join("")
+          <td style="text-align:right;white-space:nowrap">${r.rest > 0 && r.promised > 0
+            ? `<a class="chip" href="${esc(waTo(r.phone, relanceMsg(p, r)))}" target="_blank" rel="noopener" title="Ouvre WhatsApp avec un message prêt">Relancer</a> ` : ""}<button class="chip" data-cotis-del="${esc(r.id)}" title="Retirer">Retirer</button></td></tr>`).join("")
           || `<tr><td colspan="5" style="color:var(--gris)">Personne pour l'instant. Ajoute chaque promesse dès qu'elle arrive.</td></tr>`}
       </tbody></table>
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
         <input class="inp" id="cotis-name" placeholder="Nom (Tonton Rémi)" style="flex:2;min-width:140px">
         <input class="inp" id="cotis-promised" type="number" min="0" step="500" placeholder="Promis" style="flex:1;min-width:100px">
         <input class="inp" id="cotis-given" type="number" min="0" step="500" placeholder="Déjà donné" style="flex:1;min-width:100px">
+        <input class="inp" id="cotis-phone" type="tel" placeholder="WhatsApp (facultatif)" style="flex:1;min-width:120px">
         <button class="btn sm" data-act="cotis-add">Ajouter</button></div>
-      <p class="note" style="margin-top:10px">Cette liste reste privée : elle n'apparaît jamais sur la page d'invitation.</p></div>
+      <p class="note" style="margin-top:10px">Cette liste reste privée : elle n'apparaît jamais sur la page d'invitation. « Relancer » ouvre WhatsApp avec un message poli déjà écrit, rien ne part sans toi.</p></div>
     ${g ? `
     ${H("Messages à la famille", "prêts à coller dans le groupe WhatsApp")}
     <div class="grid2">

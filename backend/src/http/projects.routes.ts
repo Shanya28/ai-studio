@@ -9,6 +9,7 @@ import { parseTemps, parsePagneOverrides, parseCotisations, parseAssignees } fro
 import { getUsage, onUsage, AiError } from "../ai/client.js";
 import { accessFor, presentProject, serveProject, requireUnlocked } from "../billing/index.js";
 import type { ProjectAccess } from "../domain/billing.js";
+import { maybeGrantReferral } from "../billing/referral.js";
 
 export const projectRoutes = Router();
 projectRoutes.use(auth);
@@ -19,6 +20,14 @@ projectRoutes.use(auth);
 onUsage((row) => {
   store.recordAiCall(row).catch((err) => console.error("Écriture ai_calls échouée :", err));
 });
+
+/** Un premier projet d'une filleule peut compléter le parrainage de sa marraine. Sans attendre
+    et sans jamais faire échouer la création : c'est un à-côté. */
+function creditReferrer(userId: string) {
+  store.findUserById(userId)
+    .then((u) => (u?.referredBy ? maybeGrantReferral(u.referredBy) : undefined))
+    .catch((err) => console.error("Parrainage non vérifié :", err));
+}
 
 /** Les routes qui appellent le modèle sont limitées plus sévèrement que les autres. */
 const aiLimit = rateLimit(12, 60 * 60 * 1000);
@@ -48,6 +57,7 @@ projectRoutes.post("/", aiLimit, asyncRoute(async (req: AuthedRequest, res) => {
   }).parse(req.body);
   const project = await createProject(req.userId!, text, overrides as any);
   await store.saveProject(project);
+  creditReferrer(req.userId!);
   res.status(201).json(await serveProject(req.userId!, project));
 }));
 
@@ -76,6 +86,7 @@ projectRoutes.post("/stream", aiLimit, asyncRoute(async (req: AuthedRequest, res
     let access: ProjectAccess | null = null;
     await createProjectStreaming(req.userId!, text, overrides as any, async (evt) => {
       await store.saveProject(evt.project);
+      if (!access) creditReferrer(req.userId!);
       access ??= await accessFor(req.userId!, evt.project);
       write({ ...evt, project: presentProject(evt.project, access) });
     });
@@ -159,6 +170,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
         name: z.string().min(1).max(60),
         promised: z.number().min(0).max(100_000_000),
         given: z.number().min(0).max(100_000_000),
+        phone: z.string().max(30).nullable().optional(),
       })).max(200).optional(),
       assignees: z.record(z.string().max(60)).optional(),
       tresorierNom: z.string().max(60).nullable().optional(),

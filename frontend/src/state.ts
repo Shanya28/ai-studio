@@ -1,4 +1,4 @@
-import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment } from "./types";
+import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment, ReferralState } from "./types";
 import { api, authToken, setAuthToken, userFriendlyMessage } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, MONEY_TYPES, fcfa } from "./lib/palettes";
 import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE, ZONES_MONEY_BUDGET, ZONES_MONEY_BUSINESS, ZONES_MONEY_SAVINGS } from "./lib/zones";
@@ -27,7 +27,7 @@ export const state: AppState = {
     kind: null, planCode: null, period: "monthly", projectId: null, projectTitle: null, projectStudio: null, method: null,
     paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, status: null, busy: false, error: null,
   },
-  publicInvite: null, publicInviteSlug: null, publicInviteError: null, publicRsvpDone: false,
+  publicInvite: null, publicInviteSlug: null, publicInviteError: null, publicRsvpDone: false, referral: null,
   resetPassword: { token: null, password: "", busy: false, error: null, done: false },
   accountDelete: { password: "", confirming: false, busy: false, error: null },
   canInstallPwa: false,
@@ -150,6 +150,7 @@ export function go(v: string, tab?: string): void {
   if (v === "pricing") loadPricingConfig();
   if (v === "subscription") { loadBillingState(); loadPayments(); }
   if (v === "admin-paiements") loadAdminPending();
+  if (v === "referral") loadReferral();
 }
 
 /** Reconstruit l'état depuis le hash courant (chargement initial et retour/avance
@@ -195,6 +196,7 @@ export function restoreFromHash(): boolean {
     if (v === "pricing") loadPricingConfig();
     if (v === "subscription") { loadBillingState(); loadPayments(); }
     if (v === "admin-paiements") loadAdminPending();
+    if (v === "referral") loadReferral();
     return true;
   }
   return false;
@@ -323,6 +325,15 @@ export async function removeProject(id: string): Promise<boolean> {
     return false;
   }
 }
+export async function loadReferral(): Promise<void> {
+  if (!authToken()) return;
+  try { state.referral = await api<ReferralState>("/auth/referral"); renderFn(); }
+  catch (err: any) { toast(err.message); }
+}
+
+/** Lien de parrainage d'un code : vers l'accueil, que main.ts lit (?ref=) pour l'inscription. */
+export const referralLink = (code: string): string => `${location.origin}${location.pathname}?ref=${encodeURIComponent(code)}#/landing`;
+
 export async function loadProjects(): Promise<void> {
   if (!authToken()) return;
   state.projectsLoading = true;

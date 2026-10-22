@@ -9,7 +9,12 @@ export type User = { id: string; email: string; passwordHash: string; name: stri
   passwordChangedAt?: string | null;
   /** Le projet Event qui a pris la gratuité du compte (billing/access.ts). Posé une fois, jamais
       libéré : supprimer ce projet ne rend pas le suivant gratuit. */
-  freeEventProjectId?: string | null };
+  freeEventProjectId?: string | null;
+  /** Parrainage (billing/referral.ts) : son code à partager, qui l'a parrainée, et quand son
+      mois Créatrice offert lui a été accordé (une seule fois). */
+  referralCode?: string | null;
+  referredBy?: string | null;
+  referralRewardAt?: string | null };
 
 export type AiCallRow = {
   userId?: string;
@@ -66,6 +71,13 @@ export interface Store {
       ne prennent pas chacune la gratuité). Renvoie la valeur finale : ce projet, ou celui qui
       l'avait déjà. */
   claimFreeEvent(userId: string, projectId: string): Promise<string | null>;
+  /** Pose le code de parrainage s'il manque (sinon garde l'existant) et le renvoie. */
+  ensureReferralCode(userId: string, code: string): Promise<string>;
+  findUserByReferralCode(code: string): Promise<User | null>;
+  /** Filleules qui comptent : email confirmé et au moins un projet créé. */
+  countQualifiedReferrals(userId: string): Promise<number>;
+  /** Pose referralRewardAt s'il est vide, en une opération : vrai si c'est cet appel qui l'a posé. */
+  claimReferralReward(userId: string): Promise<boolean>;
   /** Cascade sur projects/subscriptions/payments : voir schema.sql (on delete
       cascade) pour Postgres. memory.ts la reproduit à la main, rien n'y étant contraint par FK. */
   deleteUser(id: string): Promise<void>;

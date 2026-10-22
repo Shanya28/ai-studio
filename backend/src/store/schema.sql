@@ -15,6 +15,11 @@ alter table users add column if not exists password_changed_at timestamptz;
 -- Le projet Event qui a pris la gratuité, jamais libéré (voir billing/access.ts). Pas de clé
 -- étrangère : le projet peut être supprimé, la gratuité reste consommée.
 alter table users add column if not exists free_event_project_id text;
+-- Parrainage (billing/referral.ts) : code unique à partager, marraine (le compte reste si elle
+-- supprime le sien), mois offert accordé une seule fois.
+alter table users add column if not exists referral_code text unique;
+alter table users add column if not exists referred_by uuid references users(id) on delete set null;
+alter table users add column if not exists referral_reward_at timestamptz;
 
 create table if not exists email_verifications (
   id            uuid primary key default gen_random_uuid(),

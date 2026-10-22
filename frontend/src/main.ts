@@ -8,6 +8,17 @@ import { initPwa } from "./lib/pwa";
 import { initTheme } from "./lib/theme";
 import "./events";
 
+// Arrivée par un lien de parrainage (?ref=, voir state.ts referralLink) : le code attend
+// l'inscription dans le stockage local (clé wura_ref, déclarée dans views/legal-cookies.ts),
+// puis l'adresse est nettoyée pour qu'un lien recopié ne le transporte pas.
+{
+  const ref = new URLSearchParams(location.search).get("ref");
+  if (ref && /^[a-z0-9]{8}$/.test(ref)) {
+    try { localStorage.setItem("wura_ref", ref); } catch {}
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
+}
+
 window.addEventListener("popstate", () => { if (restoreFromHash()) renderFn(); });
 
 // Retour sur l'onglet (ou dans l'appli installée) après un moment : le projet ouvert est relu,

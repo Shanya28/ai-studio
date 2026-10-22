@@ -7,6 +7,7 @@ import { generateResetToken, hashResetToken } from "../domain/passwordReset.js";
 import { generateEmailVerification, hashVerificationToken } from "../domain/emailVerification.js";
 import { sendPasswordResetEmail, sendVerificationEmail } from "../email/index.js";
 import { env, emailMode } from "../env.js";
+import { referrerOf, referralStatus } from "../billing/referral.js";
 
 export const authRoutes = Router();
 
@@ -37,13 +38,15 @@ const Credentials = z.object({
   email: z.string().email(),
   password: z.string().min(8, "Huit caractères minimum"),
   name: z.string().min(1).max(40).optional(),
+  /** Code de parrainage du lien par lequel elle est arrivée (frontend : ?ref=). Inconnu, ignoré. */
+  ref: z.string().max(20).optional(),
 });
 
 /** Aucune session avant la confirmation de l'email : le jeton n'est délivré que par
     /verify-email. Sinon la confirmation ne protège rien (on pourrait l'ignorer et utiliser
     l'appli avec l'adresse de quelqu'un d'autre). */
 authRoutes.post("/register", registerLimit, asyncRoute(async (req, res) => {
-  const { email, password, name } = Credentials.parse(req.body);
+  const { email, password, name, ref } = Credentials.parse(req.body);
   if (await store.findUserByEmail(email)) return res.status(409).json({ error: "Ce compte existe déjà", pourUtilisatrice: true });
 
   const user = await store.createUser({
@@ -52,6 +55,7 @@ authRoutes.post("/register", registerLimit, asyncRoute(async (req, res) => {
     name: name ?? email.split("@")[0]!,
     prefs: {},
     emailVerified: false,
+    referredBy: await referrerOf(ref),
   });
   const code = await sendNewVerification(user);
 
@@ -109,6 +113,12 @@ authRoutes.post("/login", loginLimit, asyncRoute(async (req, res) => {
       message: "Confirme d'abord ton adresse : un nouveau code vient de t'être envoyé." });
   }
   res.json({ token: sign(user.id), user: { id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified ?? false } });
+}));
+
+/** Son lien de parrainage et où elle en est (billing/referral.ts) : tout est compté ici, jamais
+    lu dans ses préférences. Accorde le mois offert s'il est dû. */
+authRoutes.get("/referral", auth, asyncRoute(async (req: AuthedRequest, res) => {
+  res.json(await referralStatus(req.userId!));
 }));
 
 authRoutes.get("/me", auth, asyncRoute(async (req: AuthedRequest, res) => {

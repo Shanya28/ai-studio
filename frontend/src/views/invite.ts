@@ -3,7 +3,7 @@ import type { GuestStatus } from "../types";
 import { invitationCard } from "../lib/cards";
 import { invitationView } from "../lib/invitation";
 import { BrandLinkInBio } from "./brandLinkBio";
-import { state, esc } from "../state";
+import { state, esc, referralLink } from "../state";
 
 /* ---------- INVITATION PUBLIQUE (#/i/:slug), sans compte ----------
    Distinct de Public() (views/public.ts) : celle-ci sert l'aperçu de la propriétaire
@@ -21,7 +21,11 @@ export function Invite(): string {
   return `<div class="public"><div class="pub-inner">
     <div class="pub-card" role="img" aria-label="Invitation : ${esc(pv.title)}${pv.date ? `, ${esc(pv.date)}` : ""}${pv.place ? `, ${esc(pv.place)}` : ""}">${invitationCard({ invitation: iv }, 360, undefined, assetUrl(pv.photo))}</div>
     ${state.publicRsvpDone ? `<div class="rsvp" style="text-align:center"><h3>C'est noté</h3>
-      <p style="margin:6px 0 0">Ta réponse est bien enregistrée ! Hâte de te retrouver.</p></div>`
+      <p style="margin:6px 0 0">Ta réponse est bien enregistrée ! Hâte de te retrouver.</p></div>
+      ${pv.promo ? `<div class="rsvp" style="text-align:center">
+        <h3 style="font-family:Fraunces,serif">Toi aussi, tu as une fête à organiser ?</h3>
+        <p style="margin:6px 0 14px">Anniversaire, baptême, mariage : invitation, budget et liste de courses prêts en quelques minutes. Le premier est gratuit.</p>
+        <a class="btn" href="${esc(pv.ref ? referralLink(pv.ref) : `${location.origin}${location.pathname}#/landing`)}" style="display:inline-block;text-decoration:none">Organiser la mienne</a></div>` : ""}`
       : `<div class="rsvp"><h3>Tu viens ?</h3><p>Réponds en deux secondes, sans créer de compte.</p>
       <input id="pub-rsvp-name" placeholder="Ton prénom">
       <div class="hp-field" aria-hidden="true"><label>Site web<input id="pub-rsvp-website" tabindex="-1" autocomplete="off"></label></div>

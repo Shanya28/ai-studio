@@ -23,6 +23,23 @@ export function memoryStore(): Store {
     },
     async findUserById(uid) { return users.get(uid) ?? null; },
     async updatePrefs(uid, prefs) { const u = users.get(uid); if (u) u.prefs = prefs; },
+    async ensureReferralCode(uid, code) {
+      const u = users.get(uid);
+      if (!u) return code;
+      u.referralCode ??= code;
+      return u.referralCode;
+    },
+    async findUserByReferralCode(code) { return [...users.values()].find((u) => u.referralCode === code) ?? null; },
+    async countQualifiedReferrals(uid) {
+      return [...users.values()].filter((u) => u.referredBy === uid && u.emailVerified
+        && [...projects.values()].some((p) => p.userId === u.id)).length;
+    },
+    async claimReferralReward(uid) {
+      const u = users.get(uid);
+      if (!u || u.referralRewardAt) return false;
+      u.referralRewardAt = new Date().toISOString();
+      return true;
+    },
     async claimFreeEvent(uid, projectId) {
       const u = users.get(uid);
       if (!u) return null;
@@ -32,6 +49,7 @@ export function memoryStore(): Store {
     async updatePassword(uid, passwordHash) { const u = users.get(uid); if (u) { u.passwordHash = passwordHash; u.passwordChangedAt = new Date().toISOString(); } },
     async deleteUser(uid) {
       users.delete(uid);
+      for (const u of users.values()) if (u.referredBy === uid) u.referredBy = null;
       for (const [pid, p] of projects) if (p.userId === uid) projects.delete(pid);
       subscriptions.delete(uid);
       for (const [payId, pay] of payments) if (pay.userId === uid) payments.delete(payId);

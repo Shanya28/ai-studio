@@ -260,7 +260,7 @@ export function ShareModal(p: Project): string {
           <h2 style="font-size:22px;margin:0;color:var(--bois-fonce)">Partager sur WhatsApp</h2>
           <button class="btn-close" data-act="close-share-modal" style="background:none;border:none;font-size:24px;cursor:pointer">×</button>
         </div>
-        <p class="note" style="margin-bottom:16px">Fais voyager ton projet sur WhatsApp, en story Instagram ou invite une collaboratrice à travailler avec toi.</p>
+        <p class="note" style="margin-bottom:16px">Fais voyager ton projet sur WhatsApp ou en story Instagram.</p>
 
         <div style="display:flex;flex-direction:column;gap:12px">
           <button class="btn" data-act="native-share" style="padding:13px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--prune);color:#fff;border-radius:14px;box-shadow:0 4px 14px rgba(43,31,34,0.18)">
@@ -281,9 +281,6 @@ export function ShareModal(p: Project): string {
             Générer le visuel Story (format 9:16)
           </button>
 
-          <button class="btn ghost" data-act="invite-collaborator" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;border-radius:14px">
-            Inviter une collaboratrice
-          </button>
         </div>
 
         <div style="margin-top:16px;background:var(--fond-carte, #FAF7F5);border:1px solid var(--trait);border-radius:12px;padding:12px">

@@ -32,7 +32,8 @@ export async function migrate(connectionString: string): Promise<void> {
 
 export function pgStore(connectionString: string): Store {
   const pool = new pg.Pool({ connectionString, max: 10 });
-  const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, emailVerified: r.email_verified ?? false, passwordChangedAt: r.password_changed_at ? r.password_changed_at.toISOString() : null, freeEventProjectId: r.free_event_project_id ?? null, createdAt: r.created_at.toISOString() });
+  const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, emailVerified: r.email_verified ?? false, passwordChangedAt: r.password_changed_at ? r.password_changed_at.toISOString() : null, freeEventProjectId: r.free_event_project_id ?? null,
+    referralCode: r.referral_code ?? null, referredBy: r.referred_by ?? null, referralRewardAt: r.referral_reward_at ? r.referral_reward_at.toISOString() : null, createdAt: r.created_at.toISOString() });
   const toPayment = (r: any): PaymentRow => ({
     id: r.id, userId: r.user_id, kind: r.kind, planCode: r.plan_code, period: r.period, projectId: r.project_id,
     amountFcfa: r.amount_fcfa, provider: r.provider, providerRef: r.provider_ref, status: r.status, method: r.method,
@@ -41,8 +42,8 @@ export function pgStore(connectionString: string): Store {
   return {
     async createUser(u) {
       const { rows } = await pool.query(
-        `insert into users (email, password_hash, name, prefs, email_verified) values ($1,$2,$3,$4,$5) returning *`,
-        [u.email.toLowerCase(), u.passwordHash, u.name, u.prefs, u.emailVerified ?? false]
+        `insert into users (email, password_hash, name, prefs, email_verified, referred_by) values ($1,$2,$3,$4,$5,$6) returning *`,
+        [u.email.toLowerCase(), u.passwordHash, u.name, u.prefs, u.emailVerified ?? false, u.referredBy ?? null]
       );
       return toUser(rows[0]);
     },
@@ -56,6 +57,27 @@ export function pgStore(connectionString: string): Store {
     },
     async updatePrefs(id, prefs) {
       await pool.query(`update users set prefs=$2 where id=$1`, [id, prefs]);
+    },
+    async ensureReferralCode(id, code) {
+      const { rows } = await pool.query(
+        `update users set referral_code = coalesce(referral_code, $2) where id=$1 returning referral_code`, [id, code]);
+      return rows[0]?.referral_code ?? code;
+    },
+    async findUserByReferralCode(code) {
+      const { rows } = await pool.query(`select * from users where referral_code=$1`, [code]);
+      return rows[0] ? toUser(rows[0]) : null;
+    },
+    async countQualifiedReferrals(id) {
+      const { rows } = await pool.query(
+        `select count(*)::int as n from users u
+         where u.referred_by=$1 and u.email_verified
+           and exists (select 1 from projects p where p.user_id = u.id)`, [id]);
+      return rows[0]?.n ?? 0;
+    },
+    async claimReferralReward(id) {
+      const { rowCount } = await pool.query(
+        `update users set referral_reward_at=now() where id=$1 and referral_reward_at is null`, [id]);
+      return (rowCount ?? 0) > 0;
     },
     async claimFreeEvent(id, projectId) {
       const { rows } = await pool.query(

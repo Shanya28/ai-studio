@@ -16,6 +16,18 @@ export function computeExpiry(startedAt: Date, period: BillingPeriod): Date {
   return d;
 }
 
+/** Parrainage : filleules qualifiées (email confirmé, un projet créé) pour le mois offert. */
+export const REFERRAL_TARGET = 5;
+
+/** Fin du mois Créatrice offert par le parrainage. Il s'ajoute à ce qu'elle a déjà : après un
+    abonnement en cours, sinon après le lancement gratuit (pendant lequel tout est déjà ouvert,
+    un mois offert maintenant ne lui servirait à rien), sinon à partir d'aujourd'hui. Pur, testé. */
+export function referralRewardExpiry(now: Date, launchFreeUntil: Date | null, currentExpiry: Date | null): Date {
+  const starts = [now, launchFreeUntil, currentExpiry].filter((d): d is Date => !!d && d.getTime() >= now.getTime());
+  const start = new Date(Math.max(...starts.map((d) => d.getTime())));
+  return computeExpiry(start, "monthly");
+}
+
 export function isSubscriptionActive(
   sub: { status: SubscriptionStatus; expiresAt: string | null },
   now: Date = new Date()

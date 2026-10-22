@@ -4,7 +4,7 @@ import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, inlinePhoto, type PhotoField } from "./lib/photo";
 import { readPhotoFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
-import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, resetDraft } from "./state";
+import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, resetDraft, referralLink } from "./state";
 import { runFx } from "./fx";
 import { submitAuth, submitForgotPassword, submitVerifyEmail, resendVerificationCode } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
@@ -665,29 +665,6 @@ document.addEventListener("click", async e => {
       if (pr) await exportStoryImage(pr);
       return;
     }
-    if (a === "invite-collaborator") {
-      const pr = state.shareModalProject || p || (state.current ? cur() : state.projects[0]);
-      if (pr) {
-        const url = `${location.origin}${location.pathname}#/project/${pr.id}/apercu`;
-        const text = `Coucou ! Viens collaborer avec moi sur notre projet « ${pr.title} » sur Wura :\n${url}`;
-        if (navigator.clipboard) {
-          try {
-            await navigator.clipboard.writeText(text);
-          } catch {}
-        }
-        if ((navigator as any).share) {
-          try {
-            await (navigator as any).share({ title: `Collaboration : ${pr.title}`, text, url });
-            return;
-          } catch {}
-        }
-        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
-        toast("Lien de collaboration prêt ! Partage-le sur WhatsApp.");
-      } else {
-        toast("Choisis ou crée un projet d'abord pour inviter une collaboratrice.");
-      }
-      return;
-    }
     if (a === "delete-project") {
       const projId = n.dataset.projId;
       const projTitle = n.dataset.projTitle || "ce projet";
@@ -731,9 +708,9 @@ document.addEventListener("click", async e => {
       return;
     }
     if (a === "share-ref-wa") {
-      const refCode = (state.user?.name || "studio").toLowerCase().replace(/[^a-z0-9]/g, "");
-      const refLink = `${location.origin}/?ref=${encodeURIComponent(refCode)}`;
-      const waMsg = `Coucou ! Rejoins-moi sur Wura pour monter tes projets (événements, marque, budget et soins). C'est pratique et rapide !\n\nDès que tu crées ton premier projet, on débloque 1 mois offert sur l'option payante Créatrice !\n\nMon lien d'invitation : ${refLink}`;
+      if (!state.referral) return toast("Ton lien se prépare, réessaie dans un instant.");
+      const refLink = referralLink(state.referral.code);
+      const waMsg = `Coucou ! Je monte mes projets sur Wura (événements, marque, budget, beauté, carrière). C'est pratique et rapide, et ton premier projet est gratuit.\n\nInscris-toi avec mon lien : ${refLink}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, "_blank");
       return;
     }
@@ -1138,7 +1115,8 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
       const name = ($("#cotis-name") as HTMLInputElement | null)?.value.trim() || "";
       if (!name) return toast("Écris le nom de la personne");
       const num = (id: string) => Math.max(0, Number(($(id) as HTMLInputElement | null)?.value) || 0);
-      const cotisations = [...p.ceremony.cotisations, { id: Math.random().toString(36).slice(2, 10), name, promised: num("#cotis-promised"), given: num("#cotis-given") }];
+      const phone = ($("#cotis-phone") as HTMLInputElement | null)?.value.trim() || null;
+      const cotisations = [...p.ceremony.cotisations, { id: Math.random().toString(36).slice(2, 10), name, promised: num("#cotis-promised"), given: num("#cotis-given"), phone }];
       return patchCeremony(p, { cotisations }, "Cotisation ajoutée");
     }
     if (a === "unlock-project") {
@@ -1367,8 +1345,9 @@ document.addEventListener("change", async e => {
   }
   const ct = target.closest("[data-cotis]") as HTMLInputElement | null;
   if (ct && p && cer) {
-    const id = ct.dataset.cotis!, field = ct.dataset.cotisField as "promised" | "given";
-    const cotisations = cer.cotisations.map(c => c.id === id ? { ...c, [field]: Math.max(0, Number(ct.value) || 0) } : c);
+    const id = ct.dataset.cotis!, field = ct.dataset.cotisField as "promised" | "given" | "phone";
+    const value = field === "phone" ? (ct.value.trim() || null) : Math.max(0, Number(ct.value) || 0);
+    const cotisations = cer.cotisations.map(c => c.id === id ? { ...c, [field]: value } : c);
     return patchCeremony(p, { cotisations });
   }
   const as = target.closest("[data-assign]") as HTMLInputElement | null;

@@ -10,6 +10,22 @@ export function whatsappUrl(text?: string): string | null {
   return `https://wa.me/${NUMBER}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
+/** Un numéro tapé par l'utilisatrice, au format qu'attend wa.me (international, sans +). Un
+    numéro béninois local (8 chiffres, ou 10 depuis le passage au 01 en 2024) reçoit l'indicatif
+    229 ; un numéro déjà international (+ ou 00 devant) reste tel quel. */
+export function waNumber(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const international = /^\s*(\+|00)/.test(phone);
+  let d = phone.replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (!international && (d.length === 8 || d.length === 10)) d = `229${d}`;
+  return d.length >= 8 && d.length <= 15 ? d : null;
+}
+
+/** Conversation WhatsApp avec ce numéro, ou, sans numéro, WhatsApp demande à qui l'envoyer. */
+export const waTo = (phone: string | null | undefined, text: string): string =>
+  `https://wa.me/${waNumber(phone) ?? ""}?text=${encodeURIComponent(text)}`;
+
 /** Lien prêt à poser dans une vue, ou chaîne vide sans numéro configuré. */
 export function whatsappLink(label: string, text?: string, attrs = ""): string {
   const url = whatsappUrl(text);

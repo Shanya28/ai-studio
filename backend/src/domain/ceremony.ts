@@ -159,7 +159,17 @@ export function parsePagneOverrides(value: unknown): PagneOverrides {
 /* ---------- Cotisations ---------- */
 
 /** Saisies par elle, jamais par le modèle : qui a promis combien, qui a déjà donné. */
-export type Cotisation = { id: string; name: string; promised: number; given: number };
+/** phone : son numéro WhatsApp, facultatif, pour la relancer en un geste (frontend
+    panels/ceremony.ts). Jamais sur la page publique, comme le reste des cotisations. */
+export type Cotisation = { id: string; name: string; promised: number; given: number; phone?: string | null };
+
+/** Chiffres seulement, avec un « + » de tête s'il y en avait un ; trop court ou trop long, aucun. */
+export function parsePhone(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const digits = value.replace(/\D/g, "");
+  if (digits.length < 8 || digits.length > 15) return null;
+  return (value.trim().startsWith("+") ? "+" : "") + digits;
+}
 
 export function parseCotisations(value: unknown): Cotisation[] {
   if (!Array.isArray(value)) return [];
@@ -169,7 +179,7 @@ export function parseCotisations(value: unknown): Cotisation[] {
     const name = parseShortText((c as any).name, 60);
     if (!name) return [];
     const id = typeof (c as any).id === "string" && /^[a-z0-9-]{1,40}$/i.test((c as any).id) ? (c as any).id : Math.random().toString(36).slice(2, 10);
-    return [{ id, name, promised: amount((c as any).promised), given: amount((c as any).given) }];
+    return [{ id, name, promised: amount((c as any).promised), given: amount((c as any).given), phone: parsePhone((c as any).phone) }];
   });
 }
 

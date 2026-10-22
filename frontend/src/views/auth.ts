@@ -143,8 +143,12 @@ export async function submitAuth(): Promise<void> {
   a.error = null; a.busy = true; renderFn();
   try {
     const path = a.mode === "login" ? "/auth/login" : "/auth/register";
-    const body = a.mode === "login" ? { email: a.email, password: a.password } : { email: a.email, password: a.password, name: a.name || undefined };
+    let ref: string | undefined;
+    try { ref = localStorage.getItem("wura_ref") || undefined; } catch {}
+    const body = a.mode === "login" ? { email: a.email, password: a.password } : { email: a.email, password: a.password, name: a.name || undefined, ref };
     const res = await api<{ token: string; user: User; requiresVerification?: boolean; mockCode?: string }>(path, { method: "POST", body });
+    // Compte créé : le parrainage est enregistré côté serveur, le code n'a plus à attendre ici.
+    if (a.mode === "register") { try { localStorage.removeItem("wura_ref"); } catch {} }
 
     // Si le compte nécessite une confirmation par email
     if (res.requiresVerification) {

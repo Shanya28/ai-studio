@@ -89,6 +89,7 @@ export function Panel(p: Project): string {
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
             <button class="btn sm" data-act="share-whatsapp" style="background:#25D366;color:#fff">Envoyer sur WhatsApp</button>
             <button class="btn rose sm" data-act="download-inv">Télécharger</button>
+            <button class="btn ghost sm" data-act="export-story-916" title="Image verticale à publier en statut WhatsApp ou en story">Image pour mon statut</button>
             <button class="btn ghost sm" data-act="copy-link">Copier le lien</button></div></div></div></div>
       ${H("Lien d'invitation", "une page web, pas un fichier à envoyer")}
       <div class="card">${cardHead("Ta page d'invitation", "Tes invitées répondent sans installer quoi que ce soit.")}

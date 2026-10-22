@@ -1,10 +1,11 @@
 import { Router } from "express";
 import { z } from "zod";
 import { store } from "../store/index.js";
-import { accessFor } from "../billing/index.js";
+import { accessFor, isPremium } from "../billing/index.js";
 import { asyncRoute, rateLimit } from "./middleware.js";
 import { derive } from "../ai/orchestrator.js";
 import { imageLink } from "./imageLinks.js";
+import { referralCodeOf } from "../billing/referral.js";
 
 /** Pages d'invitation : accessibles sans compte, c'est tout l'intérêt du lien. */
 export const publicRoutes = Router();
@@ -23,6 +24,7 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
   // doivent jamais voir une invitation que l'organisatrice ne peut pas encore envoyer.
   const access = await accessFor(p.userId, p);
   if (!access.unlocked) return res.status(404).json({ error: "Cette page n'est pas encore activée", pourUtilisatrice: true });
+  const promo = !p.paidAt && !(await isPremium(p.userId));
   res.json({
     title: p.title,
     studio: p.studio,
@@ -41,6 +43,13 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
     responded: p.guestList.length,
     /** Mention « Créé avec Wura » : sur le projet gratuit, jamais payé ou Créatrice. */
     branding: access.branding,
+    /** Invitation faite aux invitées de créer leur propre fête, après leur réponse : tant que
+        l'organisatrice n'a rien payé (ni ce projet, ni l'offre Créatrice). Une page sans publicité
+        reste un avantage payant. Distinct de branding, qui est éteint pendant le lancement. */
+    promo,
+    /** Avec promo : une invitée qui s'inscrit depuis la page devient la filleule de
+        l'organisatrice (billing/referral.ts). */
+    ref: promo ? await referralCodeOf(p.userId) : null,
   });
 }));
 

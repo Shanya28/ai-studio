@@ -85,7 +85,7 @@ export interface Project {
 }
 
 export interface CeremonyTemps { kind: string; date: string | null; time: string | null; }
-export interface Cotisation { id: string; name: string; promised: number; given: number; }
+export interface Cotisation { id: string; name: string; promised: number; given: number; phone?: string | null; }
 export interface Ceremony {
   kind: "mariage" | "dot" | "bapteme";
   temps: CeremonyTemps[];
@@ -367,6 +367,7 @@ export interface AppState {
   publicInviteSlug: string | null;
   publicInviteError: string | null;
   publicRsvpDone: boolean;
+  referral: ReferralState | null;
 
   /** Écran ouvert via le lien reçu par email (#/reset-password?token=...), sans compte
       chargé : voir views/reset-password.ts et loadResetPassword() dans state.ts. */
@@ -426,6 +427,15 @@ export interface ResetPasswordState {
 
 /** Réponse de GET /public/i/:slug (backend/src/http/public.routes.ts) : accessible sans
     compte, volontairement plus étroite qu'un Project complet. */
+/** GET /auth/referral (backend billing/referral.ts) : tout est compté par le serveur. */
+export interface ReferralState {
+  code: string;
+  count: number;
+  target: number;
+  rewardGrantedAt: string | null;
+  rewardExpiresAt: string | null;
+}
+
 export interface PublicInvite {
   title: string;
   studio?: StudioId;
@@ -439,6 +449,12 @@ export interface PublicInvite {
   photo: string | null;
   /** Mention « Créé avec Wura » en bas de page (projet gratuit). */
   branding: boolean;
+  /** Invitation aux invitées de créer leur fête, tant que l'organisatrice n'a rien payé
+      (indépendant de branding, éteint pendant le lancement). */
+  promo?: boolean;
+  /** Code de parrainage de l'organisatrice (avec promo) : une invitée qui s'inscrit depuis la
+      page compte comme sa filleule. */
+  ref?: string | null;
   theme: { name: string; dress: string } | null;
   host: string | null;
   responded: number;

@@ -1,17 +1,13 @@
-import { state, esc, toast } from "../state";
+import { state, esc, referralLink } from "../state";
 import { Side } from "./side";
 
 export function Referral(): string {
-  const userName = state.user?.name || state.draft.host || "Créatrice";
-  const origin = window.location.origin;
-  const refCode = (state.user?.name || "studio").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const refLink = `${origin}/?ref=${encodeURIComponent(refCode)}`;
-  const waMsg = `Coucou ! Rejoins-moi sur Wura pour monter tes projets (événements, marque, budget et soins). C'est pratique et rapide !\n\nDès que tu crées ton premier projet, on débloque 1 mois offert sur l'option payante Créatrice !\n\nMon lien d'invitation : ${refLink}`;
-
-  const userPrefs = (state.user?.prefs ?? {}) as Record<string, any>;
-  const verifiedCount = typeof userPrefs.referralsCount === "number" ? userPrefs.referralsCount : 0;
-  const targetCount = 5;
+  const r = state.referral;
+  const refLink = r ? referralLink(r.code) : "";
+  const verifiedCount = r?.count ?? 0;
+  const targetCount = r?.target ?? 5;
   const pct = Math.min(100, Math.round((verifiedCount / targetCount) * 100));
+  const until = r?.rewardExpiresAt ? new Date(r.rewardExpiresAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null;
 
   return `<div class="shell">${Side("referral")}<main class="main">
     <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
@@ -21,8 +17,8 @@ export function Referral(): string {
 
     <div class="topline">
       <div>
-        <h1 class="hi">Parrainage & Collaboration</h1>
-        <p class="sub">Invite tes amies et tes collaboratrices à créer avec toi sur Wura.</p>
+        <h1 class="hi">Parrainage</h1>
+        <p class="sub">Invite tes amies à créer sur Wura.</p>
       </div>
     </div>
 
@@ -35,7 +31,8 @@ export function Referral(): string {
         </div>
         <h2 style="font-size:24px;margin:12px 0 8px;font-family:Fraunces,serif;color:var(--bois-fonce)">1 mois de l'option payante Créatrice offert</h2>
         <p style="font-size:14.5px;color:var(--gris);line-height:1.5;margin-bottom:18px">
-          Partage ton lien personnel. Si <strong>5 amies</strong> s'inscrivent et créent un projet dans au moins un studio (Event, Brand, Beauty, Money ou Carrière), tu débloques automatiquement <strong>1 mois de l'option payante Créatrice</strong> pour profiter de projets et d'exports illimités !
+          Partage ton lien personnel. Quand <strong>${targetCount} amies</strong> inscrites par ton lien ont confirmé leur email et créé un projet, tu reçois <strong>1 mois de l'offre Créatrice</strong>, une seule fois. Il s'ajoute après ton abonnement en cours, ou après la période de lancement où tout est déjà gratuit.
+          ${r?.rewardGrantedAt ? `<br><strong style="color:#2E7D32">C'est fait : ton mois offert court jusqu'au ${until}.</strong>` : ""}
         </p>
 
         <!-- JAUGE DE PROGRESSION DES 5 AMIES -->
@@ -63,7 +60,7 @@ export function Referral(): string {
         <div style="background:var(--fond-carte-subtil);border:1px dashed var(--rose);padding:14px;border-radius:12px;margin-bottom:18px">
           <span class="note" style="display:block;margin-bottom:6px">Ton lien d'invitation personnel :</span>
           <div style="display:flex;gap:8px;align-items:center">
-            <input type="text" readonly value="${esc(refLink)}" id="ref-link-input" style="flex:1;font-size:13px;padding:8px 10px;border:1px solid var(--trait);border-radius:8px;background:var(--fond-carte)">
+            <input type="text" readonly value="${esc(refLink || "Chargement…")}" id="ref-link-input" style="flex:1;font-size:13px;padding:8px 10px;border:1px solid var(--trait);border-radius:8px;background:var(--fond-carte)">
             <button class="btn sm" data-act="copy-ref-link">Copier</button>
           </div>
         </div>
@@ -74,44 +71,6 @@ export function Referral(): string {
         </button>
       </div>
 
-      <!-- CARTE COLLABORATION -->
-      <div class="card" style="padding:26px;border-radius:18px">
-        <span class="pill" style="font-size:11px">Co-organisation</span>
-        <h2 style="font-size:24px;margin:12px 0 8px;font-family:Fraunces,serif;color:var(--bois-fonce)">Travailler à deux sur un projet</h2>
-        <p style="font-size:14.5px;color:var(--gris);line-height:1.5;margin-bottom:16px">
-          Tu organises un mariage avec ta sœur ? Tu lances une marque avec une amie associée ?
-        </p>
-
-        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">
-          <div style="display:flex;gap:12px;align-items:flex-start">
-            <span style="font-weight:600;color:var(--bois);font-size:16px">•</span>
-            <div>
-              <b style="font-size:14px;color:var(--bois-fonce)">Accès instantané par lien</b>
-              <p style="font-size:13px;color:var(--gris);margin:2px 0 0">Ta collaboratrice peut ouvrir le projet sur son smartphone sans mot de passe compliqué.</p>
-            </div>
-          </div>
-
-          <div style="display:flex;gap:12px;align-items:flex-start">
-            <span style="font-weight:600;color:var(--bois);font-size:16px">•</span>
-            <div>
-              <b style="font-size:14px;color:var(--bois-fonce)">Checklist partagée</b>
-              <p style="font-size:13px;color:var(--gris);margin:2px 0 0">Chacune coche ses tâches et voit l'avancement en temps réel.</p>
-            </div>
-          </div>
-
-          <div style="display:flex;gap:12px;align-items:flex-start">
-            <span style="font-weight:600;color:var(--bois);font-size:16px">•</span>
-            <div>
-              <b style="font-size:14px;color:var(--bois-fonce)">Exports WhatsApp synchronisés</b>
-              <p style="font-size:13px;color:var(--gris);margin:2px 0 0">Partagez facilement les cartons et les messages dans vos groupes respectifs.</p>
-            </div>
-          </div>
-        </div>
-
-        <button class="btn ghost" data-go="projects" style="width:100%">
-          Ouvrir un projet pour inviter une copine →
-        </button>
-      </div>
     </div>
   </main></div>`;
 }
