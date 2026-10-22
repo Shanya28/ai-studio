@@ -62,9 +62,10 @@ export const DNA_PALETTE: Record<string, PaletteKey> = {
     PALETTES[p.palette]. Event et Brand ne sont pas concernés. */
 export const BEAUTY_INK = PALETTES["rose-or"].c;
 
+/** Brand en tête : studio vedette, choisi par l'opératrice le 22 octobre 2026. */
 export const STUDIOS: StudioDef[] = [
-  { id: "event", name: "Event Studio", desc: "Organiser un événement de A à Z." },
   { id: "brand", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },
+  { id: "event", name: "Event Studio", desc: "Organiser un événement de A à Z." },
   { id: "beauty", name: "Beauty Studio", desc: "Routine, looks et préparation." },
   { id: "tech", name: "Carrière Studio", desc: "CV, lettre, entretien, projet à présenter." },
   { id: "money", name: "Money Studio", desc: "Budget perso, rentabilité micro-business & challenge d'épargne." },

@@ -153,7 +153,7 @@ export function Projects(): string {
             Ton carnet est encore vierge
           </h3>
           <p style="font-size:14px;color:var(--gris);line-height:1.55;margin:0 auto 22px;max-width:380px">
-            Donne vie à ton premier projet dans l'un des 5 univers d'artisanat moderne de l'Atelier.
+            Crée ton premier projet : une marque, une fête, ta routine beauté, ton budget ou ton CV.
           </p>
           <button class="btn rose" data-go="create" style="padding:12px 24px;border-radius:24px;font-size:14px;font-weight:600">
             Façonner mon premier projet →

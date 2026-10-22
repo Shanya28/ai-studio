@@ -30,7 +30,7 @@ export const FAQ_ITEMS: FaqItem[] = [
         <li><strong>Event & Cérémonies :</strong> Honorer les moments précieux de la vie (mariages, dots, fêtes) gravés pour toujours.</li>
         <li><strong>Beauty Studio :</strong> Célébrer son corps, révéler son éclat naturel et se chérir comme un joyau rare.</li>
       </ul>
-      <p>Wura est ton atelier d'artisanat moderne : un lieu où chaque femme donne vie à ce qu'elle a de plus cher.</p>
+      <p>Wura t'aide à monter tes projets : tu décris ton idée en une phrase, et l'appli prépare le reste (textes, calculs, photos), que tu ajustes ensuite à ta façon.</p>
     `,
     keywords: "wura histoire nom yoruba signification or origine marque valeur atelier",
   },

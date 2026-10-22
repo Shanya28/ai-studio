@@ -94,37 +94,37 @@ export const ATELIER_DETAILS: Record<string, {
 }> = {
   event: {
     name: "Événements & Cérémonies",
-    tagline: "Mariages, dots traditionnelles, réceptions, dîners & invitations d'art.",
-    badge: "Célébration",
-    highlights: ["Invitations RSVP", "Déroulé des temps", "Pagne 6 yards", "Cagnotte MoMo"],
+    tagline: "Anniversaire, dot, mariage, baptême : l'invitation, le budget, les courses et le déroulé.",
+    badge: "Fêtes",
+    highlights: ["Invitation et réponses", "Budget par poste", "Pagne et cotisations", "Déroulé de la journée"],
     placeholder: "Ex : J'organise la dot traditionnelle de ma sœur en décembre à Cotonou avec 120 invités. Une ambiance chaleureuse, des pagnes bordeaux et or, un déroulé soigné et les cotisations par MoMo...",
   },
   brand: {
     name: "Marque & Identité",
-    tagline: "Logo vectoriel d'artisan, univers visuel noble, packaging & collection.",
-    badge: "Haute Création",
-    highlights: ["Logo vectoriel", "Palette de couleurs", "Collection & Lookbook", "Boutique Link-in-bio"],
+    tagline: "Décris ton idée : nom, logo, couleurs, prix de ta collection, packaging et une boutique à partager.",
+    badge: "Le plus complet",
+    highlights: ["Noms et slogans", "Logo et couleurs", "Prix de ta collection", "Boutique à partager"],
     placeholder: "Ex : Je lance une marque de maroquinerie haut de gamme en cuir et tissu noble africain. Des tons chocolat et or champagne, un monogramme chic et une première collection de sacs...",
   },
   beauty: {
     name: "Beauté & Soins",
-    tagline: "Routine sur-mesure peau mélanique & métissée, cheveux texturés & nail art.",
-    badge: "Soin & Glow",
-    highlights: ["Diagnostic peau & cheveux", "Routine matin & soir", "Guide d'achat avec prix", "Concepts Nail Art"],
+    tagline: "Une routine pour ta peau et tes cheveux, des looks et du nail art, avec les produits et leurs prix.",
+    badge: "Gratuit",
+    highlights: ["Routine matin et soir", "Soins des cheveux", "Liste d'achats avec prix", "Nail art sur ta main"],
     placeholder: "Ex : J'ai une peau mixte à imperfections et des cheveux crépus 4C. Je souhaite une routine naturelle et rapide de 10 min par jour, avec des soins hydratants et du nail art sobre...",
   },
   money: {
     name: "Finances & Business",
-    tagline: "Règle 50/30/20, seuil de rentabilité business & stratégie d'épargne.",
-    badge: "Patrimoine & Budget",
-    highlights: ["Règle 50/30/20", "Marges & Rentabilité", "Enveloppes MoMo/Cash", "Coussin de sécurité"],
+    tagline: "Ton budget du mois, la rentabilité de ton commerce ou un défi d'épargne, calculés pour toi.",
+    badge: "Gratuit",
+    highlights: ["Budget 50/30/20", "Marge et seuil de rentabilité", "Enveloppes MoMo et cash", "Défi d'épargne"],
     placeholder: "Ex : J'ai un revenu mensuel de 250 000 FCFA et je veux structurer mon budget avec la règle 50/30/20, me constituer un fonds de sécurité et calculer la marge de mon commerce...",
   },
   tech: {
     name: "Carrière & Ambition",
-    tagline: "CV Word professionnel, lettre d'impact & entraînement d'entretien.",
-    badge: "Leadership & Métier",
-    highlights: ["CV Word prêt à imprimer", "Lettre de motivation", "Questions d'entretien", "Planning de révision"],
+    tagline: "Ton CV et ta lettre, ou la préparation d'un entretien, pour tous les métiers.",
+    badge: "Gratuit",
+    highlights: ["CV en PDF ou Word", "Lettre de motivation", "Questions d'entretien", "Planning de révision"],
     placeholder: "Ex : Je postule comme assistante de direction bilingue dans un cabinet international. J'ai 3 ans d'expérience en gestion administrative et je prépare un entretien d'embauche...",
   },
 };
@@ -144,10 +144,10 @@ export function Create(): string {
       <div style="max-width:880px;margin:0 auto">
         <div style="margin-bottom:24px">
           <h1 style="font-family:Fraunces,serif;font-size:clamp(24px,5.5vw,34px);color:var(--encre);margin:0 0 6px;line-height:1.2">
-            Les Ateliers de Création
+            Que veux-tu créer ?
           </h1>
           <p style="font-size:14.5px;color:var(--gris);margin:0;line-height:1.5">
-            Choisis ton atelier d'artisanat ou de gestion pour donner vie à ton projet sur-mesure.
+            Choisis un studio, puis décris ton idée en une phrase.
           </p>
         </div>
 
@@ -177,7 +177,7 @@ export function Create(): string {
                 </div>
 
                 <div style="margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--trait)">
-                  <span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Entrer dans l'Atelier</span>
+                  <span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Commencer</span>
                   <span style="width:28px;height:28px;border-radius:50%;background:var(--blush);color:var(--bois-fonce);display:grid;place-items:center;font-size:14px;font-weight:700">→</span>
                 </div>
               </div>

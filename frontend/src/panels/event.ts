@@ -31,11 +31,11 @@ export function Panel(p: Project): string {
     return `<div class="grid2">
       <div class="card">${cardHead(theme ? esc(theme.name) : esc(p.title), theme ? `${esc(p.vibe)} · ${p.guests ?? "?"} invitées · ${fcfa(p.budget)}` : "Génération en cours.", theme ? ["theme-shift"] : [])}
         ${theme ? `<p style="font-size:14.5px;margin:0 0 14px">${esc(theme.concept)}</p>` : ""}
-        <div class="swatches">${P.c.map(c => `<div class="sw"><i style="background:${c}"></i><small>${c}</small></div>`).join("")}</div></div>
+        <div class="swatches">${P.c.map(c => `<div class="sw"><i style="background:${c}"></i></div>`).join("")}</div></div>
       <div class="card">${cardHead("Où tu en es", budget ? `Budget ${budget.tier} · ${fcfa(budget.perHead)} par personne` : "")}
         <div class="kv"><span>Réponses reçues</span><b>${yes} oui · ${wait} en attente</b></div>
         <div class="kv"><span>Dépensé</span><b>${fcfa(budget ? budget.spent : 0)} sur ${fcfa(p.budget)}</b></div>
-        <div class="kv"><span>Date</span><b style="display:flex;gap:6px"><input type="date" class="kv-edit" data-field="date" value="${esc(p.date || "")}"><input type="time" class="kv-edit" data-field="time" value="${esc(p.time || "18:00")}" style="max-width:84px"></b></div>
+        <div class="kv"><span>Date</span><b style="display:flex;gap:6px"><input type="date" class="kv-edit" data-field="date" value="${esc(p.date || "")}"><input type="time" class="kv-edit" data-field="time" value="${esc(p.time || "18:00")}" style="min-width:96px;max-width:110px"></b></div>
         <div class="kv"><span>Lieu</span><b><input type="text" class="kv-edit" data-field="place" placeholder="à définir" value="${esc(p.place || "")}"></b></div>
         <div class="bar" style="max-width:none;margin-top:16px"><i style="width:${progress(p)}%"></i></div></div>
       <div class="card" style="grid-column:1/-1">${cardHead("Prochaines actions", "Les trois choses qui débloquent le reste.")}
@@ -62,7 +62,7 @@ export function Panel(p: Project): string {
         <div class="kv"><span>Lumière</span><b>${esc(theme.lighting)}</b></div>
         <div class="kv"><span>Point focal</span><b>${esc(theme.focal)}</b></div>` : ""}</div>
       <div class="card">${cardHead(P.name, "Elle pilote l'invitation, le moodboard et la décoration.")}
-        <div class="swatches">${P.c.map(c => `<div class="sw"><i style="background:${c}"></i><small>${c}</small></div>`).join("")}</div>
+        <div class="swatches">${P.c.map(c => `<div class="sw"><i style="background:${c}"></i></div>`).join("")}</div>
         <p class="note" style="margin-top:18px">Changer de palette</p>
         <div class="styles">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[1]},${v.c[3]})"></button>`).join("")}</div></div></div>`;
   }

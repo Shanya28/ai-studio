@@ -4,7 +4,7 @@ Contexte pour Claude Code. Lis ce fichier avant toute modification.
 
 ## Ce qu'est le produit
 
-Un atelier en ligne où une utilisatrice arrive avec une idée floue et repart avec un projet monté. Cinq studios : Event (événements et cérémonies), Brand (marques), Beauty (routines et looks), Carrière (CV et lettre de motivation, préparer un entretien, présenter un projet, pour tous les métiers ; clé interne `tech`) et Money (budget 50/30/20, rentabilité micro-business, challenge d'épargne). Public visé : femmes de 18 à 35 ans, contexte Afrique de l'Ouest, Cotonou, monnaie FCFA.
+Un atelier en ligne où une utilisatrice arrive avec une idée floue et repart avec un projet monté. **Brand Studio est le studio vedette** (choix de l'opératrice, 22 octobre 2026) : premier partout (`STUDIOS`), seul mis en avant sur l'accueil, avec une boutique d'exemple rendue par le vrai code de vitrine (`EXAMPLE_SHOP`, `views/landing.ts`, présentée comme exemple). Cinq studios : Event (événements et cérémonies), Brand (marques), Beauty (routines et looks), Carrière (CV et lettre de motivation, préparer un entretien, présenter un projet, pour tous les métiers ; clé interne `tech`) et Money (budget 50/30/20, rentabilité micro-business, challenge d'épargne). Public visé : femmes de 18 à 35 ans, contexte Afrique de l'Ouest, Cotonou, monnaie FCFA.
 
 Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'actions, pas dans une barre de conversation. Si une évolution ramène une interface de chat au centre, elle va contre l'intention du produit.
 
@@ -44,6 +44,9 @@ Le modèle renvoie des parts de budget, des ratios par invitée, des décalages 
 Si tu ajoutes un module, respecte cette frontière : un schéma Zod pour la partie créative, une fonction déterministe pour la partie chiffrée.
 
 ## Conventions
+
+- Des mots simples, qui disent ce que l'appli produit (« un nom et un slogan », « les prix de ta collection »), jamais de formules creuses (« logos d'orfèvre », « artisanat moderne ») ni de promesse que le code ne tient pas (pas de « logo vectoriel », pas de « cagnotte MoMo » : on suit les cotisations, on n'encaisse rien).
+- Écran d'un projet : une action principale (« Partager »), « Ajuster », et le reste dans le menu « Plus » (`.p-more`). Un seul indicateur d'avancement (parties prêtes), pas de codes couleur hors de la charte de marque.
 
 - Toute l'interface et tous les textes générés sont en français.
 - Pas de tiret cadratin. Virgule, deux-points ou point médian.

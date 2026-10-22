@@ -1,6 +1,32 @@
 import { authToken } from "../lib/api";
 import { studioThumbnail } from "../lib/cards";
 import { isSoundEnabled } from "../lib/sound";
+import type { PublicInvite } from "../types";
+import { BrandLinkInBio } from "./brandLinkBio";
+
+/** Exemple affiché sur l'accueil, présenté comme tel : une boutique rendue par le même code que
+    celles des clientes (views/brandLinkBio.ts). Sa photo est une photo fixe de l'interface
+    (atelier de tissus, générée par nous, voir CLAUDE.md), d'où une marque d'accessoires en pagne. */
+const EXAMPLE_SHOP: PublicInvite = {
+  title: "Maison Adjoa", studio: "brand", palette: "rose-or", date: null, time: null, place: null,
+  invitation: null, photo: "/images/ui/brand.jpg", branding: true, theme: null, host: null, responded: 0,
+  tagline: "Le pagne, en version douce.",
+  bio: "Sacs, foulards et pochettes cousus à Cotonou, en petite série. Commande sur WhatsApp, livraison au Bénin.",
+  photos: { brand: "/images/ui/brand.jpg", product: null, packaging: null, social: null },
+  products: [
+    { name: "Sac cabas wax", price: 18000, note: "Doublé coton, poche intérieure" },
+    { name: "Foulard soie et wax", price: 9500, note: "90 × 90 cm" },
+  ],
+  strategy: { valeurs: ["Fait main", "Petite série", "Prix juste"] },
+  contactPhone: null,
+};
+
+const OTHER_STUDIOS: [string, string, string][] = [
+  ["event", "Fêtes et cérémonies", "Invitation, budget, courses, dot et pagne"],
+  ["beauty", "Beauté", "Routine peau et cheveux, looks, nail art"],
+  ["money", "Budget", "Budget du mois, rentabilité, épargne"],
+  ["tech", "Carrière", "CV, lettre et préparation d'entretien"],
+];
 
 export function Landing(): string {
   const loggedIn = Boolean(authToken());
@@ -42,106 +68,43 @@ export function Landing(): string {
     </div>
   </header>
 
-  <!-- ONBOARDING HERO MOBILE SANS DÉBORDEMENT -->
   <main class="app-landing-main">
-    <div class="card" style="border-radius:24px;padding:26px 20px;text-align:center;background:var(--fond-carte-subtil);border:1px solid var(--trait);box-shadow:0 8px 30px rgba(58,42,45,0.06);box-sizing:border-box">
-      
-      <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(185,131,122,0.12);padding:5px 12px;border-radius:20px;margin-bottom:14px">
-        <span style="width:6px;height:6px;border-radius:50%;background:var(--rose)"></span>
-        <span style="font-size:11.5px;font-weight:600;color:var(--rose);letter-spacing:0.3px">L'Artisanat Moderne Mobile</span>
+    <section class="ld-hero">
+      <span class="ld-eyebrow">Brand Studio</span>
+      <h1>Ta marque, prête à vendre en quelques minutes</h1>
+      <p>Décris ton idée en une phrase. Wura te propose un nom, un logo et tes couleurs, calcule le prix de ta collection, prépare ton packaging et te donne une boutique à partager sur WhatsApp et Instagram.</p>
+      <div class="ld-cta">
+        <button class="btn" data-act="start-studio" data-studio="brand">Créer ma marque</button>
+        ${loggedIn
+          ? `<button class="btn ghost" data-go="dashboard">Mes projets</button>`
+          : `<button class="btn ghost" data-go="auth" data-auth-mode="login">J'ai déjà un compte</button>`}
       </div>
+      <small>Gratuit pendant le lancement</small>
+    </section>
 
-      <h1 style="font-family:Fraunces,serif;font-size:clamp(24px,6.5vw,33px);line-height:1.2;margin:0 0 12px;color:var(--encre);font-weight:500">
-        Donne vie à tes projets les plus précieux
-      </h1>
+    <section class="ld-example" aria-label="Exemple de boutique créée avec Wura">
+      <div class="ld-phone">${BrandLinkInBio(EXAMPLE_SHOP, false, "embed")}</div>
+      <p class="ld-caption">Exemple : la boutique d'une créatrice d'accessoires en pagne, faite avec Wura.</p>
+    </section>
 
-      <p style="font-size:14px;line-height:1.55;color:var(--gris);margin:0 auto 22px;max-width:420px">
-        L'application pour concevoir tes événements, bâtir ta marque, révéler ta beauté, piloter tes finances et réussir ta carrière.
-      </p>
+    <section class="ld-steps">
+      <h2>Ce que tu obtiens</h2>
+      <ol>
+        <li><b>Un nom et un slogan</b><span>Trois propositions, avec pourquoi chacune marche.</span></li>
+        <li><b>Ton logo et tes couleurs</b><span>Une charte simple, avec les codes à donner à ton imprimeur.</span></li>
+        <li><b>Les prix de ta collection</b><span>En FCFA, avec ton packaging et ton plan de lancement.</span></li>
+        <li><b>Ta boutique en ligne</b><span>Une page à mettre dans ta bio, où l'on commande sur ton WhatsApp.</span></li>
+      </ol>
+    </section>
 
-      <!-- APERÇU ÉLÉGANT DES 5 UNIVERS (CLIQUABLES POUR VOIR LES INFOS) -->
-      <div style="display:flex;flex-direction:column;gap:10px;text-align:left;margin-bottom:26px">
-        <div class="landing-studio-bar" data-act="open-studio-info" data-studio="event" role="button" tabindex="0" title="Cliquer pour voir les détails d'Event Studio">
-          ${studioThumbnail("event", 44, "50%")}
-          <div style="flex:1;min-width:0">
-            <b style="font-size:13.5px;color:var(--encre);display:block">Événements & Cérémonies</b>
-            <span style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Invitations d'art, plannings, dots & pagnes</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:3px;color:var(--bois-fonce);font-size:11.5px;font-weight:600">
-            <span style="color:var(--gris);font-size:11px">Infos</span>
-            <span style="font-size:14px">→</span>
-          </div>
-        </div>
-
-        <div class="landing-studio-bar" data-act="open-studio-info" data-studio="brand" role="button" tabindex="0" title="Cliquer pour voir les détails de Brand Studio">
-          ${studioThumbnail("brand", 44, "50%")}
-          <div style="flex:1;min-width:0">
-            <b style="font-size:13.5px;color:var(--encre);display:block">Marque & Identité</b>
-            <span style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Logos d'orfèvre, packaging & boutique Link-in-bio</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:3px;color:var(--bois-fonce);font-size:11.5px;font-weight:600">
-            <span style="color:var(--gris);font-size:11px">Infos</span>
-            <span style="font-size:14px">→</span>
-          </div>
-        </div>
-
-        <div class="landing-studio-bar" data-act="open-studio-info" data-studio="beauty" role="button" tabindex="0" title="Cliquer pour voir les détails de Beauty Studio">
-          ${studioThumbnail("beauty", 44, "50%")}
-          <div style="flex:1;min-width:0">
-            <b style="font-size:13.5px;color:var(--encre);display:block">Beauté & Routines</b>
-            <span style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Soins sur-mesure, nail art & shopping list</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:3px;color:var(--bois-fonce);font-size:11.5px;font-weight:600">
-            <span style="color:var(--gris);font-size:11px">Infos</span>
-            <span style="font-size:14px">→</span>
-          </div>
-        </div>
-
-        <div class="landing-studio-bar" data-act="open-studio-info" data-studio="money" role="button" tabindex="0" title="Cliquer pour voir les détails de Money Studio">
-          ${studioThumbnail("money", 44, "50%")}
-          <div style="flex:1;min-width:0">
-            <b style="font-size:13.5px;color:var(--encre);display:block">Finances & Budget</b>
-            <span style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Règle 50/30/20 & rentabilité business</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:3px;color:var(--bois-fonce);font-size:11.5px;font-weight:600">
-            <span style="color:var(--gris);font-size:11px">Infos</span>
-            <span style="font-size:14px">→</span>
-          </div>
-        </div>
-
-        <div class="landing-studio-bar" data-act="open-studio-info" data-studio="tech" role="button" tabindex="0" title="Cliquer pour voir les détails de Carrière Studio">
-          ${studioThumbnail("tech", 44, "50%")}
-          <div style="flex:1;min-width:0">
-            <b style="font-size:13.5px;color:var(--encre);display:block">Carrière & Ambition</b>
-            <span style="font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">CV Word professionnel & simulation d'entretien</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:3px;color:var(--bois-fonce);font-size:11.5px;font-weight:600">
-            <span style="color:var(--gris);font-size:11px">Infos</span>
-            <span style="font-size:14px">→</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- BOUTONS D'ACTION MOBILES -->
-      <div style="display:flex;flex-direction:column;gap:10px">
-        ${loggedIn ? `
-          <button class="btn" data-go="dashboard" style="width:100%;padding:15px;font-size:15.5px;font-weight:600;border-radius:26px;box-shadow:0 4px 14px rgba(185,131,122,0.35);justify-content:center">
-            Accéder à mon Atelier →
-          </button>
-        ` : `
-          <button class="btn" data-go="auth" data-auth-mode="register" style="width:100%;padding:15px;font-size:15.5px;font-weight:600;border-radius:26px;box-shadow:0 4px 14px rgba(185,131,122,0.35);justify-content:center">
-            Commencer l'expérience →
-          </button>
-          <button class="btn ghost" data-go="auth" data-auth-mode="login" style="width:100%;padding:13px;font-size:14px;border-radius:26px;justify-content:center">
-            J'ai déjà un compte · Connexion
-          </button>
-        `}
-      </div>
-
-      <p style="font-size:12px;color:var(--gris);margin:16px 0 0">
-        Accès complet offert pour le lancement
-      </p>
-    </div>
+    <section class="ld-more">
+      <h2>Wura t'aide aussi pour</h2>
+      ${OTHER_STUDIOS.map(([id, name, line]) => `<div class="landing-studio-bar" data-act="open-studio-info" data-studio="${id}" role="button" tabindex="0">
+        ${studioThumbnail(id, 44, "50%")}
+        <div style="flex:1;min-width:0"><b>${name}</b><span>${line}</span></div>
+        <span class="ld-more-arrow" aria-hidden="true">→</span>
+      </div>`).join("")}
+    </section>
 
     <!-- PIED DE PAGE DISCRET -->
     <div style="text-align:center;margin-top:28px">
