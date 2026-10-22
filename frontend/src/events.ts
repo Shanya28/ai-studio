@@ -1,7 +1,7 @@
-import { api, ApiError, setAuthToken, authToken } from "./lib/api";
+import { api, ApiError, setAuthToken, authToken, forgetDeviceData } from "./lib/api";
 import type { GuestStatus, PaletteKey, Project, ProfileTab, StudioId } from "./types";
 import { invitationCard, logoCard } from "./lib/cards";
-import { photoUrl, type PhotoField } from "./lib/photo";
+import { photoUrl, inlinePhoto, type PhotoField } from "./lib/photo";
 import { readPhotoFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
 import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, resetDraft } from "./state";
@@ -564,7 +564,7 @@ document.addEventListener("click", async e => {
     }
     if (a === "logout") {
       e.preventDefault();
-      setAuthToken(null);
+      forgetDeviceData();
       state.user = null; state.projects = []; state.projectsLoaded = false; state.current = null;
       return go("landing");
     }
@@ -576,7 +576,7 @@ document.addEventListener("click", async e => {
       state.accountDelete.busy = true; state.accountDelete.error = null; renderFn();
       try {
         await api("/auth/me", { method: "DELETE", body: { password } });
-        setAuthToken(null);
+        forgetDeviceData();
         state.user = null; state.projects = []; state.projectsLoaded = false; state.current = null;
         state.accountDelete = { password: "", confirming: false, busy: false, error: null };
         toast("Compte supprimé");
@@ -980,7 +980,7 @@ document.addEventListener("click", async e => {
     }
     if (a === "download-inv") {
       if (!p) return;
-      const b = new Blob([invitationCard({ invitation: invitationView(p) }, 700, undefined, photoUrl(p, "invitation"))], { type: "image/svg+xml" });
+      const b = new Blob([invitationCard({ invitation: invitationView(p) }, 700, undefined, await inlinePhoto(photoUrl(p, "invitation")))], { type: "image/svg+xml" });
       const u = URL.createObjectURL(b), l = document.createElement("a");
       l.href = u; l.download = `invitation-${(p.link || "projet").split("/").pop()}.svg`; l.click(); URL.revokeObjectURL(u);
       return toast("Invitation téléchargée");
@@ -989,7 +989,7 @@ document.addEventListener("click", async e => {
       if (!p) return;
       const P = PALETTES[p.palette];
       const visual = p.modules.visual;
-      const svg = logoCard(p.title, P.c, visual?.logo || "wordmark", 600, photoUrl(p, "brand"));
+      const svg = logoCard(p.title, P.c, visual?.logo || "wordmark", 600, await inlinePhoto(photoUrl(p, "brand")));
       const b = new Blob([svg], { type: "image/svg+xml" });
       const u = URL.createObjectURL(b), l = document.createElement("a");
       l.href = u; l.download = `logo-${p.title.toLowerCase().replace(/[^a-z0-9]/g, "-")}.svg`; l.click(); URL.revokeObjectURL(u);

@@ -1,3 +1,4 @@
+import { assetUrl } from "../lib/api";
 import type { PublicInvite } from "../types";
 import { PALETTES, fcfa } from "../lib/palettes";
 import { logoCard } from "../lib/cards";
@@ -42,7 +43,7 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false): string {
         <div style="margin-bottom:20px;position:relative">
           ${pv.photo ? `
             <div style="width:96px;height:96px;border-radius:24px;margin:0 auto 14px;overflow:hidden;box-shadow:0 12px 28px -10px rgba(0,0,0,0.2);border:2px solid #fff">
-              <img src="${esc(pv.photo)}" alt="${esc(pv.title)}" style="width:100%;height:100%;object-fit:cover">
+              <img src="${esc(assetUrl(pv.photo))}" alt="${esc(pv.title)}" style="width:100%;height:100%;object-fit:cover">
             </div>
           ` : `
             <div style="width:96px;height:96px;border-radius:24px;margin:0 auto 14px;overflow:hidden;box-shadow:0 12px 28px -10px rgba(0,0,0,0.2);background:#fff;border:1px solid rgba(0,0,0,0.08);display:grid;place-items:center;padding:10px">

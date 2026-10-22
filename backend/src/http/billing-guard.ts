@@ -8,7 +8,7 @@ export function requirePremium() {
   return (req: AuthedRequest, res: Response, next: NextFunction) => {
     isPremium(req.userId!)
       .then((ok) => {
-        if (!ok) return res.status(403).json({ error: "Fonctionnalité réservée à l'offre Créatrice", code: "PREMIUM_REQUIRED" });
+        if (!ok) return res.status(403).json({ error: "Fonctionnalité réservée à l'offre Créatrice", pourUtilisatrice: true, code: "PREMIUM_REQUIRED" });
         next();
       })
       .catch(next);

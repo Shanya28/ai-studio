@@ -5,6 +5,7 @@ import { projectRoutes } from "./http/projects.routes.js";
 import { publicRoutes } from "./http/public.routes.js";
 import { billingRoutes, billingWebhookHandler } from "./http/billing.routes.js";
 import { adminRoutes } from "./http/admin.routes.js";
+import { imageRoutes } from "./http/images.routes.js";
 import { errorHandler } from "./http/middleware.js";
 import { checkAndSendDueReminders } from "./email/reminders.js";
 import { store } from "./store/index.js";
@@ -32,6 +33,7 @@ export function createApp() {
   app.use("/public", publicRoutes);
   app.use("/billing", billingRoutes);
   app.use("/admin", adminRoutes);
+  app.use("/img", imageRoutes);
   app.use(errorHandler);
   return app;
 }

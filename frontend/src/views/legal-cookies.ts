@@ -10,7 +10,7 @@ export function Cookies(): string {
   <p>Ce stockage n'est pas un cookie au sens technique du terme (il n'est jamais envoyé automatiquement au serveur à chaque requête comme le serait un cookie), et il est strictement nécessaire au fonctionnement du service que tu utilises activement : c'est la même catégorie que la loi exempte de consentement pour les cookies eux-mêmes.</p>
 
   <h2>Les coordonnées de ton CV</h2>
-  <p>Dans Carrière Studio, le nom, le téléphone, l'email et la ville que tu tapes au-dessus de ton CV sont gardés dans le <em>stockage local</em> de ton navigateur, sous la clé <code>cv-contact</code>, pour que tu n'aies pas à les retaper. Ils ne sont jamais envoyés à notre serveur ni au modèle d'IA : ils servent seulement à afficher ton CV, ta lettre et leur PDF sur cet appareil.</p>
+  <p>Dans Carrière Studio, le nom, le téléphone, l'email et la ville que tu tapes au-dessus de ton CV sont gardés dans le <em>stockage local</em> de ton navigateur, sous la clé <code>cv-contact</code>, pour que tu n'aies pas à les retaper. Ils ne sont jamais envoyés à notre serveur ni au modèle d'IA : ils servent seulement à afficher ton CV, ta lettre et leur PDF sur cet appareil. Ils sont effacés quand tu te déconnectes, comme les projets et photos que l'appli garde pour s'ouvrir sans réseau.</p>
 
   <h2>Polices de caractères</h2>
   <p>Les polices utilisées sur ce site (Fraunces, Instrument Sans) sont hébergées directement sur nos serveurs, pas chargées depuis Google Fonts. Aucune donnée (comme ton adresse IP) n'est donc transmise à Google au simple chargement d'une page.</p>

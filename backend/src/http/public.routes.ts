@@ -4,6 +4,7 @@ import { store } from "../store/index.js";
 import { accessFor } from "../billing/index.js";
 import { asyncRoute, rateLimit } from "./middleware.js";
 import { derive } from "../ai/orchestrator.js";
+import { imageLink } from "./imageLinks.js";
 
 /** Pages d'invitation : accessibles sans compte, c'est tout l'intérêt du lien. */
 export const publicRoutes = Router();
@@ -21,7 +22,7 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
   // Un projet verrouillé (deuxième Event non payé) n'a pas de page publique : ses invitées ne
   // doivent jamais voir une invitation que l'organisatrice ne peut pas encore envoyer.
   const access = await accessFor(p.userId, p);
-  if (!access.unlocked) return res.status(404).json({ error: "Cette page n'est pas encore activée" });
+  if (!access.unlocked) return res.status(404).json({ error: "Cette page n'est pas encore activée", pourUtilisatrice: true });
   res.json({
     title: p.title,
     studio: p.studio,
@@ -29,7 +30,7 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
     date: p.date, time: p.time, place: p.place,
     palette: p.palette,
     invitation: p.modules.invitation ?? null,
-    photo: p.modules.images?.invitation?.url ?? p.modules.images?.brand?.url ?? p.modules.images?.product?.url ?? null,
+    photo: imageLink(p, "invitation") ?? imageLink(p, "brand") ?? imageLink(p, "product"),
     theme: p.modules.theme ? { name: p.modules.theme.name, dress: p.modules.theme.dress } : null,
     strategy: p.modules.strategy ?? null,
     visual: p.modules.visual ?? null,
@@ -59,18 +60,18 @@ publicRoutes.post("/i/:slug/rsvp", rsvpLimit, asyncRoute(async (req, res) => {
   const p = await store.getProjectByLink(`i/${req.params.slug}`);
   if (!p) return res.status(404).json({ error: "Invitation introuvable" });
   // Même règle que la page : un projet verrouillé n'a pas de lien public actif.
-  if (!(await accessFor(p.userId, p)).unlocked) return res.status(404).json({ error: "Cette page n'est pas encore activée" });
+  if (!(await accessFor(p.userId, p)).unlocked) return res.status(404).json({ error: "Cette page n'est pas encore activée", pourUtilisatrice: true });
   // Le lien est public : n'importe qui peut taper le nom d'une autre invitée. Une réponse qui
   // porte déjà un email ne change qu'avec ce même email, et un email posé n'est jamais remplacé
   // (sinon le rappel de l'organisatrice partirait chez quelqu'un d'autre).
   const existing = p.guestList.find((g) => g.name.toLowerCase() === name.toLowerCase());
   if (existing) {
     if (existing.email && existing.email.toLowerCase() !== email?.toLowerCase())
-      return res.status(409).json({ error: "Ce nom a déjà répondu. Indique l'email donné la première fois pour modifier ta réponse." });
+      return res.status(409).json({ error: "Ce nom a déjà répondu. Indique l'email donné la première fois pour modifier ta réponse.", pourUtilisatrice: true });
     existing.status = status;
     if (email && !existing.email) existing.email = email;
   } else {
-    if (p.guestList.length >= MAX_GUESTS) return res.status(409).json({ error: "La liste des réponses est complète, contacte l'organisatrice." });
+    if (p.guestList.length >= MAX_GUESTS) return res.status(409).json({ error: "La liste des réponses est complète, contacte l'organisatrice.", pourUtilisatrice: true });
     p.guestList.push({ name, status, via: "lien", email: email ?? null });
   }
   derive(p);

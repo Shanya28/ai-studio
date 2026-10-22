@@ -44,7 +44,7 @@ const Credentials = z.object({
     l'appli avec l'adresse de quelqu'un d'autre). */
 authRoutes.post("/register", registerLimit, asyncRoute(async (req, res) => {
   const { email, password, name } = Credentials.parse(req.body);
-  if (await store.findUserByEmail(email)) return res.status(409).json({ error: "Ce compte existe déjà" });
+  if (await store.findUserByEmail(email)) return res.status(409).json({ error: "Ce compte existe déjà", pourUtilisatrice: true });
 
   const user = await store.createUser({
     email: email.toLowerCase(),
@@ -74,7 +74,7 @@ authRoutes.post("/verify-email", verifyLimit, asyncRoute(async (req, res) => {
     ? await store.consumeEmailVerificationToken(hashVerificationToken(token))
     : await store.consumeEmailVerificationCode(email!, code!);
   if (!claim) {
-    return res.status(400).json({ error: "Code ou lien de confirmation invalide ou expiré." });
+    return res.status(400).json({ error: "Code ou lien de confirmation invalide ou expiré.", pourUtilisatrice: true });
   }
 
   const user = await store.findUserById(claim.userId);
@@ -99,7 +99,7 @@ authRoutes.post("/login", loginLimit, asyncRoute(async (req, res) => {
   const { email, password } = Credentials.omit({ name: true }).parse(req.body);
   const user = await store.findUserByEmail(email);
   if (!user || !(await bcrypt.compare(password, user.passwordHash)))
-    return res.status(401).json({ error: "Identifiants incorrects" });
+    return res.status(401).json({ error: "Identifiants incorrects", pourUtilisatrice: true });
   // Compte pas encore confirmé (ou créé avant que la confirmation soit exigée) : pas de
   // session, un nouveau code part, et l'interface ouvre l'écran de saisie (même réponse que
   // /register). Seulement après le bon mot de passe : rien ne se révèle sur les autres comptes.
@@ -130,7 +130,7 @@ authRoutes.put("/me/password", auth, asyncRoute(async (req: AuthedRequest, res) 
   }).parse(req.body);
   const user = await store.findUserById(req.userId!);
   if (!user || !(await bcrypt.compare(oldPassword, user.passwordHash)))
-    return res.status(401).json({ error: "Mot de passe actuel incorrect" });
+    return res.status(401).json({ error: "Mot de passe actuel incorrect", pourUtilisatrice: true });
   await store.updatePassword(user.id, await bcrypt.hash(newPassword, 10));
   // Toutes les sessions ouvertes avant ce changement tombent (voir auth()), celle-ci comprise :
   // un nouveau jeton la garde ouverte sur l'appareil où elle vient de le changer.
@@ -144,7 +144,7 @@ authRoutes.delete("/me", auth, asyncRoute(async (req: AuthedRequest, res) => {
   const { password } = z.object({ password: z.string().min(1) }).parse(req.body);
   const user = await store.findUserById(req.userId!);
   if (!user || !(await bcrypt.compare(password, user.passwordHash)))
-    return res.status(401).json({ error: "Mot de passe incorrect" });
+    return res.status(401).json({ error: "Mot de passe incorrect", pourUtilisatrice: true });
   await store.deleteUser(user.id);
   res.json({ ok: true });
 }));
@@ -166,7 +166,7 @@ authRoutes.post("/forgot-password", resetLimit, asyncRoute(async (req, res) => {
 authRoutes.post("/reset-password", resetLimit, asyncRoute(async (req, res) => {
   const { token, password } = z.object({ token: z.string().min(10), password: z.string().min(8, "Huit caractères minimum") }).parse(req.body);
   const claim = await store.consumePasswordReset(hashResetToken(token));
-  if (!claim) return res.status(400).json({ error: "Lien invalide ou expiré, refais une demande." });
+  if (!claim) return res.status(400).json({ error: "Lien invalide ou expiré, refais une demande.", pourUtilisatrice: true });
   await store.updatePassword(claim.userId, await bcrypt.hash(password, 10));
   res.json({ ok: true });
 }));

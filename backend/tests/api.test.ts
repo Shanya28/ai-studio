@@ -208,7 +208,12 @@ test("la photo de main s'ajoute à un projet existant, refusée avec sa raison s
   const photo = photoUri();
   const ok = await call(`/projects/${id}`, { method: "PATCH", headers: auth, body: JSON.stringify({ onglesPhoto: photo }) });
   assert.equal(ok.status, 200);
-  assert.equal(ok.body.onglesPhoto, photo);
+  // La photo revient en adresse signée (http/imageLinks.ts), qui sert exactement ses octets.
+  assert.match(ok.body.onglesPhoto, /^\/img\/[^/]+\/in-onglesPhoto-[0-9a-f]{16}\?s=[0-9a-f]{32}$/);
+  const served = await fetch(base() + ok.body.onglesPhoto);
+  assert.equal(served.headers.get("content-type"), "image/png");
+  assert.deepEqual(Buffer.from(await served.arrayBuffer()), Buffer.from(photo.split(",")[1]!, "base64"));
+  assert.equal((await fetch(base() + ok.body.onglesPhoto.replace(/s=[0-9a-f]/, "s=x"))).status, 404, "signature fausse refusée");
   assert.deepEqual(Object.keys(ok.body.modules.images), ["look"], "les photos d'ongles génériques sont retirées, le portrait maquillage reste");
 
   // Régénérer une photo d'ongles la reprend : sans clé Gemini elle revient à

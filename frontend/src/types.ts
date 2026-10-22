@@ -119,7 +119,7 @@ export type StreamEvent =
   | { type: "project"; project: Project }
   | { type: "module"; name: string; project: Project }
   | { type: "done"; project: Project }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string; pourUtilisatrice?: boolean };
 
 export interface User {
   id: string;

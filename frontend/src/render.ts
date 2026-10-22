@@ -1,5 +1,5 @@
 import { STUDIOS } from "./lib/palettes";
-import { state, root, setRenderFn } from "./state";
+import { state, root, setRenderFn, renderFn, toast } from "./state";
 import { Landing } from "./views/landing";
 import { Auth } from "./views/auth";
 import { Dashboard } from "./views/dashboard";
@@ -15,15 +15,9 @@ import { Pricing } from "./views/pricing";
 import { Checkout } from "./views/checkout";
 import { CheckoutSuccess, CheckoutFailure } from "./views/checkout-result";
 import { Subscription } from "./views/subscription";
-import { Terms } from "./views/legal-terms";
-import { Privacy } from "./views/legal-privacy";
-import { Cookies } from "./views/legal-cookies";
-import { Refund } from "./views/legal-refund";
 import { ResetPassword } from "./views/reset-password";
-import { AdminPayments } from "./views/admin-payments";
 import { Inspirations } from "./views/inspirations";
 import { Referral } from "./views/referral";
-import { Help } from "./views/help";
 import { ShareModal } from "./lib/shareHub";
 import { PwaIosModal } from "./lib/pwa";
 import { ThemePickerModal } from "./lib/theme";
@@ -31,6 +25,22 @@ import { QuoteModal } from "./lib/quotePdf";
 import { StudioInfoModal } from "./lib/studioInfo";
 import { cur } from "./state";
 import { NotFound } from "./views/not-found";
+
+/* Pages rarement ouvertes (aide, pages légales, admin) : chargées à la demande plutôt que dans
+   le fichier principal que chaque visiteuse télécharge, invitées comprises. Le premier rendu
+   affiche une attente, le module arrivé déclenche un nouveau rendu. */
+const lazyViews = new Map<string, () => string>();
+const lazyLoading = new Set<string>();
+function lazyView(name: string, load: () => Promise<() => string>): string {
+  const view = lazyViews.get(name);
+  if (view) return view();
+  if (!lazyLoading.has(name)) {
+    lazyLoading.add(name);
+    load().then((fn) => { lazyViews.set(name, fn); renderFn(); })
+      .catch(() => { lazyLoading.delete(name); toast("Connexion impossible. Vérifie ta connexion internet et réessaie."); });
+  }
+  return `<div class="lazy-wait" style="min-height:60vh;display:grid;place-items:center;color:var(--gris)">Chargement…</div>`;
+}
 
 /* ---------- RENDER ---------- */
 export function render(): void {
@@ -40,19 +50,61 @@ export function render(): void {
     v === "landing" ? Landing() : v === "auth" ? Auth() : v === "dashboard" ? Dashboard() : v === "create" ? Create() :
       v === "generating" ? Generating() : v === "projects" ? Projects() : v === "assets" ? Assets() :
         v === "inspirations" ? Inspirations(state.inspirationsFilter) : v === "referral" ? Referral() :
-          v === "aide" ? Help() :
+          v === "aide" ? lazyView("aide", () => import("./views/help").then((m) => m.Help)) :
             v === "profile" ? Profile() : v === "public" ? Public() : v === "invite" ? Invite() :
               v === "pricing" ? Pricing() : v === "checkout" ? Checkout() :
                 v === "checkout-success" ? CheckoutSuccess() : v === "checkout-failure" ? CheckoutFailure() :
                   v === "subscription" ? Subscription() :
-                    v === "cgu" ? Terms() : v === "confidentialite" ? Privacy() : v === "cookies" ? Cookies() : v === "remboursement" ? Refund() :
-                      v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? AdminPayments() :
+                    v === "cgu" ? lazyView("cgu", () => import("./views/legal-terms").then((m) => m.Terms)) : v === "confidentialite" ? lazyView("confidentialite", () => import("./views/legal-privacy").then((m) => m.Privacy)) : v === "cookies" ? lazyView("cookies", () => import("./views/legal-cookies").then((m) => m.Cookies)) : v === "remboursement" ? lazyView("remboursement", () => import("./views/legal-refund").then((m) => m.Refund)) :
+                      v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? lazyView("admin-paiements", () => import("./views/admin-payments").then((m) => m.AdminPayments)) :
                         v === "project" ? Project() : NotFound();
 
   const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.themeModalOpen ? ThemePickerModal() : ""}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}${StudioInfoModal(state.studioInfoModal)}`;
+  const kept = v === lastView ? keepPlace() : null;
   root().innerHTML = `${mainHtml}${overlays}`;
+  lastView = v;
+  if (kept) kept();
+}
 
-  // Le contenu principal et les modals overlays sont montés proprement
+/* Tout l'écran est reconstruit à chaque rendu (innerHTML) : sans ça, cocher une case ou
+   enregistrer un champ ramenait les listes défilantes en haut et retirait le curseur du champ
+   en cours de saisie. Sur la même vue, on note où l'on était, puis on y revient. Un changement
+   de vue repart en haut (go(), state.ts). */
+let lastView: string | null = null;
+
+/** Un élément se retrouve d'un rendu à l'autre par son id, ou ses attributs data-* (beaucoup de
+    champs n'ont pas d'id : data-field, data-inv, data-check...). */
+function selectorOf(el: Element): string | null {
+  if (el.id) return `#${CSS.escape(el.id)}`;
+  const attrs = [...el.attributes].filter((a) => a.name.startsWith("data-"));
+  return attrs.length ? el.tagName.toLowerCase() + attrs.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("") : null;
+}
+
+function keepPlace(): () => void {
+  const y = window.scrollY;
+  const scrolled = [...root().querySelectorAll("*")]
+    .filter((el) => el.scrollTop > 0 || el.scrollLeft > 0)
+    .map((el) => ({ sel: selectorOf(el), top: el.scrollTop, left: el.scrollLeft }))
+    .filter((x): x is { sel: string; top: number; left: number } => !!x.sel);
+  const active = document.activeElement;
+  const focusSel = active && active !== document.body && root().contains(active) ? selectorOf(active) : null;
+  const caret = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement
+    ? (() => { try { return [active.selectionStart, active.selectionEnd] as const; } catch { return null; } })()
+    : null;
+  return () => {
+    for (const { sel, top, left } of scrolled) {
+      const el = root().querySelector(sel);
+      if (el) { el.scrollTop = top; el.scrollLeft = left; }
+    }
+    if (focusSel) {
+      const el = root().querySelector(focusSel) as HTMLElement | null;
+      el?.focus({ preventScroll: true });
+      if (caret && caret[0] != null && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
+        try { el.setSelectionRange(caret[0], caret[1]); } catch { /* type sans sélection (date, nombre) */ }
+      }
+    }
+    window.scrollTo(0, y);
+  };
 }
 
 setRenderFn(render);

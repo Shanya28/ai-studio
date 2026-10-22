@@ -97,3 +97,26 @@ test("coupe-circuit : au-delà du budget du jour, plus d'appel au modèle", () =
   assert.equal(budgetExhausted(10), true);
   assert.equal(budgetExhausted(0), false, "0 = sans plafond");
 });
+
+test("messages pour l'utilisatrice : marqués, les erreurs techniques ne le sont pas", async (t) => {
+  await start(); t.after(stop);
+  await signup({ email: "messages@example.com", password: "motdepasse1" });
+  const wrong = await call("/auth/login", { method: "POST", body: JSON.stringify({ email: "messages@example.com", password: "mauvais-mdp" }) });
+  assert.equal(wrong.status, 401);
+  assert.equal(wrong.body.pourUtilisatrice, true, "mot de passe faux : pas une session expirée");
+
+  const session = await call("/auth/me", { headers: { Authorization: "Bearer faux" } });
+  assert.equal(session.status, 401);
+  assert.equal(session.body.pourUtilisatrice, undefined, "session : le frontend garde son message");
+
+  const u = as((await signup({ email: "verrou@example.com", password: "motdepasse1" })).body.token);
+  const brand = await u.send("POST", "/projects", { text: "Une marque de bijoux en perles pour femmes", overrides: { studio: "brand" } });
+  const locked = await u.send("POST", `/projects/${brand.body.id}/regenerate`, { module: "names" });
+  assert.equal(locked.status, 402);
+  assert.equal(locked.body.pourUtilisatrice, true);
+  assert.match(locked.body.error, /3\s000 FCFA/);
+
+  const invalid = await u.send("POST", "/projects", { text: "court" });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.body.pourUtilisatrice, undefined);
+});

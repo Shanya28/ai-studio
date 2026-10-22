@@ -64,7 +64,7 @@ billingRoutes.post("/checkout", writeLimit, asyncRoute(async (req: AuthedRequest
   // possible (voir momo-manual-provider.ts) : Moov Money et carte resteraient bloqués en
   // "pending" pour toujours si on laissait passer la commande.
   if (paymentProvider === "momo_manual" && body.method !== "mtn_momo")
-    return res.status(400).json({ error: "Seul MTN MoMo est disponible pour le moment." });
+    return res.status(400).json({ error: "Seul MTN MoMo est disponible pour le moment.", pourUtilisatrice: true });
   let amountFcfa: number;
   let planCode: "creator" | null = null;
   let period: "monthly" | "yearly" | null = null;
@@ -82,7 +82,7 @@ billingRoutes.post("/checkout", writeLimit, asyncRoute(async (req: AuthedRequest
     const project = await store.getProject(body.projectId, req.userId!);
     if (!project) return res.status(404).json({ error: "Projet introuvable" });
     const access = await accessFor(req.userId!, project);
-    if (access.unlocked) return res.status(400).json({ error: "Ce projet est déjà débloqué" });
+    if (access.unlocked) return res.status(400).json({ error: "Ce projet est déjà débloqué", pourUtilisatrice: true });
     amountFcfa = projectPrice(project.studio, !!project.ceremony);
     projectId = project.id;
     description = `${project.ceremony ? "Cérémonie" : `Projet ${project.studio === "event" ? "Event" : "Brand"}`} « ${project.title} »`;
@@ -158,13 +158,13 @@ billingRoutes.post("/kkiapay/verify", writeLimit, asyncRoute(async (req: AuthedR
   const check = await verifyKkiapayTransaction(transactionId, payment);
   if (!check.ok) {
     console.error(`Paiement ${paymentId} refusé : ${check.reason}`);
-    return res.status(400).json({ error: "La transaction KKiaPay n'a pas pu être validée." });
+    return res.status(400).json({ error: "La transaction KKiaPay n'a pas pu être validée.", pourUtilisatrice: true });
   }
 
   const { alreadyProcessed } = await settlePayment(paymentId, transactionId, "successful", "kkiapay", transactionId);
   // Transaction déjà revendiquée par un autre paiement : une même transaction ne paie qu'une fois.
   if (alreadyProcessed && (await store.getPayment(paymentId))?.status !== "successful")
-    return res.status(409).json({ error: "Cette transaction a déjà servi à un autre paiement." });
+    return res.status(409).json({ error: "Cette transaction a déjà servi à un autre paiement.", pourUtilisatrice: true });
   res.json({ ok: true, status: "successful" });
 }));
 

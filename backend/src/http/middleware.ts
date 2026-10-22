@@ -56,7 +56,7 @@ export function rateLimit(max: number, windowMs: number) {
     if (!entry || entry.reset < now) hits.set(key, { n: 1, reset: now + windowMs });
     else if (entry.n >= max) {
       res.setHeader("Retry-After", Math.ceil((entry.reset - now) / 1000));
-      return res.status(429).json({ error: "Trop de demandes, réessaie dans un instant" });
+      return res.status(429).json({ error: "Trop de demandes, réessaie dans un instant", pourUtilisatrice: true });
     } else entry.n++;
     next();
   };
@@ -66,13 +66,14 @@ export function errorHandler(err: any, _req: Request, res: Response, _next: Next
   if (err instanceof AiError) {
     // detail (sortie brute du modèle, message du fournisseur) reste dans les journaux en production.
     if (env.nodeEnv === "production") console.error(err);
-    return res.status(502).json({ error: err.message, module: err.module, detail: env.nodeEnv === "production" ? undefined : err.detail });
+    return res.status(502).json({ error: err.message, module: err.module, detail: env.nodeEnv === "production" ? undefined : err.detail,
+      pourUtilisatrice: err.forUser || undefined });
   }
   if (err?.name === "ZodError") {
     return res.status(400).json({ error: "Requête invalide", issues: err.issues });
   }
   if (err instanceof ProjectLockedError) {
-    return res.status(402).json({ error: err.message, code: "PROJECT_LOCKED", projectId: err.projectId, priceFcfa: err.priceFcfa });
+    return res.status(402).json({ error: err.message, pourUtilisatrice: true, code: "PROJECT_LOCKED", projectId: err.projectId, priceFcfa: err.priceFcfa });
   }
   console.error(err);
   res.status(500).json({ error: "Erreur serveur" });

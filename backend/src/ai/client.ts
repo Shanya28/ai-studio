@@ -229,8 +229,12 @@ export async function generate<T extends z.ZodTypeAny>(args: GenArgs<T>): Promis
   throw new AiError(args.module, lastError);
 }
 
+/** message : un texte écrit pour l'utilisatrice (forUser, affiché tel quel par le frontend),
+    sinon le message générique, que le frontend remplace par le sien. */
 export class AiError extends Error {
+  forUser: boolean;
   constructor(public module: string, public detail: string, message?: string) {
     super(message ?? `Le module ${module} n'a pas pu être généré`);
+    this.forUser = !!message;
   }
 }

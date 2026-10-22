@@ -7,7 +7,19 @@
     localhost:3000, injoignable pour qui que ce soit d'autre que la machine de dev.
     "?." : import.meta.env n'existe que sous Vite, pas sous Node nu (voir tests/, qui importent
     state.ts et donc ce module sans passer par Vite). */
-const API_BASE = import.meta.env?.VITE_API_BASE || "http://localhost:3000";
+export const API_BASE = import.meta.env?.VITE_API_BASE || "http://localhost:3000";
+
+/** Vrai quand l'appli en ligne a été compilée sans VITE_API_BASE : elle appellerait localhost,
+    injoignable pour tout le monde. main.ts affiche alors un message clair au lieu d'échouer
+    en silence à chaque action. */
+export const apiMisconfigured = (): boolean =>
+  typeof location !== "undefined" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && /\/\/(localhost|127\.0\.0\.1)/.test(API_BASE);
+
+/** Les photos arrivent du serveur en adresses relatives (/img/..., voir backend
+    http/imageLinks.ts) : elles se chargent depuis le backend, pas depuis le site. Une URI data
+    (brouillon pas encore envoyé, anciens projets) passe telle quelle. */
+export const assetUrl = (u: string | null | undefined): string | null =>
+  !u ? null : u.startsWith("/img/") ? API_BASE + u : u;
 
 export function authToken(): string | null {
   try { return localStorage.getItem("wura_token") || localStorage.getItem("aistudio_token"); } catch { return null; }
@@ -21,6 +33,19 @@ export function setAuthToken(t: string | null): void {
       localStorage.removeItem("wura_token");
       localStorage.removeItem("aistudio_token");
     }
+  } catch {}
+}
+
+/** À la déconnexion ou à la suppression du compte : rien de la personne ne reste sur le
+    téléphone (partagé, souvent). La session, les coordonnées du CV (panels/tech.ts) et les
+    projets et photos gardés pour le hors ligne (public/sw.js). Thème et son restent : ce sont
+    des réglages de l'appareil, pas des données du compte. */
+export function forgetDeviceData(): void {
+  setAuthToken(null);
+  try { localStorage.removeItem("cv-contact"); } catch {}
+  try {
+    navigator.serviceWorker?.controller?.postMessage({ type: "clear-user-data" });
+    void caches?.delete("wura-data-v1");
   } catch {}
 }
 
@@ -39,6 +64,15 @@ export interface ApiOptions {
   signal?: AbortSignal;
 }
 
+/** Le texte d'une réponse en erreur : tel quel quand le serveur l'a écrit pour l'utilisatrice
+    (pourUtilisatrice, une phrase simple comme « Mot de passe incorrect »), sinon traduit par
+    userFriendlyMessage, qui remplace les messages techniques par des phrases compréhensibles. */
+export function messageOf(body: any, status: number): string {
+  const raw = body?.error || body?.message;
+  if (body?.pourUtilisatrice && typeof raw === "string" && raw) return raw;
+  return userFriendlyMessage(raw || `Erreur serveur (${status})`, status);
+}
+
 export function userFriendlyMessage(raw: unknown, status = 0): string {
   if (!raw) return "Une petite erreur est survenue. Réessaie dans quelques instants.";
   const msg = typeof raw === "string" ? raw : (raw as any)?.message ? String((raw as any).message) : JSON.stringify(raw);
@@ -50,11 +84,13 @@ export function userFriendlyMessage(raw: unknown, status = 0): string {
   }
 
   // Codes HTTP clés
+  // 401 sans message pour l'utilisatrice : c'est la session (« Session expirée », « Connexion
+  // requise »). Un mot de passe faux répond aussi 401, mais avec pourUtilisatrice (messageOf).
   if (status === 401 || lower.includes("jwt") || lower.includes("non authentifié") || lower.includes("token expiré") || lower.includes("token invalide")) {
     return "Ta session a expiré. Reconnecte-toi pour continuer.";
   }
   if (status === 402 || lower.includes("project_locked") || lower.includes("verrouillé")) {
-    return "Ce projet nécessite l'accès Créatrice pour être débloqué.";
+    return "Ce projet est à débloquer : à l'unité, ou avec l'offre Créatrice.";
   }
   if (status === 403 || lower.includes("interdit") || lower.includes("non autorisé")) {
     return "Tu n'as pas l'autorisation d'accéder à cette ressource.";
@@ -113,10 +149,7 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
   }
   let body: any = null;
   try { body = await res.json(); } catch {}
-  if (!res.ok) {
-    const raw = body?.error || `Erreur serveur (${res.status})`;
-    throw new ApiError(userFriendlyMessage(raw, res.status), res.status);
-  }
+  if (!res.ok) throw new ApiError(messageOf(body, res.status), res.status);
   return body as T;
 }
 
@@ -146,8 +179,7 @@ export async function apiStream<T>(path: string, opts: ApiOptions, onEvent: (evt
   if (!res.ok) {
     let body: any = null;
     try { body = await res.json(); } catch {}
-    const raw = body?.error || `Erreur serveur (${res.status})`;
-    throw new ApiError(userFriendlyMessage(raw, res.status), res.status);
+    throw new ApiError(messageOf(body, res.status), res.status);
   }
   if (!res.body) throw new ApiError("Réponse du serveur temporairement indisponible", 500);
   const reader = res.body.getReader();

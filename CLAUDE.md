@@ -13,7 +13,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 | Partie | État |
 | --- | --- |
 | `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public, carnet éditorial avec recherche instantanée. 15 tests unitaires. |
-| `backend/` | API réelle en TypeScript. Compile, 136 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
+| `backend/` | API réelle en TypeScript. Compile, 137 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
 | Liaison des deux | Faite, diffusion en flux comprise : l'écran de génération suit les modules au fur et à mesure qu'ils arrivent, plus une attente chronométrée. |
 
 ## Commandes
@@ -21,7 +21,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 ```bash
 cd backend && npm install
 npm run dev        # http://localhost:3000
-npm test           # 136 tests, aucune clé API requise (le script vide lui-même GEMINI_API_KEY :
+npm test           # 137 tests, aucune clé API requise (le script vide lui-même GEMINI_API_KEY :
                    #   sinon chaque exécution paierait des dizaines de projets et de photos réels)
 npm run eval        # jeu d'évaluations de pertinence, voir plus bas (texte seulement, IMAGE_GENERATION=off)
 npm run typecheck
@@ -100,7 +100,7 @@ evals/                       jeu d'évaluations de pertinence (npm run eval), di
 
 **Images.** `ai/images.ts` appelle l'API Gemini (`generateContent` sur `GEMINI_IMAGE_MODEL`, par défaut `gemini-3.1-flash-image`, « Nano Banana »), `responseModalities: ["IMAGE"]` et `imageConfig` (`aspectRatio`, `imageSize` "512" ou "1K"), avec la même `GEMINI_API_KEY` que les textes. Choisi le 28 septembre 2026 à la place de Cloudflare Workers AI (FLUX.2 klein) : le quota gratuit Cloudflare tombait souvent, et FLUX ne savait ni écrire ni retoucher une photo fournie. Facturé à l'image, sans palier gratuit : 0,045 $ en 512, 0,067 $ en 1K (tarifs relevés le 28 septembre 2026, table `IMAGE_PRICE`). Chaque photo porte le filigrane SynthID.
 
-`imagePlan(p)` déduit les photos d'un projet des modules texte présents : Event, 4 vignettes de moodboard (`mood0` en 1024, `mood1..3` en 512, une par vignette du module `mood`) et le fond d'invitation (`invitation`, 512×768) ; Brand, `packaging` (1024), `product`, `social`, `brand` (ambiance, fond des trois concepts de logo) ; Beauty, `nail0`, `nail1`, `look` (seulement avec le focus « ongles », qui génère le module `looks`) ; la photo de nail art part de la description écrite par le modèle et de la forme des ongles de l'utilisatrice, voir « Nail art ». Environ 0,25 $ de photos par projet Event, 0,20 $ Brand, 0,14 $ Beauty avec ongles. Les prompts traduisent la clé de palette en couleurs (`paletteWords`) et restent formulés positivement (« surfaces unies, étiquettes vierges »), écrits pour FLUX qui ne comprenait pas les négations. `attachImages(p)` génère en parallèle celles qui manquent dans `modules.images` et pose `null` sur refus (quota, panne, filtre, clé absente) sans jamais retenter seul ni faire échouer le projet. En flux, elles arrivent comme un seul module `images` après les textes. Régénérer un module texte refait les photos qui en dépendent (`IMAGE_KEYS_BY_MODULE`), changer de palette (`setPalette`) les refait toutes, et `POST /projects/:id/regenerate` avec `module: "image:<clé>"` n'en refait qu'une (bouton Régénérer d'une case vide ou « Autre photo »). Stockées en URI `data:` dans `modules.images[clé].url` (JPEG ou PNG selon les octets renvoyés) : lourd dans le JSON du projet, acceptable pour ce volume, à surveiller. Les anciens projets à `moodboardImage`/`packagingImage` restent lus par `photoUrl()`.
+`imagePlan(p)` déduit les photos d'un projet des modules texte présents : Event, 4 vignettes de moodboard (`mood0` en 1024, `mood1..3` en 512, une par vignette du module `mood`) et le fond d'invitation (`invitation`, 512×768) ; Brand, `packaging` (1024), `product`, `social`, `brand` (ambiance, fond des trois concepts de logo) ; Beauty, `nail0`, `nail1`, `look` (seulement avec le focus « ongles », qui génère le module `looks`) ; la photo de nail art part de la description écrite par le modèle et de la forme des ongles de l'utilisatrice, voir « Nail art ». Environ 0,25 $ de photos par projet Event, 0,20 $ Brand, 0,14 $ Beauty avec ongles. Les prompts traduisent la clé de palette en couleurs (`paletteWords`) et restent formulés positivement (« surfaces unies, étiquettes vierges »), écrits pour FLUX qui ne comprenait pas les négations. `attachImages(p)` génère en parallèle celles qui manquent dans `modules.images` et pose `null` sur refus (quota, panne, filtre, clé absente) sans jamais retenter seul ni faire échouer le projet. En flux, elles arrivent comme un seul module `images` après les textes. Régénérer un module texte refait les photos qui en dépendent (`IMAGE_KEYS_BY_MODULE`), changer de palette (`setPalette`) les refait toutes, et `POST /projects/:id/regenerate` avec `module: "image:<clé>"` n'en refait qu'une (bouton Régénérer d'une case vide ou « Autre photo »). Stockées en URI `data:` dans `modules.images[clé].url` (JPEG ou PNG selon les octets renvoyés), mais **jamais envoyées ainsi** : `presentProject` passe chaque réponse par `withImageLinks` (`http/imageLinks.ts`), qui remplace chaque photo (et `onglesPhoto`, `techCapture`) par une adresse relative `/img/<projet>/<clé>-<empreinte>?s=<signature HMAC>`, servie par `http/images.routes.ts` avec un cache d'un an (l'empreinte change avec la photo). Le frontend la préfixe de l'adresse du backend (`assetUrl`, `lib/api.ts`) et réintègre la photo en URI data pour les SVG téléchargés (`inlinePhoto`, `lib/photo.ts`). L'historique ne garde plus de photos. Avant ce changement, cocher une case retéléchargeait le projet avec toutes ses photos. Les anciens projets à `moodboardImage`/`packagingImage` restent lus par `photoUrl()`.
 
 La facture est celle du compte Google Cloud, partagée par toutes les utilisatrices et par l'appli déployée si elle porte la même clé : `npm test` vide donc `GEMINI_API_KEY` et `npm run eval` coupe les photos (`IMAGE_GENERATION=off`). L'abonnement Google AI Pro de l'opératrice ne paie pas ces appels (usage personnel dans les interfaces Google) ; ses crédits Cloud mensuels, s'ils sont activés sur le projet de la clé, viennent seulement réduire la facture.
 
@@ -152,9 +152,22 @@ Chantiers identifiés, non commencés :
 
 ## Limites connues côté frontend
 
+- **Corrigé le 22 octobre 2026 :**
+  - le serveur marque `pourUtilisatrice: true` sur les messages écrits pour elle, que `messageOf` (`lib/api.ts`) affiche tels quels ; tout le reste passe par la traduction `userFriendlyMessage`, voulue par l'opératrice pour que les clientes ne lisent jamais de message technique ;
+  - CSP posée au build (`vite.config.ts`) : pas de JavaScript dans les attributs HTML (`onclick`), sinon il est bloqué ;
+  - KKiaPay n'est chargé qu'au moment de payer ;
+  - zoom autorisé ;
+  - `forgetDeviceData()` efface session, coordonnées du CV et cache hors ligne à la déconnexion ;
+  - `render.ts` garde le défilement et le champ actif d'un rendu à l'autre sur la même vue ;
+  - le projet ouvert est relu au retour sur l'onglet après 30 secondes ;
+  - aide, pages légales et admin sont chargées à la demande (`lazyView`) ;
+  - le service worker garde les projets (réseau d'abord) et les photos pour le hors ligne, avec des caches bornés ;
+  - sans `VITE_API_BASE`, l'appli en ligne affiche « en maintenance » plutôt que d'échouer en silence.
+
 - La confirmation des paiements MoMo manuels est humaine, pas automatique : pas de webhook, l'opératrice vérifie dans son appli MoMo avant de confirmer depuis `#/admin-paiements`.
 - Le minuteur de rappels ne survit pas à une mise en veille du serveur (plan gratuit Render par exemple) : suffisant pour un service à faible volume, un déclencheur externe (cron HTTP) serait plus robuste si ça devient un problème réel.
-- Un onglet déjà ouvert ne voit pas un changement survenu côté serveur (ex. un rappel envoyé par le minuteur) tant que la page n'est pas rechargée ou renavigée : aucun sondage ni websocket, cohérent avec le reste de l'appli.
+- Un onglet resté ouvert et visible ne voit pas un changement survenu côté serveur : seul le retour sur l'onglet relit le projet ouvert. Pas de sondage ni de websocket, cohérent avec le reste de l'appli.
+- La CSP autorise `https://*.kkiapay.me` pour le widget de paiement, jamais testé en vrai : à vérifier au premier paiement KKiaPay (console du navigateur, « Refused to... »).
 
 ## Routage par hash : piège récurrent
 

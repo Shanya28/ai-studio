@@ -1,4 +1,4 @@
-import { api } from "../lib/api";
+import { api, assetUrl } from "../lib/api";
 import type { GuestStatus } from "../types";
 import { invitationCard } from "../lib/cards";
 import { invitationView } from "../lib/invitation";
@@ -19,7 +19,7 @@ export function Invite(): string {
   if (pv.studio === "brand") return BrandLinkInBio(pv);
   const iv = invitationView({ title: pv.title, date: pv.date, time: pv.time, place: pv.place, palette: pv.palette, modules: { invitation: pv.invitation } });
   return `<div class="public"><div class="pub-inner">
-    <div class="pub-card" role="img" aria-label="Invitation : ${esc(pv.title)}${pv.date ? `, ${esc(pv.date)}` : ""}${pv.place ? `, ${esc(pv.place)}` : ""}">${invitationCard({ invitation: iv }, 360, undefined, pv.photo)}</div>
+    <div class="pub-card" role="img" aria-label="Invitation : ${esc(pv.title)}${pv.date ? `, ${esc(pv.date)}` : ""}${pv.place ? `, ${esc(pv.place)}` : ""}">${invitationCard({ invitation: iv }, 360, undefined, assetUrl(pv.photo))}</div>
     ${state.publicRsvpDone ? `<div class="rsvp" style="text-align:center"><h3>C'est noté</h3>
       <p style="margin:6px 0 0">Ta réponse est bien enregistrée ! Hâte de te retrouver.</p></div>`
       : `<div class="rsvp"><h3>Tu viens ?</h3><p>Réponds en deux secondes, sans créer de compte.</p>

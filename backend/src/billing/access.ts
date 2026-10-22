@@ -3,12 +3,13 @@ import { projectAccess, type ProjectAccess } from "../domain/billing.js";
 import { BRAND_PREVIEW_MODULES, isLaunchFreeActive } from "../domain/pricing.js";
 import { isPremium } from "./subscription-service.js";
 import type { Project } from "../ai/orchestrator.js";
+import { withImageLinks } from "../http/imageLinks.js";
 
 export class ProjectLockedError extends Error {
   projectId: string;
   priceFcfa: number;
   constructor(projectId: string, priceFcfa: number) {
-    super("Ce projet est à débloquer pour continuer");
+    super(`Ce projet est à débloquer pour continuer (${priceFcfa.toLocaleString("fr-FR")} FCFA, ou avec l'offre Créatrice).`);
     this.name = "ProjectLockedError";
     this.projectId = projectId;
     this.priceFcfa = priceFcfa;
@@ -110,12 +111,13 @@ export function teaserOf(project: Project): ProjectTeaser {
     attend derrière le verrou. Les textes complets restent en base, débloqués tels quels au
     paiement, sans regénération. */
 export function presentProject(project: Project, access: ProjectAccess): Project & { access: ProjectAccess; teaser?: ProjectTeaser } {
-  if (access.unlocked) return { ...project, access };
+  // Photos en adresses signées, jamais en URI data dans le JSON (voir http/imageLinks.ts).
+  if (access.unlocked) return { ...withImageLinks(project), access };
   const keep = project.studio === "brand" ? BRAND_PREVIEW_MODULES : ["brief", "theme", "mood"];
   const modules: Record<string, unknown> = {};
   for (const k of keep) if (project.modules[k] !== undefined) modules[k] = project.modules[k];
   if (project.studio === "event" && project.modules.images) modules.images = { mood0: project.modules.images.mood0 ?? null };
-  return { ...project, modules, history: [], access, teaser: teaserOf(project) };
+  return { ...withImageLinks({ ...project, modules, history: [] }), access, teaser: teaserOf(project) };
 }
 
 export async function serveProject(userId: string, project: Project) {

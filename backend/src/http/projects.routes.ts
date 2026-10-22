@@ -81,8 +81,9 @@ projectRoutes.post("/stream", aiLimit, asyncRoute(async (req: AuthedRequest, res
     });
   } catch (err) {
     const message = err instanceof AiError ? err.message : "La génération a échoué";
-    if (!started) { res.status(502).json({ error: message }); return; }
-    write({ type: "error", message });
+    const pourUtilisatrice = err instanceof AiError && err.forUser ? true : undefined;
+    if (!started) { res.status(502).json({ error: message, pourUtilisatrice }); return; }
+    write({ type: "error", message, pourUtilisatrice });
   }
   res.end();
 }));
@@ -173,7 +174,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
   for (const value of [body.onglesPhoto, body.techCapture]) {
     if (typeof value !== "string") continue;
     const photo = checkPhoto(value);
-    if (!photo.ok) return res.status(400).json({ error: photo.reason });
+    if (!photo.ok) return res.status(400).json({ error: photo.reason, pourUtilisatrice: true });
   }
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
@@ -183,7 +184,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     // Calculé à part avant d'écrire : en mémoire, p est l'objet stocké lui-même.
     const merged: Record<string, boolean> = { ...p.checked, ...body.checked };
     for (const [k, v] of Object.entries(merged)) if (!v) delete merged[k];
-    if (Object.keys(merged).length > MAX_CHECKED) return res.status(400).json({ error: "Trop de cases cochées sur ce projet" });
+    if (Object.keys(merged).length > MAX_CHECKED) return res.status(400).json({ error: "Trop de cases cochées sur ce projet", pourUtilisatrice: true });
     p.checked = merged;
   }
   if (body.title) p.title = body.title;

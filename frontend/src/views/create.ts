@@ -1,4 +1,4 @@
-import { apiStream, authToken, userFriendlyMessage } from "../lib/api";
+import { apiStream, authToken, userFriendlyMessage, ApiError } from "../lib/api";
 import type { Project, StreamEvent } from "../types";
 import { STUDIOS, STUDIO_COPY, EVENT_TYPES, BRAND_TYPES, BEAUTY_TYPES, TECH_TYPES, TECH_COPY, MONEY_TYPES, MONEY_COPY, moneyModulesFor, STUDY_TIME_OPTIONS, GEN_MODULES, techModulesFor, eventModulesFor, DNA_STYLES, DNA_PALETTE, PALETTES, CEREMONY_TYPES, CEREMONY_TEMPS_OPTIONS, DEFAULT_CEREMONY_TEMPS, CEREMONY_COPY, isCeremonyType, priceFcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto, UI_PHOTO, studioThumbnail } from "../lib/cards";
@@ -316,7 +316,8 @@ export async function runGeneration(text: string, overrides: Record<string, unkn
   const result: { project: Project | null } = { project: null };
   try {
     await apiStream<StreamEvent>("/projects/stream", { body: { text, overrides } }, (evt) => {
-      if (evt.type === "error") throw new Error(evt.message);
+      // Message écrit pour elle (ex. génération en pause pour aujourd'hui) : tel quel.
+      if (evt.type === "error") throw new Error(evt.pourUtilisatrice ? evt.message : userFriendlyMessage(evt.message));
       if (evt.type === "project") { state.briefReceived = true; state.draft.studio = evt.project.studio; state.draft.type = evt.project.type; }
       if (evt.type === "module") state.genStatus[evt.name] = evt.project.failed.includes(evt.name) ? "failed" : "done";
       if (evt.type === "done") result.project = evt.project;
@@ -336,7 +337,8 @@ export async function runGeneration(text: string, overrides: Record<string, unkn
         : "Projet créé, ton lien d'invitation est prêt");
    } catch (err: any) {
     go(overrides.studio ? "create" : "dashboard");
-    toast(userFriendlyMessage(err));
+    // Une ApiError porte déjà le bon texte (messageOf, lib/api.ts) : ne pas la retraduire.
+    toast(err instanceof ApiError ? err.message : userFriendlyMessage(err));
   }
 }
 

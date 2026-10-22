@@ -1,5 +1,6 @@
 import type { Project } from "../types";
 import { esc } from "../state";
+import { assetUrl } from "./api";
 
 /** Photos générées d'un projet (backend/src/ai/images.ts, attachImages) : une clé par photo
     prévue (mood0..mood3, invitation, packaging, product, social, brand, nail0, nail1, look),
@@ -7,10 +8,25 @@ import { esc } from "../state";
     moodboardImage / packagingImage : lue ici pour ne pas les vider. */
 export function photoUrl(p: Project, key: string): string | null {
   const url = p.modules.images?.[key]?.url;
-  if (url) return url;
-  if (key === "mood0") return p.modules.moodboardImage?.url ?? null;
-  if (key === "packaging") return p.modules.packagingImage?.url ?? null;
+  if (url) return assetUrl(url);
+  if (key === "mood0") return assetUrl(p.modules.moodboardImage?.url);
+  if (key === "packaging") return assetUrl(p.modules.packagingImage?.url);
   return null;
+}
+
+/** Une photo en URI data, pour les fichiers téléchargés (invitation, logo en SVG) qui doivent
+    rester complets hors de l'appli : une adresse distante n'y serait pas affichée. */
+export async function inlinePhoto(url: string | null): Promise<string | null> {
+  if (!url || url.startsWith("data:")) return url;
+  try {
+    const blob = await (await fetch(url)).blob();
+    return await new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(typeof r.result === "string" ? r.result : null);
+      r.onerror = () => resolve(null);
+      r.readAsDataURL(blob);
+    });
+  } catch { return null; }
 }
 
 /** Une photo prévue mais absente : case explicite avec un bouton pour la relancer. Jamais un
@@ -48,7 +64,7 @@ const PHOTO_ALT: Record<PhotoField, string> = {
 export function photoPick(current: string | null | undefined, scope: "draft" | "project", field: PhotoField = "onglesPhoto"): string {
   const id = `f-photo-${scope}-${field}`;
   return `<div class="photo-pick">
-    ${current ? `<img src="${esc(current)}" alt="${PHOTO_ALT[field]}">` : ""}
+    ${current ? `<img src="${esc(assetUrl(current))}" alt="${PHOTO_ALT[field]}">` : ""}
     <div class="photo-pick-actions">
       <label class="btn sm ghost" for="${id}">${current ? "Changer de photo" : "Choisir une photo"}</label>
       ${current ? `<button class="btn sm ghost" data-photo-clear="${scope}" data-photo-field="${field}">Retirer</button>` : ""}
