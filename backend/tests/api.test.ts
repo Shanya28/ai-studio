@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { signupWith } from "./signup.js";
 import { createApp } from "../src/index.js";
 import type { Server } from "node:http";
 
@@ -12,6 +13,7 @@ const call = async (path: string, init: RequestInit = {}) => {
   const res = await fetch(base() + path, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
   return { status: res.status, body: await res.json().catch(() => null) as any };
 };
+const signup = signupWith(call);
 
 test("parcours complet : compte, projet, RSVP public, assistant", async (t) => {
   await start();
@@ -20,14 +22,14 @@ test("parcours complet : compte, projet, RSVP public, assistant", async (t) => {
   const health = await call("/health");
   assert.equal(health.body.ok, true);
 
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "shanya@example.com", password: "motdepasse1", name: "Shanya" }) });
+  const reg = await signup({ email: "shanya@example.com", password: "motdepasse1", name: "Shanya" });
   assert.equal(reg.status, 201);
   const auth = { Authorization: `Bearer ${reg.body.token}` };
 
-  const dup = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "shanya@example.com", password: "motdepasse1" }) });
+  const dup = await signup({ email: "shanya@example.com", password: "motdepasse1" });
   assert.equal(dup.status, 409);
 
-  const weak = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "court" }) });
+  const weak = await signup({ email: "a@b.co", password: "court" });
   assert.equal(weak.status, 400);
 
   const anon = await call("/projects");
@@ -46,7 +48,7 @@ test("parcours complet : compte, projet, RSVP public, assistant", async (t) => {
   assert.equal(list.body[0].id, id);
 
   // le projet d'une autre personne reste invisible
-  const other = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "autre@example.com", password: "motdepasse1" }) });
+  const other = await signup({ email: "autre@example.com", password: "motdepasse1" });
   const stolen = await call(`/projects/${id}`, { headers: { Authorization: `Bearer ${other.body.token}` } });
   assert.equal(stolen.status, 404);
 
@@ -127,8 +129,9 @@ test("parcours complet : compte, projet, RSVP public, assistant", async (t) => {
   const restoreMissing = await call(`/projects/${id}/restore`, { method: "POST", headers: auth, body: JSON.stringify({ versionId: "inconnu" }) });
   assert.equal(restoreMissing.status, 404);
 
+  // Les coûts de toutes les utilisatrices sont réservés à l'opératrice.
   const usage = await call("/projects/_usage/recent", { headers: auth });
-  assert.ok(usage.body.calls > 0);
+  assert.equal(usage.status, 403);
 
   const gone = await call(`/projects/${id}`, { method: "DELETE", headers: auth });
   assert.equal(gone.status, 204);
@@ -138,7 +141,7 @@ test("la création en flux envoie un événement par module, puis un événement
   await start();
   t.after(stop);
 
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "flux@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "flux@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
 
   const res = await fetch(base() + "/projects/stream", {
@@ -180,7 +183,7 @@ test("la photo de main s'ajoute à un projet existant, refusée avec sa raison s
   await start();
   t.after(stop);
 
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "main@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "main@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
 
   const created = await call("/projects", {
@@ -224,7 +227,7 @@ test("la photo de main s'ajoute à un projet existant, refusée avec sa raison s
 test("la limite de débit protège les routes qui coûtent de l'argent", async (t) => {
   await start();
   t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "limite@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "limite@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
   let blocked = false;
   for (let i = 0; i < 14; i++) {

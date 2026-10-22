@@ -9,7 +9,29 @@ import { sendPasswordResetEmail, sendVerificationEmail } from "../email/index.js
 import { env, emailMode } from "../env.js";
 
 export const authRoutes = Router();
+
 const resetLimit = rateLimit(5, 15 * 60 * 1000);
+/** Par adresse IP : deviner un mot de passe ou créer des comptes en masse (chacun avec sa propre
+    limite IA) doit rester lent. Assez large pour une famille derrière la même box. */
+const loginLimit = rateLimit(10, 15 * 60 * 1000);
+const registerLimit = rateLimit(10, 60 * 60 * 1000);
+/** Le vrai rempart est le compteur par code (MAX_VERIFICATION_ATTEMPTS, domain/emailVerification.ts) ;
+    celle-ci freine seulement une adresse qui essaierait des codes sur beaucoup de comptes. */
+const verifyLimit = rateLimit(30, 15 * 60 * 1000);
+
+/** Le code n'est renvoyé dans la réponse qu'en mode maquette ET hors production : sans ça, une
+    appli déployée sans clé Resend afficherait le code à l'écran et la confirmation ne prouverait
+    plus que l'adresse est la sienne (productionConfigProblems() refuse de toute façon ce cas). */
+const exposeMockCode = (code: string) => (emailMode === "mock" && env.nodeEnv !== "production" ? code : undefined);
+
+/** Nouveau code (l'ancien est remplacé) envoyé par email. */
+async function sendNewVerification(user: { id: string; email: string; name: string }) {
+  const { code, token, hash, expiresAt } = generateEmailVerification();
+  await store.createEmailVerification(user.id, user.email, code, hash, expiresAt);
+  const verifyUrl = `${env.frontendUrl}/#/verify-email?email=${encodeURIComponent(user.email)}&token=${token}`;
+  await sendVerificationEmail(user.email, user.name, code, verifyUrl);
+  return code;
+}
 
 const Credentials = z.object({
   email: z.string().email(),
@@ -17,7 +39,10 @@ const Credentials = z.object({
   name: z.string().min(1).max(40).optional(),
 });
 
-authRoutes.post("/register", asyncRoute(async (req, res) => {
+/** Aucune session avant la confirmation de l'email : le jeton n'est délivré que par
+    /verify-email. Sinon la confirmation ne protège rien (on pourrait l'ignorer et utiliser
+    l'appli avec l'adresse de quelqu'un d'autre). */
+authRoutes.post("/register", registerLimit, asyncRoute(async (req, res) => {
   const { email, password, name } = Credentials.parse(req.body);
   if (await store.findUserByEmail(email)) return res.status(409).json({ error: "Ce compte existe déjà" });
 
@@ -28,31 +53,26 @@ authRoutes.post("/register", asyncRoute(async (req, res) => {
     prefs: {},
     emailVerified: false,
   });
-
-  const { code, token, hash, expiresAt } = generateEmailVerification();
-  await store.createEmailVerification(user.id, user.email, code, hash, expiresAt);
-  const verifyUrl = `${env.frontendUrl}/#/verify-email?email=${encodeURIComponent(user.email)}&token=${token}`;
-  await sendVerificationEmail(user.email, user.name, code, verifyUrl);
+  const code = await sendNewVerification(user);
 
   res.status(201).json({
     requiresVerification: true,
     email: user.email,
-    token: sign(user.id),
-    user: { id: user.id, email: user.email, name: user.name, emailVerified: false },
-    mockCode: emailMode === "mock" ? code : undefined,
+    mockCode: exposeMockCode(code),
     message: "Compte créé. Saisis le code reçu par email pour confirmer ton inscription.",
   });
 }));
 
-authRoutes.post("/verify-email", asyncRoute(async (req, res) => {
+authRoutes.post("/verify-email", verifyLimit, asyncRoute(async (req, res) => {
   const { email, code, token } = z.object({
     email: z.string().email().optional(),
     code: z.string().min(4).max(10).optional(),
-    token: z.string().min(10).optional(),
-  }).refine((d) => d.code || d.token, "Code ou lien de confirmation requis").parse(req.body);
+    token: z.string().min(10).max(200).optional(),
+  }).refine((d) => d.token || (d.code && d.email), "Code et email, ou lien de confirmation, requis").parse(req.body);
 
-  const key = token ? hashVerificationToken(token) : code!;
-  const claim = await store.consumeEmailVerification(email ?? "", key);
+  const claim = token
+    ? await store.consumeEmailVerificationToken(hashVerificationToken(token))
+    : await store.consumeEmailVerificationCode(email!, code!);
   if (!claim) {
     return res.status(400).json({ error: "Code ou lien de confirmation invalide ou expiré." });
   }
@@ -71,20 +91,23 @@ authRoutes.post("/verify-email", asyncRoute(async (req, res) => {
 authRoutes.post("/resend-verification", resetLimit, asyncRoute(async (req, res) => {
   const { email } = z.object({ email: z.string().email() }).parse(req.body);
   const user = await store.findUserByEmail(email);
-  if (user && !user.emailVerified) {
-    const { code, token, hash, expiresAt } = generateEmailVerification();
-    await store.createEmailVerification(user.id, user.email, code, hash, expiresAt);
-    const verifyUrl = `${env.frontendUrl}/#/verify-email?email=${encodeURIComponent(user.email)}&token=${token}`;
-    await sendVerificationEmail(user.email, user.name, code, verifyUrl);
-  }
+  if (user && !user.emailVerified) await sendNewVerification(user);
   res.json({ ok: true, message: "Si ton compte est en attente, un nouveau code a été envoyé." });
 }));
 
-authRoutes.post("/login", asyncRoute(async (req, res) => {
+authRoutes.post("/login", loginLimit, asyncRoute(async (req, res) => {
   const { email, password } = Credentials.omit({ name: true }).parse(req.body);
   const user = await store.findUserByEmail(email);
   if (!user || !(await bcrypt.compare(password, user.passwordHash)))
     return res.status(401).json({ error: "Identifiants incorrects" });
+  // Compte pas encore confirmé (ou créé avant que la confirmation soit exigée) : pas de
+  // session, un nouveau code part, et l'interface ouvre l'écran de saisie (même réponse que
+  // /register). Seulement après le bon mot de passe : rien ne se révèle sur les autres comptes.
+  if (!user.emailVerified) {
+    const code = await sendNewVerification(user);
+    return res.json({ requiresVerification: true, email: user.email, mockCode: exposeMockCode(code),
+      message: "Confirme d'abord ton adresse : un nouveau code vient de t'être envoyé." });
+  }
   res.json({ token: sign(user.id), user: { id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified ?? false } });
 }));
 
@@ -95,7 +118,7 @@ authRoutes.get("/me", auth, asyncRoute(async (req: AuthedRequest, res) => {
 }));
 
 authRoutes.put("/me/prefs", auth, asyncRoute(async (req: AuthedRequest, res) => {
-  const prefs = z.record(z.unknown()).parse(req.body);
+  const prefs = z.record(z.unknown()).refine((o) => Object.keys(o).length <= 100 && JSON.stringify(o).length <= 20_000, "Préférences trop volumineuses").parse(req.body);
   await store.updatePrefs(req.userId!, prefs);
   res.json({ ok: true, prefs });
 }));
@@ -109,7 +132,9 @@ authRoutes.put("/me/password", auth, asyncRoute(async (req: AuthedRequest, res) 
   if (!user || !(await bcrypt.compare(oldPassword, user.passwordHash)))
     return res.status(401).json({ error: "Mot de passe actuel incorrect" });
   await store.updatePassword(user.id, await bcrypt.hash(newPassword, 10));
-  res.json({ ok: true, message: "Mot de passe mis à jour avec succès" });
+  // Toutes les sessions ouvertes avant ce changement tombent (voir auth()), celle-ci comprise :
+  // un nouveau jeton la garde ouverte sur l'appareil où elle vient de le changer.
+  res.json({ ok: true, token: sign(user.id), message: "Mot de passe mis à jour avec succès" });
 }));
 
 /** Supprime le compte et tout ce qui en dépend (voir store.deleteUser). Exige le mot de passe

@@ -10,6 +10,8 @@ create table if not exists users (
   created_at    timestamptz not null default now()
 );
 alter table users add column if not exists email_verified boolean not null default false;
+-- Toute session ouverte avant cette date est refusée (voir auth(), http/middleware.ts).
+alter table users add column if not exists password_changed_at timestamptz;
 
 create table if not exists email_verifications (
   id            uuid primary key default gen_random_uuid(),
@@ -20,6 +22,8 @@ create table if not exists email_verifications (
   expires_at    timestamptz not null,
   created_at    timestamptz not null default now()
 );
+-- Codes faux saisis : au-delà du maximum le code est détruit (voir store/index.ts).
+alter table email_verifications add column if not exists attempts integer not null default 0;
 create index if not exists email_verifications_email_idx on email_verifications (email);
 create index if not exists email_verifications_token_idx on email_verifications (token_hash);
 
@@ -110,4 +114,4 @@ drop table if exists credit_ledger;
 
 -- Tech Studio (entretien, étude de cas) : la contrainte d'origine ne connaissait que trois studios.
 alter table projects drop constraint if exists projects_studio_check;
-alter table projects add constraint projects_studio_check check (studio in ('event','brand','beauty','tech'));
+alter table projects add constraint projects_studio_check check (studio in ('event','brand','beauty','tech','money'));

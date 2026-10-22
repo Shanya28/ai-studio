@@ -8,6 +8,8 @@ import { derive } from "../ai/orchestrator.js";
 /** Pages d'invitation : accessibles sans compte, c'est tout l'intérêt du lien. */
 export const publicRoutes = Router();
 const rsvpLimit = rateLimit(20, 10 * 60 * 1000);
+/** Borne la liste (et donc les rappels envoyés) qu'un robot pourrait remplir via le lien. */
+const MAX_GUESTS = 1000;
 
 publicRoutes.get("/i/:slug", asyncRoute(async (req, res) => {
   const p = await store.getProjectByLink(`i/${req.params.slug}`);
@@ -52,9 +54,21 @@ publicRoutes.post("/i/:slug/rsvp", rsvpLimit, asyncRoute(async (req, res) => {
   if (website) return res.status(201).json({ ok: true, message: "C'est noté" });
   const p = await store.getProjectByLink(`i/${req.params.slug}`);
   if (!p) return res.status(404).json({ error: "Invitation introuvable" });
+  // Même règle que la page : un projet verrouillé n'a pas de lien public actif.
+  if (!(await accessFor(p.userId, p)).unlocked) return res.status(404).json({ error: "Cette page n'est pas encore activée" });
+  // Le lien est public : n'importe qui peut taper le nom d'une autre invitée. Une réponse qui
+  // porte déjà un email ne change qu'avec ce même email, et un email posé n'est jamais remplacé
+  // (sinon le rappel de l'organisatrice partirait chez quelqu'un d'autre).
   const existing = p.guestList.find((g) => g.name.toLowerCase() === name.toLowerCase());
-  if (existing) { existing.status = status; if (email) existing.email = email; }
-  else p.guestList.push({ name, status, via: "lien", email: email ?? null });
+  if (existing) {
+    if (existing.email && existing.email.toLowerCase() !== email?.toLowerCase())
+      return res.status(409).json({ error: "Ce nom a déjà répondu. Indique l'email donné la première fois pour modifier ta réponse." });
+    existing.status = status;
+    if (email && !existing.email) existing.email = email;
+  } else {
+    if (p.guestList.length >= MAX_GUESTS) return res.status(409).json({ error: "La liste des réponses est complète, contacte l'organisatrice." });
+    p.guestList.push({ name, status, via: "lien", email: email ?? null });
+  }
   derive(p);
   await store.saveProject(p);
   res.status(201).json({ ok: true, message: "C'est noté" });

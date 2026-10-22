@@ -7,6 +7,7 @@ import {
 import { projectAccess } from "../src/domain/billing.js";
 import { buildTempsSchema, RolesSchema } from "../src/ai/schemas.js";
 import { toJsonSchema } from "../src/ai/client.js";
+import { signupWith } from "./signup.js";
 import { createApp } from "../src/index.js";
 import type { Server } from "node:http";
 
@@ -147,11 +148,12 @@ const call = async (path: string, init: RequestInit = {}) => {
   const res = await fetch(base() + path, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
   return { status: res.status, body: await res.json().catch(() => null) as any };
 };
+const signup = signupWith(call);
 
 test("une cérémonie : verrouillée à 3 000 FCFA, débloquée, puis temps, pagne, cotisations et rôles calculés par le serveur", async (t) => {
   await new Promise<void>((r) => { server = createApp().listen(0, r); });
   t.after(() => new Promise<void>((r) => { server.close(() => r()); }));
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "ceremonie@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "ceremonie@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
 
   const created = await call("/projects", {

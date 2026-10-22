@@ -1,5 +1,6 @@
 import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
+import { MAX_VERIFICATION_ATTEMPTS } from "../domain/emailVerification.js";
 
 /** Utilisé en développement et dans les tests. Même interface que Postgres. */
 export function memoryStore(): Store {
@@ -9,7 +10,7 @@ export function memoryStore(): Store {
   const payments = new Map<string, PaymentRow>();
   const processedWebhooks = new Set<string>();
   const passwordResets = new Map<string, { userId: string; expiresAt: string }>();
-  const emailVerifications = new Map<string, { userId: string; email: string; code: string; tokenHash: string; expiresAt: string }>();
+  const emailVerifications = new Map<string, { userId: string; email: string; code: string; tokenHash: string; expiresAt: string; attempts: number }>();
   const id = () => Math.random().toString(36).slice(2, 12);
   return {
     async createUser(u) {
@@ -22,7 +23,7 @@ export function memoryStore(): Store {
     },
     async findUserById(uid) { return users.get(uid) ?? null; },
     async updatePrefs(uid, prefs) { const u = users.get(uid); if (u) u.prefs = prefs; },
-    async updatePassword(uid, passwordHash) { const u = users.get(uid); if (u) u.passwordHash = passwordHash; },
+    async updatePassword(uid, passwordHash) { const u = users.get(uid); if (u) { u.passwordHash = passwordHash; u.passwordChangedAt = new Date().toISOString(); } },
     async deleteUser(uid) {
       users.delete(uid);
       for (const [pid, p] of projects) if (p.userId === uid) projects.delete(pid);
@@ -41,32 +42,31 @@ export function memoryStore(): Store {
     },
 
     async createEmailVerification(userId, email, code, tokenHash, expiresAt) {
-      emailVerifications.set(email.toLowerCase(), { userId, email: email.toLowerCase(), code, tokenHash, expiresAt });
+      emailVerifications.set(email.toLowerCase(), { userId, email: email.toLowerCase(), code, tokenHash, expiresAt, attempts: 0 });
     },
-    async consumeEmailVerification(email, codeOrTokenHash) {
-      const normEmail = email.toLowerCase();
-      // Cherche soit par email, soit par tokenHash directement si email non fourni
-      let matchKey: string | null = null;
-      let matchRecord: { userId: string; email: string; code: string; tokenHash: string; expiresAt: string } | null = null;
-      if (normEmail && emailVerifications.has(normEmail)) {
-        matchKey = normEmail;
-        matchRecord = emailVerifications.get(normEmail)!;
-      } else {
-        for (const [k, v] of emailVerifications.entries()) {
-          if (v.tokenHash === codeOrTokenHash || v.code === codeOrTokenHash) {
-            matchKey = k;
-            matchRecord = v;
-            break;
-          }
-        }
-      }
-      if (!matchRecord || !matchKey) return null;
-      if (matchRecord.code !== codeOrTokenHash && matchRecord.tokenHash !== codeOrTokenHash) return null;
-      if (matchRecord.expiresAt < new Date().toISOString()) return null;
-      emailVerifications.delete(matchKey);
-      const u = users.get(matchRecord.userId);
+    async consumeEmailVerificationToken(tokenHash) {
+      const entry = [...emailVerifications.entries()].find(([, v]) => v.tokenHash === tokenHash);
+      if (!entry) return null;
+      emailVerifications.delete(entry[0]);
+      if (entry[1].expiresAt < new Date().toISOString()) return null;
+      const u = users.get(entry[1].userId);
       if (u) u.emailVerified = true;
-      return { userId: matchRecord.userId };
+      return { userId: entry[1].userId };
+    },
+    async consumeEmailVerificationCode(email, code) {
+      const key = email.toLowerCase();
+      const v = emailVerifications.get(key);
+      if (!v) return null;
+      if (v.code !== code) {
+        v.attempts++;
+        if (v.attempts >= MAX_VERIFICATION_ATTEMPTS) emailVerifications.delete(key);
+        return null;
+      }
+      emailVerifications.delete(key);
+      if (v.expiresAt < new Date().toISOString()) return null;
+      const u = users.get(v.userId);
+      if (u) u.emailVerified = true;
+      return { userId: v.userId };
     },
     async setEmailVerified(userId) {
       const u = users.get(userId);

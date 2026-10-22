@@ -54,7 +54,7 @@ export const state: AppState = {
 
 export const $ = (s: string): HTMLElement | null => document.querySelector(s);
 export const root = (): HTMLElement => document.getElementById("root")!;
-export const esc = (s: unknown): string => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 export const cur = (): Project | undefined => state.projects.find(x => x.id === state.current);
 
 export function resetDraft(): void {

@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { signupWith } from "./signup.js";
 import { createApp } from "../src/index.js";
 import type { Server } from "node:http";
 
@@ -12,10 +13,11 @@ const call = async (path: string, init: RequestInit = {}) => {
   const res = await fetch(base() + path, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
   return { status: res.status, body: await res.json().catch(() => null) as any };
 };
+const signup = signupWith(call);
 
 test("suppression de compte : mauvais mot de passe refusé, bon mot de passe supprime tout", async (t) => {
   await start(); t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "supprime-moi@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "supprime-moi@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
   await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
 
@@ -25,18 +27,18 @@ test("suppression de compte : mauvais mot de passe refusé, bon mot de passe sup
   const del = await call("/auth/me", { method: "DELETE", headers: auth, body: JSON.stringify({ password: "motdepasse1" }) });
   assert.equal(del.status, 200);
 
-  // Le compte n'existe plus : /auth/me (qui relit l'utilisatrice en base) répond 404, pas 200.
+  // Le compte n'existe plus : son ancienne session est refusée dès auth(), qui relit le compte.
   const me = await call("/auth/me", { headers: auth });
-  assert.equal(me.status, 404);
+  assert.equal(me.status, 401);
 
   // Réinscrire la même adresse redevient possible (pas de contrainte fantôme laissée derrière).
-  const again = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "supprime-moi@example.com", password: "autremotdepasse" }) });
+  const again = await signup({ email: "supprime-moi@example.com", password: "autremotdepasse" });
   assert.equal(again.status, 201);
 });
 
 test("mot de passe oublié : réponse identique que le compte existe ou non, jeton à usage unique", async (t) => {
   await start(); t.after(stop);
-  await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "oubli@example.com", password: "motdepasse1" }) });
+  await signup({ email: "oubli@example.com", password: "motdepasse1" });
 
   const known = await call("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email: "oubli@example.com" }) });
   const unknown = await call("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email: "personne@example.com" }) });
@@ -57,7 +59,7 @@ test("mot de passe oublié : réponse identique que le compte existe ou non, jet
 
 test("paiement MoMo manuel : routes introuvables tant que MOMO_MANUAL_NUMBER n'est pas configurée", async (t) => {
   await start(); t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "momo@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "momo@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
   const res = await call("/billing/momo/mark-sent", { method: "POST", headers: auth, body: JSON.stringify({ paymentId: "x" }) });
   assert.equal(res.status, 404);
@@ -65,8 +67,8 @@ test("paiement MoMo manuel : routes introuvables tant que MOMO_MANUAL_NUMBER n'e
 
 test("espace admin : réservé aux adresses listées dans ADMIN_EMAILS", async (t) => {
   await start(); t.after(stop);
-  const owner = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "shanyaoniloude@gmail.com", password: "motdepasse1" }) });
-  const stranger = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "pas-admin@example.com", password: "motdepasse1" }) });
+  const owner = await signup({ email: "shanyaoniloude@gmail.com", password: "motdepasse1" });
+  const stranger = await signup({ email: "pas-admin@example.com", password: "motdepasse1" });
 
   const asOwner = await call("/admin/paiements", { headers: { Authorization: `Bearer ${owner.body.token}` } });
   assert.equal(asOwner.status, 200);
@@ -81,7 +83,7 @@ test("espace admin : réservé aux adresses listées dans ADMIN_EMAILS", async (
 
 test("changement de mot de passe connecté : mauvais mot de passe refusé, bon mot de passe met à jour et permet de se reconnecter", async (t) => {
   await start(); t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "changement@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "changement@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
 
   const wrong = await call("/auth/me/password", { method: "PUT", headers: auth, body: JSON.stringify({ oldPassword: "mauvais", newPassword: "nouveaumotdepasse" }) });

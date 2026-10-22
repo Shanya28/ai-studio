@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { store } from "../store/index.js";
-import { asyncRoute, auth, rateLimit, type AuthedRequest } from "./middleware.js";
+import { asyncRoute, auth, rateLimit, requireAdmin, type AuthedRequest } from "./middleware.js";
 import { createProject, createProjectStreaming, regenerate, ask, applyOps, derive, restoreVersion } from "../ai/orchestrator.js";
 import { PatchOpSchema } from "../ai/schemas.js";
 import { checkPhoto } from "../domain/imageInput.js";
@@ -107,7 +107,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       status: z.enum(["Vient", "Peut-être", "Ne vient pas"]),
       via: z.enum(["lien", "manuel"]),
       email: z.string().email().max(120).nullable().optional(),
-    })).optional(),
+    })).max(1000).optional(),
     /** Rappel par email programmé : une date ISO future, ou null pour annuler. Reprogrammer
         (même déjà envoyé) relance un envoi à la nouvelle date, voir plus bas. */
     reminderScheduledAt: z.string().datetime().nullable().optional(),
@@ -273,7 +273,8 @@ projectRoutes.post("/:id/restore", writeLimit, asyncRoute(async (req: AuthedRequ
   res.json(presentProject(p, access));
 }));
 
-projectRoutes.get("/_usage/recent", asyncRoute(async (_req, res) => {
+/** Coûts et appels de TOUTES les utilisatrices (userId compris) : réservé à l'opératrice. */
+projectRoutes.get("/_usage/recent", requireAdmin, asyncRoute(async (_req, res) => {
   const rows = getUsage();
   res.json({
     calls: rows.length,

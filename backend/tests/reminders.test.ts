@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { signupWith } from "./signup.js";
 import { createApp } from "../src/index.js";
 import { checkAndSendDueReminders } from "../src/email/reminders.js";
 import type { Server } from "node:http";
@@ -13,10 +14,11 @@ const call = async (path: string, init: RequestInit = {}) => {
   const res = await fetch(base() + path, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
   return { status: res.status, body: await res.json().catch(() => null) as any };
 };
+const signup = signupWith(call);
 
 test("rappel programmé : envoyé une fois passé l'heure, jamais avant, jamais deux fois", async (t) => {
   await start(); t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "organisatrice@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "organisatrice@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
   const created = await call("/projects", {
     method: "POST", headers: auth,
@@ -51,7 +53,7 @@ test("rappel programmé : envoyé une fois passé l'heure, jamais avant, jamais 
 
 test("PATCH guestList : email invalide rejeté, invitée sans email jamais bloquante", async (t) => {
   await start(); t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "invalide@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "invalide@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
   const created = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
   const id = created.body.id;
@@ -65,7 +67,7 @@ test("PATCH guestList : email invalide rejeté, invitée sans email jamais bloqu
 
 test("RSVP public : l'invitée peut laisser son email elle-même, sans que l'organisatrice la ressaisisse", async (t) => {
   await start(); t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "rsvp-email@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "rsvp-email@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
   const created = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
   const slug = created.body.link.replace(/^i\//, "");
@@ -77,7 +79,7 @@ test("RSVP public : l'invitée peut laisser son email elle-même, sans que l'org
 
 test("RSVP public : le honeypot rempli renvoie un faux succès sans rien écrire", async (t) => {
   await start(); t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "honeypot@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "honeypot@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
   const created = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
   const slug = created.body.link.replace(/^i\//, "");

@@ -3,7 +3,10 @@ import { env, storeMode } from "../env.js";
 import { memoryStore } from "./memory.js";
 import { pgStore, migrate } from "./pg.js";
 
-export type User = { id: string; email: string; passwordHash: string; name: string; prefs: Record<string, unknown>; createdAt: string; emailVerified?: boolean };
+export type User = { id: string; email: string; passwordHash: string; name: string; prefs: Record<string, unknown>; createdAt: string; emailVerified?: boolean;
+  /** Posé à chaque changement de mot de passe : toute session ouverte avant cette date est
+      refusée par auth() (middleware.ts), pour qu'un jeton volé ne survive pas à un changement. */
+  passwordChangedAt?: string | null };
 
 export type AiCallRow = {
   userId?: string;
@@ -67,7 +70,12 @@ export interface Store {
 
   /** Confirmation d'adresse email à l'inscription */
   createEmailVerification(userId: string, email: string, code: string, tokenHash: string, expiresAt: string): Promise<void>;
-  consumeEmailVerification(email: string, codeOrTokenHash: string): Promise<{ userId: string } | null>;
+  /** Lien cliquable de l'email : le jeton (haché) suffit, il est long et aléatoire. */
+  consumeEmailVerificationToken(tokenHash: string): Promise<{ userId: string } | null>;
+  /** Code à 6 chiffres : toujours avec son email, et compté. Après MAX_VERIFICATION_ATTEMPTS
+      codes faux le code est détruit (il faut en redemander un), pour qu'on ne puisse pas
+      essayer le million de combinaisons. */
+  consumeEmailVerificationCode(email: string, code: string): Promise<{ userId: string } | null>;
   setEmailVerified(userId: string): Promise<void>;
 
   saveProject(p: Project): Promise<Project>;

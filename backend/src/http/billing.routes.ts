@@ -7,6 +7,7 @@ import { priceForPlan, yearlySavingsFcfa, yearlySavingsPercent } from "../domain
 import { paymentService, paymentProvider, settlePayment, accessFor } from "../billing/index.js";
 import { getStatus as getSubscriptionStatus } from "../billing/subscription-service.js";
 import { env } from "../env.js";
+import { verifyKkiapayTransaction } from "../billing/kkiapay-verify.js";
 
 export const billingRoutes = Router();
 
@@ -146,44 +147,24 @@ billingRoutes.post("/_dev/resolve", writeLimit, asyncRoute(async (req: AuthedReq
 billingRoutes.post("/kkiapay/verify", writeLimit, asyncRoute(async (req: AuthedRequest, res) => {
   const { paymentId, transactionId } = z.object({
     paymentId: z.string().min(1),
-    transactionId: z.string().min(1),
+    transactionId: z.string().min(1).max(100),
   }).parse(req.body);
 
   const payment = await store.getPayment(paymentId);
   if (!payment || payment.userId !== req.userId) return res.status(404).json({ error: "Paiement introuvable" });
   if (payment.status === "successful") return res.json({ ok: true, status: "successful", alreadyProcessed: true });
 
-  let verified = false;
-  if (env.kkiapaySecret) {
-    try {
-      const verifyUrl = `https://api.kkiapay.me/api/v1/transactions/verify/${encodeURIComponent(transactionId)}`;
-      const verifyRes = await fetch(verifyUrl, {
-        headers: {
-          Accept: "application/json",
-          "x-api-key": env.kkiapayPublicKey,
-          "x-private-key": env.kkiapaySecret,
-          "x-secret-key": env.kkiapaySecret,
-        },
-      });
-      if (verifyRes.ok) {
-        const data = await verifyRes.json() as any;
-        if ((data.status === "SUCCESS" || data.state === "SUCCESS") && (data.amount == null || data.amount >= payment.amountFcfa)) {
-          verified = true;
-        }
-      }
-    } catch (err) {
-      console.error("Vérification KKiaPay en échec:", err);
-    }
-  } else {
-    // Mode Sandbox si aucune clé secrète configurée
-    verified = true;
-  }
-
-  if (!verified) {
+  if (paymentProvider !== "kkiapay" || payment.provider !== "kkiapay") return res.status(404).json({ error: "Introuvable" });
+  const check = await verifyKkiapayTransaction(transactionId, payment);
+  if (!check.ok) {
+    console.error(`Paiement ${paymentId} refusé : ${check.reason}`);
     return res.status(400).json({ error: "La transaction KKiaPay n'a pas pu être validée." });
   }
 
-  await settlePayment(paymentId, transactionId, "successful", "kkiapay", transactionId);
+  const { alreadyProcessed } = await settlePayment(paymentId, transactionId, "successful", "kkiapay", transactionId);
+  // Transaction déjà revendiquée par un autre paiement : une même transaction ne paie qu'une fois.
+  if (alreadyProcessed && (await store.getPayment(paymentId))?.status !== "successful")
+    return res.status(409).json({ error: "Cette transaction a déjà servi à un autre paiement." });
   res.json({ ok: true, status: "successful" });
 }));
 
@@ -197,6 +178,14 @@ export const billingWebhookHandler = asyncRoute(async (req, res) => {
   } catch {
     return res.status(401).json({ error: "Signature de webhook invalide" });
   }
-  await settlePayment(event.paymentId, event.eventId, event.status, paymentProvider, event.providerRef);
+  // Seule une réussite relue chez KKiaPay règle le paiement : un webhook « échec » ne change
+  // rien (le paiement reste en attente et peut encore aboutir), un webhook « réussite » dont la
+  // transaction ne confirme pas est refusé.
+  const payment = event.paymentId ? await store.getPayment(event.paymentId) : null;
+  if (!payment || payment.provider !== paymentProvider) return res.json({ received: true, ignored: "paiement inconnu" });
+  if (event.status !== "successful") return res.json({ received: true });
+  const check = await verifyKkiapayTransaction(event.eventId, payment);
+  if (!check.ok) return res.status(400).json({ error: check.reason });
+  await settlePayment(payment.id, event.eventId, "successful", paymentProvider, event.providerRef);
   res.json({ received: true });
 });

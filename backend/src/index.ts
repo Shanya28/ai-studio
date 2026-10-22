@@ -1,5 +1,5 @@
 import express from "express";
-import { env, aiMode, storeMode, imageMode, paymentMode, emailMode } from "./env.js";
+import { env, aiMode, storeMode, imageMode, paymentMode, emailMode, productionConfigProblems } from "./env.js";
 import { authRoutes } from "./http/auth.routes.js";
 import { projectRoutes } from "./http/projects.routes.js";
 import { publicRoutes } from "./http/public.routes.js";
@@ -10,6 +10,7 @@ import { checkAndSendDueReminders } from "./email/reminders.js";
 
 export function createApp() {
   const app = express();
+  if (env.trustProxy > 0) app.set("trust proxy", env.trustProxy);
   // Le webhook a besoin du corps brut pour vérifier une signature : il est monté avant
   // le parseur JSON global, qui consommerait sinon le flux pour tout le reste de l'app.
   app.post("/billing/webhook", express.raw({ type: "*/*", limit: "256kb" }), billingWebhookHandler);
@@ -35,6 +36,11 @@ export function createApp() {
 
 const isMain = process.argv[1]?.endsWith("index.ts") || process.argv[1]?.endsWith("index.js");
 if (isMain) {
+  const problems = productionConfigProblems();
+  if (problems.length) {
+    console.error("Démarrage refusé, configuration de production incomplète :\n- " + problems.join("\n- "));
+    process.exit(1);
+  }
   createApp().listen(env.port, () => {
     console.log(`Wura API sur http://localhost:${env.port}`);
     console.log(`Modèle : ${aiMode === "gemini" ? env.model : "maquette (pas de clé GEMINI_API_KEY)"} | Stockage : ${storeMode} | Images : ${imageMode === "gemini" ? env.imageModel : "aucune (pas de clé GEMINI_API_KEY, ou IMAGE_GENERATION=off)"} | Paiements : ${paymentMode}`);

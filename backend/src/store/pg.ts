@@ -4,6 +4,7 @@ import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
+import { MAX_VERIFICATION_ATTEMPTS } from "../domain/emailVerification.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -31,7 +32,7 @@ export async function migrate(connectionString: string): Promise<void> {
 
 export function pgStore(connectionString: string): Store {
   const pool = new pg.Pool({ connectionString, max: 10 });
-  const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, emailVerified: r.email_verified ?? false, createdAt: r.created_at.toISOString() });
+  const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, emailVerified: r.email_verified ?? false, passwordChangedAt: r.password_changed_at ? r.password_changed_at.toISOString() : null, createdAt: r.created_at.toISOString() });
   const toPayment = (r: any): PaymentRow => ({
     id: r.id, userId: r.user_id, kind: r.kind, planCode: r.plan_code, period: r.period, projectId: r.project_id,
     amountFcfa: r.amount_fcfa, provider: r.provider, providerRef: r.provider_ref, status: r.status, method: r.method,
@@ -57,7 +58,7 @@ export function pgStore(connectionString: string): Store {
       await pool.query(`update users set prefs=$2 where id=$1`, [id, prefs]);
     },
     async updatePassword(id, passwordHash) {
-      await pool.query(`update users set password_hash=$2 where id=$1`, [id, passwordHash]);
+      await pool.query(`update users set password_hash=$2, password_changed_at=now() where id=$1`, [id, passwordHash]);
     },
     async deleteUser(id) {
       // Les autres tables ont "on delete cascade"/"on delete set null" vers users(id) : une
@@ -87,16 +88,31 @@ export function pgStore(connectionString: string): Store {
         [userId, email.toLowerCase(), code, tokenHash, expiresAt]
       );
     },
-    async consumeEmailVerification(email, codeOrTokenHash) {
-      const normEmail = email.toLowerCase();
+    async consumeEmailVerificationToken(tokenHash) {
       const { rows } = await pool.query(
-        `delete from email_verifications
-         where (email=$1 and code=$2) or token_hash=$2
-         returning user_id, expires_at`,
-        [normEmail, codeOrTokenHash]
+        `delete from email_verifications where token_hash=$1 returning user_id, expires_at`,
+        [tokenHash]
       );
       const r = rows[0];
-      if (!r || new Date(r.expires_at).toISOString() < new Date().toISOString()) return null;
+      if (!r || new Date(r.expires_at).getTime() < Date.now()) return null;
+      await pool.query(`update users set email_verified=true where id=$1`, [r.user_id]);
+      return { userId: r.user_id };
+    },
+    async consumeEmailVerificationCode(email, code) {
+      const normEmail = email.toLowerCase();
+      // "delete ... returning" : à usage unique même sous concurrence (même motif que
+      // consumePasswordReset). Un code faux est compté, et détruit au bout du maximum.
+      const { rows } = await pool.query(
+        `delete from email_verifications where email=$1 and code=$2 returning user_id, expires_at`,
+        [normEmail, code]
+      );
+      const r = rows[0];
+      if (!r) {
+        await pool.query(`update email_verifications set attempts = attempts + 1 where email=$1`, [normEmail]);
+        await pool.query(`delete from email_verifications where email=$1 and attempts >= $2`, [normEmail, MAX_VERIFICATION_ATTEMPTS]);
+        return null;
+      }
+      if (new Date(r.expires_at).getTime() < Date.now()) return null;
       await pool.query(`update users set email_verified=true where id=$1`, [r.user_id]);
       return { userId: r.user_id };
     },

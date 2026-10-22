@@ -6,6 +6,7 @@ import {
 } from "../src/domain/techPrep.js";
 import { buildCaseStorySchema, buildTechQuestionsSchema, buildCvSchema } from "../src/ai/schemas.js";
 import { toJsonSchema } from "../src/ai/client.js";
+import { signupWith } from "./signup.js";
 import { createApp } from "../src/index.js";
 import type { Server } from "node:http";
 
@@ -123,12 +124,13 @@ const call = async (path: string, init: RequestInit = {}) => {
   const res = await fetch(base() + path, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
   return { status: res.status, body: await res.json().catch(() => null) as any };
 };
+const signup = signupWith(call);
 
 test("Tech Studio : entretien et étude de cas, gratuits, calculés par le serveur", async (t) => {
   await new Promise<void>((r) => { server = createApp().listen(0, r); });
   t.after(() => new Promise<void>((r) => { server.close(() => r()); }));
 
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "tech@example.com", password: "motdepasse1", name: "Aïcha" }) });
+  const reg = await signup({ email: "tech@example.com", password: "motdepasse1", name: "Aïcha" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
 
   const interview = await call("/projects", {

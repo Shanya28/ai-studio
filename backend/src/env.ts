@@ -1,8 +1,12 @@
 import "dotenv/config";
 
+const DEV_JWT_SECRET = "dev-secret-change-me";
+
 export const env = {
   port: Number(process.env.PORT ?? 3000),
-  jwtSecret: process.env.JWT_SECRET ?? "dev-secret-change-me",
+  /** `||` et pas `??` : une ligne `JWT_SECRET=` vide dans le .env donnerait sinon un secret vide.
+      La valeur de repli n'existe que hors production, voir assertProductionConfig(). */
+  jwtSecret: process.env.JWT_SECRET || DEV_JWT_SECRET,
   /** Une seule clé Google (API Gemini, créée sur aistudio.google.com avec la facturation
       activée) pour les textes ET les photos. Facturation active obligatoire : sur le palier
       gratuit, Google peut utiliser le contenu envoyé pour améliorer ses produits, ce qui
@@ -20,7 +24,12 @@ export const env = {
       qui est l'URL de CE backend. */
   frontendUrl: process.env.FRONTEND_URL ?? "http://localhost:5173",
   kkiapayPublicKey: process.env.KKIAPAY_PUBLIC_KEY ?? "",
+  /** Les trois clés de l'API KKiaPay (tableau de bord, Développeurs) : publique pour le widget,
+      privée et secrète pour relire une transaction côté serveur (billing/kkiapay-verify.ts). */
+  kkiapayPrivateKey: process.env.KKIAPAY_PRIVATE_KEY ?? "",
   kkiapaySecret: process.env.KKIAPAY_SECRET ?? "",
+  /** Secret de hachage des webhooks (tableau de bord KKiaPay, Webhooks), facultatif. */
+  kkiapayWebhookSecret: process.env.KKIAPAY_WEBHOOK_SECRET ?? "",
   nodeEnv: process.env.NODE_ENV ?? "development",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
   resendFrom: process.env.RESEND_FROM_EMAIL ?? "Wura <onboarding@resend.dev>",
@@ -31,6 +40,10 @@ export const env = {
   /** Autorisée à confirmer les paiements MoMo manuels (voir http/admin.routes.ts). Une seule
       adresse par défaut plutôt qu'une liste vide : mieux vaut un accès qui marche day one
       qu'une route totalement bloquée tant que la variable n'est pas configurée. */
+  /** Nombre de proxys devant le serveur (Render en met un) : sans ça, req.ip est l'adresse du
+      proxy pour toutes les visiteuses et les limites de débit non connectées deviennent
+      globales. 1 par défaut en production, 0 ailleurs (sinon X-Forwarded-For serait falsifiable). */
+  trustProxy: Number(process.env.TRUST_PROXY ?? (process.env.NODE_ENV === "production" ? 1 : 0)),
   adminEmails: (process.env.ADMIN_EMAILS ?? "shanyaoniloude@gmail.com").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
 };
 
@@ -38,5 +51,32 @@ export const env = {
 export const aiMode = env.geminiKey ? "gemini" : "mock";
 export const storeMode = env.databaseUrl ? "postgres" : "memory";
 export const imageMode = env.geminiKey && env.imageGeneration !== "off" ? "gemini" : "mock";
-export const paymentMode = (process.env.PAYMENT_PROVIDER as "kkiapay" | "momo_manual" | "sandbox" | undefined) ?? (env.momoManualNumber ? "momo_manual" : "kkiapay");
+/** KKiaPay seulement avec sa clé secrète : sans elle, aucun paiement ne peut être vérifié
+    auprès de KKiaPay, et le mode ne doit jamais être choisi par défaut. */
+export const paymentMode = (process.env.PAYMENT_PROVIDER as "kkiapay" | "momo_manual" | "sandbox" | undefined)
+  ?? (env.kkiapaySecret ? "kkiapay" : env.momoManualNumber ? "momo_manual" : "sandbox");
 export const emailMode = env.resendApiKey ? "resend" : "mock";
+
+/** Vérifié au démarrage du serveur (index.ts), jamais dans createApp() que les tests appellent :
+    en production, une configuration qui ouvrirait une faille empêche de démarrer plutôt que de
+    tourner en silence. Renvoie la liste des problèmes, vide si tout va bien. */
+export type ConfigCheck = {
+  nodeEnv: string; jwtSecret: string; emailMode: string; paymentMode: string;
+  kkiapayPublicKey: string; kkiapayPrivateKey: string; kkiapaySecret: string;
+};
+
+export function configProblems(c: ConfigCheck): string[] {
+  if (c.nodeEnv !== "production") return [];
+  const problems: string[] = [];
+  if (c.jwtSecret === DEV_JWT_SECRET || c.jwtSecret.length < 32)
+    problems.push("JWT_SECRET manquant ou trop court (32 caractères au moins) : n'importe qui pourrait fabriquer une session.");
+  if (c.emailMode === "mock")
+    problems.push("RESEND_API_KEY manquant : les codes de confirmation ne partiraient pas par email.");
+  if (c.paymentMode === "sandbox")
+    problems.push("Aucun moyen de paiement configuré (KKIAPAY_SECRET ou MOMO_MANUAL_NUMBER).");
+  if (c.paymentMode === "kkiapay" && (!c.kkiapaySecret || !c.kkiapayPrivateKey || !c.kkiapayPublicKey))
+    problems.push("Paiement KKiaPay sans ses trois clés (KKIAPAY_PUBLIC_KEY, KKIAPAY_PRIVATE_KEY, KKIAPAY_SECRET) : aucun paiement ne pourrait être vérifié.");
+  return problems;
+}
+
+export const productionConfigProblems = () => configProblems({ ...env, emailMode, paymentMode });

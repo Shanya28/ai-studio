@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { signupWith } from "./signup.js";
 import { createApp } from "../src/index.js";
 import type { Server } from "node:http";
 
@@ -12,6 +13,7 @@ const call = async (path: string, init: RequestInit = {}) => {
   const res = await fetch(base() + path, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
   return { status: res.status, body: await res.json().catch(() => null) as any };
 };
+const signup = signupWith(call);
 
 test("la config de prix est publique : offres, prix par projet et projets gratuits", async (t) => {
   await start(); t.after(stop);
@@ -29,7 +31,7 @@ const BRAND = "je veux créer une marque de bijoux inspirée des fleurs, couleur
 
 test("le premier projet Event est complet et gratuit avec mention, le deuxième arrive verrouillé et expurgé", async (t) => {
   await start(); t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "event2@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "event2@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
 
   const first = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: EVENT }) });
@@ -82,7 +84,7 @@ test("le premier projet Event est complet et gratuit avec mention, le deuxième 
 
 test("débloquer un projet à l'unité : montant serveur, rien avant résolution, projet complet et sans mention après", async (t) => {
   await start(); t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "brand@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "brand@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
 
   const brand = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: BRAND }) });
@@ -126,7 +128,7 @@ test("débloquer un projet à l'unité : montant serveur, rien avant résolution
 
 test("un abonnement Créatrice payé active le plan et ouvre tous les projets, sans mention", async (t) => {
   await start(); t.after(stop);
-  const reg = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "creator@example.com", password: "motdepasse1" }) });
+  const reg = await signup({ email: "creator@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
   const brand = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: BRAND }) });
   assert.equal(brand.body.access.unlocked, false);
@@ -150,8 +152,8 @@ test("un abonnement Créatrice payé active le plan et ouvre tous les projets, s
 
 test("le déclencheur de développement est introuvable si le paiement n'appartient pas à l'appelant", async (t) => {
   await start(); t.after(stop);
-  const a = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "a-dev@example.com", password: "motdepasse1" }) });
-  const b = await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "b-dev@example.com", password: "motdepasse1" }) });
+  const a = await signup({ email: "a-dev@example.com", password: "motdepasse1" });
+  const b = await signup({ email: "b-dev@example.com", password: "motdepasse1" });
   const authA = { Authorization: `Bearer ${a.body.token}` };
   const authB = { Authorization: `Bearer ${b.body.token}` };
 

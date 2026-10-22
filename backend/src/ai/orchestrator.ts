@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import { generate, AiError } from "./client.js";
 import * as S from "./schemas.js";
 import { BRIEF_SYSTEM, briefUser } from "./prompts/brief.js";
@@ -557,25 +558,62 @@ function deriveCeremony(p: Project) {
 
 /** Le projet tel qu'il existe avant tout module : le brief lu par le modèle, puis les choix
     explicites du wizard (overrides) qui l'emportent sur lui. */
+const STUDIOS: Project["studio"][] = ["event", "brand", "beauty", "tech", "money"];
+const str = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+const strList = (v: unknown, maxItems = 12, max = 60): string[] | null =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, maxItems).map((x) => x.slice(0, max)) : null;
+const num = (v: unknown, min: number, max: number): number | null =>
+  typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : null;
+
+/** Les seuls champs du wizard qu'un client peut poser à la création, chacun vérifié. Tout le
+    reste (id, userId, paidAt, link, modules, guestList...) est ignoré : recopier l'objet du
+    client tel quel lui permettait de créer un projet déjà payé, chez quelqu'un d'autre, ou
+    avec des modules qui n'ont jamais passé un schéma Zod. */
+export function pickOverrides(raw: unknown): Record<string, unknown> {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const out: Record<string, unknown> = {
+    studio: STUDIOS.includes(o.studio as Project["studio"]) ? o.studio : null,
+    type: str(o.type, 40), title: str(o.title, 60),
+    palette: S.PaletteKey.safeParse(o.palette).success ? o.palette : null,
+    vibe: str(o.vibe, 60), styleDNA: str(o.styleDNA, 200),
+    guests: num(o.guests, 1, 100_000), budget: num(o.budget, 0, 10_000_000_000),
+    date: str(o.date, 40), place: str(o.place, 120),
+    time: typeof o.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(o.time) ? o.time : null,
+    contactPhone: str(o.contactPhone, 40),
+    peauChoisie: str(o.peauChoisie, 40), cheveuxType: str(o.cheveuxType, 40),
+    objectifsChoisis: strList(o.objectifsChoisis), tempsMatin: str(o.tempsMatin, 20),
+    tempsSoir: str(o.tempsSoir, 20), tempsCheveux: str(o.tempsCheveux, 20),
+    beautyDelegated: strList(o.beautyDelegated), beautyFocus: strList(o.beautyFocus),
+    // Normalisés plus bas (parseNailShape, parsePhoto...) : seulement transmis ici.
+    onglesForme: o.onglesForme, onglesEnvie: o.onglesEnvie, onglesPhoto: o.onglesPhoto,
+    techPoste: o.techPoste, techEntreprise: o.techEntreprise, techTemps: o.techTemps, techCapture: o.techCapture,
+    ceremonyTemps: o.ceremonyTemps, ceremonyTresorierNom: o.ceremonyTresorierNom, ceremonyTresorierMomo: o.ceremonyTresorierMomo,
+    eventFormatLieu: o.eventFormatLieu,
+  };
+  for (const k of Object.keys(out)) if (out[k] == null) delete out[k];
+  return out;
+}
+
 function newProject(userId: string, text: string, brief: S.Brief, overrides: Partial<Project>): Project {
   const now = new Date().toISOString();
-  const o = overrides as any;
-  const resolvedStudio = (o.studio && typeof o.studio === "string" ? o.studio : brief.studio) as Project["studio"];
-  const resolvedType = (o.type && typeof o.type === "string" ? o.type : brief.type);
-  const resolvedTitle = (o.title && typeof o.title === "string" && o.title.trim() ? o.title.trim() : brief.title);
-  const resolvedPalette = (o.palette ?? brief.palette);
+  const o = pickOverrides(overrides) as any;
+  const resolvedStudio = (o.studio ?? brief.studio) as Project["studio"];
+  const resolvedType = o.type ?? brief.type;
+  const resolvedTitle = o.title ?? brief.title;
+  const resolvedPalette = o.palette ?? brief.palette;
   const p: Project = {
-    id: Math.random().toString(36).slice(2, 12),
+    id: randomBytes(8).toString("hex"),
     userId,
-    vibe: brief.vibe, currency: brief.currency, raw: text,
-    guests: brief.guests, budget: brief.budget, date: brief.date, time: brief.time, place: brief.place,
+    vibe: o.vibe ?? brief.vibe, currency: brief.currency, raw: text,
+    guests: o.guests ?? brief.guests, budget: o.budget ?? brief.budget, date: o.date ?? brief.date,
+    time: o.time ?? brief.time, place: o.place ?? brief.place,
     link: null, modules: { brief }, failed: [], checked: {}, checkTotal: 0, progress: 30, guestList: [], reminderScheduledAt: null, reminderSentAt: null, notes: [], styleDNA: o.styleDNA ?? null,
     ...(o.contactPhone ? { contactPhone: String(o.contactPhone).trim() } : {}),
     peauChoisie: o.peauChoisie ?? null, cheveuxType: o.cheveuxType ?? null,
     objectifsChoisis: o.objectifsChoisis ?? null, tempsMatin: o.tempsMatin ?? null,
     tempsSoir: o.tempsSoir ?? null, tempsCheveux: o.tempsCheveux ?? null,
     beautyDelegated: o.beautyDelegated ?? [], beautyFocus: o.beautyFocus?.length ? o.beautyFocus : ["peau"], history: [],
-    createdAt: now, updatedAt: now, ...overrides,
+    createdAt: now, updatedAt: now,
     studio: resolvedStudio,
     type: resolvedType,
     title: resolvedTitle,

@@ -411,7 +411,10 @@ document.addEventListener("click", async e => {
     renderFn();
 
     try {
-      await api("/auth/me/password", { method: "PUT", body: { oldPassword: oldPwd, newPassword: newPwd } });
+      // Le serveur ferme toutes les sessions ouvertes avant le changement : on garde celle-ci
+      // ouverte avec le jeton neuf qu'il renvoie.
+      const out = await api<{ token?: string }>("/auth/me/password", { method: "PUT", body: { oldPassword: oldPwd, newPassword: newPwd } });
+      if (out.token) setAuthToken(out.token);
       state.changePasswordState = { oldPassword: "", newPassword: "", confirmPassword: "", busy: false, error: null, success: "Mot de passe mis à jour avec succès." };
       toast("Mot de passe mis à jour");
     } catch (err: any) {
@@ -927,7 +930,6 @@ document.addEventListener("click", async e => {
               date: p.date,
               time: p.time,
               place: p.place,
-              modules: p.modules,
             },
           },
         });
