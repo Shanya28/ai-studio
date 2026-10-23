@@ -19,6 +19,7 @@ const EXAMPLE_SHOP: PublicInvite = {
   ],
   strategy: { valeurs: ["Fait main", "Petite série", "Prix juste"] },
   contactPhone: null,
+  logoUrl: "/images/ui/maison-adjoa-logo.svg",
 };
 
 const OTHER_STUDIOS: [string, string, string][] = [

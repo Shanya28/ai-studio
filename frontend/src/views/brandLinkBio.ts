@@ -66,7 +66,8 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
     <header class="bb-hero ${hero ? "has-photo" : ""}">
       ${hero ? `<img class="bb-hero-img" src="${esc(hero)}" alt="L'univers de ${esc(pv.title)}">` : ""}
       <div class="bb-hero-text">
-        ${hero
+        ${pv.logoUrl ? `<img class="bb-emblem" src="${esc(pv.logoUrl)}" alt="">`
+          : hero
           // Sur la photo : un monogramme fin plutôt que la carte du logo, qui faisait une tuile
           // blanche plantée au milieu de l'image.
           ? `<div class="bb-mono" aria-hidden="true">${esc(initials(pv.title))}</div>`

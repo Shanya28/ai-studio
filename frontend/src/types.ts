@@ -565,6 +565,8 @@ export interface PublicInvite {
   }[];
   contactPhone?: string | null;
   vibe?: string;
+  /** Emblème dessiné à la main pour la boutique d'exemple de l'accueil seulement. */
+  logoUrl?: string;
 }
 
 /** Vue reconstituée pour dessiner la carte d'invitation : mélange de texte généré par le
