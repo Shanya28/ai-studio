@@ -1,4 +1,6 @@
 import type { Project } from "../types";
+import { productPhotoOf } from "../lib/productPhotos";
+import { assetUrl } from "../lib/api";
 import { PALETTES, fcfa } from "../lib/palettes";
 import { logoCard } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
@@ -71,19 +73,23 @@ export function PanelBrand(p: Project): string {
     ${H("Première collection", "pièces personnalisables pour démarrer")}
     ${products?.[0] ? `<div class="tile" style="height:220px;margin-bottom:14px">${photo(p, "product", `Photo produit : ${products[0].name}`)}<b>${esc(products[0].name)}</b></div>` : ""}
     <div class="card">${cardHead("Première collection", products ? `Panier moyen ${fcfa(avg)}` : "", ["brand-premium", "brand-access"])}
-      ${products ? `<table class="table"><thead><tr><th>Pièce</th><th style="text-align:right">Prix conseillé</th><th></th></tr></thead><tbody>
-      ${products.map((x: any, ix: number) => `<tr>
+      ${products ? `<table class="table"><thead><tr><th>Photo</th><th>Pièce</th><th style="text-align:right">Prix conseillé</th><th></th></tr></thead><tbody>
+      ${products.map((x: any, ix: number) => { const ph = productPhotoOf(p, x.name); return `<tr>
+        <td class="prod-photo-cell">${ph
+          ? `<img src="${esc(assetUrl(ph) ?? "")}" alt="${esc(x.name)}"><button class="prod-photo-x" data-prod-photo-del="${esc(x.name)}" aria-label="Retirer la photo de ${esc(x.name)}">×</button>`
+          : `<label class="prod-photo-add" for="prod-photo-${ix}">Ajouter ta photo</label>`}
+          <input type="file" id="prod-photo-${ix}" accept="image/jpeg,image/png" data-prod-photo="${esc(x.name)}" hidden></td>
         <td><input class="spend" type="text" data-prod-idx="${ix}" data-prod-field="name" value="${esc(x.name)}" style="text-align:left;max-width:200px" placeholder="Nom de la pièce"></td>
         <td style="text-align:right"><input class="spend" type="number" min="100" step="500" data-prod-idx="${ix}" data-prod-field="price" value="${x.price}" style="text-align:right;max-width:110px"></td>
         <td style="text-align:right"><button class="chip" data-prod-del="${ix}" title="Retirer">Retirer</button></td>
-      </tr>`).join("")}
+      </tr>`; }).join("")}
       </tbody></table>
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
         <input class="inp" id="new-prod-name" placeholder="Ajouter une pièce (ex: Robe Wax)" style="flex:2;min-width:140px">
         <input class="inp" id="new-prod-price" type="number" min="100" step="500" placeholder="Prix (FCFA)" style="flex:1;min-width:100px">
         <button class="btn sm" data-act="add-product">Ajouter</button>
       </div>
-      <p class="note" style="margin:14px 0 0">Panier moyen estimé : ${fcfa(avg)}. Modifie les prix et noms librement, tout se recalcule automatiquement.</p>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
+      <p class="note" style="margin:14px 0 0">Panier moyen estimé : ${fcfa(avg)}. Modifie les prix et noms librement, tout se recalcule automatiquement. Ajoute la vraie photo de chaque pièce : elle s'affiche dans ta vitrine, à côté du bouton Commander.</p>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
     ${H("Packaging", "ce que la cliente ouvre")}
     ${packaging ? `<div class="tile" style="height:260px;margin-bottom:14px">${photo(p, "packaging", `Packaging de ${p.title}`)}<b>Packaging</b></div>` : ""}
     <div class="grid2">

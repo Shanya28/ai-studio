@@ -2022,3 +2022,8 @@ body.fb-down .fb-fab{transform:translateY(140%);opacity:0;pointer-events:none}
 .pub-map{display:block;text-align:center;margin:12px 0 0;font-size:14px;color:var(--bois-fonce);text-decoration:underline}
 .rsvp-count{display:block;font-size:13.5px;margin:10px 0 4px;text-align:left}
 .rsvp-count select{margin-top:6px}
+.prod-photo-cell{position:relative;width:64px}
+.prod-photo-cell img{width:56px;height:56px;object-fit:cover;border-radius:10px;display:block}
+.prod-photo-add{display:inline-block;font-size:11.5px;line-height:1.3;color:var(--bois-fonce);text-decoration:underline;cursor:pointer;max-width:64px}
+.prod-photo-x{position:absolute;top:-6px;right:0;width:20px;height:20px;border-radius:50%;border:none;background:var(--encre);color:var(--fond-carte);font-size:13px;line-height:20px;padding:0;cursor:pointer}
+.bb-card-photo{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;margin-bottom:10px;display:block}

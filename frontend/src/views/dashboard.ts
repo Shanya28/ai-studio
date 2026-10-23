@@ -191,9 +191,9 @@ export function Dashboard(): string {
     ` : `
       <div style="margin-top:24px">
         <div class="card" style="border-radius:20px;padding:22px 18px;text-align:center;background:var(--fond-carte-subtil);border:1px solid var(--trait);box-sizing:border-box">
-          <p style="font-size:13.5px;color:var(--encre);font-weight:500;margin:0 0 6px">Prête à donner vie à ton premier projet ?</p>
+          <p style="font-size:13.5px;color:var(--encre);font-weight:500;margin:0 0 6px">Ton premier projet ?</p>
           <p style="font-size:12.5px;color:var(--gris);margin:0 auto 14px;max-width:360px">Décris simplement ton souhait dans l'encadré ci-dessus ou explore l'Atelier dans l'onglet Studios.</p>
-          <button class="btn ghost sm" data-go="create" style="padding:7px 16px;font-size:12px;border-radius:18px">Ouvrir l'Atelier Studios →</button>
+          <button class="btn ghost sm" data-go="create" style="padding:7px 16px;font-size:12px;border-radius:18px">Voir les studios →</button>
         </div>
       </div>
     `}

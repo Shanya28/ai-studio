@@ -79,6 +79,12 @@ document.addEventListener("click", async e => {
     state.adminFeedbackFilter = fbFilter.dataset.fbFilter === "tous" ? "tous" : "nouveau";
     return renderFn();
   }
+  const prodPhotoDel = el("[data-prod-photo-del]");
+  if (prodPhotoDel && p) {
+    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { productPhoto: { name: prodPhotoDel.dataset.prodPhotoDel, photo: null } } })); }
+    catch (err: any) { toast(userFriendlyMessage(err)); }
+    return renderFn();
+  }
   const admResend = el("[data-adm-resend]");
   if (admResend) {
     try { await api(`/admin/comptes/${admResend.dataset.admResend}/renvoyer-code`, { method: "POST" }); toast("Nouveau code envoyé"); }
@@ -1326,6 +1332,19 @@ async function patchCeremony(p: Project, ceremony: Record<string, unknown>, ok?:
 document.addEventListener("change", async e => {
   const p = cur();
   const target = e.target as HTMLElement;
+  // Vraie photo d'un produit de la vitrine : réduite comme les autres photos envoyées.
+  const prodPhoto = target.closest("[data-prod-photo]") as HTMLInputElement | null;
+  if (prodPhoto && p) {
+    const file = prodPhoto.files?.[0];
+    prodPhoto.value = "";
+    if (!file) return;
+    try {
+      const uri = await readPhotoFile(file);
+      replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { productPhoto: { name: prodPhoto.dataset.prodPhoto, photo: uri } } }));
+      toast("Photo ajoutée à ta vitrine");
+    } catch (err: any) { toast(userFriendlyMessage(err)); }
+    return renderFn();
+  }
   const missionStep = target.closest("[data-mission-step]") as HTMLInputElement | null;
   if (missionStep) return toggleMissionStep(Number(missionStep.dataset.missionStep), missionStep.checked);
   if (target.id === "fb-step") {

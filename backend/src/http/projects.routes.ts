@@ -1,4 +1,5 @@
 import { Router, type NextFunction, type Response } from "express";
+import { productKey, keepPhotosOf, MAX_PRODUCT_PHOTOS } from "../domain/productPhotos.js";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, rateLimit, requireAdmin, type AuthedRequest } from "./middleware.js";
@@ -132,6 +133,8 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       status: z.enum(["Vient", "Peut-être", "Ne vient pas"]),
       via: z.enum(["lien", "manuel"]),
       email: z.string().email().max(120).nullable().optional(),
+      // Gardé quand l'organisatrice modifie la liste : sinon « on vient à 3 » redevenait 1.
+      count: z.number().int().min(1).max(10).optional(),
     })).max(1000).optional(),
     /** Rappel par email programmé : une date ISO future, ou null pour annuler. Reprogrammer
         (même déjà envoyé) relance un envoi à la nouvelle date, voir plus bas. */
@@ -179,13 +182,15 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       tresorierMomo: z.string().max(40).nullable().optional(),
     }).optional(),
     contactPhone: z.string().max(40).nullable().optional(),
+    /** La photo d'un produit de la vitrine (son nom tel qu'affiché), ou null pour la retirer. */
+    productPhoto: z.object({ name: z.string().min(1).max(60), photo: z.string().max(400_000).nullable() }).optional(),
     brandProducts: z.array(z.object({
       name: z.string().min(1).max(60),
       price: z.number().int().min(100).max(10_000_000),
       note: z.string().max(160).optional(),
     })).min(1).max(30).optional(),
   }).parse(req.body);
-  for (const value of [body.onglesPhoto, body.techCapture]) {
+  for (const value of [body.onglesPhoto, body.techCapture, body.productPhoto?.photo]) {
     if (typeof value !== "string") continue;
     const photo = checkPhoto(value);
     if (!photo.ok) return res.status(400).json({ error: photo.reason, pourUtilisatrice: true });
@@ -239,8 +244,20 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     if (c.tresorierNom !== undefined) p.ceremony.tresorierNom = c.tresorierNom ? c.tresorierNom.trim() : null;
     if (c.tresorierMomo !== undefined) p.ceremony.tresorierMomo = c.tresorierMomo ? c.tresorierMomo.trim() : null;
   }
+  if (body.productPhoto) {
+    if (p.studio !== "brand") return res.status(400).json({ error: "Ce projet n'est pas une marque" });
+    const names = (p.modules.products?.products ?? []).map((x: { name: string }) => productKey(x.name));
+    const key = productKey(body.productPhoto.name);
+    if (!names.includes(key)) return res.status(400).json({ error: "Ce produit n'est pas dans ta collection", pourUtilisatrice: true });
+    const photos = { ...(p.productPhotos ?? {}) };
+    if (body.productPhoto.photo) photos[key] = body.productPhoto.photo.trim(); else delete photos[key];
+    if (Object.keys(photos).length > MAX_PRODUCT_PHOTOS) return res.status(400).json({ error: "Trop de photos produits", pourUtilisatrice: true });
+    p.productPhotos = photos;
+  }
   if (body.brandProducts) {
     if (p.studio === "brand") {
+      p.productPhotos = keepPhotosOf(p.productPhotos, body.brandProducts.map((b) => b.name),
+        (p.modules.products?.products ?? []).map((x: { name: string }) => x.name));
       p.modules.products = {
         products: body.brandProducts.map(b => ({
           name: b.name.trim(),

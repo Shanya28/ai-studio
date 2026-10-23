@@ -106,6 +106,9 @@ export type Project = {
   techEntreprise: string | null;
   techTemps: StudyTime | null;
   techCapture: string | null;
+  /** Vitrine d'une marque : la vraie photo de chaque produit, envoyée par la créatrice (jamais
+      générée, donc gratuite), rangée par nom de produit normalisé (domain/productPhotos.ts). */
+  productPhotos?: Record<string, string>;
   /** Cérémonie d'Event Studio (mariage, dot, baptême), null pour une fête ordinaire et hors
       Event. Porte ce qui vient d'elle et pas du modèle (temps choisis et leurs dates, pagne,
       cotisations, rôles attribués), hors de modules pour survivre aux régénérations. Décide

@@ -4,6 +4,7 @@ import { PALETTES, fcfa } from "../lib/palettes";
 import { logoCard } from "../lib/cards";
 import { photoUrl } from "../lib/photo";
 import { waTo, waNumber } from "../lib/whatsapp";
+import { productPhotoOf } from "../lib/productPhotos";
 import { esc } from "../state";
 
 /* ---------- VITRINE D'UNE MARQUE (#/i/:slug d'un projet Brand) ----------
@@ -29,7 +30,7 @@ export function storefrontOf(p: Project): PublicInvite {
     palette: p.palette, invitation: null, photo: photoUrl(p, "brand") || photoUrl(p, "product"),
     branding: !!p.access?.branding, theme: null, host: null, responded: 0, vibe: p.vibe,
     strategy: p.modules.strategy ?? null, visual: p.modules.visual ?? null,
-    products: p.modules.products?.products ?? [], contactPhone: p.contactPhone ?? null,
+    products: (p.modules.products?.products ?? []).map((prod: { name: string }) => ({ ...prod, photo: productPhotoOf(p, prod.name) })), contactPhone: p.contactPhone ?? null,
     tagline: p.modules.names?.taglines?.[0] ?? null, bio: p.modules.social?.bio ?? null,
     photos: { brand: photoUrl(p, "brand"), product: photoUrl(p, "product"), packaging: photoUrl(p, "packaging"), social: photoUrl(p, "social") },
   };
@@ -86,6 +87,7 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
         ${feature ? `<img class="bb-feature" src="${esc(feature)}" alt="La collection ${esc(pv.title)}">` : ""}
         <div class="bb-grid">
           ${products.map((prod) => `<article class="bb-card">
+            ${prod.photo ? `<img class="bb-card-photo" src="${esc(assetUrl(prod.photo) ?? "")}" alt="${esc(prod.name)}" loading="lazy">` : ""}
             <h3>${esc(prod.name)}</h3>
             ${prod.note ? `<p>${esc(prod.note)}</p>` : ""}
             <div class="bb-card-foot">

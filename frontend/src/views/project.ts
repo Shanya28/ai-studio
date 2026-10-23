@@ -182,7 +182,7 @@ function nextStepPanel(p: ProjectType): string {
   return `<div class="card next-panel-compact" style="padding:12px 14px;border-radius:14px;margin:12px 0 16px;box-sizing:border-box;background:var(--fond-carte);border:1px solid var(--trait)">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:140px">
-        <span class="pill" style="font-size:11.5px;font-weight:700;padding:2px 8px;background:rgba(185,131,122,0.14);color:var(--bois-fonce)">${done.length} partie${done.length > 1 ? "s" : ""} prête${done.length > 1 ? "s" : ""} sur ${modules.length}</span>
+        <span class="pill" style="font-size:11.5px;font-weight:700;padding:2px 8px;background:rgba(185,131,122,0.14);color:var(--bois-fonce);white-space:nowrap">${done.length} sur ${modules.length} prêtes</span>
         <div class="bar" style="flex:1;margin:0;min-width:60px;height:6px"><i style="width:${pct}%"></i></div>
       </div>
       <div style="display:flex;align-items:center;gap:6px">

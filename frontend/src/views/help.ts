@@ -42,7 +42,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     categoryLabel: "Studios & Démarrage",
     question: "Comment fonctionne chaque studio dans l'Atelier ?",
     answerHtml: `
-      <p>L'Atelier réunit 5 studios spécialisés selon tes besoins :</p>
+      <p>Wura réunit 5 studios spécialisés selon tes besoins :</p>
       <ul>
         <li><strong>Event Studio :</strong> Anniversaires, dîners intimes, soirées privées. Il élabore le budget, le rétroplanning minute par minute, la liste d'achats et une page d'invitation avec RSVP en direct.</li>
         <li><strong>Cérémonies & Fêtes :</strong> Mariages coutumiers, dots traditionnelles, baptêmes. Gestion du pagne officiel (famille et invité(e)s), rituels solennels et trésorerie MoMo dédiée.</li>
@@ -160,7 +160,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     categoryLabel: "Cérémonies & Dot",
     question: "Comment organiser une dot traditionnelle ou un mariage coutumier ?",
     answerHtml: `
-      <p>Lors de la création de ton événement, coche l'option <strong>Cérémonie traditionnelle</strong> ou choisis le type <em>Mariage / Dot</em>. L'Atelier configure un espace dédié aux coutumes :</p>
+      <p>Lors de la création de ton événement, coche l'option <strong>Cérémonie traditionnelle</strong> ou choisis le type <em>Mariage / Dot</em>. Wura prépare un espace dédié aux coutumes :</p>
       <ul>
         <li>Le calendrier des temps solennels (accueil de la belle-famille, libations, présentation des présents, bénédiction parentale).</li>
         <li>La gestion des rôles d'honneur (porte-parole, maîtresse de cérémonie, témoins).</li>
@@ -214,7 +214,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     categoryLabel: "Paiements & MoMo",
     question: "Quels sont les tarifs de Wura ?",
     answerHtml: `
-      <p>Pendant la <strong>phase de lancement</strong>, l'accès à l'ensemble des studios est entièrement offert et illimité. Tu peux créer autant de projets, d'invitations, de devis et de routines que tu le souhaites sans aucun frais.</p>
+      <p>Pendant la <strong>phase de lancement</strong>, tous les studios sont offerts, jusqu'au 1er janvier 2027 : tu ne paies rien pour créer tes projets, tes invitations, tes devis et tes routines.</p>
       <p>Lorsque la facturation sera active, une offre Découverte gratuite permettra toujours de tester l'application, tandis qu'un abonnement Créatrice sans engagement débloquera des exports avancés et la personnalisation intégrale sans mention.</p>
     `,
     keywords: "prix tarif abonnement gratuit offre lancement paiement fcfa",
@@ -225,7 +225,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     categoryLabel: "Paiements & MoMo",
     question: "Quels moyens de paiement sont supportés sur la plateforme ?",
     answerHtml: `
-      <p>L'Atelier est conçu pour les créatrices africaines et intègre les solutions de paiement locales les plus fiables :</p>
+      <p>Wura est pensée pour les créatrices d'Afrique de l'Ouest et intègre les solutions de paiement locales les plus fiables :</p>
       <ul>
         <li><strong>MTN Mobile Money</strong></li>
         <li><strong>Moov Money</strong></li>
@@ -262,7 +262,7 @@ export const FAQ_ITEMS: FaqItem[] = [
         <li><em>« Adopte un ton plus prestigieux et solennel pour l'invitation »</em></li>
         <li><em>« Propose une gamme de couleurs plus chaude avec du doré et du terracotta »</em></li>
       </ul>
-      <p>L'Atelier applique la modification instantanément et met à jour les modules liés.</p>
+      <p>Wura applique la modification instantanément et met à jour les modules liés.</p>
     `,
     keywords: "ajuster retouche modifier phrase prompt menu budget couleur",
   },

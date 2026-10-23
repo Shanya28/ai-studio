@@ -86,7 +86,7 @@ export function Auth(): string {
   return `<div class="auth-wrap"><main class="auth-form">
     <div class="logo" style="margin-bottom:22px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
     <h1 class="hi">${a.mode === "login" ? "Content de te revoir" : "Créer ton compte"}</h1>
-    <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes studios et projets." : "Un espace mobile pour donner vie à toutes tes ambitions."}</p>
+    <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes studios et projets." : "Une marque, une fête, un CV ou un budget : décris ton idée, Wura prépare le reste."}</p>
 
     ${googleClientId() ? `<div id="au-google" class="auth-google-box"></div>
     ${a.mode === "register" ? `<p class="auth-google-legal">En continuant avec Google, tu acceptes les <a href="#/cgu" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="#/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p>` : ""}

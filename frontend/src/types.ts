@@ -25,6 +25,9 @@ export interface Project {
   id: string;
   /** Envoyé par le serveur (billing/access.ts) : les photos manquantes ne se referont pas avant demain. */
   photosPaused?: "user" | "all" | null;
+  /** Vraie photo de chaque produit de la vitrine, par nom normalisé (lib/productPhotos.ts),
+      en adresse /img signée (jamais l'URI data). */
+  productPhotos?: Record<string, string>;
   studio: StudioId;
   type: string;
   title: string;
@@ -557,6 +560,8 @@ export interface PublicInvite {
     name: string;
     price: number;
     note?: string;
+    /** Sa vraie photo, si la créatrice en a envoyé une. */
+    photo?: string | null;
   }[];
   contactPhone?: string | null;
   vibe?: string;

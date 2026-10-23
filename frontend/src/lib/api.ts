@@ -99,10 +99,10 @@ export function userFriendlyMessage(raw: unknown, status = 0): string {
     return "Cet élément est introuvable ou a été déplacé.";
   }
   if (status === 429 || lower.includes("quota exceeded") || lower.includes("rate limit") || lower.includes("trop de requêtes")) {
-    return "L'Atelier est très sollicité en ce moment. Patiente quelques secondes avant de réessayer.";
+    return "Beaucoup de demandes en ce moment. Patiente quelques secondes avant de réessayer.";
   }
   if (status >= 500 || lower.includes("erreur serveur") || lower.includes("internal server error")) {
-    return "L'Atelier a rencontré un petit imprévu technique. Réessaie dans quelques instants.";
+    return "Un petit souci technique de notre côté. Réessaie dans quelques instants.";
   }
 
   // Messages d'authentification

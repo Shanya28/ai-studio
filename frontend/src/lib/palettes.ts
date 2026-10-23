@@ -157,7 +157,7 @@ export const STUDIO_COPY: Record<StudioId, StudioCopy> = {
     chips: ["15 personnes", "budget 150 000 FCFA", "rose et argent", "ambiance élégante", "ambiance cosy et intime"],
   },
   brand: {
-    h: "Quelle marque veux-tu créer ?", p: "Pose tes envies, tes inspirations. L'Atelier t'aide à leur donner une identité forte.",
+    h: "Quelle marque veux-tu créer ?", p: "Décris ton idée : Wura te propose un nom, un slogan, des couleurs et les prix de ta collection.",
     label: "Décris ta marque",
     ph: "Ex : une marque de bijoux féminine inspirée des fleurs et des étoiles, accessible mais élégante, vendue sur Instagram à Cotonou.",
     chips: ["inspirée des fleurs", "accessible mais élégante", "fait main en petite série", "couleurs sauge", "ton lavande"],

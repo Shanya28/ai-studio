@@ -113,3 +113,36 @@ test("réponse à une invitation : « on vient à 3 » compte trois personnes, u
   const after = await call(`/projects/${p.body.id}`, { headers: bearer(orga.body.token) });
   assert.deepEqual(after.body.guestList.map((g: any) => [g.name, g.count]), [["Awa", 3], ["Bola", 1]]);
 });
+
+test("vitrine : une vraie photo par produit, servie à son adresse, retirée avec le produit", async (t) => {
+  process.env.LAUNCH_FREE = "true"; // une marque complète, comme pendant le lancement gratuit
+  await start(); t.after(async () => { await stop(); delete process.env.LAUNCH_FREE; });
+  const c = await signup({ email: "createrice@example.com", password: "motdepasse1" });
+  const H = bearer(c.body.token);
+  await call("/projects", { method: "POST", headers: H, body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
+  const b = await call("/projects", { method: "POST", headers: H, body: JSON.stringify({ text: "je lance ma marque de bougies parfumées à Cotonou", overrides: { studio: "brand" } }) });
+  const first = b.body.modules.products.products[0].name as string;
+
+  assert.equal((await call(`/projects/${b.body.id}`, { method: "PATCH", headers: H, body: JSON.stringify({ productPhoto: { name: "Produit inventé", photo: pngUri(300, 300) } }) })).status, 400);
+  assert.equal((await call(`/projects/${b.body.id}`, { method: "PATCH", headers: H, body: JSON.stringify({ productPhoto: { name: first, photo: pngUri(2000, 2000) } }) })).status, 400, "trop grande");
+  const up = await call(`/projects/${b.body.id}`, { method: "PATCH", headers: H, body: JSON.stringify({ productPhoto: { name: ` ${first.toUpperCase()} `, photo: pngUri(300, 300) } }) });
+  assert.equal(up.status, 200);
+  const link = Object.values(up.body.productPhotos)[0] as string;
+  assert.match(link, /^\/img\/.+\/pp-[0-9a-f]{12}-[0-9a-f]{16}\?s=/, "jamais l'URI data dans la réponse");
+  assert.equal((await fetch(base() + link)).status, 200);
+
+  const pub = await call(`/public/${b.body.link}`);
+  assert.equal(pub.body.products[0].photo, link);
+  assert.equal(pub.body.products[1].photo, null);
+
+  // Renommé, il garde sa photo (même place dans la collection).
+  const renamed = b.body.modules.products.products.map((x: any, i: number) => ({ name: i === 0 ? "Bougie Soleil" : x.name, price: x.price }));
+  const afterRename = await call(`/projects/${b.body.id}`, { method: "PATCH", headers: H, body: JSON.stringify({ brandProducts: renamed }) });
+  assert.ok(afterRename.body.productPhotos["bougie soleil"], "la photo a suivi le nouveau nom");
+
+  // Le produit disparaît de la collection : sa photo aussi.
+  const rest = renamed.slice(1);
+  const edited = await call(`/projects/${b.body.id}`, { method: "PATCH", headers: H, body: JSON.stringify({ brandProducts: rest }) });
+  assert.deepEqual(edited.body.productPhotos, {});
+  assert.equal((await fetch(base() + (Object.values(afterRename.body.productPhotos)[0] as string))).status, 404);
+});

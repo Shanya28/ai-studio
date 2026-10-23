@@ -7,9 +7,9 @@ import { Footer } from "./legal";
 function launchBanner(): string {
   return `<div class="card" style="margin:20px auto 0;max-width:900px;background:linear-gradient(135deg,rgba(255,243,224,0.85),rgba(252,228,236,0.85));border:1.5px solid var(--prune);text-align:center;padding:22px 20px;border-radius:18px;box-sizing:border-box">
     <span class="pill" style="background:var(--prune);color:#fff;font-weight:600;padding:4px 12px">Offre de Lancement</span>
-    <h3 style="font-size:22px;margin:10px 0 6px;color:var(--bois-fonce);font-family:Fraunces,serif">Accès 100% Offert & Illimité</h3>
+    <h3 style="font-size:22px;margin:10px 0 6px;color:var(--bois-fonce);font-family:Fraunces,serif">Offert pendant le lancement</h3>
     <p style="font-size:14px;color:var(--gris);margin:0 auto;max-width:56ch;line-height:1.5">
-      Pour célébrer le lancement, tous les 5 studios (Beauty, Event & Cérémonies, Brand, Carrière, Money Studio) sont en accès illimité et totalement offerts. Profites-en dès maintenant pour tester et donner vie à tous tes projets sans frais !
+      Pendant le lancement, les 5 studios (Brand, Event et cérémonies, Beauty, Carrière, Money) sont offerts, jusqu'au 1er janvier 2027.
     </p>
   </div>`;
 }

@@ -34,7 +34,7 @@ export function Generating(): string {
     // "Make it real" : le studio n'est connu qu'une fois le brief lu (évènement {type:"project"}),
     // pas avant. Pas de grille de modules tant qu'on ne sait pas laquelle est la bonne.
     return `<div class="shell">${Side("dashboard")}<main class="main"><div class="gen-wrap">
-      <h2 class="gen-read">L'Atelier étudie ton projet…</h2>
+      <h2 class="gen-read">Wura lit ta demande…</h2>
       <div class="gen-steps"><div class="gen-step active"><i>●</i><span>Mise en forme des idées…</span></div></div>
     </div></main></div>`;
   }
@@ -64,6 +64,6 @@ export function Generating(): string {
       const st = state.genStatus[key];
       return `<div class="gen-card ${st || "pending"}"><b>${esc(l)}</b>${st === "done" ? "<em>✓ prêt</em>" : st === "failed" ? "<em>indisponible</em>" : "<em>…</em>"}</div>`;
     }).join("")}</div>
-    <p class="sub" style="margin-top:22px">${done} sur ${modules.length} éléments assemblés. L'Atelier finalise ton dossier…</p>
+    <p class="sub" style="margin-top:22px">${done} sur ${modules.length} parties prêtes. Les dernières arrivent…</p>
   </div></main></div>`;
 }

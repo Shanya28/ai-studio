@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { productLinkKey } from "../domain/productPhotos.js";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { accessFor, isPremium } from "../billing/index.js";
@@ -36,7 +37,7 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
     theme: p.modules.theme ? { name: p.modules.theme.name, dress: p.modules.theme.dress } : null,
     strategy: p.modules.strategy ?? null,
     visual: p.modules.visual ?? null,
-    products: p.modules.products?.products ?? [],
+    products: (p.modules.products?.products ?? []).map((prod: { name: string }) => ({ ...prod, photo: imageLink(p, productLinkKey(prod.name)) })),
     /** Vitrine d'une marque : les textes écrits pour ses clientes (slogan, bio Instagram), jamais
         la stratégie interne, et ses photos générées, chacune à son adresse (http/imageLinks.ts). */
     tagline: p.modules.names?.taglines?.[0] ?? null,

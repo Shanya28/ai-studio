@@ -1,6 +1,7 @@
 import { createHash, createHmac } from "crypto";
 import { env } from "../env.js";
 import type { Project } from "../ai/orchestrator.js";
+import { productLinkKey } from "../domain/productPhotos.js";
 
 /**
  * Photos servies à part plutôt que dans le JSON du projet. Elles restent stockées en URI data
@@ -34,6 +35,10 @@ const isDataUri = (v: unknown): v is string => typeof v === "string" && v.starts
 export function dataFor(p: Project, key: string): string | null {
   if (key === "in-onglesPhoto") return isDataUri(p.onglesPhoto) ? p.onglesPhoto : null;
   if (key === "in-techCapture") return isDataUri(p.techCapture) ? p.techCapture : null;
+  if (key.startsWith("pp-")) {
+    const hit = Object.entries(p.productPhotos ?? {}).find(([name]) => productLinkKey(name) === key);
+    return hit && isDataUri(hit[1]) ? hit[1] : null;
+  }
   const legacy = key === "moodboardImage" || key === "packagingImage" ? p.modules[key]?.url : undefined;
   const url = legacy ?? p.modules.images?.[key]?.url;
   return isDataUri(url) ? url : null;
@@ -55,6 +60,8 @@ export function withImageLinks<T extends Project>(p: T): T {
     modules,
     onglesPhoto: isDataUri(p.onglesPhoto) ? linkFor(p.id, "in-onglesPhoto", p.onglesPhoto) : p.onglesPhoto,
     techCapture: isDataUri(p.techCapture) ? linkFor(p.id, "in-techCapture", p.techCapture) : p.techCapture,
+    productPhotos: p.productPhotos && Object.fromEntries(Object.entries(p.productPhotos)
+      .map(([name, uri]) => [name, isDataUri(uri) ? linkFor(p.id, productLinkKey(name), uri) : uri])),
     history: (p.history ?? []).map((h) => ({ ...h, snapshot: { ...h.snapshot, modules: { ...h.snapshot.modules, images: undefined } } })),
   };
 }

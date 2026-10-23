@@ -45,7 +45,7 @@ export const STUDIO_DETAILS: Record<StudioId, StudioDetail> = {
     badge: "Commerce & Vente",
     accentColor: "#8E4A8E",
     bgColor: "#F5EFF5",
-    description: "Donne vie à ton entreprise ou marque de produits (mode, cosmétiques, bijoux, food, digital). L'Atelier pose ton positionnement, crée tes visuels et prépare ton lancement.",
+    description: "Ta marque de produits (mode, cosmétiques, bijoux, food) : un nom et un slogan, tes couleurs, les prix de ta collection, ton packaging et une boutique à partager sur WhatsApp.",
     features: [
       "Nom de marque évocateur, positionnement stratégique et storytelling",
       "Concepts de logos et palette de couleurs élégante",

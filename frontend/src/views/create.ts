@@ -234,7 +234,7 @@ export function Create(): string {
             Raconte ton projet
           </label>
           <p style="font-size:13px;color:var(--gris);margin:0;line-height:1.45">
-            Exprime librement tes envies : l'ambiance, les matières, tes invités ou tes objectifs. L'Atelier comprend chaque nuance pour concevoir ton dossier complet.
+            Écris ce que tu as en tête : l'ambiance, le nombre d'invités, le budget, la date. Plus tu donnes de détails, plus ton projet sera juste.
           </p>
         </div>
 
@@ -295,7 +295,7 @@ export function Create(): string {
         <!-- Bouton de Création -->
         <div style="margin-top:24px">
           <button class="btn" id="go-generate" style="width:100%;padding:15px;font-size:15.5px;font-weight:600;border-radius:24px;justify-content:center;box-shadow:0 4px 16px rgba(185,131,122,0.3)">
-            Donner vie à mon projet →
+            Créer mon projet →
           </button>
           <p style="text-align:center;font-size:12px;color:var(--gris);margin:10px 0 0">
             Chaque détail pourra être modifié, ajusté et personnalisé à tout moment.
@@ -400,7 +400,7 @@ export async function submitCreate(): Promise<void> {
 export async function submitIdea(): Promise<void> {
   const ta = $("#mir-input") as HTMLTextAreaElement | null;
   const text = (ta?.value || "").trim();
-  if (text.length < 8) return toast("Décris ton idée en au moins une phrase pour que l'Atelier puisse lui donner vie");
+  if (text.length < 8) return toast("Décris ton idée en une phrase au moins");
   state.draft = { ...state.draft, studio: null, type: null, text };
   if (!authToken()) {
     state.authNext = "create";
