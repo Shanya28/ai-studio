@@ -122,7 +122,7 @@ export function Profile(): string {
             ${esc(state.user?.name || (d.host && d.host !== "Shanya" ? d.host : "") || "Créatrice")}
           </h2>
           <p style="margin:0 0 6px;font-size:12.5px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-            ${esc(state.user?.email || "compte@wura.app")}
+            ${esc(state.user?.email || "compte@wurastudio.app")}
           </p>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             <span class="pill" style="font-size:10.5px;font-weight:600;padding:2px 8px;background:${isCreatorPlan ? "rgba(46,125,50,0.12)" : "var(--fond-carte-subtil)"};color:${isCreatorPlan ? "#2E7D32" : "var(--bois-fonce)"}">

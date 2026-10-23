@@ -188,6 +188,10 @@ visé : deux régressions réelles de ce type ont été trouvées et corrigées 
 Si la route porte un identifiant dynamique (slug, jeton), `hashFor()` doit aussi savoir le
 reconstruire, sinon `syncInitialHash()` l'efface silencieusement de l'URL au premier rendu.
 
+## Mise en ligne
+
+Domaine `wurastudio.app` (Hostinger, DNS chez Hostinger, posé le 23 octobre 2026) : `wurastudio.app` sert le frontend (Vercel, `www` redirige en 308), `api.wurastudio.app` le backend (Render, CNAME vers `ai-studio-8krd.onrender.com`, qui reste joignable). Emails Resend depuis `bonjour@wurastudio.app` (DKIM, `send`, `rsend`, `_dmarc` dans les DNS). Variables : Vercel `VITE_API_BASE=https://api.wurastudio.app` (type Config, pas Secret : Vercel refuse un `VITE_` secret ; redéployer après tout changement, la valeur est figée au build), Render `FRONTEND_URL=https://wurastudio.app`, `PUBLIC_BASE_URL=https://api.wurastudio.app`. `index.html` (`og:url`, `og:image` absolus pour les aperçus WhatsApp), `sitemap.xml` et `robots.txt` portent le domaine en dur.
+
 ## Divers
 
 - Catch-all de `render.ts` : un hash bien formé mais inconnu affiche `NotFound()`
