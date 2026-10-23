@@ -8,6 +8,23 @@ export interface Mission { code: string; title: string; mission: string; steps: 
 
 export const MISSIONS: Mission[] = [
   {
+    "code": "OP",
+    "title": "Opératrice, parcours complet avant les testeuses",
+    "mission": "Vérifie tout ce que les testeuses vont toucher, avec ton compte cliente, sur ton téléphone.",
+    "steps": [
+      "S'inscrire avec une nouvelle adresse : le code arrive (regarder aussi les spams), le compte se confirme",
+      "Créer un projet Event avec date, lieu, invités et budget : textes et photos arrivent",
+      "Ouvrir le lien d'invitation dans un autre navigateur et répondre comme une invitée",
+      "Créer un projet Brand, choisir une palette, ouvrir et copier le lien de la vitrine",
+      "Créer un projet Carrière (candidature), remplir ses coordonnées, télécharger le CV en PDF",
+      "Créer un projet Beauty avec le focus ongles et une photo de sa main",
+      "Créer un projet Money (budget ou rentabilité) : les calculs tiennent",
+      "Envoyer un retour « Mon avis » avec une capture, puis le voir dans l'espace de gestion",
+      "Se déconnecter, faire « Mot de passe oublié » et se reconnecter avec le nouveau",
+      "Refaire une création sur un Android d'entrée de gamme en données mobiles : noter les lenteurs"
+    ]
+  },
+  {
     "code": "B1",
     "title": "Brand, vendeuse active",
     "mission": "Crée dans Wura le projet de ta marque actuelle, comme si tu la relançais.",
