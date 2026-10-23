@@ -1,7 +1,7 @@
 import { assetUrl } from "../lib/api";
 import type { Project, PublicInvite } from "../types";
 import { PALETTES, fcfa } from "../lib/palettes";
-import { logoCard } from "../lib/cards";
+import { logoCard, initials } from "../lib/cards";
 import { photoUrl } from "../lib/photo";
 import { waTo, waNumber } from "../lib/whatsapp";
 import { productPhotoOf } from "../lib/productPhotos";
@@ -66,7 +66,11 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
     <header class="bb-hero ${hero ? "has-photo" : ""}">
       ${hero ? `<img class="bb-hero-img" src="${esc(hero)}" alt="L'univers de ${esc(pv.title)}">` : ""}
       <div class="bb-hero-text">
-        <div class="bb-logo">${logoCard(pv.title, P.c, badgeLogo(pv.visual?.logo), 84)}</div>
+        ${hero
+          // Sur la photo : un monogramme fin plutôt que la carte du logo, qui faisait une tuile
+          // blanche plantée au milieu de l'image.
+          ? `<div class="bb-mono" aria-hidden="true">${esc(initials(pv.title))}</div>`
+          : `<div class="bb-logo">${logoCard(pv.title, P.c, badgeLogo(pv.visual?.logo), 84)}</div>`}
         <h1>${esc(pv.title)}</h1>
         ${pv.tagline ? `<p class="bb-tagline">${esc(pv.tagline)}</p>` : ""}
       </div>
