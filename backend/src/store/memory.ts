@@ -129,6 +129,7 @@ export function memoryStore(): Store {
       if (aiCalls.length > 5000) aiCalls.splice(0, aiCalls.length - 5000);
     },
     async aiSpendSince() { return 0; },
+    async aiSpendByUserSince() { return {}; },
 
     async getSubscription(userId) {
       return subscriptions.get(userId) ?? {

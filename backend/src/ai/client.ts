@@ -30,7 +30,7 @@ function record(row: UsageRow) {
   const ctx = usageCtx.getStore();
   if (ctx?.projectId && !row.projectId) row = { ...row, projectId: ctx.projectId, studio: ctx.studio };
   usageLog.push(row);
-  addSpend(row.costUsd);
+  addSpend(row.costUsd, row.userId);
   usageSink?.(row);
 }
 
@@ -39,10 +39,18 @@ let spend = { day: "", usd: 0 };
 let monthSpend = { month: "", usd: 0 };
 const today = () => new Date().toISOString().slice(0, 10);
 const thisMonth = () => new Date().toISOString().slice(0, 7);
-function addSpend(usd: number) {
+/* Dépense du jour par compte (plafond par personne). Une entrée par compte qui a généré
+   aujourd'hui : vidée au changement de jour. */
+let userSpend = { day: "", byUser: new Map<string, number>() };
+function addUserSpend(userId: string, usd: number) {
+  if (userSpend.day !== today()) userSpend = { day: today(), byUser: new Map() };
+  userSpend.byUser.set(userId, (userSpend.byUser.get(userId) ?? 0) + usd);
+}
+function addSpend(usd: number, userId?: string) {
   if (spend.day !== today()) spend = { day: today(), usd: 0 };
   spend.usd += usd;
   addMonthSpend(usd);
+  if (userId) addUserSpend(userId, usd);
 }
 function addMonthSpend(usd: number) {
   if (monthSpend.month !== thisMonth()) monthSpend = { month: thisMonth(), usd: 0 };
@@ -58,6 +66,12 @@ export const dailySpendUsd = () => (spend.day === today() ? spend.usd : 0);
 export const monthlySpendUsd = () => (monthSpend.month === thisMonth() ? monthSpend.usd : 0);
 export const monthlyBudgetExhausted = (budget = env.aiMonthlyBudgetUsd) => budget > 0 && monthlySpendUsd() >= budget;
 export const budgetExhausted = (budget = env.aiDailyBudgetUsd) => (budget > 0 && dailySpendUsd() >= budget) || monthlyBudgetExhausted();
+/** Au démarrage : ce que chaque compte a déjà dépensé aujourd'hui (ai_calls). */
+export const seedUserSpend = (byUser: Record<string, number>) => { for (const [u, usd] of Object.entries(byUser)) addUserSpend(u, usd); };
+export const userSpendTodayUsd = (userId: string) => (userSpend.day === today() ? userSpend.byUser.get(userId) ?? 0 : 0);
+export const userBudgetExhausted = (userId: string | undefined, budget = env.aiUserDailyBudgetUsd) =>
+  !!userId && budget > 0 && userSpendTodayUsd(userId) >= budget;
+export const USER_BUDGET_MESSAGE = "Tu as atteint ta limite de créations pour aujourd'hui, réessaie demain.";
 export const BUDGET_MESSAGE = "La génération est en pause pour aujourd'hui, réessaie demain.";
 const MONTHLY_BUDGET_MESSAGE = "La génération est en pause pour le moment, réessaie un peu plus tard.";
 
@@ -212,6 +226,10 @@ export async function generate<T extends z.ZodTypeAny>(args: GenArgs<T>): Promis
       ? `Coupe-circuit IA : ${monthlySpendUsd().toFixed(2)} $ dépensés ce mois, plafond mensuel ${env.aiMonthlyBudgetUsd} $. Appel ${args.module} refusé.`
       : `Coupe-circuit IA : ${dailySpendUsd().toFixed(2)} $ dépensés aujourd'hui, plafond ${env.aiDailyBudgetUsd} $. Appel ${args.module} refusé.`);
     throw new AiError(args.module, monthly ? "budget mensuel atteint" : "budget journalier atteint", monthly ? MONTHLY_BUDGET_MESSAGE : BUDGET_MESSAGE);
+  }
+  if (userBudgetExhausted(args.userId)) {
+    console.error(`Plafond du compte ${args.userId} atteint (${userSpendTodayUsd(args.userId!).toFixed(2)} $ aujourd'hui). Appel ${args.module} refusé.`);
+    throw new AiError(args.module, "budget du compte atteint", USER_BUDGET_MESSAGE);
   }
   const schema = forGemini(toJsonSchema(args.schema));
   const contents: any[] = [{ role: "user", parts: [{ text: args.user }] }];

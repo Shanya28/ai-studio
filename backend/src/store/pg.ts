@@ -197,6 +197,10 @@ export function pgStore(connectionString: string): Store {
       const { rows } = await pool.query(`select coalesce(sum(cost_usd), 0) as usd from ai_calls where created_at >= $1`, [iso]);
       return Number(rows[0]?.usd ?? 0);
     },
+    async aiSpendByUserSince(iso) {
+      const { rows } = await pool.query(`select user_id, sum(cost_usd)::float as usd from ai_calls where created_at >= $1 and user_id is not null group by user_id`, [iso]);
+      return Object.fromEntries(rows.map((r) => [r.user_id, r.usd]));
+    },
     async recordAiCall(c) {
       await pool.query(
         `insert into ai_calls (user_id, module, ms, input_tokens, output_tokens, cost_usd, repaired, project_id, studio, failed)

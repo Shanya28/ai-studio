@@ -10,7 +10,7 @@ import { imageRoutes } from "./http/images.routes.js";
 import { errorHandler } from "./http/middleware.js";
 import { checkAndSendDueReminders } from "./email/reminders.js";
 import { store } from "./store/index.js";
-import { seedDailySpend, seedMonthlySpend, withUsageContext } from "./ai/client.js";
+import { seedDailySpend, seedMonthlySpend, seedUserSpend, withUsageContext } from "./ai/client.js";
 import { applySettings } from "./settings.js";
 
 export function createApp() {
@@ -65,6 +65,9 @@ if (isMain) {
   store.aiSpendSince(new Date().toISOString().slice(0, 7) + "-01T00:00:00.000Z")
     .then((usd) => seedMonthlySpend(usd))
     .catch((err) => console.error("Lecture de la dépense IA du mois échouée :", err));
+  store.aiSpendByUserSince(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z")
+    .then((byUser) => seedUserSpend(byUser))
+    .catch((err) => console.error("Lecture de la dépense IA par compte échouée :", err));
   // Jamais dans createApp() : un minuteur créé à chaque appel (les tests appellent createApp()
   // des dizaines de fois) fuirait d'une exécution à l'autre sans jamais être arrêté.
   setInterval(() => { checkAndSendDueReminders().catch((err) => console.error("Envoi des rappels échoué :", err)); }, 60_000);

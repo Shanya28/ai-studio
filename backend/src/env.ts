@@ -25,6 +25,9 @@ export const env = {
   /** Même coupe-circuit sur le mois civil (UTC) : une limite totale, pour un budget fixé
       d'avance (période de test). 0 = sans plafond mensuel. Réglable depuis l'espace de gestion. */
   aiMonthlyBudgetUsd: Number(process.env.AI_MONTHLY_BUDGET_USD ?? 0),
+  /** Plafond du jour par compte : une utilisatrice qui l'atteint est seule arrêtée jusqu'au
+      lendemain, les autres continuent. 0 = pas de plafond par compte. */
+  aiUserDailyBudgetUsd: Number(process.env.AI_USER_DAILY_BUDGET_USD ?? 0),
   publicBaseUrl: process.env.PUBLIC_BASE_URL ?? "http://localhost:3000",
   /** Origine du frontend (routage par hash, voir frontend/src/state.ts), pour construire le
       lien de réinitialisation de mot de passe envoyé par email. Distincte de publicBaseUrl,

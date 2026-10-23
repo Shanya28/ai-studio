@@ -138,6 +138,8 @@ export interface Store {
   recordAiCall(row: AiCallRow): Promise<void>;
   /** Somme des coûts journalisés depuis cette date (0 en mémoire, qui ne journalise rien). */
   aiSpendSince(iso: string): Promise<number>;
+  /** La même somme, par compte (plafond par personne, relu au démarrage). */
+  aiSpendByUserSince(iso: string): Promise<Record<string, number>>;
 
   /** Facturation : contrairement à recordAiCall, ces méthodes SONT le chemin critique
       (elles décident de l'accès aux fonctionnalités payantes) et doivent lever en cas d'échec,

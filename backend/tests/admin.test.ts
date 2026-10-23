@@ -63,7 +63,7 @@ test("gestion : coûts par studio, santé, comptes, réglages, réservés à l'a
 
   // Interrupteurs : fermer « Mon avis » le retire tout de suite, rouvrir le rend.
   const off = await call("/admin/reglages", { method: "PUT", headers: A, body: JSON.stringify({ feedbackOpen: false, aiDailyBudgetUsd: 25 }) });
-  assert.deepEqual(off.body, { feedbackOpen: false, aiDailyBudgetUsd: 25, aiMonthlyBudgetUsd: 0 });
+  assert.deepEqual(off.body, { feedbackOpen: false, aiDailyBudgetUsd: 25, aiMonthlyBudgetUsd: 0, aiUserDailyBudgetUsd: 0 });
   assert.equal((await call("/auth/me", { headers: C })).body.feedbackOpen, false);
   assert.equal((await call("/feedback", { method: "POST", headers: C, body: JSON.stringify({ kind: "aime", message: "Super appli", view: "dashboard" }) })).status, 404);
   assert.equal((await call("/admin/sante", { headers: A })).body.budget.dailyBudgetUsd, 25);

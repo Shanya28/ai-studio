@@ -16,7 +16,7 @@
  * un contenu à part entière, jamais remplacé par une illustration générique ni une image de banque.
  */
 import { env, imageMode } from "../env.js";
-import { geminiCall, recordUsage, budgetExhausted } from "./client.js";
+import { geminiCall, recordUsage, budgetExhausted, userBudgetExhausted } from "./client.js";
 // Import de type seulement : effacé à la compilation, donc pas de cycle réel avec orchestrator.ts.
 import type { Project } from "./orchestrator.js";
 import { nailShapeWords, type NailShape } from "../domain/beautyNails.js";
@@ -66,7 +66,7 @@ export interface ImageCallInfo { key?: string; userId?: string }
 export async function generateImage(prompt: string, size: ImageSize = "square", reference?: string | null, info: ImageCallInfo = {}): Promise<GeneratedImage | null> {
   if (imageMode !== "gemini") return null;
   // Coupe-circuit (ai/client.ts) : la case affiche « Photo non générée » avec son bouton Régénérer.
-  if (budgetExhausted()) return null;
+  if (budgetExhausted() || userBudgetExhausted(info.userId)) return null;
   const started = Date.now();
   const ref = reference ? photoBytes(reference) : null;
   const parts: any[] = [{ text: prompt }];

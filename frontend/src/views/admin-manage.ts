@@ -55,6 +55,7 @@ export function AdminService(): string {
       ${mode("Emails", h.modes.email === "resend" ? "Resend" : "maquette", h.modes.email === "resend", "personne ne reçoit de code")}
       ${mode("Paiements", h.modes.payments, h.modes.payments !== "sandbox", "aucun paiement réel")}
       ${mode("Dépense Gemini du jour", `${usd(h.budget.spentTodayUsd)} sur ${h.budget.dailyBudgetUsd > 0 ? usd(h.budget.dailyBudgetUsd) : "sans plafond"}`, !(h.budget.dailyBudgetUsd > 0 && h.budget.spentTodayUsd >= h.budget.dailyBudgetUsd), "plafond atteint : plus de génération jusqu'à demain")}
+      <div class="kv"><span>Plafond par personne et par jour</span><span>${h.budget.userDailyBudgetUsd > 0 ? usd(h.budget.userDailyBudgetUsd) : "aucun"}</span></div>
       ${mode("Dépense Gemini du mois", `${usd(h.budget.spentMonthUsd)} sur ${h.budget.monthlyBudgetUsd > 0 ? usd(h.budget.monthlyBudgetUsd) : "sans plafond"}`, !(h.budget.monthlyBudgetUsd > 0 && h.budget.spentMonthUsd >= h.budget.monthlyBudgetUsd), "plafond atteint : plus de génération ce mois-ci")}
     </div>
     <div class="card adm-block" style="margin-top:10px">
@@ -80,9 +81,11 @@ export function AdminService(): string {
     <h2 class="adm-h2">Réglages</h2>
     <div class="card adm-block">
       <div class="kv"><span>Bouton « Mon avis »</span><span>${s.feedbackOpen ? "ouvert" : "fermé"} <button class="btn ghost sm" data-act="adm-feedback-toggle" style="margin-left:8px">${s.feedbackOpen ? "Fermer" : "Rouvrir"}</button></span></div>
-      <div class="kv" style="flex-wrap:wrap;gap:8px"><label for="adm-budget">Plafond Gemini par jour (dollars, 0 = sans plafond)</label>
+      <div class="kv" style="flex-wrap:wrap;gap:8px"><label for="adm-budget-user">Plafond par personne et par jour (dollars, 0 = aucun)</label>
+        <span style="display:flex;gap:8px"><input id="adm-budget-user" class="inp" type="number" min="0" max="100" step="0.1" value="${s.aiUserDailyBudgetUsd}" style="width:90px;padding:7px 10px"><button class="btn sm" data-act="adm-budget-user-save">Enregistrer</button></span></div>
+      <div class="kv" style="flex-wrap:wrap;gap:8px"><label for="adm-budget">Plafond pour tout le monde, par jour (dollars, 0 = sans plafond)</label>
         <span style="display:flex;gap:8px"><input id="adm-budget" class="inp" type="number" min="0" max="500" step="0.5" value="${s.aiDailyBudgetUsd}" style="width:90px;padding:7px 10px"><button class="btn sm" data-act="adm-budget-save">Enregistrer</button></span></div>
-      <div class="kv" style="flex-wrap:wrap;gap:8px"><label for="adm-budget-month">Plafond Gemini par mois (dollars, 0 = sans plafond)</label>
+      <div class="kv" style="flex-wrap:wrap;gap:8px"><label for="adm-budget-month">Plafond pour tout le monde, par mois (dollars, 0 = sans plafond)</label>
         <span style="display:flex;gap:8px"><input id="adm-budget-month" class="inp" type="number" min="0" max="5000" step="1" value="${s.aiMonthlyBudgetUsd}" style="width:90px;padding:7px 10px"><button class="btn sm" data-act="adm-budget-month-save">Enregistrer</button></span></div>
     </div>
     <p class="note" style="margin-top:8px">Ces réglages priment sur les variables de Render et sont gardés en base.</p>`);

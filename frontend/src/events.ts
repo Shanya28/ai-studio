@@ -813,8 +813,10 @@ document.addEventListener("click", async e => {
     if (a === "feedback-shot-clear") { state.feedback.screenshot = null; return renderFn(); }
     if (a === "feedback-send") return submitFeedback();
     if (a === "mission-code") return setMissionCode();
-    if (a === "adm-feedback-toggle" || a === "adm-budget-save" || a === "adm-budget-month-save") {
+    if (a === "adm-feedback-toggle" || a === "adm-budget-save" || a === "adm-budget-month-save" || a === "adm-budget-user-save") {
+      const num = (sel: string) => Number(($(sel) as HTMLInputElement | null)?.value);
       const body = a === "adm-feedback-toggle" ? { feedbackOpen: !state.adminSettings?.feedbackOpen }
+        : a === "adm-budget-user-save" ? { aiUserDailyBudgetUsd: num("#adm-budget-user") }
         : a === "adm-budget-save" ? { aiDailyBudgetUsd: Number(($("#adm-budget") as HTMLInputElement | null)?.value) }
         : { aiMonthlyBudgetUsd: Number(($("#adm-budget-month") as HTMLInputElement | null)?.value) };
       try { state.adminSettings = await api("/admin/reglages", { method: "PUT", body }); toast("Réglage enregistré"); await loadAdminService(); }

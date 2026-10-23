@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { signupWith } from "./signup.js";
 import { createApp } from "../src/index.js";
-import { getUsage, recordUsage, budgetExhausted, monthlyBudgetExhausted } from "../src/ai/client.js";
+import { getUsage, recordUsage, budgetExhausted, monthlyBudgetExhausted, userBudgetExhausted } from "../src/ai/client.js";
 import { checkAndSendDueReminders, MAX_REMINDER_RECIPIENTS } from "../src/email/reminders.js";
 import type { Server } from "node:http";
 
@@ -100,6 +100,15 @@ test("coupe-circuit : au-delà du budget du jour, plus d'appel au modèle", () =
   assert.equal(monthlyBudgetExhausted(20), false);
   assert.equal(monthlyBudgetExhausted(10), true);
   assert.equal(monthlyBudgetExhausted(0), false);
+});
+
+test("plafond par compte : une seule personne arrêtée, les autres continuent", () => {
+  recordUsage({ module: "test", ms: 0, inputTokens: 0, outputTokens: 0, costUsd: 0.6, repaired: false, userId: "b1" });
+  recordUsage({ module: "test", ms: 0, inputTokens: 0, outputTokens: 0, costUsd: 0.1, repaired: false, userId: "b2" });
+  assert.equal(userBudgetExhausted("b1", 0.5), true);
+  assert.equal(userBudgetExhausted("b2", 0.5), false);
+  assert.equal(userBudgetExhausted("b1", 0), false, "0 = pas de plafond par compte");
+  assert.equal(userBudgetExhausted(undefined, 0.5), false, "appel sans compte (photos fixes) : jamais bloqué par ce plafond");
 });
 
 test("messages pour l'utilisatrice : marqués, les erreurs techniques ne le sont pas", async (t) => {

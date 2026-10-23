@@ -334,13 +334,13 @@ export interface AdminAccount { id: string; email: string; name: string; created
 export interface AdminCostRow { studio: StudioId | null; projects: number; textUsd: number; imageUsd: number; calls: number }
 export interface AdminHealth {
   modes: { ai: string; store: string; images: string; payments: string; email: string };
-  budget: { exhausted: boolean; spentTodayUsd: number; dailyBudgetUsd: number; spentMonthUsd: number; monthlyBudgetUsd: number };
+  budget: { exhausted: boolean; spentTodayUsd: number; dailyBudgetUsd: number; spentMonthUsd: number; monthlyBudgetUsd: number; userDailyBudgetUsd: number };
   last24h: { textCalls: number; textFailed: number; textRepaired: number; imageCalls: number; imageFailed: number };
   email: { sent: number; failed: number; lastError: string | null; lastErrorAt: string | null };
   version: string | null;
   upSince: string;
 }
-export interface AdminSettings { feedbackOpen: boolean; aiDailyBudgetUsd: number; aiMonthlyBudgetUsd: number }
+export interface AdminSettings { feedbackOpen: boolean; aiDailyBudgetUsd: number; aiMonthlyBudgetUsd: number; aiUserDailyBudgetUsd: number }
 
 /** Réponse de GET /admin/testeuses : son code et les étapes cochées. */
 export interface AdminTester { email: string; mission: string | null; done: number[] }
