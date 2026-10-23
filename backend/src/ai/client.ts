@@ -39,11 +39,14 @@ let spend = { day: "", usd: 0 };
 let monthSpend = { month: "", usd: 0 };
 const today = () => new Date().toISOString().slice(0, 10);
 const thisMonth = () => new Date().toISOString().slice(0, 7);
-/* Dépense du jour par compte (plafond par personne). Une entrée par compte qui a généré
-   aujourd'hui : vidée au changement de jour. */
-let userSpend = { day: "", byUser: new Map<string, number>() };
+/* Dépense par compte depuis le début de l'enveloppe (env.aiUserBudgetSince). Changer la date
+   vide le compteur : il est relu en base (index.ts, admin.routes.ts) pour la nouvelle période. */
+export const userBudgetSinceIso = () =>
+  /^\d{4}-\d{2}-\d{2}$/.test(env.aiUserBudgetSince) ? `${env.aiUserBudgetSince}T00:00:00.000Z` : `${thisMonth()}-01T00:00:00.000Z`;
+let userSpend = { since: "", byUser: new Map<string, number>() };
 function addUserSpend(userId: string, usd: number) {
-  if (userSpend.day !== today()) userSpend = { day: today(), byUser: new Map() };
+  if (userSpend.since !== userBudgetSinceIso()) userSpend = { since: userBudgetSinceIso(), byUser: new Map() };
+  if (new Date().toISOString() < userSpend.since) return; // période pas encore commencée
   userSpend.byUser.set(userId, (userSpend.byUser.get(userId) ?? 0) + usd);
 }
 function addSpend(usd: number, userId?: string) {
@@ -66,12 +69,15 @@ export const dailySpendUsd = () => (spend.day === today() ? spend.usd : 0);
 export const monthlySpendUsd = () => (monthSpend.month === thisMonth() ? monthSpend.usd : 0);
 export const monthlyBudgetExhausted = (budget = env.aiMonthlyBudgetUsd) => budget > 0 && monthlySpendUsd() >= budget;
 export const budgetExhausted = (budget = env.aiDailyBudgetUsd) => (budget > 0 && dailySpendUsd() >= budget) || monthlyBudgetExhausted();
-/** Au démarrage : ce que chaque compte a déjà dépensé aujourd'hui (ai_calls). */
-export const seedUserSpend = (byUser: Record<string, number>) => { for (const [u, usd] of Object.entries(byUser)) addUserSpend(u, usd); };
-export const userSpendTodayUsd = (userId: string) => (userSpend.day === today() ? userSpend.byUser.get(userId) ?? 0 : 0);
-export const userBudgetExhausted = (userId: string | undefined, budget = env.aiUserDailyBudgetUsd) =>
-  !!userId && budget > 0 && userSpendTodayUsd(userId) >= budget;
-export const USER_BUDGET_MESSAGE = "Tu as atteint ta limite de créations pour aujourd'hui, réessaie demain.";
+/** Ce que chaque compte a dépensé depuis le début de l'enveloppe (ai_calls), au démarrage et à
+    chaque changement de date : remplace le compteur, il ne s'y ajoute pas. */
+export const seedUserSpend = (byUser: Record<string, number>) => {
+  userSpend = { since: userBudgetSinceIso(), byUser: new Map(Object.entries(byUser)) };
+};
+export const userSpentUsd = (userId: string) => (userSpend.since === userBudgetSinceIso() ? userSpend.byUser.get(userId) ?? 0 : 0);
+export const userBudgetExhausted = (userId: string | undefined, budget = env.aiUserBudgetUsd) =>
+  !!userId && budget > 0 && userSpentUsd(userId) >= budget;
+export const USER_BUDGET_MESSAGE = "Tu as utilisé toutes les créations prévues pour toi pour le moment. Merci !";
 export const BUDGET_MESSAGE = "La génération est en pause pour aujourd'hui, réessaie demain.";
 const MONTHLY_BUDGET_MESSAGE = "La génération est en pause pour le moment, réessaie un peu plus tard.";
 
@@ -228,7 +234,7 @@ export async function generate<T extends z.ZodTypeAny>(args: GenArgs<T>): Promis
     throw new AiError(args.module, monthly ? "budget mensuel atteint" : "budget journalier atteint", monthly ? MONTHLY_BUDGET_MESSAGE : BUDGET_MESSAGE);
   }
   if (userBudgetExhausted(args.userId)) {
-    console.error(`Plafond du compte ${args.userId} atteint (${userSpendTodayUsd(args.userId!).toFixed(2)} $ aujourd'hui). Appel ${args.module} refusé.`);
+    console.error(`Enveloppe du compte ${args.userId} vide (${userSpentUsd(args.userId!).toFixed(2)} $ depuis ${userBudgetSinceIso().slice(0, 10)}). Appel ${args.module} refusé.`);
     throw new AiError(args.module, "budget du compte atteint", USER_BUDGET_MESSAGE);
   }
   const schema = forGemini(toJsonSchema(args.schema));

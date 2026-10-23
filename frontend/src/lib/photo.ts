@@ -35,7 +35,7 @@ export async function inlinePhoto(url: string | null): Promise<string | null> {
     interaction (vignettes de listes, pages publiques). */
 export function photoMissing(key: string, regen = true, cls = "", paused: "user" | "all" | null = null): string {
   // En pause (limite du jour atteinte) : le dire, et pas de bouton qui échouerait en silence.
-  if (paused) return `<div class="photo-missing ${cls}"><span>${paused === "user" ? "Ta limite du jour est atteinte, la photo se fera demain" : "Photos en pause pour aujourd'hui"}</span></div>`;
+  if (paused) return `<div class="photo-missing ${cls}"><span>${paused === "user" ? "Tu as utilisé toutes les créations prévues pour toi" : "Photos en pause pour le moment"}</span></div>`;
   return `<div class="photo-missing ${cls}"><span>Photo non générée</span>${regen ? `<button class="btn sm" data-regen-image="${esc(key)}">Régénérer</button>` : ""}</div>`;
 }
 

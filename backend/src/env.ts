@@ -25,9 +25,13 @@ export const env = {
   /** Même coupe-circuit sur le mois civil (UTC) : une limite totale, pour un budget fixé
       d'avance (période de test). 0 = sans plafond mensuel. Réglable depuis l'espace de gestion. */
   aiMonthlyBudgetUsd: Number(process.env.AI_MONTHLY_BUDGET_USD ?? 0),
-  /** Plafond du jour par compte : une utilisatrice qui l'atteint est seule arrêtée jusqu'au
-      lendemain, les autres continuent. 0 = pas de plafond par compte. */
-  aiUserDailyBudgetUsd: Number(process.env.AI_USER_DAILY_BUDGET_USD ?? 0),
+  /** Enveloppe par compte sur une période (la période de test) : ce qu'une utilisatrice peut
+      dépenser depuis aiUserBudgetSince, quand elle veut. Celle qui l'a vidée est seule arrêtée,
+      les autres continuent. 0 = pas d'enveloppe. Ce ne sont pas des crédits de cliente : la
+      politique pour les vraies clientes reste à décider (CLAUDE.md). */
+  aiUserBudgetUsd: Number(process.env.AI_USER_BUDGET_USD ?? 0),
+  /** Début de la période (AAAA-MM-JJ, minuit UTC). Vide : début du mois en cours. */
+  aiUserBudgetSince: process.env.AI_USER_BUDGET_SINCE ?? "",
   publicBaseUrl: process.env.PUBLIC_BASE_URL ?? "http://localhost:3000",
   /** Origine du frontend (routage par hash, voir frontend/src/state.ts), pour construire le
       lien de réinitialisation de mot de passe envoyé par email. Distincte de publicBaseUrl,

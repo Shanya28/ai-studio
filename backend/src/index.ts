@@ -10,7 +10,7 @@ import { imageRoutes } from "./http/images.routes.js";
 import { errorHandler } from "./http/middleware.js";
 import { checkAndSendDueReminders } from "./email/reminders.js";
 import { store } from "./store/index.js";
-import { seedDailySpend, seedMonthlySpend, seedUserSpend, withUsageContext } from "./ai/client.js";
+import { seedDailySpend, seedMonthlySpend, seedUserSpend, userBudgetSinceIso, withUsageContext } from "./ai/client.js";
 import { applySettings } from "./settings.js";
 
 export function createApp() {
@@ -56,8 +56,6 @@ if (isMain) {
     console.log(`Wura API sur http://localhost:${env.port}`);
     console.log(`Modèle : ${aiMode === "gemini" ? env.model : "maquette (pas de clé GEMINI_API_KEY)"} | Stockage : ${storeMode} | Images : ${imageMode === "gemini" ? env.imageModel : "aucune (pas de clé GEMINI_API_KEY, ou IMAGE_GENERATION=off)"} | Paiements : ${paymentMode}`);
   });
-  // Réglages changés depuis l'espace de gestion (table settings) : ils priment sur Render.
-  store.getSettings().then(applySettings).catch((err) => console.error("Lecture des réglages échouée :", err));
   // Le coupe-circuit IA reprend la dépense déjà faite aujourd'hui (ai_calls en Postgres).
   store.aiSpendSince(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z")
     .then((usd) => seedDailySpend(usd))
@@ -65,7 +63,9 @@ if (isMain) {
   store.aiSpendSince(new Date().toISOString().slice(0, 7) + "-01T00:00:00.000Z")
     .then((usd) => seedMonthlySpend(usd))
     .catch((err) => console.error("Lecture de la dépense IA du mois échouée :", err));
-  store.aiSpendByUserSince(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z")
+  // Réglages changés depuis l'espace de gestion (table settings) : ils priment sur Render.
+  // L'enveloppe de chaque compte se relit ensuite, sur la période qu'ils fixent.
+  store.getSettings().then(applySettings).then(() => store.aiSpendByUserSince(userBudgetSinceIso()))
     .then((byUser) => seedUserSpend(byUser))
     .catch((err) => console.error("Lecture de la dépense IA par compte échouée :", err));
   // Jamais dans createApp() : un minuteur créé à chaque appel (les tests appellent createApp()

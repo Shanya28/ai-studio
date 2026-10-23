@@ -4,7 +4,7 @@ import { store } from "../store/index.js";
 import { asyncRoute, auth, requireAdmin, rateLimit, type AuthedRequest } from "./middleware.js";
 import { settlePayment } from "../billing/index.js";
 import { env, aiMode, storeMode, imageMode, paymentMode, emailMode } from "../env.js";
-import { budgetExhausted, dailySpendUsd, monthlySpendUsd } from "../ai/client.js";
+import { budgetExhausted, dailySpendUsd, monthlySpendUsd, seedUserSpend, userBudgetSinceIso } from "../ai/client.js";
 import { emailStats } from "../email/index.js";
 import { sendNewVerification } from "./auth.routes.js";
 import { applySettings } from "../settings.js";
@@ -96,7 +96,8 @@ adminRoutes.get("/sante", limit, asyncRoute(async (_req, res) => {
   res.json({
     modes: { ai: aiMode, store: storeMode, images: imageMode, payments: paymentMode, email: emailMode },
     budget: { exhausted: budgetExhausted(), spentTodayUsd: Number(dailySpendUsd().toFixed(2)), dailyBudgetUsd: env.aiDailyBudgetUsd,
-      spentMonthUsd: Number(monthlySpendUsd().toFixed(2)), monthlyBudgetUsd: env.aiMonthlyBudgetUsd, userDailyBudgetUsd: env.aiUserDailyBudgetUsd },
+      spentMonthUsd: Number(monthlySpendUsd().toFixed(2)), monthlyBudgetUsd: env.aiMonthlyBudgetUsd,
+      userBudgetUsd: env.aiUserBudgetUsd, userBudgetSince: userBudgetSinceIso().slice(0, 10) },
     last24h: await store.aiHealth(daysAgo(1)),
     email: emailStats,
     version: (process.env.RENDER_GIT_COMMIT ?? "").slice(0, 7) || null,
@@ -105,8 +106,8 @@ adminRoutes.get("/sante", limit, asyncRoute(async (_req, res) => {
 }));
 
 adminRoutes.get("/comptes", limit, asyncRoute(async (_req, res) => {
-  const rows = await store.listAccounts();
-  res.json(rows.map((u) => ({ ...u, isAdmin: env.adminEmails.includes(u.email.toLowerCase()) })));
+  const [rows, spent] = await Promise.all([store.listAccounts(), store.aiSpendByUserSince(userBudgetSinceIso())]);
+  res.json(rows.map((u) => ({ ...u, isAdmin: env.adminEmails.includes(u.email.toLowerCase()), spentUsd: Number((spent[u.id] ?? 0).toFixed(3)) })));
 }));
 
 /** Pour une inscrite qui n'a jamais reçu son code : un nouveau part, l'ancien ne vaut plus. */
@@ -135,10 +136,11 @@ const SettingsSchema = z.object({
   feedbackOpen: z.boolean().optional(),
   aiDailyBudgetUsd: z.number().min(0).max(500).optional(),
   aiMonthlyBudgetUsd: z.number().min(0).max(5000).optional(),
-  aiUserDailyBudgetUsd: z.number().min(0).max(100).optional(),
+  aiUserBudgetUsd: z.number().min(0).max(100).optional(),
+  aiUserBudgetSince: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional(),
 });
 adminRoutes.get("/reglages", limit, asyncRoute(async (_req, res) => {
-  res.json({ feedbackOpen: env.feedbackOpen, aiDailyBudgetUsd: env.aiDailyBudgetUsd, aiMonthlyBudgetUsd: env.aiMonthlyBudgetUsd, aiUserDailyBudgetUsd: env.aiUserDailyBudgetUsd });
+  res.json({ feedbackOpen: env.feedbackOpen, aiDailyBudgetUsd: env.aiDailyBudgetUsd, aiMonthlyBudgetUsd: env.aiMonthlyBudgetUsd, aiUserBudgetUsd: env.aiUserBudgetUsd, aiUserBudgetSince: userBudgetSinceIso().slice(0, 10) });
 }));
 adminRoutes.put("/reglages", limit, asyncRoute(async (req, res) => {
   const body = SettingsSchema.parse(req.body);
@@ -146,8 +148,11 @@ adminRoutes.put("/reglages", limit, asyncRoute(async (req, res) => {
   if (body.feedbackOpen !== undefined) values.feedback = body.feedbackOpen ? "on" : "off";
   if (body.aiDailyBudgetUsd !== undefined) values.aiDailyBudgetUsd = String(body.aiDailyBudgetUsd);
   if (body.aiMonthlyBudgetUsd !== undefined) values.aiMonthlyBudgetUsd = String(body.aiMonthlyBudgetUsd);
-  if (body.aiUserDailyBudgetUsd !== undefined) values.aiUserDailyBudgetUsd = String(body.aiUserDailyBudgetUsd);
+  if (body.aiUserBudgetUsd !== undefined) values.aiUserBudgetUsd = String(body.aiUserBudgetUsd);
+  if (body.aiUserBudgetSince !== undefined) values.aiUserBudgetSince = body.aiUserBudgetSince;
   for (const [k, v] of Object.entries(values)) await store.setSetting(k, v);
   applySettings(values);
-  res.json({ feedbackOpen: env.feedbackOpen, aiDailyBudgetUsd: env.aiDailyBudgetUsd, aiMonthlyBudgetUsd: env.aiMonthlyBudgetUsd, aiUserDailyBudgetUsd: env.aiUserDailyBudgetUsd });
+  // Nouvelle période : chaque compte repart de ce qu'il a dépensé depuis la nouvelle date.
+  if (values.aiUserBudgetSince !== undefined) seedUserSpend(await store.aiSpendByUserSince(userBudgetSinceIso()));
+  res.json({ feedbackOpen: env.feedbackOpen, aiDailyBudgetUsd: env.aiDailyBudgetUsd, aiMonthlyBudgetUsd: env.aiMonthlyBudgetUsd, aiUserBudgetUsd: env.aiUserBudgetUsd, aiUserBudgetSince: userBudgetSinceIso().slice(0, 10) });
 }));

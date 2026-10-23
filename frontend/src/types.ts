@@ -332,17 +332,17 @@ export interface AdminOverviewData {
   feedbackNew: number; feedbackTotal: number; paymentsPending: number;
 }
 
-export interface AdminAccount { id: string; email: string; name: string; createdAt: string; emailVerified: boolean; projects: number; mission: string | null; isAdmin: boolean }
+export interface AdminAccount { id: string; email: string; name: string; createdAt: string; emailVerified: boolean; projects: number; mission: string | null; isAdmin: boolean; spentUsd: number }
 export interface AdminCostRow { studio: StudioId | null; projects: number; textUsd: number; imageUsd: number; calls: number }
 export interface AdminHealth {
   modes: { ai: string; store: string; images: string; payments: string; email: string };
-  budget: { exhausted: boolean; spentTodayUsd: number; dailyBudgetUsd: number; spentMonthUsd: number; monthlyBudgetUsd: number; userDailyBudgetUsd: number };
+  budget: { exhausted: boolean; spentTodayUsd: number; dailyBudgetUsd: number; spentMonthUsd: number; monthlyBudgetUsd: number; userBudgetUsd: number; userBudgetSince: string };
   last24h: { textCalls: number; textFailed: number; textRepaired: number; imageCalls: number; imageFailed: number };
   email: { sent: number; failed: number; lastError: string | null; lastErrorAt: string | null };
   version: string | null;
   upSince: string;
 }
-export interface AdminSettings { feedbackOpen: boolean; aiDailyBudgetUsd: number; aiMonthlyBudgetUsd: number; aiUserDailyBudgetUsd: number }
+export interface AdminSettings { feedbackOpen: boolean; aiDailyBudgetUsd: number; aiMonthlyBudgetUsd: number; aiUserBudgetUsd: number; aiUserBudgetSince: string }
 
 /** Réponse de GET /admin/testeuses : son code et les étapes cochées. */
 export interface AdminTester { email: string; mission: string | null; done: number[] }

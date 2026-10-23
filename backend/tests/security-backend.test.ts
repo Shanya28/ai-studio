@@ -1,8 +1,9 @@
+import { env } from "../src/env.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { signupWith } from "./signup.js";
 import { createApp } from "../src/index.js";
-import { getUsage, recordUsage, budgetExhausted, monthlyBudgetExhausted, userBudgetExhausted } from "../src/ai/client.js";
+import { getUsage, recordUsage, budgetExhausted, monthlyBudgetExhausted, userBudgetExhausted, userSpentUsd, seedUserSpend } from "../src/ai/client.js";
 import { checkAndSendDueReminders, MAX_REMINDER_RECIPIENTS } from "../src/email/reminders.js";
 import type { Server } from "node:http";
 
@@ -102,13 +103,27 @@ test("coupe-circuit : au-delà du budget du jour, plus d'appel au modèle", () =
   assert.equal(monthlyBudgetExhausted(0), false);
 });
 
-test("plafond par compte : une seule personne arrêtée, les autres continuent", () => {
+test("enveloppe par compte : une seule personne arrêtée, les autres continuent", () => {
   recordUsage({ module: "test", ms: 0, inputTokens: 0, outputTokens: 0, costUsd: 0.6, repaired: false, userId: "b1" });
   recordUsage({ module: "test", ms: 0, inputTokens: 0, outputTokens: 0, costUsd: 0.1, repaired: false, userId: "b2" });
   assert.equal(userBudgetExhausted("b1", 0.5), true);
   assert.equal(userBudgetExhausted("b2", 0.5), false);
-  assert.equal(userBudgetExhausted("b1", 0), false, "0 = pas de plafond par compte");
+  assert.equal(userBudgetExhausted("b1", 0), false, "0 = pas d'enveloppe");
   assert.equal(userBudgetExhausted(undefined, 0.5), false, "appel sans compte (photos fixes) : jamais bloqué par ce plafond");
+});
+
+test("enveloppe par compte : comptée depuis sa date de début, pas avant", () => {
+  const before = env.aiUserBudgetSince;
+  env.aiUserBudgetSince = "2999-01-01"; // période pas encore commencée : rien ne compte
+  recordUsage({ module: "test", ms: 0, inputTokens: 0, outputTokens: 0, costUsd: 5, repaired: false, userId: "tard" });
+  assert.equal(userSpentUsd("tard"), 0);
+  // Nouvelle période relue en base : le compteur est remplacé, pas additionné.
+  env.aiUserBudgetSince = "2026-01-01";
+  seedUserSpend({ tard: 0.4 });
+  assert.equal(userSpentUsd("tard"), 0.4);
+  recordUsage({ module: "test", ms: 0, inputTokens: 0, outputTokens: 0, costUsd: 0.9, repaired: false, userId: "tard" });
+  assert.equal(userBudgetExhausted("tard", 1.2), true, "la dépense s'accumule sur toute la période");
+  env.aiUserBudgetSince = before;
 });
 
 test("messages pour l'utilisatrice : marqués, les erreurs techniques ne le sont pas", async (t) => {

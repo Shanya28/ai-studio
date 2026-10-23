@@ -21,7 +21,7 @@ export function AdminAccounts(): string {
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
           <b>${esc(u.email)}</b><span style="color:var(--gris);font-size:12.5px">inscrite le ${day(u.createdAt)}</span>
         </div>
-        <div style="color:var(--gris);font-size:13px;margin-top:4px">${u.isAdmin ? "Compte de gestion · " : ""}${u.emailVerified ? "Confirmée" : "Pas confirmée"} · ${u.projects} projet${u.projects > 1 ? "s" : ""}${u.mission ? ` · mission ${esc(u.mission)}` : ""}</div>
+        <div style="color:var(--gris);font-size:13px;margin-top:4px">${u.isAdmin ? "Compte de gestion · " : ""}${u.emailVerified ? "Confirmée" : "Pas confirmée"} · ${u.projects} projet${u.projects > 1 ? "s" : ""}${u.mission ? ` · mission ${esc(u.mission)}` : ""}${u.isAdmin ? "" : ` · ${usd(u.spentUsd)} dépensés`}</div>
         ${del?.id === u.id ? `<div class="adm-del">
             <label for="adm-del-email" style="font-size:13px">Suppression définitive de ce compte et de tous ses projets. Retape son email pour confirmer :</label>
             <input id="adm-del-email" class="inp" autocomplete="off" value="${esc(del.email)}" placeholder="${esc(u.email)}">
@@ -54,9 +54,9 @@ export function AdminService(): string {
       ${mode("Base de données", h.modes.store === "postgres" ? "Postgres" : "mémoire", h.modes.store === "postgres", "rien n'est gardé au redémarrage")}
       ${mode("Emails", h.modes.email === "resend" ? "Resend" : "maquette", h.modes.email === "resend", "personne ne reçoit de code")}
       ${mode("Paiements", h.modes.payments, h.modes.payments !== "sandbox", "aucun paiement réel")}
-      ${mode("Dépense Gemini du jour", `${usd(h.budget.spentTodayUsd)} sur ${h.budget.dailyBudgetUsd > 0 ? usd(h.budget.dailyBudgetUsd) : "sans plafond"}`, !(h.budget.dailyBudgetUsd > 0 && h.budget.spentTodayUsd >= h.budget.dailyBudgetUsd), "plafond atteint : plus de génération jusqu'à demain")}
-      <div class="kv"><span>Plafond par personne et par jour</span><span>${h.budget.userDailyBudgetUsd > 0 ? usd(h.budget.userDailyBudgetUsd) : "aucun"}</span></div>
-      ${mode("Dépense Gemini du mois", `${usd(h.budget.spentMonthUsd)} sur ${h.budget.monthlyBudgetUsd > 0 ? usd(h.budget.monthlyBudgetUsd) : "sans plafond"}`, !(h.budget.monthlyBudgetUsd > 0 && h.budget.spentMonthUsd >= h.budget.monthlyBudgetUsd), "plafond atteint : plus de génération ce mois-ci")}
+      ${mode("Dépense Gemini du jour", `${usd(h.budget.spentTodayUsd)}${h.budget.dailyBudgetUsd > 0 ? ` sur ${usd(h.budget.dailyBudgetUsd)}` : " (sans plafond)"}`, !(h.budget.dailyBudgetUsd > 0 && h.budget.spentTodayUsd >= h.budget.dailyBudgetUsd), "plafond atteint : plus de génération jusqu'à demain")}
+      <div class="kv"><span>Enveloppe par personne</span><span>${h.budget.userBudgetUsd > 0 ? `${usd(h.budget.userBudgetUsd)} depuis le ${day(h.budget.userBudgetSince + "T00:00:00Z")}` : "aucune"}</span></div>
+      ${mode("Dépense Gemini du mois", `${usd(h.budget.spentMonthUsd)}${h.budget.monthlyBudgetUsd > 0 ? ` sur ${usd(h.budget.monthlyBudgetUsd)}` : " (sans plafond)"}`, !(h.budget.monthlyBudgetUsd > 0 && h.budget.spentMonthUsd >= h.budget.monthlyBudgetUsd), "plafond atteint : plus de génération ce mois-ci")}
     </div>
     <div class="card adm-block" style="margin-top:10px">
       <div class="kv"><span>Textes générés (24 h)</span><span>${l.textCalls}${l.textFailed ? ` · <b>${l.textFailed} rejetés</b>` : ""}${l.textRepaired ? ` · ${l.textRepaired} réparés` : ""}</span></div>
@@ -81,8 +81,10 @@ export function AdminService(): string {
     <h2 class="adm-h2">Réglages</h2>
     <div class="card adm-block">
       <div class="kv"><span>Bouton « Mon avis »</span><span>${s.feedbackOpen ? "ouvert" : "fermé"} <button class="btn ghost sm" data-act="adm-feedback-toggle" style="margin-left:8px">${s.feedbackOpen ? "Fermer" : "Rouvrir"}</button></span></div>
-      <div class="kv" style="flex-wrap:wrap;gap:8px"><label for="adm-budget-user">Plafond par personne et par jour (dollars, 0 = aucun)</label>
-        <span style="display:flex;gap:8px"><input id="adm-budget-user" class="inp" type="number" min="0" max="100" step="0.1" value="${s.aiUserDailyBudgetUsd}" style="width:90px;padding:7px 10px"><button class="btn sm" data-act="adm-budget-user-save">Enregistrer</button></span></div>
+      <div class="kv" style="flex-wrap:wrap;gap:8px"><label for="adm-budget-user">Enveloppe par personne pour la période (dollars, 0 = aucune)</label>
+        <span style="display:flex;gap:8px;flex-wrap:wrap"><input id="adm-budget-user" class="inp" type="number" min="0" max="100" step="0.1" value="${s.aiUserBudgetUsd}" style="width:90px;padding:7px 10px">
+          <input id="adm-budget-since" class="inp" type="date" value="${esc(s.aiUserBudgetSince)}" aria-label="Début de la période" style="width:160px;padding:7px 10px">
+          <button class="btn sm" data-act="adm-budget-user-save">Enregistrer</button></span></div>
       <div class="kv" style="flex-wrap:wrap;gap:8px"><label for="adm-budget">Plafond pour tout le monde, par jour (dollars, 0 = sans plafond)</label>
         <span style="display:flex;gap:8px"><input id="adm-budget" class="inp" type="number" min="0" max="500" step="0.5" value="${s.aiDailyBudgetUsd}" style="width:90px;padding:7px 10px"><button class="btn sm" data-act="adm-budget-save">Enregistrer</button></span></div>
       <div class="kv" style="flex-wrap:wrap;gap:8px"><label for="adm-budget-month">Plafond pour tout le monde, par mois (dollars, 0 = sans plafond)</label>
