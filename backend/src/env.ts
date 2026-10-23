@@ -49,6 +49,10 @@ export const env = {
       défaut ; FEEDBACK=off le ferme (le bouton disparaît, les retours déjà reçus restent lisibles). */
   feedbackOpen: process.env.FEEDBACK !== "off",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
+  /** Identifiant client OAuth (Google Cloud, Identifiants, type Application Web) du bouton
+      « Continuer avec Google ». Public, pas un secret : le code secret du client n'est jamais
+      utilisé. Vide : le bouton n'apparaît pas. */
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   resendFrom: process.env.RESEND_FROM_EMAIL ?? "Wura <onboarding@resend.dev>",
   /** Numéro qui reçoit les paiements MTN MoMo tant qu'aucun agrégateur (Kkiapay) n'est branché :
       voir billing/momo-manual-provider.ts. La cliente paie à la main depuis son appli MoMo,

@@ -2015,3 +2015,5 @@ html.theme-dark .board-note {
 .adm-block .kv{gap:12px}
 .adm-del{margin-top:10px;display:grid;gap:6px}
 .adm-danger{background:#A6555E;color:#fff;border-color:#A6555E}
+.auth-google-box{min-height:44px;display:flex;justify-content:center;margin-top:14px}
+.auth-google-legal{font-size:12px;color:var(--gris);text-align:center;margin:8px 0 0;line-height:1.5}

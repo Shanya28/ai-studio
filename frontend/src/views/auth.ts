@@ -1,4 +1,5 @@
 import { api, setAuthToken, userFriendlyMessage } from "../lib/api";
+import { googleClientId } from "../lib/googleSignIn";
 import type { User } from "../types";
 import { state, esc, $, go, renderFn } from "../state";
 import { PALETTES } from "../lib/palettes";
@@ -87,9 +88,9 @@ export function Auth(): string {
     <h1 class="hi">${a.mode === "login" ? "Content de te revoir" : "Créer ton compte"}</h1>
     <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes studios et projets." : "Un espace mobile pour donner vie à toutes tes ambitions."}</p>
 
-    <button class="btn ghost auth-google" disabled title="Bientôt disponible">
-      <span>Continuer avec Google</span><small class="pill soon">Bientôt</small></button>
-    <div class="auth-divider"><span>ou avec ton email</span></div>
+    ${googleClientId() ? `<div id="au-google" class="auth-google-box"></div>
+    ${a.mode === "register" ? `<p class="auth-google-legal">En continuant avec Google, tu acceptes les <a href="#/cgu" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="#/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p>` : ""}
+    <div class="auth-divider"><span>ou avec ton email</span></div>` : ""}
 
     <div class="field">
       ${a.mode === "register" ? `<label for="au-name">Prénom</label><input class="inp" id="au-name" value="${esc(a.name)}" placeholder="Ton prénom" style="margin-bottom:12px">` : ""}
@@ -159,6 +160,28 @@ export async function submitAuth(): Promise<void> {
       return renderFn();
     }
 
+    setAuthToken(res.token); state.user = res.user; state.draft.host = res.user.name;
+    try { const me = await api<User>("/auth/me"); if (me.prefs) state.draft = { ...state.draft, ...(me.prefs as any) }; } catch {}
+    a.busy = false; a.error = null;
+    const next = state.authNext || "dashboard", tab = state.authTab ?? undefined;
+    state.authNext = null; state.authTab = null;
+    go(next, tab);
+  } catch (err: any) {
+    a.busy = false;
+    a.error = userFriendlyMessage(err);
+    renderFn();
+  }
+}
+
+/** « Continuer avec Google » : le jeton de Google part au serveur, qui ouvre la session. */
+export async function submitGoogle(credential: string): Promise<void> {
+  const a = state.auth;
+  a.busy = true; a.error = null; renderFn();
+  let ref: string | undefined;
+  try { ref = localStorage.getItem("wura_ref") || undefined; } catch {}
+  try {
+    const res = await api<{ token: string; user: User }>("/auth/google", { method: "POST", body: { credential, ref } });
+    try { localStorage.removeItem("wura_ref"); } catch {}
     setAuthToken(res.token); state.user = res.user; state.draft.host = res.user.name;
     try { const me = await api<User>("/auth/me"); if (me.prefs) state.draft = { ...state.draft, ...(me.prefs as any) }; } catch {}
     a.busy = false; a.error = null;

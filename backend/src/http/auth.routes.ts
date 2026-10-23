@@ -8,6 +8,8 @@ import { generateEmailVerification, hashVerificationToken } from "../domain/emai
 import { sendPasswordResetEmail, sendVerificationEmail } from "../email/index.js";
 import { env, emailMode } from "../env.js";
 import { referrerOf, referralStatus } from "../billing/referral.js";
+import { randomBytes } from "node:crypto";
+import { verifyGoogleIdToken } from "./googleAuth.js";
 
 export const authRoutes = Router();
 
@@ -98,6 +100,41 @@ authRoutes.post("/verify-email", verifyLimit, asyncRoute(async (req, res) => {
     user: accountOf({ ...user, emailVerified: true }),
     message: "Ton adresse email a été confirmée avec succès !",
   });
+}));
+
+/** Ce que l'appli doit savoir avant d'afficher l'écran de connexion. */
+authRoutes.get("/config", (_req, res) => res.json({ googleClientId: env.googleClientId || null }));
+
+/** « Continuer avec Google ». L'adresse est déjà vérifiée par Google : pas de code à saisir.
+    Même adresse qu'un compte existant : c'est le même compte. Un compte jamais confirmé à
+    cette adresse a pu être créé par quelqu'un d'autre avec un mot de passe à lui : ce mot de
+    passe est remplacé (et ses sessions annulées) avant de confirmer le compte, sinon il ouvrirait
+    le compte de la vraie propriétaire de l'adresse. Nouveau compte : mot de passe aléatoire
+    que personne ne connaît, « Mot de passe oublié » permet d'en choisir un. */
+authRoutes.post("/google", loginLimit, asyncRoute(async (req, res) => {
+  const { credential, ref } = z.object({ credential: z.string().min(20).max(4096), ref: z.string().max(20).optional() }).parse(req.body);
+  if (!env.googleClientId) return res.status(404).json({ error: "Connexion Google indisponible", pourUtilisatrice: true });
+  const identity = await verifyGoogleIdToken(credential);
+  if (!identity) return res.status(401).json({ error: "Connexion Google refusée, réessaie.", pourUtilisatrice: true });
+
+  const randomHash = async () => bcrypt.hash(randomBytes(32).toString("hex"), 10);
+  let user = await store.findUserByEmail(identity.email);
+  if (user && !user.emailVerified) {
+    await store.updatePassword(user.id, await randomHash());
+    await store.setEmailVerified(user.id);
+    user = await store.findUserById(user.id);
+  }
+  if (!user) {
+    user = await store.createUser({
+      email: identity.email,
+      passwordHash: await randomHash(),
+      name: (identity.name ?? identity.email.split("@")[0]!).slice(0, 40),
+      prefs: {},
+      emailVerified: true,
+      referredBy: await referrerOf(ref),
+    });
+  }
+  res.json({ token: sign(user!.id), user: accountOf({ ...user!, emailVerified: true }) });
 }));
 
 authRoutes.post("/resend-verification", resetLimit, asyncRoute(async (req, res) => {

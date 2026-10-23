@@ -1,7 +1,8 @@
 import { STUDIOS } from "./lib/palettes";
 import { state, root, setRenderFn, renderFn, toast, loadAdminOverview } from "./state";
 import { Landing } from "./views/landing";
-import { Auth } from "./views/auth";
+import { Auth, submitGoogle } from "./views/auth";
+import { loadGoogleConfig, mountGoogleButton, googleClientId } from "./lib/googleSignIn";
 import { Dashboard } from "./views/dashboard";
 import { Create } from "./views/create";
 import { Generating } from "./views/generating";
@@ -82,6 +83,10 @@ export function render(): void {
   root().innerHTML = `${mainHtml}${overlays}`;
   lastView = v;
   if (kept) kept();
+  if (v === "auth") {
+    // Premier passage : on demande au serveur si la connexion Google existe, puis on redessine.
+    loadGoogleConfig().then(() => { if (state.view === "auth" && !document.getElementById("au-google") && googleClientId()) renderFn(); mountGoogleButton(submitGoogle); });
+  }
 }
 
 /* Tout l'écran est reconstruit à chaque rendu (innerHTML) : sans ça, cocher une case ou
