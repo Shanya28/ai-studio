@@ -67,7 +67,7 @@ export function toggleMissionStep(step: number, done: boolean): Promise<void> {
 }
 
 export function FeedbackFab(): string {
-  if (!state.user?.feedbackOpen || !authToken() || HIDDEN_ON.has(state.view) || state.feedback.open) return "";
+  if (!state.user?.feedbackOpen || state.user.isAdmin || !authToken() || HIDDEN_ON.has(state.view) || state.feedback.open) return "";
   return `<button class="fb-fab" data-act="feedback-open" aria-label="Ma mission et mon avis sur Wura">Mon avis</button>`;
 }
 

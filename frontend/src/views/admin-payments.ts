@@ -1,6 +1,6 @@
 import { state, esc, relativeTime } from "../state";
 import { fcfa } from "../lib/palettes";
-import { Side } from "./side";
+import { AdminShell } from "./admin-shell";
 
 /* ---------- CONFIRMATION MANUELLE DES PAIEMENTS MOMO (#/admin-paiements) ----------
    Réservée à ADMIN_EMAILS côté serveur (voir backend/src/http/admin.routes.ts) : n'importe
@@ -8,8 +8,7 @@ import { Side } from "./side";
    vraiment quelque chose (403 sinon, traité comme une liste vide, voir loadAdminPending()). */
 export function AdminPayments(): string {
   const rows = state.adminPending;
-  return `<div class="shell">${Side("profile")}<main class="main">
-    <div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-go="profile">← Retour à mon profil</button><button class="btn ghost sm" data-go="admin-retours">Retours de test</button></div>
+  return AdminShell("admin-paiements", `
     <h1 class="hi">Paiements MoMo à confirmer</h1>
     <p class="sub">Vérifie la réception dans ton appli MTN MoMo avant de confirmer : c'est manuel, rien n'est automatique.</p>
     ${state.adminPendingLoading ? `<p class="note" style="margin-top:20px">Chargement…</p>`
@@ -27,5 +26,5 @@ export function AdminPayments(): string {
           </div>
         </div>`).join("")}
       </div>`}
-  </main></div>`;
+  `);
 }

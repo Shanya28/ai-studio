@@ -285,6 +285,15 @@ export function pgStore(connectionString: string): Store {
       const { rows } = await pool.query(`select * from feedback order by created_at desc limit $1`, [limit]);
       return rows.map(toFeedback);
     },
+    async countOverview() {
+      const [u, p] = await Promise.all([
+        pool.query(`select count(*)::int as users, count(*) filter (where email_verified)::int as verified from users`),
+        pool.query(`select studio, count(*)::int as n from projects group by studio`),
+      ]);
+      const byStudio: Record<string, number> = {};
+      for (const r of p.rows) byStudio[r.studio] = r.n;
+      return { users: u.rows[0].users, verifiedUsers: u.rows[0].verified, projects: Object.values(byStudio).reduce((a, b) => a + b, 0), byStudio };
+    },
     async listTesters() {
       const { rows } = await pool.query(`select email, prefs from users where prefs ? 'mission' order by email`);
       return rows.map((r) => ({ email: r.email, prefs: r.prefs }));

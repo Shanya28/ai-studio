@@ -1,5 +1,5 @@
 import { STUDIOS } from "./lib/palettes";
-import { state, root, setRenderFn, renderFn, toast } from "./state";
+import { state, root, setRenderFn, renderFn, toast, loadAdminOverview } from "./state";
 import { Landing } from "./views/landing";
 import { Auth } from "./views/auth";
 import { Dashboard } from "./views/dashboard";
@@ -43,11 +43,23 @@ function lazyView(name: string, load: () => Promise<() => string>): string {
   return `<div class="lazy-wait" style="min-height:60vh;display:grid;place-items:center;color:var(--gris)">Chargement…</div>`;
 }
 
+/* Le compte admin a son propre espace (views/admin-shell.ts) : les écrans de l'appli des
+   clientes le renvoient à l'aperçu de gestion. Pour une autre, les pages de gestion n'existent
+   pas (le serveur refuse de toute façon). Pages légales, aide et invitations restent ouvertes. */
+const ADMIN_VIEWS = new Set(["admin", "admin-retours", "admin-missions", "admin-paiements"]);
+const CLIENT_VIEWS = new Set(["landing", "dashboard", "create", "generating", "projects", "assets", "inspirations", "referral", "profile", "project", "pricing", "checkout", "checkout-success", "checkout-failure", "subscription"]);
+
 /* ---------- RENDER ---------- */
 export function render(): void {
+  if (state.user?.isAdmin && CLIENT_VIEWS.has(state.view)) {
+    state.view = "admin";
+    history.replaceState(null, "", "#/admin");
+    loadAdminOverview();
+  }
   const v = state.view;
+  const notAdmin = ADMIN_VIEWS.has(v) && !!state.user && !state.user.isAdmin;
   if (state.heroTimer) clearInterval(state.heroTimer);
-  const mainHtml =
+  const mainHtml = notAdmin ? NotFound() :
     v === "landing" ? Landing() : v === "auth" ? Auth() : v === "dashboard" ? Dashboard() : v === "create" ? Create() :
       v === "generating" ? Generating() : v === "projects" ? Projects() : v === "assets" ? Assets() :
         v === "inspirations" ? Inspirations(state.inspirationsFilter) : v === "referral" ? Referral() :
@@ -59,6 +71,8 @@ export function render(): void {
                     v === "cgu" ? lazyView("cgu", () => import("./views/legal-terms").then((m) => m.Terms)) : v === "confidentialite" ? lazyView("confidentialite", () => import("./views/legal-privacy").then((m) => m.Privacy)) : v === "cookies" ? lazyView("cookies", () => import("./views/legal-cookies").then((m) => m.Cookies)) : v === "remboursement" ? lazyView("remboursement", () => import("./views/legal-refund").then((m) => m.Refund)) :
                       v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? lazyView("admin-paiements", () => import("./views/admin-payments").then((m) => m.AdminPayments)) :
                         v === "admin-retours" ? lazyView("admin-retours", () => import("./views/admin-feedback").then((m) => m.AdminFeedback)) :
+                        v === "admin-missions" ? lazyView("admin-missions", () => import("./views/admin-feedback").then((m) => m.AdminMissions)) :
+                        v === "admin" ? lazyView("admin", () => import("./views/admin-overview").then((m) => m.AdminOverview)) :
                         v === "project" ? Project() : NotFound();
 
   const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.themeModalOpen ? ThemePickerModal() : ""}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}${StudioInfoModal(state.studioInfoModal)}${FeedbackFab()}${FeedbackModal()}`;

@@ -163,6 +163,8 @@ export interface Store {
   setFeedbackStatus(id: string, status: FeedbackStatus): Promise<boolean>;
   /** Comptes qui ont tapé un code de mission (prefs.mission), pour l'avancement des tests. */
   listTesters(): Promise<{ email: string; prefs: Record<string, unknown> }[]>;
+  /** Chiffres de la vue d'ensemble admin : comptes (dont confirmés), projets par studio. */
+  countOverview(): Promise<{ users: number; verifiedUsers: number; projects: number; byStudio: Record<string, number> }>;
 }
 
 // Bloque tout ce qui importe { store } (donc le démarrage du serveur, voir index.ts) tant que

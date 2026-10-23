@@ -87,6 +87,15 @@ test("retour de test : envoyé par une testeuse, lu et traité par l'admin seule
   const testers = await call("/admin/testeuses", { headers: bearer(admin.body.token) });
   assert.deepEqual(testers.body, [{ email: "testeuse@example.com", mission: "E1", done: [1, 2] }]);
 
+  const overview = await call("/admin/apercu", { headers: bearer(admin.body.token) });
+  assert.equal(overview.status, 200);
+  assert.equal(overview.body.users, 3);
+  assert.equal(overview.body.projects, 2);
+  assert.equal(overview.body.byStudio.event, 2);
+  assert.equal(overview.body.feedbackNew, 1);
+  assert.equal(overview.body.feedbackTotal, 2);
+  assert.equal((await call("/admin/apercu", { headers: bearer(testeuse.body.token) })).status, 403);
+
   // Supprimer son compte supprime ses retours.
   await call("/auth/me", { method: "DELETE", headers: bearer(testeuse.body.token), body: JSON.stringify({ password: "motdepasse1" }) });
   assert.equal((await call("/admin/retours", { headers: bearer(admin.body.token) })).body.length, 0);

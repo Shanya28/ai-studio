@@ -323,6 +323,13 @@ export interface FeedbackFormState {
   codeError: string | null;
 }
 
+/** Réponse de GET /admin/apercu (backend/src/http/admin.routes.ts). */
+export interface AdminOverviewData {
+  users: number; verifiedUsers: number; projects: number; byStudio: Record<string, number>;
+  spendTodayUsd: number; spendMonthUsd: number; dailyBudgetUsd: number;
+  feedbackNew: number; feedbackTotal: number; paymentsPending: number;
+}
+
 /** Réponse de GET /admin/testeuses : son code et les étapes cochées. */
 export interface AdminTester { email: string; mission: string | null; done: number[] }
 
@@ -402,6 +409,7 @@ export interface AppState {
   feedback: FeedbackFormState;
   adminFeedback: AdminFeedback[];
   adminTesters: AdminTester[];
+  adminOverview: AdminOverviewData | null;
   adminFeedbackLoading: boolean;
   adminFeedbackFilter: "nouveau" | "tous";
   adminPendingLoaded: boolean;

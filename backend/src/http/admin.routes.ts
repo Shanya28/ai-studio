@@ -3,6 +3,7 @@ import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, requireAdmin, rateLimit, type AuthedRequest } from "./middleware.js";
 import { settlePayment } from "../billing/index.js";
+import { env } from "../env.js";
 
 /** Réservé à l'opératrice (voir ADMIN_EMAILS, env.ts) : confirmation manuelle des paiements
     MoMo tant qu'aucun agrégateur n'est branché (voir billing/momo-manual-provider.ts), et
@@ -57,4 +58,22 @@ adminRoutes.get("/testeuses", limit, asyncRoute(async (_req, res) => {
     mission: typeof r.prefs.mission === "string" ? r.prefs.mission.slice(0, 4) : null,
     done: Array.isArray(r.prefs.missionDone) ? r.prefs.missionDone.filter((n): n is number => Number.isInteger(n)).slice(0, 20) : [],
   })));
+}));
+
+/** Vue d'ensemble de l'espace de gestion : de quoi voir en un coup d'oeil où en est le service.
+    La dépense Gemini vient du journal ai_calls (0 en mémoire, qui ne journalise rien). */
+adminRoutes.get("/apercu", limit, asyncRoute(async (_req, res) => {
+  const now = new Date();
+  const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const [counts, spendToday, spendMonth, feedback, pending] = await Promise.all([
+    store.countOverview(), store.aiSpendSince(dayStart), store.aiSpendSince(monthStart),
+    store.listFeedback(1000), store.listPaymentsByStatus("processing", "momo_manual"),
+  ]);
+  res.json({
+    ...counts,
+    spendTodayUsd: Number(spendToday.toFixed(2)), spendMonthUsd: Number(spendMonth.toFixed(2)), dailyBudgetUsd: env.aiDailyBudgetUsd,
+    feedbackNew: feedback.filter((f) => f.status === "nouveau").length, feedbackTotal: feedback.length,
+    paymentsPending: pending.length,
+  });
 }));

@@ -171,6 +171,11 @@ export function memoryStore(): Store {
     async listFeedback(limit = 200) {
       return [...feedback.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
     },
+    async countOverview() {
+      const byStudio: Record<string, number> = {};
+      for (const p of projects.values()) byStudio[p.studio] = (byStudio[p.studio] ?? 0) + 1;
+      return { users: users.size, verifiedUsers: [...users.values()].filter((u) => u.emailVerified).length, projects: projects.size, byStudio };
+    },
     async listTesters() {
       return [...users.values()].filter((u) => u.prefs && "mission" in u.prefs).map((u) => ({ email: u.email, prefs: u.prefs }));
     },
