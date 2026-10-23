@@ -14,6 +14,7 @@ export function Public(): string {
   const iv = invitationView(p);
   return `<div class="public"><div class="pub-inner">
     <div class="pub-card" role="img" aria-label="Invitation : ${esc(p.title)}${p.date ? `, ${esc(p.date)}` : ""}${p.place ? `, ${esc(p.place)}` : ""}">${invitationCard({ invitation: iv }, 360, undefined, photoUrl(p, "invitation"))}</div>
+    ${p.place ? `<a class="pub-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.place)}" target="_blank" rel="noopener">Voir le lieu sur la carte</a>` : ""}
     ${state.rsvpDone ? `<div class="rsvp" style="text-align:center"><h3>C'est noté</h3>
       <p style="margin:6px 0 0">Ta réponse est bien enregistrée ! Hâte de te retrouver.</p></div>`
       : `<div class="rsvp"><h3>Tu viens ?</h3><p>Réponds en deux secondes, sans créer de compte.</p>

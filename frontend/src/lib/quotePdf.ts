@@ -306,7 +306,7 @@ export function QuoteModal(p: Project, initialCfg?: QuoteConfig): string {
 
         <!-- ACTIONS -->
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:14px;border-top:1px solid var(--trait);flex-wrap:wrap">
-          <button class="btn ghost sm" data-act="share-quote-wa" style="border-color:#25D366;color:#25D366">
+          <button class="btn ghost sm" data-act="share-quote-wa">
             Envoyer par WhatsApp
           </button>
           <button class="btn sm" data-act="print-quote-pdf">

@@ -61,12 +61,14 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
 }));
 
 publicRoutes.post("/i/:slug/rsvp", rsvpLimit, asyncRoute(async (req, res) => {
-  const { name, status, email, website } = z.object({
+  const { name, status, email, website, count } = z.object({
     name: z.string().min(1).max(40),
     status: z.enum(["Vient", "Peut-être", "Ne vient pas"]),
     // Optionnel : si l'invitée le laisse, elle reçoit directement le rappel programmé par
     // l'organisatrice sans que celle-ci ait à ressaisir chaque adresse à la main.
     email: z.string().email().max(120).optional(),
+    // Elle comprise : « on vient à 3 ». Borné pour qu'une réponse ne remplisse pas la salle.
+    count: z.number().int().min(1).max(10).optional(),
     // Honeypot anti-spam : champ caché aux vraies visiteuses (CSS + aria-hidden côté
     // frontend), qu'un robot basique remplit quand même. Rempli => réponse identique à un
     // succès normal, mais rien n'est écrit, pour ne jamais indiquer au robot qu'il a été repéré.
@@ -85,10 +87,11 @@ publicRoutes.post("/i/:slug/rsvp", rsvpLimit, asyncRoute(async (req, res) => {
     if (existing.email && existing.email.toLowerCase() !== email?.toLowerCase())
       return res.status(409).json({ error: "Ce nom a déjà répondu. Indique l'email donné la première fois pour modifier ta réponse.", pourUtilisatrice: true });
     existing.status = status;
+    existing.count = status === "Ne vient pas" ? 1 : count ?? existing.count ?? 1;
     if (email && !existing.email) existing.email = email;
   } else {
     if (p.guestList.length >= MAX_GUESTS) return res.status(409).json({ error: "La liste des réponses est complète, contacte l'organisatrice.", pourUtilisatrice: true });
-    p.guestList.push({ name, status, via: "lien", email: email ?? null });
+    p.guestList.push({ name, status, via: "lien", email: email ?? null, count: status === "Ne vient pas" ? 1 : count ?? 1 });
   }
   derive(p);
   await store.saveProject(p);

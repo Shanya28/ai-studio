@@ -3,7 +3,7 @@ import { PALETTES, fcfa } from "../lib/palettes";
 import { invitationCard, INV_TEMPLATES } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
-import { state, esc, progress } from "../state";
+import { state, esc, progress, headsComing } from "../state";
 import { cardHead } from "../fx";
 import { CeremonyPanel } from "./ceremony";
 
@@ -24,7 +24,7 @@ function toDatetimeLocal(iso: string): string {
 export function Panel(p: Project): string {
   const z = state.tab, P = PALETTES[p.palette];
   if (p.ceremony) { const own = CeremonyPanel(p); if (own != null) return own; }
-  const yes = p.guestList.filter(g => g.status === "Vient").length, wait = p.guestList.filter(g => g.status === "Peut-être").length;
+  const yes = headsComing(p.guestList), wait = p.guestList.filter(g => g.status === "Peut-être").length;
 
   if (z === "apercu") {
     const theme = p.modules.theme, budget = p.modules.budget;
@@ -69,7 +69,7 @@ export function Panel(p: Project): string {
 
   if (z === "invitees") {
     const iv = invitationView(p);
-    const rows = p.guestList.map((g, ix) => `<tr><td>${esc(g.name)} ${g.via === "lien" ? '<span class="tag">via le lien</span>' : ""}</td>
+    const rows = p.guestList.map((g, ix) => `<tr><td>${esc(g.name)}${(g.count ?? 1) > 1 ? ` <b>· ${g.count} personnes</b>` : ""} ${g.via === "lien" ? '<span class="tag">via le lien</span>' : ""}</td>
       <td style="text-align:right"><button class="chip" data-rsvp="${ix}">${g.status}</button></td></tr>`).join("");
     const msgs = p.modules.messages;
     return `
@@ -87,14 +87,14 @@ export function Panel(p: Project): string {
           <p class="note" style="margin:6px 0 0">${photoUrl(p, "invitation") ? "Photo de fond" : "Photo de fond"} : <button class="btn ghost sm" data-regen-image="invitation">${photoUrl(p, "invitation") ? "Autre photo" : "Créer la photo"}</button></p>
           <label>Couleurs</label><div class="styles">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[0]},${v.c[3]})"></button>`).join("")}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
-            <button class="btn sm" data-act="share-whatsapp" style="background:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+            <button class="btn sm" data-act="share-whatsapp">Envoyer sur WhatsApp</button>
             <button class="btn rose sm" data-act="download-inv">Télécharger</button>
             <button class="btn ghost sm" data-act="export-story-916" title="Image verticale à publier en statut WhatsApp ou en story">Image pour mon statut</button>
             <button class="btn ghost sm" data-act="copy-link">Copier le lien</button></div></div></div></div>
       ${H("Lien d'invitation", "une page web, pas un fichier à envoyer")}
       <div class="card">${cardHead("Ta page d'invitation", "Tes invitées répondent sans installer quoi que ce soit.")}
         <div class="linkbox"><code>${location.origin}${location.pathname}#/i/${(p.link || "").replace(/^i\//, "")}</code>
-          <button class="btn sm" data-act="share-whatsapp" style="background:#25D366;color:#fff;margin-left:auto;flex:none">WhatsApp</button>
+          <button class="btn sm" data-act="share-whatsapp" style="margin-left:auto;flex:none">WhatsApp</button>
           <button class="btn ghost sm" data-act="copy-link" style="flex:none">Copier</button></div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost sm" data-act="preview">Voir la page</button>
@@ -109,13 +109,13 @@ export function Panel(p: Project): string {
         ${msgs ? `<div class="msg" id="m0">${esc(msgs.whatsapp)}</div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost sm" data-copy="m0">Copier</button>
-          <button class="btn sm" data-share-msg="m0" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+          <button class="btn sm" data-share-msg="m0">Envoyer sur WhatsApp</button>
         </div>` : `<p class="note">Indisponible.</p>`}</div>
       ${msgs ? `<div class="grid2" style="margin-top:14px">${[["Rappel (J-2)", msgs.reminder, "m1"], ["Caption Instagram", msgs.caption, "m2"], ["Remerciement", msgs.thanks, "m3"]].map(([k, v, id]) => `
         <div class="card"><h3 style="font-size:17px">${k}</h3><div class="msg" style="margin-top:10px" id="${id}">${esc(v)}</div>
           <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
             <button class="btn ghost sm" data-copy="${id}">Copier</button>
-            ${id !== "m2" ? `<button class="btn sm" data-share-msg="${id}" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>` : ""}
+            ${id !== "m2" ? `<button class="btn sm" data-share-msg="${id}">Envoyer sur WhatsApp</button>` : ""}
           </div></div>`).join("")}</div>` : ""}`;
   }
 

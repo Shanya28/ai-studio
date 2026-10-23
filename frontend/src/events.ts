@@ -535,7 +535,8 @@ document.addEventListener("click", async e => {
     if (!nm) return toast("Écris ton prénom d'abord");
     const email = ($("#pub-rsvp-email") as HTMLInputElement | null)?.value.trim();
     const website = ($("#pub-rsvp-website") as HTMLInputElement | null)?.value.trim();
-    try { await submitInviteRsvp(slug, nm, n.dataset.pubRsvp as GuestStatus, email, website); state.publicRsvpDone = true; }
+    const count = Number(($("#pub-rsvp-count") as HTMLSelectElement | null)?.value) || 1;
+    try { await submitInviteRsvp(slug, nm, n.dataset.pubRsvp as GuestStatus, email, website, count); state.publicRsvpDone = true; }
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
@@ -1673,3 +1674,13 @@ document.addEventListener("keydown", e => {
   }
   if (e.key === "Enter" && target.id === "rp-pass") { e.preventDefault(); (document.getElementById("rp-submit") as HTMLElement | null)?.click(); }
 });
+
+/* « Mon avis » s'efface quand on fait défiler vers le bas (on lit, il ne doit rien cacher) et
+   revient dès qu'on remonte ou qu'on s'arrête en haut de page. Sur la classe du body : le
+   bouton est recréé à chaque rendu. */
+let lastScrollY = 0;
+window.addEventListener("scroll", () => {
+  const y = window.scrollY;
+  document.body.classList.toggle("fb-down", y > lastScrollY && y > 80);
+  lastScrollY = y;
+}, { passive: true });

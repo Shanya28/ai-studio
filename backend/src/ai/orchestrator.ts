@@ -47,7 +47,9 @@ export type Project = {
   checked: Record<string, boolean>;
   checkTotal: number;
   progress: number;
-  guestList: { name: string; status: "Vient" | "Peut-être" | "Ne vient pas"; via: "lien" | "manuel"; email?: string | null }[];
+  guestList: { name: string; status: "Vient" | "Peut-être" | "Ne vient pas"; via: "lien" | "manuel"; email?: string | null;
+    /** Combien de personnes cette réponse représente, elle comprise (page d'invitation). Absent : 1. */
+    count?: number }[];
   /** Rappel par email programmé (Event uniquement) : envoyé une seule fois, à toutes les
       invitées de guestList qui ont un email renseigné, voir email/reminders.ts et le
       minuteur dans index.ts. reminderSentAt reste null tant que rien n'est parti. */

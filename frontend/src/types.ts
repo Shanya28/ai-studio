@@ -14,6 +14,8 @@ export interface GuestEntry {
   /** Optionnel : saisi par l'organisatrice ou laissé par l'invitée elle-même via le lien
       public. Sert uniquement au rappel programmé (voir reminderScheduledAt). */
   email?: string | null;
+  /** Combien de personnes cette réponse représente, elle comprise. Absent : 1. */
+  count?: number;
 }
 
 /** Miroir du type Project du backend (backend/src/ai/orchestrator.ts).

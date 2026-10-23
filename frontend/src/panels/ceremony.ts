@@ -73,7 +73,7 @@ function pagneZone(p: Project): string {
       <div class="msg" id="pagne-ann">${esc(pagneMsg)}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
         <button class="btn ghost sm" data-copy="pagne-ann">Copier</button>
-        <button class="btn sm" data-share-msg="pagne-ann" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+        <button class="btn sm" data-share-msg="pagne-ann">Envoyer sur WhatsApp</button>
       </div>
     </div>
     <div class="grid2" style="margin-top:14px">
@@ -133,14 +133,14 @@ function cotisationsZone(p: Project): string {
         <div class="msg" id="cm0">${esc(g.appel)}${cer?.tresorierNom ? `\n\nTrésorier(e) : ${esc(cer.tresorierNom)}${cer?.tresorierMomo ? ` (MoMo : ${esc(cer.tresorierMomo)})` : ""}` : ""}</div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost sm" data-copy="cm0">Copier</button>
-          <button class="btn sm" data-share-msg="cm0" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+          <button class="btn sm" data-share-msg="cm0">Envoyer sur WhatsApp</button>
         </div>
       </div>
       <div class="card"><h3 style="font-size:17px">Remerciement</h3>
         <div class="msg" style="margin-top:10px" id="cm1">${esc(g.merci)}</div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost sm" data-copy="cm1">Copier</button>
-          <button class="btn sm" data-share-msg="cm1" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+          <button class="btn sm" data-share-msg="cm1">Envoyer sur WhatsApp</button>
         </div>
       </div>
     </div>
@@ -150,7 +150,7 @@ function cotisationsZone(p: Project): string {
       <div class="msg" style="margin-top:10px" id="cm-point">${esc(pointMsg)}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
         <button class="btn ghost sm" data-copy="cm-point">Copier</button>
-        <button class="btn sm" data-share-msg="cm-point" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer sur WhatsApp</button>
+        <button class="btn sm" data-share-msg="cm-point">Envoyer sur WhatsApp</button>
       </div>
     </div>` : ""}
     <div class="grid2" style="margin-top:14px">
@@ -176,7 +176,7 @@ function rolesZone(p: Project): string {
       <div style="display:none" id="${msgId}">${esc(roleText)}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
         <button class="btn ghost sm" data-copy="${msgId}" data-copy-toast="Missions de ${esc(g.who)} copiées">Copier ses missions</button>
-        <button class="btn sm" data-share-msg="${msgId}" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer par WhatsApp</button>
+        <button class="btn sm" data-share-msg="${msgId}">Envoyer par WhatsApp</button>
       </div></div>`;
     }).join("")}</div>`;
 }

@@ -3,7 +3,7 @@ import { PALETTES, fcfa, priceFcfa, BRAND_TYPES, GEN_MODULES, CEREMONY_MODULES, 
 import { invitationCard, logoCard } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
-import { state, esc, cur, studioOf, zonesOf } from "../state";
+import { state, esc, cur, studioOf, zonesOf, headsComing } from "../state";
 import { Side } from "./side";
 import { Panel } from "../panels/event";
 import { PanelBrand } from "../panels/brand";
@@ -182,11 +182,11 @@ function nextStepPanel(p: ProjectType): string {
   return `<div class="card next-panel-compact" style="padding:12px 14px;border-radius:14px;margin:12px 0 16px;box-sizing:border-box;background:var(--fond-carte);border:1px solid var(--trait)">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:140px">
-        <span class="pill" style="font-size:11.5px;font-weight:700;padding:2px 8px;background:rgba(185,131,122,0.14);color:var(--bois-fonce)">${done.length}/${modules.length} prêtes</span>
+        <span class="pill" style="font-size:11.5px;font-weight:700;padding:2px 8px;background:rgba(185,131,122,0.14);color:var(--bois-fonce)">${done.length} partie${done.length > 1 ? "s" : ""} prête${done.length > 1 ? "s" : ""} sur ${modules.length}</span>
         <div class="bar" style="flex:1;margin:0;min-width:60px;height:6px"><i style="width:${pct}%"></i></div>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
-        ${next ? `<button class="btn sm" data-next-create="${next[0]}" style="font-size:11.5px;padding:5px 10px">Créer ${esc(next[1])} →</button>` : `<span style="font-size:11.5px;color:#2E7D32;font-weight:600">Tout est prêt</span>`}
+        ${next ? `<button class="btn sm" data-next-create="${next[0]}" style="font-size:11.5px;padding:5px 10px">Créer ${esc(next[1])} →</button>` : `<span style="font-size:11.5px;color:var(--bois-fonce);font-weight:600">Tout est prêt</span>`}
         <button class="btn ghost sm" data-act="toggle-project-checklist" style="font-size:11.5px;padding:4px 8px" title="Afficher ou masquer la liste des modules">
           ${expanded ? "Masquer ▲" : `Étapes (${done.length}/${modules.length}) ▼`}
         </button>
@@ -214,7 +214,7 @@ export function Project(): string {
       ? [p.modules.savingsPlan?.objectif || "Épargne", `Cible ${fcfa(p.modules.savingsPlan?.montantCible)}`, `${p.modules.savingsPlan?.dureeMois ?? 0} mois`]
       : ["Budget 50/30/20", `Revenu ${fcfa(p.modules.budgetPlan?.revenuEstime)}`, `${p.modules.budgetPlan?.postes?.length ?? 0} postes`])
     : p.studio === "event"
-      ? [p.ceremony ? CEREMONY_TYPES.find(t => t.id === p.ceremony!.kind)?.label ?? "Cérémonie" : p.modules.theme?.name || p.title, `${p.guestList.filter(g => g.status === "Vient").length}/${p.guests ?? "?"} confirmées`, fcfa(p.budget), p.date ? new Date(p.date).toLocaleDateString("fr-FR") : "date à confirmer"]
+      ? [p.ceremony ? CEREMONY_TYPES.find(t => t.id === p.ceremony!.kind)?.label ?? "Cérémonie" : p.modules.theme?.name || p.title, `${headsComing(p.guestList)}/${p.guests ?? "?"} confirmées`, fcfa(p.budget), p.date ? new Date(p.date).toLocaleDateString("fr-FR") : "date à confirmer"]
       : p.studio === "brand"
         ? [(BRAND_TYPES.find(t => t.id === p.type) || { label: "" }).label, `${p.modules.products?.products?.length || p.teaser?.products.length || 0} pièces`, PALETTES[p.palette].name]
         : p.studio === "tech"

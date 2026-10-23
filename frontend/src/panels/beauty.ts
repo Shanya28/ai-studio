@@ -58,7 +58,7 @@ export function PanelBeauty(p: Project): string {
     return `
       ${H("Mon planning de soins", "les gestes réunis pour ne rien oublier")}
       <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
-        <button class="btn sm" data-act="share-beauty-planning" style="background:#25D366;border-color:#25D366;color:#fff">Partager mon planning sur WhatsApp</button>
+        <button class="btn sm" data-act="share-beauty-planning">Partager mon planning sur WhatsApp</button>
         <button class="btn ghost sm" data-act="copy-beauty-planning">Copier le planning</button>
       </div>
       <div class="grid2">
@@ -158,7 +158,7 @@ export function PanelBeauty(p: Project): string {
   return `
     ${H("Liste de produits", `budget indicatif ${fcfa(p.budget)}`)}
     <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
-      <button class="btn sm" data-act="share-beauty-shopping" style="background:#25D366;border-color:#25D366;color:#fff">Envoyer la liste sur WhatsApp</button>
+      <button class="btn sm" data-act="share-beauty-shopping">Envoyer la liste sur WhatsApp</button>
       <button class="btn ghost sm" data-act="copy-beauty-shopping">Copier la liste</button>
     </div>
     <div class="card-head" style="margin-bottom:10px">${cardHead("Produits", shopping ? `Total estimé ${fcfa(shopping.total)}, des marques réelles trouvables à Cotonou ou en ligne.` : "", ["beauty-eco"])}</div>

@@ -68,7 +68,7 @@ function interview(p: Project): string {
     return `
     ${H("Planning de révision", `${plan.days.length} jours · ${duration(plan.minutesPerDay)} par jour`)}
     <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
-      <button class="btn sm" data-act="share-tech-planning" style="background:#25D366;border-color:#25D366;color:#fff">Partager mon planning sur WhatsApp</button>
+      <button class="btn sm" data-act="share-tech-planning">Partager mon planning sur WhatsApp</button>
       <button class="btn ghost sm" data-act="copy-tech-planning">Copier le planning</button>
     </div>
     <p class="note" style="margin:-4px 0 14px">${intro} Les compétences les plus importantes passent en premier.</p>
@@ -138,7 +138,7 @@ function caseStudy(p: Project): string {
         <span><strong>${esc(x.label)}</strong><br>${esc(x.script)}</span></div>`).join("")}</div>
       ${parts.length ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
         <button class="btn ghost sm" data-copy="pitch" data-copy-toast="Pitch oral copié">Copier</button>
-        <button class="btn sm" data-share-msg="pitch" style="background:#25D366;border-color:#25D366;color:#fff">Partager sur WhatsApp</button>
+        <button class="btn sm" data-share-msg="pitch">Partager sur WhatsApp</button>
       </div>` : ""}</div>`;
   }
 
@@ -150,7 +150,7 @@ function caseStudy(p: Project): string {
       ${li ? `<div class="msg" id="li-post" style="white-space:pre-line">${esc(li.post)}\n\n${esc(li.hashtags.join(" "))}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
         <button class="btn ghost sm" data-copy="li-post" data-copy-toast="Copié pour LinkedIn">Copier pour LinkedIn</button>
-        <button class="btn sm" data-share-msg="li-post" style="background:#25D366;border-color:#25D366;color:#fff">Partager sur WhatsApp</button>
+        <button class="btn sm" data-share-msg="li-post">Partager sur WhatsApp</button>
       </div>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
     ${hasPhoto(p, "mockup") ? `<div class="tile" style="height:240px;margin-top:14px">${photo(p, "mockup", `Ton projet ${m.story?.titre ?? ""} sur un écran`)}<b>Photo à joindre au post</b></div>` : ""}`;
   }
@@ -370,9 +370,9 @@ function application(p: Project): string {
     <div class="card" style="margin-bottom:14px">${cardHead("Ta lettre (Format Bénin)", "Mise en page selon les normes administratives et professionnelles au Bénin.", ["tech-lettre"])}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         ${printBtn("lettre-doc", "Télécharger en PDF")}
-        <button class="btn sm" data-export-word="lettre-doc" data-word-filename="Lettre_Motivation_${esc(c.nom || 'Candidat')}" style="background:#2B579A;border-color:#2B579A;color:#fff">Télécharger pour Word (.doc)</button>
+        <button class="btn sm" data-export-word="lettre-doc" data-word-filename="Lettre_Motivation_${esc(c.nom || 'Candidat')}">Télécharger pour Word (.doc)</button>
         <button class="btn ghost sm" data-copy="lettre-doc" data-copy-toast="Lettre copiée, colle-la dans ton email">Copier le texte</button>
-        <button class="btn sm" data-share-msg="lettre-doc" style="background:#25D366;border-color:#25D366;color:#fff">Partager pour relecture (WhatsApp)</button></div></div>
+        <button class="btn sm" data-share-msg="lettre-doc">Partager pour relecture (WhatsApp)</button></div></div>
     ${lettreDoc(l, c, p)}
     ${toComplete(p, "l", l.aCompleter)}`;
   }
@@ -385,9 +385,9 @@ function application(p: Project): string {
     <div class="card" style="margin-bottom:14px">${cardHead("Ton CV (Format Word)", "Mise en page A4 professionnelle conforme aux modèles Microsoft Word.", ["tech-cv"])}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         ${printBtn("cv-doc", "Télécharger en PDF")}
-        <button class="btn sm" data-export-word="cv-doc" data-word-filename="CV_${esc(c.nom || 'Candidat')}" style="background:#2B579A;border-color:#2B579A;color:#fff">Télécharger pour Word (.doc)</button>
+        <button class="btn sm" data-export-word="cv-doc" data-word-filename="CV_${esc(c.nom || 'Candidat')}">Télécharger pour Word (.doc)</button>
         <button class="btn ghost sm" data-copy="cv-doc" data-copy-toast="CV copié">Copier le texte</button>
-        <button class="btn sm" data-share-msg="cv-doc" style="background:#25D366;border-color:#25D366;color:#fff">Partager pour relecture (WhatsApp)</button></div></div>
+        <button class="btn sm" data-share-msg="cv-doc">Partager pour relecture (WhatsApp)</button></div></div>
     ${cvDoc(cv, c)}
     ${toComplete(p, "cv", cv.aCompleter)}`;
 }

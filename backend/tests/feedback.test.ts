@@ -100,3 +100,16 @@ test("retour de test : envoyé par une testeuse, lu et traité par l'admin seule
   await call("/auth/me", { method: "DELETE", headers: bearer(testeuse.body.token), body: JSON.stringify({ password: "motdepasse1" }) });
   assert.equal((await call("/admin/retours", { headers: bearer(admin.body.token) })).body.length, 0);
 });
+
+test("réponse à une invitation : « on vient à 3 » compte trois personnes, un refus une", async (t) => {
+  await start(); t.after(stop);
+  const orga = await signup({ email: "orga@example.com", password: "motdepasse1" });
+  const p = await call("/projects", { method: "POST", headers: bearer(orga.body.token), body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
+  const slug = p.body.link.slice(2);
+  const rsvp = (body: object) => call(`/public/i/${slug}/rsvp`, { method: "POST", body: JSON.stringify(body) });
+  assert.equal((await rsvp({ name: "Awa", status: "Vient", count: 3 })).status, 201);
+  assert.equal((await rsvp({ name: "Bola", status: "Ne vient pas", count: 4 })).status, 201);
+  assert.equal((await rsvp({ name: "Chantal", status: "Vient", count: 50 })).status, 400, "borné à 10");
+  const after = await call(`/projects/${p.body.id}`, { headers: bearer(orga.body.token) });
+  assert.deepEqual(after.body.guestList.map((g: any) => [g.name, g.count]), [["Awa", 3], ["Bola", 1]]);
+});

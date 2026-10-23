@@ -1,6 +1,6 @@
 import type { Project } from "../types";
 import { PALETTES, fcfa } from "./palettes";
-import { esc } from "../state";
+import { esc, headsComing } from "../state";
 
 export function exportProjectPdf(p: Project): void {
   let printRoot = document.getElementById("print-root");
@@ -201,7 +201,7 @@ export function exportProjectPdf(p: Project): void {
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px">
         <div style="padding:14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px">
           <small style="color:#64748B;font-size:11px">Invitées</small>
-          <h3 style="margin:4px 0">${p.guestList.filter(g => g.status === "Vient").length} / ${p.guests || "?"} confirmées</h3>
+          <h3 style="margin:4px 0">${headsComing(p.guestList)} / ${p.guests || "?"} confirmées</h3>
         </div>
         <div style="padding:14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px">
           <small style="color:#64748B;font-size:11px">Budget global</small>

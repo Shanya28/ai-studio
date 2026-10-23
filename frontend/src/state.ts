@@ -306,7 +306,7 @@ export function subtitleOf(p: Project): string {
     return (p.beautyFocus || []).includes("peau") ? `${pf.style} · peau ${(pf.peau || "").toLowerCase()}` : pf.style;
   }
   const guestList = Array.isArray(p.guestList) ? p.guestList : [];
-  const yes = guestList.filter(g => g?.status === "Vient").length;
+  const yes = headsComing(guestList);
   if (p.ceremony) return `${CEREMONY_TYPES.find(t => t.id === p.ceremony!.kind)?.label ?? "Cérémonie"} · ${yes}/${p.guests ?? "?"} confirmés · ${fcfa(p.budget)}`;
   return `${mods.theme?.name ? mods.theme.name : p.title} · ${yes}/${p.guests ?? "?"} confirmées · ${fcfa(p.budget)}`;
 }
@@ -424,3 +424,7 @@ export async function loadAdminFeedback(): Promise<void> {
   catch (err: any) { toast(err.message); }
   state.adminFeedbackLoading = false; renderFn();
 }
+
+/** Personnes qui viennent : une réponse « on vient à 3 » en compte trois. */
+export const headsComing = (list: { status: string; count?: number }[] | undefined): number =>
+  (list ?? []).filter((g) => g?.status === "Vient").reduce((n, g) => n + (g.count ?? 1), 0);

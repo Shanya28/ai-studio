@@ -3,7 +3,7 @@ import type { Project, PublicInvite } from "../types";
 import { PALETTES, fcfa } from "../lib/palettes";
 import { logoCard } from "../lib/cards";
 import { photoUrl } from "../lib/photo";
-import { waTo } from "../lib/whatsapp";
+import { waTo, waNumber } from "../lib/whatsapp";
 import { esc } from "../state";
 
 /* ---------- VITRINE D'UNE MARQUE (#/i/:slug d'un projet Brand) ----------
@@ -51,6 +51,11 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
   const values = pv.strategy?.valeurs ?? [];
   const intro = pv.bio || pv.strategy?.promesse || "";
   const order = (text: string) => waTo(pv.contactPhone, text);
+  // Sans numéro, wa.me ouvre WhatsApp sans destinataire : la cliente enverrait sa commande à
+  // n'importe qui. Pas de bouton Commander tant que la créatrice n'a pas donné son numéro.
+  const canOrder = !!waNumber(pv.contactPhone);
+  // La boutique d'exemple de l'accueil montre les boutons sans lien : c'est une démonstration.
+  const demo = mode === "embed" && !isOwner;
   const shareUrl = mode === "page" && !isOwner ? location.href : "";
 
   return `<div class="bb ${mode === "embed" ? "bb-embed" : ""}" style="${vars}">
@@ -70,7 +75,9 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
       ${intro ? `<p class="bb-intro">${esc(intro)}</p>` : ""}
 
       <div class="bb-actions">
-        <a class="bb-btn bb-btn-main" href="${esc(order(`Bonjour ${pv.title}, je viens de voir votre boutique et j'aimerais passer commande.`))}" target="_blank" rel="noopener">${WA_ICON}<span>Commander sur WhatsApp</span></a>
+        ${canOrder ? `<a class="bb-btn bb-btn-main" href="${esc(order(`Bonjour ${pv.title}, je viens de voir votre boutique et j'aimerais passer commande.`))}" target="_blank" rel="noopener">${WA_ICON}<span>Commander sur WhatsApp</span></a>`
+          : demo ? `<span class="bb-btn bb-btn-main">${WA_ICON}<span>Commander sur WhatsApp</span></span>`
+          : isOwner ? `<p class="bb-warn">Ajoute ton numéro WhatsApp (onglet Vitrine &amp; Bio) : sans lui, le bouton « Commander » n'apparaît pas et tes clientes ne peuvent pas te joindre.</p>` : ""}
         ${shareUrl ? `<button class="bb-btn bb-btn-ghost" data-act="share-storefront" data-title="${esc(pv.title)}" data-url="${esc(shareUrl)}" aria-label="Partager la boutique" title="Partager la boutique">${SHARE_ICON}</button>` : ""}
       </div>
 
@@ -83,7 +90,7 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
             ${prod.note ? `<p>${esc(prod.note)}</p>` : ""}
             <div class="bb-card-foot">
               <b>${fcfa(prod.price)}</b>
-              <a href="${esc(order(`Bonjour ${pv.title}, je souhaite commander « ${prod.name} » (${fcfa(prod.price)}) vu sur votre boutique.`))}" target="_blank" rel="noopener" aria-label="Commander ${esc(prod.name)} sur WhatsApp">Commander</a>
+              ${canOrder ? `<a href="${esc(order(`Bonjour ${pv.title}, je souhaite commander « ${prod.name} » (${fcfa(prod.price)}) vu sur votre boutique.`))}" target="_blank" rel="noopener" aria-label="Commander ${esc(prod.name)} sur WhatsApp">Commander</a>` : demo ? `<span class="bb-demo-btn">Commander</span>` : ""}
             </div>
           </article>`).join("")}
         </div>

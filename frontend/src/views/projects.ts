@@ -104,8 +104,8 @@ export function Projects(): string {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--trait);margin-top:2px">
             <div>
               ${pct >= 95 ? `
-                <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:#2E7D32;background:rgba(46,125,50,0.08);padding:4px 10px;border-radius:12px">
-                  <span style="width:6px;height:6px;border-radius:50%;background:#2E7D32"></span>
+                <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--bois-fonce);background:rgba(46,125,50,0.08);padding:4px 10px;border-radius:12px">
+                  <span style="width:6px;height:6px;border-radius:50%;background:var(--bois)"></span>
                   Prêt à partager
                 </span>
               ` : pct >= 50 ? `

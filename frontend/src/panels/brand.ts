@@ -117,7 +117,7 @@ export function PanelBrand(p: Project): string {
         </div>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <a href="https://wa.me/?text=${encodeURIComponent(waShareMsg)}" target="_blank" rel="noopener" class="btn sm" style="background:#25D366;border-color:#25D366;color:#fff;text-decoration:none">
+          <a href="https://wa.me/?text=${encodeURIComponent(waShareMsg)}" target="_blank" rel="noopener" class="btn sm" style="text-decoration:none">
             Partager sur mon Statut WhatsApp
           </a>
           <button class="btn ghost sm" data-act="open-quote-modal">
@@ -160,7 +160,7 @@ export function PanelBrand(p: Project): string {
       <div class="card"><h3 style="font-size:17px">Bio Instagram</h3><div class="msg" id="bio">${social ? esc(social.bio) : ""}</div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost sm" data-copy="bio">Copier</button>
-          <button class="btn sm" data-share-msg="bio" style="background:#25D366;border-color:#25D366;color:#fff">Partager sur WhatsApp</button>
+          <button class="btn sm" data-share-msg="bio">Partager sur WhatsApp</button>
         </div>
         ${social ? `<div class="tile" style="height:200px;margin-top:14px">${photo(p, "social", `Visuel de publication : ${social.calendar[0]?.idea || ""}`)}<b>Première publication</b></div>` : ""}</div>
       <div class="card">${cardHead("Calendrier", "Six publications pour commencer.", ["brand-captions"])}
@@ -169,7 +169,7 @@ export function PanelBrand(p: Project): string {
       <div class="card"><div class="msg" id="cap${ix}">${esc(c)}</div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost sm" data-copy="cap${ix}">Copier</button>
-          <button class="btn sm" data-share-msg="cap${ix}" style="background:#25D366;border-color:#25D366;color:#fff">Partager sur WhatsApp</button>
+          <button class="btn sm" data-share-msg="cap${ix}">Partager sur WhatsApp</button>
         </div></div>`).join("")}</div>` : ""}
     ${H("Plan de lancement", launch ? `${launch.groups.length} phases` : "")}
     <div class="card">${cardHead("Étapes", `${Object.values(p.checked).filter(Boolean).length} tâches faites`, ["brand-launch"])}
