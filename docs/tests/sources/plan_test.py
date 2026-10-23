@@ -115,7 +115,7 @@ fiches = [
     ("1 · Brand, vendeuse active",
      "Crée dans Wura le projet de ta marque actuelle, comme si tu la relançais.",
      ["Ouvrir Brand Studio et décrire sa marque avec ses mots", "Choisir une palette", "Lire Identité : noms, slogans",
-      "Regarder Visuel : packaging, produit, Instagram", "Remplir les prix de sa collection dans Produits",
+      "Regarder Visuel : packaging, produit, Instagram", "Remplir les prix de sa collection dans Produits", "Ajouter la vraie photo d'au moins une pièce (onglet Produits)",
       "Ouvrir Vitrine &amp; Bio et copier le lien"],
      ["Les noms et slogans : en garderait-elle un ?", "Les photos ressemblent-elles à son univers ?",
       "Enverrait-elle le lien de la vitrine à une cliente ?"],

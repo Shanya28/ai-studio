@@ -34,6 +34,7 @@ export const MISSIONS: Mission[] = [
       "Lire Identité : noms, slogans",
       "Regarder Visuel : packaging, produit, Instagram",
       "Remplir les prix de sa collection dans Produits",
+      "Ajouter la vraie photo d'au moins une pièce (onglet Produits)",
       "Ouvrir Vitrine & Bio et copier le lien"
     ]
   },
