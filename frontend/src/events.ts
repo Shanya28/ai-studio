@@ -1,8 +1,8 @@
-import { api, ApiError, setAuthToken, authToken, forgetDeviceData } from "./lib/api";
+import { api, ApiError, setAuthToken, authToken, forgetDeviceData, userFriendlyMessage } from "./lib/api";
 import type { GuestStatus, PaletteKey, Project, ProfileTab, StudioId } from "./types";
 import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, inlinePhoto, type PhotoField } from "./lib/photo";
-import { readPhotoFile } from "./lib/photoInput";
+import { readPhotoFile, readAvatarFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
 import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, loadAdminAccounts, loadAdminService, resetDraft, referralLink } from "./state";
 import { runFx } from "./fx";
@@ -1368,17 +1368,19 @@ document.addEventListener("change", async e => {
     avatarInput.value = "";
     if (!file) return;
     try {
-      const uri = await readPhotoFile(file);
-      state.draft.avatarPhoto = uri;
+      const uri = await readAvatarFile(file);
       if (state.user) {
         const curPrefs = (state.user.prefs ?? {}) as Record<string, any>;
         const merged = { ...curPrefs, avatarPhoto: uri };
         await api("/auth/me/prefs", { method: "PUT", body: merged });
         state.user.prefs = merged;
       }
+      // Affichée seulement une fois enregistrée : sinon elle apparaissait, puis disparaissait
+      // au prochain chargement si le serveur l'avait refusée.
+      state.draft.avatarPhoto = uri;
       toast("Photo de profil mise à jour");
     } catch (err: any) {
-      toast(err.message || "Photo illisible");
+      toast(userFriendlyMessage(err) || "Photo illisible");
     }
     return renderFn();
   }

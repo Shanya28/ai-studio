@@ -89,3 +89,10 @@ test("invitationView() : ne laisse jamais passer de MoMo, acompte ou Réponds su
   });
   assert.equal(iv2.line5, "Confirmation souhaitée");
 });
+
+test("avatarCrop() : un carré, coupé vers le haut sur un portrait pour garder le visage", async () => {
+  const { avatarCrop } = await import("../src/lib/photoInput.js");
+  assert.deepEqual(avatarCrop(1080, 1920), { sx: 0, sy: 280, side: 1080 }, "portrait : un tiers au-dessus, deux tiers en dessous");
+  assert.deepEqual(avatarCrop(1600, 900), { sx: 350, sy: 0, side: 900 }, "paysage : au centre");
+  assert.deepEqual(avatarCrop(500, 500), { sx: 0, sy: 0, side: 500 });
+});

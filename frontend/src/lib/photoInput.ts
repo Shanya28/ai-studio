@@ -75,3 +75,35 @@ export async function readPhotoFile(file: File, max: { side: number; bytes: numb
   }
   throw new Error("Photo trop lourde même réduite, essaie une photo plus simple");
 }
+
+/** Carré recadré dans une photo de largeur w et hauteur h : le plus grand possible. Une photo en
+    hauteur est coupée vers le haut (un tiers au-dessus, deux tiers en dessous), parce que le
+    visage d'un portrait est rarement au milieu : couper au centre lui retirait le haut de la
+    tête. Une photo en largeur est coupée au centre. */
+export function avatarCrop(w: number, h: number): { sx: number; sy: number; side: number } {
+  const side = Math.min(w, h);
+  return { sx: Math.round((w - side) / 2), sy: h > w ? Math.round((h - side) / 3) : 0, side };
+}
+
+/** Photo de profil : 144 px de côté (net sur un écran deux fois plus dense que le médaillon
+    de 68 px) et 12 ko au plus. Elle vit dans les préférences du compte, que le serveur borne
+    (auth.routes.ts) : la réduction des photos de main (480 px, 150 ko) les dépassait, d'où la
+    « requête invalide » après l'affichage. */
+export const AVATAR_SIDE = 144;
+export const AVATAR_BYTES = 12_000;
+
+export async function readAvatarFile(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) throw new Error("Choisis une image (JPEG ou PNG)");
+  const img = await loadImage(await readAsDataUrl(file));
+  const { sx, sy, side } = avatarCrop(img.naturalWidth || img.width, img.naturalHeight || img.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = AVATAR_SIDE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Ton navigateur ne peut pas préparer cette photo");
+  ctx.drawImage(img, sx, sy, side, side, 0, 0, AVATAR_SIDE, AVATAR_SIDE);
+  for (const q of [0.85, 0.75, 0.6, 0.45]) {
+    const uri = canvas.toDataURL("image/jpeg", q);
+    if (dataUriBytes(uri) <= AVATAR_BYTES) return uri;
+  }
+  throw new Error("Photo trop détaillée, essaie une autre photo");
+}
