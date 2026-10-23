@@ -33,7 +33,9 @@ export async function inlinePhoto(url: string | null): Promise<string | null> {
     dessin ou une image de banque à la place, sinon rien ne pousse à la refaire et le projet
     reste avec un visuel générique (voir CLAUDE.md). `regen: false` pour les endroits sans
     interaction (vignettes de listes, pages publiques). */
-export function photoMissing(key: string, regen = true, cls = ""): string {
+export function photoMissing(key: string, regen = true, cls = "", paused: "user" | "all" | null = null): string {
+  // En pause (limite du jour atteinte) : le dire, et pas de bouton qui échouerait en silence.
+  if (paused) return `<div class="photo-missing ${cls}"><span>${paused === "user" ? "Ta limite du jour est atteinte, la photo se fera demain" : "Photos en pause pour aujourd'hui"}</span></div>`;
   return `<div class="photo-missing ${cls}"><span>Photo non générée</span>${regen ? `<button class="btn sm" data-regen-image="${esc(key)}">Régénérer</button>` : ""}</div>`;
 }
 
@@ -41,7 +43,7 @@ export function photoMissing(key: string, regen = true, cls = ""): string {
     montre : une photo générée est un contenu à part entière, pas une décoration. */
 export function photo(p: Project, key: string, alt: string, opts: { regen?: boolean; cls?: string } = {}): string {
   const url = photoUrl(p, key);
-  if (!url) return photoMissing(key, opts.regen ?? true, opts.cls);
+  if (!url) return photoMissing(key, opts.regen ?? true, opts.cls, opts.regen === false ? null : p.photosPaused ?? null);
   return `<img src="${esc(url)}" alt="${esc(alt)}" class="scene ${opts.cls ?? ""}" loading="lazy">`;
 }
 

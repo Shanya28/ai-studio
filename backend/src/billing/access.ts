@@ -1,4 +1,5 @@
 import { store } from "../store/index.js";
+import { budgetExhausted, userBudgetExhausted } from "../ai/client.js";
 import { projectAccess, type ProjectAccess } from "../domain/billing.js";
 import { BRAND_PREVIEW_MODULES, isLaunchFreeActive } from "../domain/pricing.js";
 import { isPremium } from "./subscription-service.js";
@@ -110,9 +111,15 @@ export function teaserOf(project: Project): ProjectTeaser {
     l'aperçu (positionnement, noms). À la place, un `teaser` décrit la structure de ce qui
     attend derrière le verrou. Les textes complets restent en base, débloqués tels quels au
     paiement, sans regénération. */
-export function presentProject(project: Project, access: ProjectAccess): Project & { access: ProjectAccess; teaser?: ProjectTeaser } {
+/** Pourquoi une photo manquante ne se refera pas tout de suite : sa limite du jour, ou le
+    plafond de tout le monde. Le frontend l'écrit dans la case au lieu de « Photo non générée »,
+    pour qu'elle ne croie pas à une panne. */
+export const photosPausedFor = (userId: string): "user" | "all" | null =>
+  budgetExhausted() ? "all" : userBudgetExhausted(userId) ? "user" : null;
+
+export function presentProject(project: Project, access: ProjectAccess): Project & { access: ProjectAccess; teaser?: ProjectTeaser; photosPaused?: "user" | "all" | null } {
   // Photos en adresses signées, jamais en URI data dans le JSON (voir http/imageLinks.ts).
-  if (access.unlocked) return { ...withImageLinks(project), access };
+  if (access.unlocked) return { ...withImageLinks(project), access, photosPaused: photosPausedFor(project.userId) };
   const keep = project.studio === "brand" ? BRAND_PREVIEW_MODULES : ["brief", "theme", "mood"];
   const modules: Record<string, unknown> = {};
   for (const k of keep) if (project.modules[k] !== undefined) modules[k] = project.modules[k];

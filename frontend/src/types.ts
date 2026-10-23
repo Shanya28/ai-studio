@@ -21,6 +21,8 @@ export interface GuestEntry {
     côté serveur par des schémas Zod, mais dont la forme varie par studio. */
 export interface Project {
   id: string;
+  /** Envoyé par le serveur (billing/access.ts) : les photos manquantes ne se referont pas avant demain. */
+  photosPaused?: "user" | "all" | null;
   studio: StudioId;
   type: string;
   title: string;
