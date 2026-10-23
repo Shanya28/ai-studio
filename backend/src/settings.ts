@@ -4,11 +4,13 @@ import { env } from "./env.js";
     settings) et appliqués sur env au démarrage et à chaque changement. Sans réglage en base,
     c'est la variable de Render qui vaut. Un seul processus sert l'appli : pas de cache à
     synchroniser entre plusieurs serveurs. */
-export const SETTING_KEYS = ["feedback", "aiDailyBudgetUsd"] as const;
+export const SETTING_KEYS = ["feedback", "aiDailyBudgetUsd", "aiMonthlyBudgetUsd"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 export function applySettings(values: Record<string, string>): void {
   if (values.feedback === "on" || values.feedback === "off") env.feedbackOpen = values.feedback === "on";
   const budget = Number(values.aiDailyBudgetUsd);
   if (values.aiDailyBudgetUsd !== undefined && Number.isFinite(budget) && budget >= 0) env.aiDailyBudgetUsd = budget;
+  const monthly = Number(values.aiMonthlyBudgetUsd);
+  if (values.aiMonthlyBudgetUsd !== undefined && Number.isFinite(monthly) && monthly >= 0) env.aiMonthlyBudgetUsd = monthly;
 }

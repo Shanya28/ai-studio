@@ -4,7 +4,7 @@ import { store } from "../store/index.js";
 import { asyncRoute, auth, requireAdmin, rateLimit, type AuthedRequest } from "./middleware.js";
 import { settlePayment } from "../billing/index.js";
 import { env, aiMode, storeMode, imageMode, paymentMode, emailMode } from "../env.js";
-import { budgetExhausted, dailySpendUsd } from "../ai/client.js";
+import { budgetExhausted, dailySpendUsd, monthlySpendUsd } from "../ai/client.js";
 import { emailStats } from "../email/index.js";
 import { sendNewVerification } from "./auth.routes.js";
 import { applySettings } from "../settings.js";
@@ -77,7 +77,7 @@ adminRoutes.get("/apercu", limit, asyncRoute(async (_req, res) => {
   ]);
   res.json({
     ...counts,
-    spendTodayUsd: Number(spendToday.toFixed(2)), spendMonthUsd: Number(spendMonth.toFixed(2)), dailyBudgetUsd: env.aiDailyBudgetUsd,
+    spendTodayUsd: Number(spendToday.toFixed(2)), spendMonthUsd: Number(spendMonth.toFixed(2)), dailyBudgetUsd: env.aiDailyBudgetUsd, monthlyBudgetUsd: env.aiMonthlyBudgetUsd,
     feedbackNew: feedback.filter((f) => f.status === "nouveau").length, feedbackTotal: feedback.length,
     paymentsPending: pending.length,
   });
@@ -95,7 +95,8 @@ adminRoutes.get("/couts", limit, asyncRoute(async (req, res) => {
 adminRoutes.get("/sante", limit, asyncRoute(async (_req, res) => {
   res.json({
     modes: { ai: aiMode, store: storeMode, images: imageMode, payments: paymentMode, email: emailMode },
-    budget: { exhausted: budgetExhausted(), spentTodayUsd: Number(dailySpendUsd().toFixed(2)), dailyBudgetUsd: env.aiDailyBudgetUsd },
+    budget: { exhausted: budgetExhausted(), spentTodayUsd: Number(dailySpendUsd().toFixed(2)), dailyBudgetUsd: env.aiDailyBudgetUsd,
+      spentMonthUsd: Number(monthlySpendUsd().toFixed(2)), monthlyBudgetUsd: env.aiMonthlyBudgetUsd },
     last24h: await store.aiHealth(daysAgo(1)),
     email: emailStats,
     version: (process.env.RENDER_GIT_COMMIT ?? "").slice(0, 7) || null,
@@ -133,16 +134,18 @@ adminRoutes.delete("/comptes/:id", limit, asyncRoute(async (req: AuthedRequest, 
 const SettingsSchema = z.object({
   feedbackOpen: z.boolean().optional(),
   aiDailyBudgetUsd: z.number().min(0).max(500).optional(),
+  aiMonthlyBudgetUsd: z.number().min(0).max(5000).optional(),
 });
 adminRoutes.get("/reglages", limit, asyncRoute(async (_req, res) => {
-  res.json({ feedbackOpen: env.feedbackOpen, aiDailyBudgetUsd: env.aiDailyBudgetUsd });
+  res.json({ feedbackOpen: env.feedbackOpen, aiDailyBudgetUsd: env.aiDailyBudgetUsd, aiMonthlyBudgetUsd: env.aiMonthlyBudgetUsd });
 }));
 adminRoutes.put("/reglages", limit, asyncRoute(async (req, res) => {
   const body = SettingsSchema.parse(req.body);
   const values: Record<string, string> = {};
   if (body.feedbackOpen !== undefined) values.feedback = body.feedbackOpen ? "on" : "off";
   if (body.aiDailyBudgetUsd !== undefined) values.aiDailyBudgetUsd = String(body.aiDailyBudgetUsd);
+  if (body.aiMonthlyBudgetUsd !== undefined) values.aiMonthlyBudgetUsd = String(body.aiMonthlyBudgetUsd);
   for (const [k, v] of Object.entries(values)) await store.setSetting(k, v);
   applySettings(values);
-  res.json({ feedbackOpen: env.feedbackOpen, aiDailyBudgetUsd: env.aiDailyBudgetUsd });
+  res.json({ feedbackOpen: env.feedbackOpen, aiDailyBudgetUsd: env.aiDailyBudgetUsd, aiMonthlyBudgetUsd: env.aiMonthlyBudgetUsd });
 }));

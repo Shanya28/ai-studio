@@ -34,20 +34,32 @@ function record(row: UsageRow) {
   usageSink?.(row);
 }
 
-/* ---------- Coupe-circuit de dépense journalière (env.aiDailyBudgetUsd) ---------- */
+/* ---------- Coupe-circuit de dépense (env.aiDailyBudgetUsd, env.aiMonthlyBudgetUsd) ---------- */
 let spend = { day: "", usd: 0 };
+let monthSpend = { month: "", usd: 0 };
 const today = () => new Date().toISOString().slice(0, 10);
+const thisMonth = () => new Date().toISOString().slice(0, 7);
 function addSpend(usd: number) {
   if (spend.day !== today()) spend = { day: today(), usd: 0 };
   spend.usd += usd;
+  addMonthSpend(usd);
+}
+function addMonthSpend(usd: number) {
+  if (monthSpend.month !== thisMonth()) monthSpend = { month: thisMonth(), usd: 0 };
+  monthSpend.usd += usd;
 }
 /** Au démarrage : ce qui a déjà été dépensé aujourd'hui (ai_calls), pour qu'un redémarrage du
     serveur ne remette pas le compteur à zéro. */
 // Ajouté et non posé : les appels faits pendant la lecture de la base ne sont pas effacés.
-export const seedDailySpend = (usd: number) => addSpend(usd);
+export const seedDailySpend = (usd: number) => { if (spend.day !== today()) spend = { day: today(), usd: 0 }; spend.usd += usd; };
+/** Même chose pour le mois en cours, lu séparément (il contient aussi les jours précédents). */
+export const seedMonthlySpend = (usd: number) => addMonthSpend(usd);
 export const dailySpendUsd = () => (spend.day === today() ? spend.usd : 0);
-export const budgetExhausted = (budget = env.aiDailyBudgetUsd) => budget > 0 && dailySpendUsd() >= budget;
+export const monthlySpendUsd = () => (monthSpend.month === thisMonth() ? monthSpend.usd : 0);
+export const monthlyBudgetExhausted = (budget = env.aiMonthlyBudgetUsd) => budget > 0 && monthlySpendUsd() >= budget;
+export const budgetExhausted = (budget = env.aiDailyBudgetUsd) => (budget > 0 && dailySpendUsd() >= budget) || monthlyBudgetExhausted();
 export const BUDGET_MESSAGE = "La génération est en pause pour aujourd'hui, réessaie demain.";
+const MONTHLY_BUDGET_MESSAGE = "La génération est en pause pour le moment, réessaie un peu plus tard.";
 
 /** Tarifs par million de jetons (ai.google.dev/gemini-api/docs/pricing, relevés le
     28 septembre 2026), ajustables sans toucher au code appelant. Gemini 3.8 Flash a un tarif
@@ -195,8 +207,11 @@ export async function generate<T extends z.ZodTypeAny>(args: GenArgs<T>): Promis
     return data;
   }
   if (budgetExhausted()) {
-    console.error(`Coupe-circuit IA : ${dailySpendUsd().toFixed(2)} $ dépensés aujourd'hui, plafond ${env.aiDailyBudgetUsd} $. Appel ${args.module} refusé.`);
-    throw new AiError(args.module, "budget journalier atteint", BUDGET_MESSAGE);
+    const monthly = monthlyBudgetExhausted();
+    console.error(monthly
+      ? `Coupe-circuit IA : ${monthlySpendUsd().toFixed(2)} $ dépensés ce mois, plafond mensuel ${env.aiMonthlyBudgetUsd} $. Appel ${args.module} refusé.`
+      : `Coupe-circuit IA : ${dailySpendUsd().toFixed(2)} $ dépensés aujourd'hui, plafond ${env.aiDailyBudgetUsd} $. Appel ${args.module} refusé.`);
+    throw new AiError(args.module, monthly ? "budget mensuel atteint" : "budget journalier atteint", monthly ? MONTHLY_BUDGET_MESSAGE : BUDGET_MESSAGE);
   }
   const schema = forGemini(toJsonSchema(args.schema));
   const contents: any[] = [{ role: "user", parts: [{ text: args.user }] }];

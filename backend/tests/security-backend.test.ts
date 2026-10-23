@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { signupWith } from "./signup.js";
 import { createApp } from "../src/index.js";
-import { getUsage, recordUsage, budgetExhausted } from "../src/ai/client.js";
+import { getUsage, recordUsage, budgetExhausted, monthlyBudgetExhausted } from "../src/ai/client.js";
 import { checkAndSendDueReminders, MAX_REMINDER_RECIPIENTS } from "../src/email/reminders.js";
 import type { Server } from "node:http";
 
@@ -96,6 +96,10 @@ test("coupe-circuit : au-delà du budget du jour, plus d'appel au modèle", () =
   recordUsage({ module: "test", ms: 0, inputTokens: 0, outputTokens: 0, costUsd: 12, repaired: false });
   assert.equal(budgetExhausted(10), true);
   assert.equal(budgetExhausted(0), false, "0 = sans plafond");
+  // Le plafond du mois compte la même dépense, et coupe même sans plafond du jour.
+  assert.equal(monthlyBudgetExhausted(20), false);
+  assert.equal(monthlyBudgetExhausted(10), true);
+  assert.equal(monthlyBudgetExhausted(0), false);
 });
 
 test("messages pour l'utilisatrice : marqués, les erreurs techniques ne le sont pas", async (t) => {

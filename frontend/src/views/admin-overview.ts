@@ -18,6 +18,6 @@ export function AdminOverview(): string {
       ${tile("Paiements à confirmer", String(o.paymentsPending), "MoMo manuel", "admin-paiements")}
       ${tile("Comptes", String(o.users), `${o.verifiedUsers} confirmés`, "admin-comptes")}
       ${tile("Projets", String(o.projects), STUDIOS.filter((s) => o.byStudio[s.id]).map((s) => `${s.name.replace(" Studio", "")} ${o.byStudio[s.id]}`).join(" · ") || "aucun pour l'instant")}
-      ${tile("Dépense Gemini", usd(o.spendTodayUsd), `aujourd'hui${o.dailyBudgetUsd > 0 ? ` sur ${usd(o.dailyBudgetUsd)} de plafond` : ""} · ${usd(o.spendMonthUsd)} ce mois`, "admin-service")}
+      ${tile("Dépense Gemini", usd(o.spendTodayUsd), `aujourd'hui${o.dailyBudgetUsd > 0 ? ` sur ${usd(o.dailyBudgetUsd)}` : ""} · ${usd(o.spendMonthUsd)} ce mois${o.monthlyBudgetUsd > 0 ? ` sur ${usd(o.monthlyBudgetUsd)}` : ""}`, "admin-service")}
     </div>`);
 }

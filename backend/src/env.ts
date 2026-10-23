@@ -22,6 +22,9 @@ export const env = {
       comptes confondus), plus aucun appel ne part jusqu'au lendemain. Garde-fou contre une
       facture qui s'emballe, pas une politique de quotas (celle-ci reste à décider). 0 = sans plafond. */
   aiDailyBudgetUsd: Number(process.env.AI_DAILY_BUDGET_USD ?? 10),
+  /** Même coupe-circuit sur le mois civil (UTC) : une limite totale, pour un budget fixé
+      d'avance (période de test). 0 = sans plafond mensuel. Réglable depuis l'espace de gestion. */
+  aiMonthlyBudgetUsd: Number(process.env.AI_MONTHLY_BUDGET_USD ?? 0),
   publicBaseUrl: process.env.PUBLIC_BASE_URL ?? "http://localhost:3000",
   /** Origine du frontend (routage par hash, voir frontend/src/state.ts), pour construire le
       lien de réinitialisation de mot de passe envoyé par email. Distincte de publicBaseUrl,
