@@ -1,5 +1,5 @@
 import { randomBytes } from "crypto";
-import { generate, AiError } from "./client.js";
+import { generate, AiError, tagUsage } from "./client.js";
 import * as S from "./schemas.js";
 import { BRIEF_SYSTEM, briefUser } from "./prompts/brief.js";
 import { EVENT_PROMPTS, CEREMONY_PROMPTS } from "./prompts/event.js";
@@ -663,6 +663,7 @@ function newProject(userId: string, text: string, brief: S.Brief, overrides: Par
 export async function createProject(userId: string, text: string, overrides: Partial<Project> = {}) {
   const brief = await readBrief(text, userId);
   const p = newProject(userId, text, brief, overrides);
+  tagUsage(p.id, p.studio);
   return p.studio === "beauty" ? runBeautyModules(p) : runModules(p);
 }
 
@@ -684,6 +685,7 @@ export async function createProjectStreaming(
 ) {
   const brief = await readBrief(text, userId);
   const p = newProject(userId, text, brief, overrides);
+  tagUsage(p.id, p.studio);
   await onEvent({ type: "project", project: p });
 
   if (p.studio === "beauty") {

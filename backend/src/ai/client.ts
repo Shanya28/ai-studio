@@ -1,9 +1,24 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { z } from "zod";
 import { env, aiMode } from "../env.js";
 import { mockGenerate } from "./mock.js";
 
-export type Usage = { module: string; ms: number; inputTokens: number; outputTokens: number; costUsd: number; repaired: boolean };
-export type UsageRow = Usage & { userId?: string };
+export type Usage = { module: string; ms: number; inputTokens: number; outputTokens: number; costUsd: number; repaired: boolean;
+  /** Texte rejeté même après réparation, ou photo non obtenue : compté par la santé du service. */
+  failed?: boolean };
+export type UsageRow = Usage & { userId?: string; projectId?: string; studio?: string };
+
+/* Le projet auquel rattacher les appels de la requête en cours, pour le coût réel par projet
+   et par studio (espace de gestion). Posé par une requête HTTP (index.ts ouvre un contexte
+   par requête) dès que le projet est connu : création (orchestrator.ts) ou route d'un projet
+   existant (projects.routes.ts). La lecture de la demande, faite avant que le projet existe,
+   reste sans projet. */
+const usageCtx = new AsyncLocalStorage<{ projectId?: string; studio?: string }>();
+export const withUsageContext = <T>(fn: () => T): T => usageCtx.run({}, fn);
+export function tagUsage(projectId: string, studio: string): void {
+  const ctx = usageCtx.getStore();
+  if (ctx) { ctx.projectId = projectId; ctx.studio = studio; }
+}
 const usageLog: Usage[] = [];
 export const getUsage = () => usageLog.slice(-200);
 
@@ -12,6 +27,8 @@ export const getUsage = () => usageLog.slice(-200);
 let usageSink: ((row: UsageRow) => void) | null = null;
 export const onUsage = (fn: (row: UsageRow) => void) => { usageSink = fn; };
 function record(row: UsageRow) {
+  const ctx = usageCtx.getStore();
+  if (ctx?.projectId && !row.projectId) row = { ...row, projectId: ctx.projectId, studio: ctx.studio };
   usageLog.push(row);
   addSpend(row.costUsd);
   usageSink?.(row);
@@ -225,7 +242,7 @@ export async function generate<T extends z.ZodTypeAny>(args: GenArgs<T>): Promis
     );
     repaired = true;
   }
-  record({ module: args.module, ms: Date.now() - started, inputTokens, outputTokens, costUsd: textCost(env.model, inputTokens, outputTokens), repaired, userId: args.userId });
+  record({ module: args.module, ms: Date.now() - started, inputTokens, outputTokens, costUsd: textCost(env.model, inputTokens, outputTokens), repaired, failed: true, userId: args.userId });
   throw new AiError(args.module, lastError);
 }
 

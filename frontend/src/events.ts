@@ -4,7 +4,7 @@ import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, inlinePhoto, type PhotoField } from "./lib/photo";
 import { readPhotoFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
-import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, resetDraft, referralLink } from "./state";
+import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, loadAdminAccounts, loadAdminService, resetDraft, referralLink } from "./state";
 import { runFx } from "./fx";
 import { submitAuth, submitForgotPassword, submitVerifyEmail, resendVerificationCode } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
@@ -26,6 +26,7 @@ import { playSuccess, playTimerEnd, toggleSound } from "./lib/sound";
 import { haptic } from "./lib/haptics";
 import { openKkiapayPayment } from "./lib/kkiapay";
 import { resetFeedback, submitFeedback, SCREENSHOT_MAX, setMissionCode, clearMissionCode, toggleMissionStep } from "./views/feedback";
+import { exportFeedbackCsv } from "./lib/feedbackCsv";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
 // que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
@@ -78,6 +79,26 @@ document.addEventListener("click", async e => {
     state.adminFeedbackFilter = fbFilter.dataset.fbFilter === "tous" ? "tous" : "nouveau";
     return renderFn();
   }
+  const admResend = el("[data-adm-resend]");
+  if (admResend) {
+    try { await api(`/admin/comptes/${admResend.dataset.admResend}/renvoyer-code`, { method: "POST" }); toast("Nouveau code envoyé"); }
+    catch (err: any) { toast(err.message); }
+    return;
+  }
+  const admDel = el("[data-adm-del]");
+  if (admDel) { state.adminDelete = { id: admDel.dataset.admDel!, email: "", error: null }; return renderFn(); }
+  if (el("[data-adm-del-cancel]")) { state.adminDelete = null; return renderFn(); }
+  const admDelOk = el("[data-adm-del-confirm]");
+  if (admDelOk && state.adminDelete) {
+    try {
+      await api(`/admin/comptes/${admDelOk.dataset.admDelConfirm}`, { method: "DELETE", body: { email: state.adminDelete.email } });
+      state.adminDelete = null; toast("Compte supprimé");
+      await loadAdminAccounts();
+    } catch (err: any) { if (state.adminDelete) state.adminDelete.error = err.message; renderFn(); }
+    return;
+  }
+  const admDays = el("[data-adm-days]");
+  if (admDays) return loadAdminService(Number(admDays.dataset.admDays));
   const fbStatus = el("[data-fb-status]");
   if (fbStatus) {
     try {
@@ -792,6 +813,15 @@ document.addEventListener("click", async e => {
     if (a === "feedback-shot-clear") { state.feedback.screenshot = null; return renderFn(); }
     if (a === "feedback-send") return submitFeedback();
     if (a === "mission-code") return setMissionCode();
+    if (a === "adm-feedback-toggle" || a === "adm-budget-save") {
+      const body = a === "adm-feedback-toggle"
+        ? { feedbackOpen: !state.adminSettings?.feedbackOpen }
+        : { aiDailyBudgetUsd: Number(($("#adm-budget") as HTMLInputElement | null)?.value) };
+      try { state.adminSettings = await api("/admin/reglages", { method: "PUT", body }); toast("Réglage enregistré"); await loadAdminService(); }
+      catch (err: any) { toast(err.message); }
+      return;
+    }
+    if (a === "adm-export-csv") return exportFeedbackCsv();
     if (a === "mission-clear") return clearMissionCode();
     if (a === "open-theme-picker" || a === "toggle-theme") {
       state.themeModalOpen = true;
@@ -1453,6 +1483,7 @@ document.addEventListener("input", e => {
   const target = e.target as HTMLElement;
   if (target.id === "fb-message") { state.feedback.message = (target as HTMLTextAreaElement).value; return; }
   if (target.id === "fb-code") { state.feedback.code = (target as HTMLInputElement).value; return; }
+  if (target.id === "adm-del-email" && state.adminDelete) { state.adminDelete.email = (target as HTMLInputElement).value; return; }
   if (target.id === "mir-input") {
     const ta = target as HTMLTextAreaElement;
     ta.style.height = "auto";

@@ -6,7 +6,7 @@ import { createProject, createProjectStreaming, regenerate, ask, applyOps, deriv
 import { PatchOpSchema } from "../ai/schemas.js";
 import { checkPhoto } from "../domain/imageInput.js";
 import { parseTemps, parsePagneOverrides, parseCotisations, parseAssignees } from "../domain/ceremony.js";
-import { getUsage, onUsage, AiError } from "../ai/client.js";
+import { getUsage, onUsage, AiError, tagUsage } from "../ai/client.js";
 import { accessFor, presentProject, serveProject, requireUnlocked } from "../billing/index.js";
 import type { ProjectAccess } from "../domain/billing.js";
 import { maybeGrantReferral } from "../billing/referral.js";
@@ -192,6 +192,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
   }
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  tagUsage(p.id, p.studio);
   const access = await requireUnlocked(req.userId!, p);
   if (body.checked) {
     // Une case décochée n'a rien à garder ; au-delà du plafond, le projet ne grossit plus.
@@ -264,6 +265,7 @@ projectRoutes.post("/:id/ask", aiLimit, asyncRoute(async (req: AuthedRequest, re
   const { message } = z.object({ message: z.string().min(2).max(500) }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  tagUsage(p.id, p.studio);
   const access = await requireUnlocked(req.userId!, p);
   const out = await ask(p, message);
   await store.saveProject(p);
@@ -275,6 +277,7 @@ projectRoutes.post("/:id/ops", writeLimit, aiOpsLimit, asyncRoute(async (req: Au
   const { ops } = z.object({ ops: z.array(PatchOpSchema).max(6) }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  tagUsage(p.id, p.studio);
   const access = await requireUnlocked(req.userId!, p);
   await applyOps(p, ops);
   await store.saveProject(p);
@@ -288,6 +291,7 @@ projectRoutes.post("/:id/regenerate", aiLimit, asyncRoute(async (req: AuthedRequ
   const { module } = z.object({ module: z.string().min(2).max(30) }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  tagUsage(p.id, p.studio);
   const access = await requireUnlocked(req.userId!, p);
   await regenerate(p, module);
   await store.saveProject(p);
@@ -299,6 +303,7 @@ projectRoutes.post("/:id/restore", writeLimit, asyncRoute(async (req: AuthedRequ
   const { versionId } = z.object({ versionId: z.string().min(1) }).parse(req.body);
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
+  tagUsage(p.id, p.studio);
   const access = await requireUnlocked(req.userId!, p);
   try {
     restoreVersion(p, versionId);

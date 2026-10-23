@@ -46,7 +46,7 @@ function lazyView(name: string, load: () => Promise<() => string>): string {
 /* Le compte admin a son propre espace (views/admin-shell.ts) : les écrans de l'appli des
    clientes le renvoient à l'aperçu de gestion. Pour une autre, les pages de gestion n'existent
    pas (le serveur refuse de toute façon). Pages légales, aide et invitations restent ouvertes. */
-const ADMIN_VIEWS = new Set(["admin", "admin-retours", "admin-missions", "admin-paiements"]);
+const ADMIN_VIEWS = new Set(["admin", "admin-retours", "admin-missions", "admin-comptes", "admin-service", "admin-paiements"]);
 const CLIENT_VIEWS = new Set(["landing", "dashboard", "create", "generating", "projects", "assets", "inspirations", "referral", "profile", "project", "pricing", "checkout", "checkout-success", "checkout-failure", "subscription"]);
 
 /* ---------- RENDER ---------- */
@@ -72,6 +72,8 @@ export function render(): void {
                       v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? lazyView("admin-paiements", () => import("./views/admin-payments").then((m) => m.AdminPayments)) :
                         v === "admin-retours" ? lazyView("admin-retours", () => import("./views/admin-feedback").then((m) => m.AdminFeedback)) :
                         v === "admin-missions" ? lazyView("admin-missions", () => import("./views/admin-feedback").then((m) => m.AdminMissions)) :
+                        v === "admin-comptes" ? lazyView("admin-comptes", () => import("./views/admin-manage").then((m) => m.AdminAccounts)) :
+                        v === "admin-service" ? lazyView("admin-service", () => import("./views/admin-manage").then((m) => m.AdminService)) :
                         v === "admin" ? lazyView("admin", () => import("./views/admin-overview").then((m) => m.AdminOverview)) :
                         v === "project" ? Project() : NotFound();
 

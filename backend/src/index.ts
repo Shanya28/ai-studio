@@ -10,7 +10,8 @@ import { imageRoutes } from "./http/images.routes.js";
 import { errorHandler } from "./http/middleware.js";
 import { checkAndSendDueReminders } from "./email/reminders.js";
 import { store } from "./store/index.js";
-import { seedDailySpend } from "./ai/client.js";
+import { seedDailySpend, withUsageContext } from "./ai/client.js";
+import { applySettings } from "./settings.js";
 
 export function createApp() {
   const app = express();
@@ -27,6 +28,9 @@ export function createApp() {
     next();
   });
   app.options("*", (_req, res) => res.sendStatus(204));
+  // Un contexte par requête : les appels Gemini qu'elle déclenche sont rattachés à son projet
+  // (coût par projet, espace de gestion).
+  app.use((_req, _res, next) => withUsageContext(next));
 
   app.get("/health", (_req, res) => res.json({ ok: true, ai: aiMode, store: storeMode, images: imageMode, payments: paymentMode, email: emailMode }));
   app.use("/auth", authRoutes);
@@ -52,6 +56,8 @@ if (isMain) {
     console.log(`Wura API sur http://localhost:${env.port}`);
     console.log(`Modèle : ${aiMode === "gemini" ? env.model : "maquette (pas de clé GEMINI_API_KEY)"} | Stockage : ${storeMode} | Images : ${imageMode === "gemini" ? env.imageModel : "aucune (pas de clé GEMINI_API_KEY, ou IMAGE_GENERATION=off)"} | Paiements : ${paymentMode}`);
   });
+  // Réglages changés depuis l'espace de gestion (table settings) : ils priment sur Render.
+  store.getSettings().then(applySettings).catch((err) => console.error("Lecture des réglages échouée :", err));
   // Le coupe-circuit IA reprend la dépense déjà faite aujourd'hui (ai_calls en Postgres).
   store.aiSpendSince(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z")
     .then((usd) => seedDailySpend(usd))

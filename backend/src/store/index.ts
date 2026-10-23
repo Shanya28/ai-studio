@@ -18,6 +18,10 @@ export type User = { id: string; email: string; passwordHash: string; name: stri
 
 export type AiCallRow = {
   userId?: string;
+  /** Projet et studio de la requête qui a déclenché l'appel (ai/client.ts, tagUsage). */
+  projectId?: string;
+  studio?: string;
+  failed?: boolean;
   module: string;
   ms: number;
   inputTokens: number;
@@ -165,6 +169,15 @@ export interface Store {
   listTesters(): Promise<{ email: string; prefs: Record<string, unknown> }[]>;
   /** Chiffres de la vue d'ensemble admin : comptes (dont confirmés), projets par studio. */
   countOverview(): Promise<{ users: number; verifiedUsers: number; projects: number; byStudio: Record<string, number> }>;
+  /** Coût Gemini depuis cette date, par studio : nombre de projets touchés, textes, photos.
+      studio null : appels sans projet (lecture de la demande, photos fixes). */
+  aiCostByStudio(sinceIso: string): Promise<{ studio: string | null; projects: number; textUsd: number; imageUsd: number; calls: number }[]>;
+  /** Santé des appels depuis cette date : textes rejetés, photos non obtenues. */
+  aiHealth(sinceIso: string): Promise<{ textCalls: number; textFailed: number; textRepaired: number; imageCalls: number; imageFailed: number }>;
+  /** Tous les comptes pour la gestion, du plus récent au plus ancien, avec leur nombre de projets. */
+  listAccounts(): Promise<{ id: string; email: string; name: string; createdAt: string; emailVerified: boolean; projects: number; mission: string | null }[]>;
+  getSettings(): Promise<Record<string, string>>;
+  setSetting(key: string, value: string): Promise<void>;
 }
 
 // Bloque tout ce qui importe { store } (donc le démarrage du serveur, voir index.ts) tant que

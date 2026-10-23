@@ -25,7 +25,6 @@ const verifyLimit = rateLimit(30, 15 * 60 * 1000);
     plus que l'adresse est la sienne (productionConfigProblems() refuse de toute façon ce cas). */
 const exposeMockCode = (code: string) => (emailMode === "mock" && env.nodeEnv !== "production" ? code : undefined);
 
-/** Nouveau code (l'ancien est remplacé) envoyé par email. */
 /** Le compte tel que l'appli le voit : isAdmin affiche les liens de l'espace admin (la garde
     reste requireAdmin côté serveur), feedbackOpen le bouton « Mon avis ». */
 function accountOf(user: User) {
@@ -33,7 +32,9 @@ function accountOf(user: User) {
     isAdmin: isAdminUser(user), feedbackOpen: env.feedbackOpen };
 }
 
-async function sendNewVerification(user: { id: string; email: string; name: string }) {
+/** Nouveau code (l'ancien est remplacé) envoyé par email. Aussi utilisé par l'espace de
+    gestion pour renvoyer le code à une inscrite qui ne l'a pas reçu. */
+export async function sendNewVerification(user: { id: string; email: string; name: string }) {
   const { code, token, hash, expiresAt } = generateEmailVerification();
   await store.createEmailVerification(user.id, user.email, code, hash, expiresAt);
   const verifyUrl = `${env.frontendUrl}/#/verify-email?email=${encodeURIComponent(user.email)}&token=${token}`;

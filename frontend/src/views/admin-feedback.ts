@@ -16,9 +16,10 @@ export function AdminFeedback(): string {
   return AdminShell("admin-retours", `
     <h1 class="hi">Retours de test</h1>
     <p class="sub">${fresh} à lire sur ${all.length} reçus. Coche « Traité » une fois corrigé ou répondu.</p>
-    <div style="display:flex;gap:8px;margin-top:14px">
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
       <button class="chip ${state.adminFeedbackFilter === "nouveau" ? "on" : ""}" data-fb-filter="nouveau">À lire</button>
       <button class="chip ${state.adminFeedbackFilter === "tous" ? "on" : ""}" data-fb-filter="tous">Tous</button>
+      ${all.length ? `<button class="btn ghost sm" data-act="adm-export-csv" style="margin-left:auto">Exporter en tableur</button>` : ""}
     </div>
     ${state.adminFeedbackLoading && all.length === 0 ? `<p class="note" style="margin-top:20px">Chargement…</p>`
       : rows.length === 0 ? `<p class="note" style="margin-top:20px">${all.length ? "Tout est traité." : "Aucun retour pour le moment."}</p>`

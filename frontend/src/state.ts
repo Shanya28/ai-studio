@@ -1,9 +1,9 @@
-import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment, AdminFeedback, AdminTester, AdminOverviewData, ReferralState } from "./types";
+import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment, AdminFeedback, AdminTester, AdminOverviewData, AdminAccount, AdminCostRow, AdminHealth, AdminSettings, ReferralState } from "./types";
 import { api, authToken, setAuthToken, userFriendlyMessage } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, MONEY_TYPES, fcfa } from "./lib/palettes";
 import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE, ZONES_MONEY_BUDGET, ZONES_MONEY_BUSINESS, ZONES_MONEY_SAVINGS } from "./lib/zones";
 
-const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin", "admin-paiements", "admin-retours", "admin-missions", "referral"]);
+const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin", "admin-paiements", "admin-retours", "admin-missions", "admin-comptes", "admin-service", "referral"]);
 
 export const state: AppState = {
   view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, studioInfoModal: null, projectChecklistExpanded: false, askOpen: false, flash: null, fxBusy: null,
@@ -24,7 +24,7 @@ export const state: AppState = {
   payments: [], paymentsLoaded: false,
   adminPending: [], adminPendingLoaded: false, adminPendingLoading: false,
   feedback: { open: false, kind: null, message: "", step: null, screenshot: null, busy: false, error: null, sent: false, code: "", codeError: null },
-  adminFeedback: [], adminTesters: [], adminOverview: null, adminFeedbackLoading: false, adminFeedbackFilter: "nouveau",
+  adminFeedback: [], adminTesters: [], adminOverview: null, adminAccounts: [], adminDelete: null, adminCosts: null, adminHealth: null, adminSettings: null, adminFeedbackLoading: false, adminFeedbackFilter: "nouveau",
   checkout: {
     kind: null, planCode: null, period: "monthly", projectId: null, projectTitle: null, projectStudio: null, method: null,
     paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, status: null, busy: false, error: null,
@@ -154,6 +154,8 @@ export function go(v: string, tab?: string): void {
   if (v === "admin-paiements") loadAdminPending();
   if (v === "admin-retours" || v === "admin-missions") loadAdminFeedback();
   if (v === "admin") loadAdminOverview();
+  if (v === "admin-comptes") loadAdminAccounts();
+  if (v === "admin-service") loadAdminService();
   if (v === "referral") loadReferral();
 }
 
@@ -202,6 +204,8 @@ export function restoreFromHash(): boolean {
     if (v === "admin-paiements") loadAdminPending();
     if (v === "admin-retours" || v === "admin-missions") loadAdminFeedback();
     if (v === "admin") loadAdminOverview();
+    if (v === "admin-comptes") loadAdminAccounts();
+    if (v === "admin-service") loadAdminService();
     if (v === "referral") loadReferral();
     return true;
   }
@@ -382,6 +386,24 @@ export async function loadAdminPending(): Promise<void> {
   try { state.adminPending = await api<AdminPendingPayment[]>("/admin/paiements"); state.adminPendingLoaded = true; }
   catch (err: any) { toast(err.message); }
   state.adminPendingLoading = false; renderFn();
+}
+
+export async function loadAdminAccounts(): Promise<void> {
+  if (!authToken()) return;
+  try { state.adminAccounts = await api<AdminAccount[]>("/admin/comptes"); }
+  catch (err: any) { toast(err.message); }
+  renderFn();
+}
+
+/** Santé, coûts sur la période choisie et réglages : la page Service les montre ensemble. */
+export async function loadAdminService(jours = state.adminCosts?.jours ?? 30): Promise<void> {
+  if (!authToken()) return;
+  try {
+    [state.adminHealth, state.adminCosts, state.adminSettings] = await Promise.all([
+      api<AdminHealth>("/admin/sante"), api<{ jours: number; rows: AdminCostRow[] }>(`/admin/couts?jours=${jours}`), api<AdminSettings>("/admin/reglages"),
+    ]);
+  } catch (err: any) { toast(err.message); }
+  renderFn();
 }
 
 export async function loadAdminOverview(): Promise<void> {

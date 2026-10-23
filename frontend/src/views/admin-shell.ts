@@ -8,8 +8,13 @@ const ICON: Record<string, string> = {
   "admin-retours": `<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>`,
   "admin-missions": `<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>`,
   "admin-paiements": `<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>`,
+  "admin-comptes": `<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>`,
+  "admin-service": `<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>`,
 };
-const PAGES: [string, string][] = [["admin", "Aperçu"], ["admin-retours", "Retours"], ["admin-missions", "Missions"], ["admin-paiements", "Paiements"]];
+const PAGES: [string, string][] = [["admin", "Aperçu"], ["admin-retours", "Retours"], ["admin-missions", "Missions"], ["admin-comptes", "Comptes"], ["admin-service", "Service"], ["admin-paiements", "Paiements"]];
+/* La barre du bas d'un téléphone tient cinq onglets : Paiements reste dans la barre latérale
+   et sur l'aperçu. */
+const MOBILE_PAGES = PAGES.filter(([k]) => k !== "admin-paiements");
 const svg = (k: string) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 
 export function AdminShell(active: string, inner: string): string {
@@ -22,6 +27,6 @@ export function AdminShell(active: string, inner: string): string {
     ${inner}
   </main>
   <nav class="mobile-bottom-bar" aria-label="Navigation de gestion">
-    ${PAGES.map(([k, l]) => `<button class="mob-tab ${active === k ? "on" : ""}" data-go="${k}">${svg(k)}<span>${l}</span></button>`).join("")}
+    ${MOBILE_PAGES.map(([k, l]) => `<button class="mob-tab ${active === k ? "on" : ""}" data-go="${k}">${svg(k)}<span>${l}</span></button>`).join("")}
   </nav></div>`;
 }

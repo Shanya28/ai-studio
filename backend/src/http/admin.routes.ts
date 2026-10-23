@@ -3,7 +3,12 @@ import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, requireAdmin, rateLimit, type AuthedRequest } from "./middleware.js";
 import { settlePayment } from "../billing/index.js";
-import { env } from "../env.js";
+import { env, aiMode, storeMode, imageMode, paymentMode, emailMode } from "../env.js";
+import { budgetExhausted, dailySpendUsd } from "../ai/client.js";
+import { emailStats } from "../email/index.js";
+import { sendNewVerification } from "./auth.routes.js";
+import { applySettings } from "../settings.js";
+import { isAdminUser } from "./middleware.js";
 
 /** Réservé à l'opératrice (voir ADMIN_EMAILS, env.ts) : confirmation manuelle des paiements
     MoMo tant qu'aucun agrégateur n'est branché (voir billing/momo-manual-provider.ts), et
@@ -76,4 +81,68 @@ adminRoutes.get("/apercu", limit, asyncRoute(async (_req, res) => {
     feedbackNew: feedback.filter((f) => f.status === "nouveau").length, feedbackTotal: feedback.length,
     paymentsPending: pending.length,
   });
+}));
+
+const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 3600 * 1000).toISOString();
+
+/** Coût réel par studio sur la période : de quoi fixer prix et limites sur des faits. */
+adminRoutes.get("/couts", limit, asyncRoute(async (req, res) => {
+  const { jours } = z.object({ jours: z.coerce.number().int().min(1).max(365).default(30) }).parse(req.query);
+  res.json({ jours, rows: await store.aiCostByStudio(daysAgo(jours)) });
+}));
+
+/** Santé du service : modes, coupe-circuit, échecs des 24 dernières heures, emails. */
+adminRoutes.get("/sante", limit, asyncRoute(async (_req, res) => {
+  res.json({
+    modes: { ai: aiMode, store: storeMode, images: imageMode, payments: paymentMode, email: emailMode },
+    budget: { exhausted: budgetExhausted(), spentTodayUsd: Number(dailySpendUsd().toFixed(2)), dailyBudgetUsd: env.aiDailyBudgetUsd },
+    last24h: await store.aiHealth(daysAgo(1)),
+    email: emailStats,
+    version: (process.env.RENDER_GIT_COMMIT ?? "").slice(0, 7) || null,
+    upSince: new Date(Date.now() - process.uptime() * 1000).toISOString(),
+  });
+}));
+
+adminRoutes.get("/comptes", limit, asyncRoute(async (_req, res) => {
+  const rows = await store.listAccounts();
+  res.json(rows.map((u) => ({ ...u, isAdmin: env.adminEmails.includes(u.email.toLowerCase()) })));
+}));
+
+/** Pour une inscrite qui n'a jamais reçu son code : un nouveau part, l'ancien ne vaut plus. */
+adminRoutes.post("/comptes/:id/renvoyer-code", limit, asyncRoute(async (req, res) => {
+  const user = await store.findUserById(req.params.id!);
+  if (!user) return res.status(404).json({ error: "Compte introuvable" });
+  if (user.emailVerified) return res.status(409).json({ error: "Ce compte est déjà confirmé" });
+  await sendNewVerification(user);
+  res.json({ ok: true });
+}));
+
+/** Suppression définitive d'un compte (de test) : l'email doit être retapé, et un compte de
+    gestion ne se supprime pas d'ici (il se supprime depuis son propre profil). */
+adminRoutes.delete("/comptes/:id", limit, asyncRoute(async (req: AuthedRequest, res) => {
+  const { email } = z.object({ email: z.string() }).parse(req.body);
+  const user = await store.findUserById(req.params.id!);
+  if (!user) return res.status(404).json({ error: "Compte introuvable" });
+  if (email.trim().toLowerCase() !== user.email.toLowerCase()) return res.status(400).json({ error: "L'email retapé ne correspond pas" });
+  if (isAdminUser(user) || env.adminEmails.includes(user.email.toLowerCase())) return res.status(403).json({ error: "Un compte de gestion ne se supprime pas d'ici" });
+  await store.deleteUser(user.id);
+  res.json({ ok: true });
+}));
+
+/** Interrupteurs : bouton « Mon avis » et plafond Gemini, sans passer par Render. */
+const SettingsSchema = z.object({
+  feedbackOpen: z.boolean().optional(),
+  aiDailyBudgetUsd: z.number().min(0).max(500).optional(),
+});
+adminRoutes.get("/reglages", limit, asyncRoute(async (_req, res) => {
+  res.json({ feedbackOpen: env.feedbackOpen, aiDailyBudgetUsd: env.aiDailyBudgetUsd });
+}));
+adminRoutes.put("/reglages", limit, asyncRoute(async (req, res) => {
+  const body = SettingsSchema.parse(req.body);
+  const values: Record<string, string> = {};
+  if (body.feedbackOpen !== undefined) values.feedback = body.feedbackOpen ? "on" : "off";
+  if (body.aiDailyBudgetUsd !== undefined) values.aiDailyBudgetUsd = String(body.aiDailyBudgetUsd);
+  for (const [k, v] of Object.entries(values)) await store.setSetting(k, v);
+  applySettings(values);
+  res.json({ feedbackOpen: env.feedbackOpen, aiDailyBudgetUsd: env.aiDailyBudgetUsd });
 }));

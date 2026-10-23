@@ -143,3 +143,17 @@ create table if not exists feedback (
 create index if not exists feedback_created_idx on feedback (created_at desc);
 -- Code de mission de test (frontend/src/lib/missions.ts), ajouté après la création de la table.
 alter table feedback add column if not exists mission text;
+
+-- Coût réel par projet et par studio, et santé du service (espace de gestion). Les appels
+-- d'avant cet ajout restent sans projet.
+alter table ai_calls add column if not exists project_id text;
+alter table ai_calls add column if not exists studio text;
+alter table ai_calls add column if not exists failed boolean not null default false;
+create index if not exists ai_calls_created_idx on ai_calls (created_at);
+
+-- Réglages changés depuis l'espace de gestion (backend/src/settings.ts) : priment sur Render.
+create table if not exists settings (
+  key        text primary key,
+  value      text not null,
+  updated_at timestamptz not null default now()
+);

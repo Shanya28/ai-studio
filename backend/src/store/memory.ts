@@ -10,6 +10,9 @@ export function memoryStore(): Store {
   const payments = new Map<string, PaymentRow>();
   const processedWebhooks = new Set<string>();
   const feedback = new Map<string, FeedbackRow>();
+  // Borné : assez pour la gestion d'un process de développement ou de test, jamais une fuite.
+  const aiCalls: (import("./index.js").AiCallRow & { at: string })[] = [];
+  const settings = new Map<string, string>();
   const passwordResets = new Map<string, { userId: string; expiresAt: string }>();
   const emailVerifications = new Map<string, { userId: string; email: string; code: string; tokenHash: string; expiresAt: string; attempts: number }>();
   const id = () => Math.random().toString(36).slice(2, 12);
@@ -121,7 +124,10 @@ export function memoryStore(): Store {
     },
     // Rien à persister ici : en mode mémoire, ai/client.ts garde déjà les derniers appels
     // pour GET /projects/_usage/recent, et il n'y a de toute façon rien entre les redémarrages.
-    async recordAiCall() {},
+    async recordAiCall(c) {
+      aiCalls.push({ ...c, at: new Date().toISOString() });
+      if (aiCalls.length > 5000) aiCalls.splice(0, aiCalls.length - 5000);
+    },
     async aiSpendSince() { return 0; },
 
     async getSubscription(userId) {
@@ -171,6 +177,34 @@ export function memoryStore(): Store {
     async listFeedback(limit = 200) {
       return [...feedback.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
     },
+    async aiCostByStudio(since) {
+      const groups = new Map<string | null, { studio: string | null; projects: Set<string>; textUsd: number; imageUsd: number; calls: number }>();
+      for (const c of aiCalls) {
+        if (c.at < since) continue;
+        const key = c.studio ?? null;
+        const g = groups.get(key) ?? { studio: key, projects: new Set(), textUsd: 0, imageUsd: 0, calls: 0 };
+        if (c.projectId) g.projects.add(c.projectId);
+        if (c.module.startsWith("image:")) g.imageUsd += c.costUsd; else g.textUsd += c.costUsd;
+        g.calls++;
+        groups.set(key, g);
+      }
+      return [...groups.values()].map((g) => ({ ...g, projects: g.projects.size }));
+    },
+    async aiHealth(since) {
+      const rows = aiCalls.filter((c) => c.at >= since);
+      const text = rows.filter((c) => !c.module.startsWith("image:")), img = rows.filter((c) => c.module.startsWith("image:"));
+      return { textCalls: text.length, textFailed: text.filter((c) => c.failed).length, textRepaired: text.filter((c) => c.repaired).length,
+        imageCalls: img.length, imageFailed: img.filter((c) => c.failed).length };
+    },
+    async listAccounts() {
+      return [...users.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((u) => ({
+        id: u.id, email: u.email, name: u.name, createdAt: u.createdAt, emailVerified: !!u.emailVerified,
+        projects: [...projects.values()].filter((p) => p.userId === u.id).length,
+        mission: typeof u.prefs?.mission === "string" ? u.prefs.mission : null,
+      }));
+    },
+    async getSettings() { return Object.fromEntries(settings); },
+    async setSetting(key, value) { settings.set(key, value); },
     async countOverview() {
       const byStudio: Record<string, number> = {};
       for (const p of projects.values()) byStudio[p.studio] = (byStudio[p.studio] ?? 0) + 1;

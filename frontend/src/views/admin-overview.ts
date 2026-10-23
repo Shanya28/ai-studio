@@ -16,8 +16,8 @@ export function AdminOverview(): string {
       ${tile("Retours à lire", String(o.feedbackNew), `sur ${o.feedbackTotal} reçus`, "admin-retours")}
       ${tile("Missions commencées", `${started} / ${MISSIONS.length}`, "codes utilisés", "admin-missions")}
       ${tile("Paiements à confirmer", String(o.paymentsPending), "MoMo manuel", "admin-paiements")}
-      ${tile("Comptes", String(o.users), `${o.verifiedUsers} confirmés`)}
+      ${tile("Comptes", String(o.users), `${o.verifiedUsers} confirmés`, "admin-comptes")}
       ${tile("Projets", String(o.projects), STUDIOS.filter((s) => o.byStudio[s.id]).map((s) => `${s.name.replace(" Studio", "")} ${o.byStudio[s.id]}`).join(" · ") || "aucun pour l'instant")}
-      ${tile("Dépense Gemini", usd(o.spendTodayUsd), `aujourd'hui${o.dailyBudgetUsd > 0 ? ` sur ${usd(o.dailyBudgetUsd)} de plafond` : ""} · ${usd(o.spendMonthUsd)} ce mois`)}
+      ${tile("Dépense Gemini", usd(o.spendTodayUsd), `aujourd'hui${o.dailyBudgetUsd > 0 ? ` sur ${usd(o.dailyBudgetUsd)} de plafond` : ""} · ${usd(o.spendMonthUsd)} ce mois`, "admin-service")}
     </div>`);
 }

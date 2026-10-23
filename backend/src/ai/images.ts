@@ -82,12 +82,13 @@ export async function generateImage(prompt: string, size: ImageSize = "square", 
       module: `image:${info.key ?? "static"}`, ms: Date.now() - started,
       inputTokens: u.promptTokenCount ?? 0, outputTokens: u.candidatesTokenCount ?? 0,
       // Une photo refusée (filtre de sécurité, réponse sans image) n'est pas facturée comme une image.
-      costUsd: image ? imageCost(env.imageModel, size) : 0, repaired: false, userId: info.userId,
+      costUsd: image ? imageCost(env.imageModel, size) : 0, repaired: false, failed: !image, userId: info.userId,
     });
     if (!image) console.error(`Aucune photo renvoyée par Gemini (${res.candidates?.[0]?.finishReason ?? "sans motif"})`);
     return image;
   } catch (err) {
     console.error("Génération d'image échouée :", err);
+    recordUsage({ module: `image:${info.key ?? "static"}`, ms: Date.now() - started, inputTokens: 0, outputTokens: 0, costUsd: 0, repaired: false, failed: true, userId: info.userId });
     return null;
   }
 }

@@ -8,6 +8,11 @@ import { env, emailMode } from "../env.js";
 
 const RESEND_URL = "https://api.resend.com/emails";
 
+/** Depuis le démarrage du serveur, pour la santé du service (espace de gestion). En mémoire :
+    un redémarrage remet à zéro, suffisant pour repérer une panne d'envoi en cours. */
+export const emailStats = { sent: 0, failed: 0, lastError: null as string | null, lastErrorAt: null as string | null };
+const failedEmail = (why: string) => { emailStats.failed++; emailStats.lastError = why.slice(0, 200); emailStats.lastErrorAt = new Date().toISOString(); };
+
 /** Vrai si l'email est parti (ou, en maquette, journalisé) : les rappels s'en servent pour ne
     marquer reçues que les invitées réellement servies. */
 async function sendEmail(to: string, subject: string, html: string, mockLabel: string): Promise<boolean> {
@@ -22,14 +27,18 @@ async function sendEmail(to: string, subject: string, html: string, mockLabel: s
       body: JSON.stringify({ from: env.resendFrom, to: [to], subject, html }),
     });
     if (!res.ok) {
-      console.error(`Envoi d'email refusé par Resend (${res.status}) : ${await res.text().catch(() => "")}`);
+      const body = await res.text().catch(() => "");
+      console.error(`Envoi d'email refusé par Resend (${res.status}) : ${body}`);
+      failedEmail(`Resend ${res.status} : ${body}`);
       return false;
     }
+    emailStats.sent++;
     return true;
   } catch (err) {
     // Ne remonte jamais à l'appelant : un envoi qui échoue ne doit jamais faire échouer la
     // requête qui l'a déclenché (demande de reset, minuteur de rappels).
     console.error("Envoi d'email échoué :", err);
+    failedEmail(String(err));
     return false;
   }
 }

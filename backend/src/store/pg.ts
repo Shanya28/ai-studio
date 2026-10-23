@@ -199,9 +199,9 @@ export function pgStore(connectionString: string): Store {
     },
     async recordAiCall(c) {
       await pool.query(
-        `insert into ai_calls (user_id, module, ms, input_tokens, output_tokens, cost_usd, repaired)
-         values ($1,$2,$3,$4,$5,$6,$7)`,
-        [c.userId ?? null, c.module, c.ms, c.inputTokens, c.outputTokens, c.costUsd, c.repaired]
+        `insert into ai_calls (user_id, module, ms, input_tokens, output_tokens, cost_usd, repaired, project_id, studio, failed)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        [c.userId ?? null, c.module, c.ms, c.inputTokens, c.outputTokens, c.costUsd, c.repaired, c.projectId ?? null, c.studio ?? null, c.failed ?? false]
       );
     },
 
@@ -284,6 +284,40 @@ export function pgStore(connectionString: string): Store {
     async listFeedback(limit = 200) {
       const { rows } = await pool.query(`select * from feedback order by created_at desc limit $1`, [limit]);
       return rows.map(toFeedback);
+    },
+    async aiCostByStudio(since) {
+      const { rows } = await pool.query(
+        `select studio, count(distinct project_id)::int as projects, count(*)::int as calls,
+                coalesce(sum(cost_usd) filter (where module not like 'image:%'), 0)::float as text_usd,
+                coalesce(sum(cost_usd) filter (where module like 'image:%'), 0)::float as image_usd
+         from ai_calls where created_at >= $1 group by studio`, [since]);
+      return rows.map((r) => ({ studio: r.studio, projects: r.projects, calls: r.calls, textUsd: r.text_usd, imageUsd: r.image_usd }));
+    },
+    async aiHealth(since) {
+      const { rows } = await pool.query(
+        `select count(*) filter (where module not like 'image:%')::int as text_calls,
+                count(*) filter (where module not like 'image:%' and failed)::int as text_failed,
+                count(*) filter (where module not like 'image:%' and repaired)::int as text_repaired,
+                count(*) filter (where module like 'image:%')::int as image_calls,
+                count(*) filter (where module like 'image:%' and failed)::int as image_failed
+         from ai_calls where created_at >= $1`, [since]);
+      const r = rows[0];
+      return { textCalls: r.text_calls, textFailed: r.text_failed, textRepaired: r.text_repaired, imageCalls: r.image_calls, imageFailed: r.image_failed };
+    },
+    async listAccounts() {
+      const { rows } = await pool.query(
+        `select u.id, u.email, u.name, u.created_at, u.email_verified, u.prefs->>'mission' as mission,
+                (select count(*)::int from projects p where p.user_id = u.id) as projects
+         from users u order by u.created_at desc`);
+      return rows.map((r) => ({ id: r.id, email: r.email, name: r.name, createdAt: new Date(r.created_at).toISOString(),
+        emailVerified: !!r.email_verified, projects: r.projects, mission: r.mission ?? null }));
+    },
+    async getSettings() {
+      const { rows } = await pool.query(`select key, value from settings`);
+      return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+    },
+    async setSetting(key, value) {
+      await pool.query(`insert into settings (key, value) values ($1,$2) on conflict (key) do update set value=excluded.value, updated_at=now()`, [key, value]);
     },
     async countOverview() {
       const [u, p] = await Promise.all([
