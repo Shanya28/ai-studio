@@ -163,5 +163,5 @@ test("vitrine d'une marque : un lien public, et les textes écrits pour ses clie
   const full = (await u.get(`/projects/${p.body.id}`)).body;
   assert.equal(pub.body.tagline, full.modules.names.taglines[0]);
   assert.equal(pub.body.bio, full.modules.social.bio);
-  assert.deepEqual(Object.keys(pub.body.photos).sort(), ["brand", "packaging", "product", "social"]);
+  assert.deepEqual(Object.keys(pub.body.photos).sort(), ["brand", "logo", "packaging", "product", "social"]);
 });

@@ -34,6 +34,8 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
     palette: p.palette,
     invitation: p.modules.invitation ?? null,
     photo: imageLink(p, "invitation") ?? imageLink(p, "brand") ?? imageLink(p, "product"),
+    /** Carte d'invitation complète (texte écrit dans l'image), si l'organisatrice l'a générée. */
+    card: imageLink(p, "carte"),
     theme: p.modules.theme ? { name: p.modules.theme.name, dress: p.modules.theme.dress } : null,
     strategy: p.modules.strategy ?? null,
     visual: p.modules.visual ?? null,
@@ -43,7 +45,7 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
     tagline: p.modules.names?.taglines?.[0] ?? null,
     bio: p.modules.social?.bio ?? null,
     photos: p.studio === "brand"
-      ? { brand: imageLink(p, "brand"), product: imageLink(p, "product"), packaging: imageLink(p, "packaging"), social: imageLink(p, "social") }
+      ? { brand: imageLink(p, "brand"), product: imageLink(p, "product"), packaging: imageLink(p, "packaging"), social: imageLink(p, "social"), logo: imageLink(p, "logo") }
       : null,
     contactPhone: p.contactPhone ?? null,
     vibe: p.vibe,

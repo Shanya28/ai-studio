@@ -12,7 +12,7 @@ import { briefContext } from "./prompts/common.js";
 import { buildBudget, budgetTotals, perHead, tierOf, type BudgetLine } from "../domain/money.js";
 import { buildShopping, buildSchedule } from "../domain/quantities.js";
 import { progress, slugify } from "../domain/progress.js";
-import { attachImages, imagePlan, IMAGE_KEYS_BY_MODULE } from "./images.js";
+import { attachImages, imagePlan, onDemandPlan, IMAGE_KEYS_BY_MODULE } from "./images.js";
 import { filterBeautyCatalog, resolveBeautyShopping } from "../domain/beautyCatalog.js";
 import { filterBeautyAdvice, resolveAdviceIds } from "../domain/beautyAdvice.js";
 import { routineStepBounds, hairCareStepBounds, type HairType, type SkinTimeBudget, type HairTimeBudget } from "../domain/beautyTime.js";
@@ -726,7 +726,7 @@ export const regenerate = async (p: Project, moduleName: string) => {
     // Une seule photo, sans nouvel appel texte : le bouton « Régénérer » d'une case vide ou
     // d'une photo qui ne plaît pas. Pas de snapshot : l'historique suit les textes, pas les photos.
     const key = moduleName.slice("image:".length);
-    if (!imagePlan(p).some((img) => img.key === key)) throw new Error(`Aucune photo « ${key} » prévue pour ce projet`);
+    if (![...imagePlan(p), ...onDemandPlan(p)].some((img) => img.key === key)) throw new Error(`Aucune photo « ${key} » prévue pour ce projet`);
     await attachImages(p, [key]);
     p.updatedAt = new Date().toISOString();
     return p;
@@ -809,7 +809,8 @@ export async function applyOps(p: Project, ops: S.PatchOp[]) {
       case "setInvitationTemplate": p.modules.invitation = { ...(p.modules.invitation ?? {}), template: op.value }; break;
       case "setTitle":
         p.title = op.value;
-        if (p.studio === "brand") forgetImages(p, ["brand", "packaging"]);
+        // Le nom est écrit dans le logo et sur la carte d'invitation : ils sont devenus faux.
+        forgetImages(p, p.studio === "brand" ? ["brand", "packaging", "logo"] : ["carte"]);
         break;
       case "setLogo": if (p.modules.visual) p.modules.visual.logo = op.value; break;
       case "scaleCategory": {

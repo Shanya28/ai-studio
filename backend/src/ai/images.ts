@@ -258,16 +258,66 @@ export function imagePlan(p: Project): PlannedImage[] {
     le thème et les vignettes, le packaging ses articles, les ongles le module looks... Un
     changement de palette (op setPalette) invalide tout, voir orchestrator.ts. */
 export const IMAGE_KEYS_BY_MODULE: Record<string, string[]> = {
-  theme: ["mood0", "mood1", "mood2", "mood3", "invitation"],
+  theme: ["mood0", "mood1", "mood2", "mood3", "invitation", "carte"],
+  invitation: ["carte"],
   mood: ["mood0", "mood1", "mood2", "mood3"],
   packaging: ["packaging"],
   products: ["product"],
   social: ["social"],
-  visual: ["brand"],
+  visual: ["brand", "logo"],
   looks: ["nail0", "nail1", "look"],
   story: ["mockup"],
   pagne: ["pagne"],
 };
+
+/* ---------- À la demande : images qui portent du texte ----------
+   Gemini sait écrire dans une image (FLUX ne savait pas) : un vrai logo et une carte
+   d'invitation complète. Jamais générées d'office : la créatrice ou l'organisatrice appuie sur
+   le bouton (regenerate "image:logo" ou "image:carte"), c'est elle qui choisit de dépenser.
+   Le texte est donné entre guillemets, à recopier tel quel ; une faute reste possible, d'où le
+   bouton pour en refaire une. Ce n'est pas un fichier vectoriel : une image pour l'écran. */
+const LOGO_KIND: Record<string, string> = {
+  wordmark: "le nom seul, dessiné en lettres soignées",
+  monogramme: "les initiales entrelacées dans un cadre élégant, avec le nom écrit en dessous",
+  embleme: "un petit symbole simple et lisible au-dessus du nom",
+};
+
+export function logoPrompt(name: string, visual: { logo?: string; direction?: string; typo?: string[] } | undefined, brandType: string | null, palette: string): string {
+  const kind = LOGO_KIND[visual?.logo ?? "wordmark"] ?? LOGO_KIND.wordmark;
+  const typo = visual?.typo?.[0] ? ` Typographie : ${visual.typo[0]}.` : "";
+  return `Logo de marque${brandType ? ` (${brandType})` : ""} pour « ${name} » : ${kind}. Écris uniquement le nom « ${name} », orthographié exactement ainsi, une seule fois.${typo} ${visual?.direction ?? ""} Couleurs : ${paletteWords(palette)}. Logo centré sur un fond uni clair, design plat et net, comme un fichier de logo prêt à poser sur Instagram.`;
+}
+
+export function invitationCardPrompt(lines: string[], theme: { concept: string } | undefined, palette: string): string {
+  const text = lines.filter(Boolean).map((l) => `« ${l} »`).join(", puis ");
+  return `Carte d'invitation complète, format portrait, prête à envoyer sur WhatsApp. Écris exactement ces lignes, en français, dans cet ordre, centrées, et aucun autre texte : ${text}. Belle typographie lisible, le titre plus grand que le reste. Décor de papeterie de fête autour du texte : ${theme?.concept ?? "élégant et chaleureux"} Couleurs : ${paletteWords(palette)}. Vue de face, la carte occupe toute l'image.`;
+}
+
+const FR_DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const FR_MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/** « samedi 13 décembre 2026 · 19 h » : écrit par le serveur, jamais laissé au modèle d'image. */
+export function frDateLine(date: string | null | undefined, time: string | null | undefined): string {
+  const m = date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(date) : null;
+  const d = m ? new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)) : null;
+  const day = d ? `${FR_DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${FR_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` : "";
+  const t = time && /^\d{2}:\d{2}$/.test(time) ? time.replace(/^0?(\d+):(\d{2})$/, (_s, h, mm) => (mm === "00" ? `${h} h` : `${h} h ${mm}`)) : "";
+  return [day, t].filter(Boolean).join(" · ");
+}
+
+/** Les images à la demande qu'un projet peut avoir. */
+export function onDemandPlan(p: Project): PlannedImage[] {
+  const m = p.modules, plan: PlannedImage[] = [];
+  if (p.studio === "brand" && m.visual) {
+    const type = p.type ? BRAND_TYPE_WORDS[p.type] ?? null : null;
+    plan.push({ key: "logo", prompt: logoPrompt(p.title, m.visual, type, p.palette), size: "square" });
+  }
+  if (p.studio === "event" && m.theme) {
+    const inv = m.invitation ?? {};
+    plan.push({ key: "carte", size: "portrait",
+      prompt: invitationCardPrompt([inv.line1, p.title, frDateLine(p.date, p.time), p.place ?? "", inv.line5], m.theme, p.palette) });
+  }
+  return plan;
+}
 
 /**
  * Génère en parallèle les photos du plan qui n'existent pas encore (clé absente de
@@ -277,7 +327,9 @@ export const IMAGE_KEYS_BY_MODULE: Record<string, string[]> = {
  */
 export async function attachImages(p: Project, only?: string[]) {
   const images: Record<string, GeneratedImage | null> = p.modules.images ?? {};
-  const wanted = imagePlan(p).filter((img) => only ? only.includes(img.key) : !(img.key in images));
+  // Les images à la demande ne partent que nommées (only), jamais à la création.
+  const plan = only ? [...imagePlan(p), ...onDemandPlan(p)] : imagePlan(p);
+  const wanted = plan.filter((img) => only ? only.includes(img.key) : !(img.key in images));
   const results = await Promise.all(wanted.map((img) => generateImage(img.prompt, img.size, img.reference, { key: img.key, userId: p.userId })));
   wanted.forEach((img, i) => { images[img.key] = results[i] ?? null; });
   p.modules.images = images;

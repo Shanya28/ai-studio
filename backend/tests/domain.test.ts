@@ -64,3 +64,20 @@ test("les montants s'affichent en FCFA", () => {
   assert.match(formatMoney(150_000), /FCFA/);
   assert.equal(tierOf(perHead(150_000, 15)), "équilibré");
 });
+
+test("carte et logo à la demande : date écrite par le serveur, jamais générés à la création", async () => {
+  const { frDateLine, onDemandPlan, imagePlan } = await import("../src/ai/images.js");
+  assert.equal(frDateLine("2026-12-13", "19:00"), "dimanche 13 décembre 2026 · 19 h");
+  assert.equal(frDateLine("2027-02-20", "09:30"), "samedi 20 février 2027 · 9 h 30");
+  assert.equal(frDateLine(null, null), "");
+  const brand: any = { studio: "brand", title: "Peau de Lune", palette: "rose-or", type: null, modules: { visual: { logo: "monogramme", direction: "Doux et lumineux.", typo: ["Fraunces", "Inter"] } } };
+  const [logo] = onDemandPlan(brand);
+  assert.equal(logo!.key, "logo");
+  assert.match(logo!.prompt, /« Peau de Lune », orthographié exactement ainsi/);
+  assert.ok(!imagePlan(brand).some((i: any) => i.key === "logo"), "pas dans le plan de création");
+  const event: any = { studio: "event", title: "Les 25 ans d'Awa", palette: "rose-or", date: "2026-12-13", time: "19:00", place: "Fidjrossè, Cotonou",
+    modules: { theme: { concept: "Une soirée dorée." }, invitation: { line1: "Tu es invitée", line5: "Tenue chic" } } };
+  const [carte] = onDemandPlan(event);
+  assert.equal(carte!.key, "carte");
+  assert.match(carte!.prompt, /« Tu es invitée », puis « Les 25 ans d'Awa », puis « dimanche 13 décembre 2026 · 19 h », puis « Fidjrossè, Cotonou », puis « Tenue chic »/);
+});

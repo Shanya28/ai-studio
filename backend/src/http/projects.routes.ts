@@ -208,6 +208,10 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     p.checked = merged;
   }
   if (body.title) p.title = body.title;
+  // La carte complète porte ces textes écrits dans l'image : changés, elle est à refaire.
+  if ((body.title || body.date !== undefined || body.time || body.place !== undefined || body.invitation) && p.modules.images?.carte !== undefined)
+    delete p.modules.images.carte;
+  if (body.title && p.studio === "brand" && p.modules.images?.logo !== undefined) delete p.modules.images.logo;
   if (body.date !== undefined) p.date = body.date || null;
   if (body.time) p.time = body.time;
   if (body.place !== undefined) p.place = body.place || null;
