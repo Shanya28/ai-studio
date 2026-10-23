@@ -9,7 +9,7 @@ import { Side } from "./side";
 export function AdminPayments(): string {
   const rows = state.adminPending;
   return `<div class="shell">${Side("profile")}<main class="main">
-    <div style="margin-bottom:14px"><button class="btn ghost sm" data-go="profile">← Retour à mon profil</button></div>
+    <div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-go="profile">← Retour à mon profil</button><button class="btn ghost sm" data-go="admin-retours">Retours de test</button></div>
     <h1 class="hi">Paiements MoMo à confirmer</h1>
     <p class="sub">Vérifie la réception dans ton appli MTN MoMo avant de confirmer : c'est manuel, rien n'est automatique.</p>
     ${state.adminPendingLoading ? `<p class="note" style="margin-top:20px">Chargement…</p>`

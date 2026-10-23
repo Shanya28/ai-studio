@@ -60,10 +60,10 @@ const readAsDataUrl = (file: Blob): Promise<string> =>
  * limite (photo immense et très détaillée) : mieux vaut le dire que de laisser partir une
  * requête que le serveur refusera.
  */
-export async function readPhotoFile(file: File): Promise<string> {
+export async function readPhotoFile(file: File, max: { side: number; bytes: number } = { side: MAX_SIDE, bytes: MAX_BYTES }): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("Choisis une image (JPEG ou PNG)");
   const img = await loadImage(await readAsDataUrl(file));
-  const size = fitPhoto(img.naturalWidth || img.width, img.naturalHeight || img.height);
+  const size = fitPhoto(img.naturalWidth || img.width, img.naturalHeight || img.height, max.side);
   const canvas = document.createElement("canvas");
   canvas.width = size.width; canvas.height = size.height;
   const ctx = canvas.getContext("2d");
@@ -71,7 +71,7 @@ export async function readPhotoFile(file: File): Promise<string> {
   ctx.drawImage(img, 0, 0, size.width, size.height);
   for (const q of QUALITIES) {
     const uri = canvas.toDataURL("image/jpeg", q);
-    if (dataUriBytes(uri) <= MAX_BYTES) return uri;
+    if (dataUriBytes(uri) <= max.bytes) return uri;
   }
   throw new Error("Photo trop lourde même réduite, essaie une photo plus simple");
 }

@@ -123,3 +123,21 @@ drop table if exists credit_ledger;
 -- Tech Studio (entretien, étude de cas) : la contrainte d'origine ne connaissait que trois studios.
 alter table projects drop constraint if exists projects_studio_check;
 alter table projects add constraint projects_studio_check check (studio in ('event','brand','beauty','tech','money'));
+
+-- Retours de la période de test (formulaire « Mon avis », http/feedback.routes.ts), lus par
+-- l'admin. Supprimés avec le compte, comme le reste de ce qui lui appartient.
+create table if not exists feedback (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references users(id) on delete cascade,
+  kind        text not null check (kind in ('bloque','bizarre','idee','aime')),
+  message     text not null,
+  step        int,
+  view        text not null,
+  project_id  text,
+  studio      text,
+  device      text not null default '',
+  screenshot  text,
+  status      text not null default 'nouveau' check (status in ('nouveau','traite')),
+  created_at  timestamptz not null default now()
+);
+create index if not exists feedback_created_idx on feedback (created_at desc);

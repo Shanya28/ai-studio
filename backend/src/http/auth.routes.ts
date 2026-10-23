@@ -1,8 +1,8 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { store } from "../store/index.js";
-import { asyncRoute, auth, rateLimit, sign, type AuthedRequest } from "./middleware.js";
+import { store, type User } from "../store/index.js";
+import { asyncRoute, auth, isAdminUser, rateLimit, sign, type AuthedRequest } from "./middleware.js";
 import { generateResetToken, hashResetToken } from "../domain/passwordReset.js";
 import { generateEmailVerification, hashVerificationToken } from "../domain/emailVerification.js";
 import { sendPasswordResetEmail, sendVerificationEmail } from "../email/index.js";
@@ -26,6 +26,13 @@ const verifyLimit = rateLimit(30, 15 * 60 * 1000);
 const exposeMockCode = (code: string) => (emailMode === "mock" && env.nodeEnv !== "production" ? code : undefined);
 
 /** Nouveau code (l'ancien est remplacé) envoyé par email. */
+/** Le compte tel que l'appli le voit : isAdmin affiche les liens de l'espace admin (la garde
+    reste requireAdmin côté serveur), feedbackOpen le bouton « Mon avis ». */
+function accountOf(user: User) {
+  return { id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified ?? false,
+    isAdmin: isAdminUser(user), feedbackOpen: env.feedbackOpen };
+}
+
 async function sendNewVerification(user: { id: string; email: string; name: string }) {
   const { code, token, hash, expiresAt } = generateEmailVerification();
   await store.createEmailVerification(user.id, user.email, code, hash, expiresAt);
@@ -87,7 +94,7 @@ authRoutes.post("/verify-email", verifyLimit, asyncRoute(async (req, res) => {
   res.json({
     ok: true,
     token: sign(user.id),
-    user: { id: user.id, email: user.email, name: user.name, emailVerified: true },
+    user: accountOf({ ...user, emailVerified: true }),
     message: "Ton adresse email a été confirmée avec succès !",
   });
 }));
@@ -112,7 +119,7 @@ authRoutes.post("/login", loginLimit, asyncRoute(async (req, res) => {
     return res.json({ requiresVerification: true, email: user.email, mockCode: exposeMockCode(code),
       message: "Confirme d'abord ton adresse : un nouveau code vient de t'être envoyé." });
   }
-  res.json({ token: sign(user.id), user: { id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified ?? false } });
+  res.json({ token: sign(user.id), user: accountOf(user) });
 }));
 
 /** Son lien de parrainage et où elle en est (billing/referral.ts) : tout est compté ici, jamais
@@ -124,7 +131,7 @@ authRoutes.get("/referral", auth, asyncRoute(async (req: AuthedRequest, res) => 
 authRoutes.get("/me", auth, asyncRoute(async (req: AuthedRequest, res) => {
   const user = await store.findUserById(req.userId!);
   if (!user) return res.status(404).json({ error: "Compte introuvable" });
-  res.json({ id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified ?? false, prefs: user.prefs });
+  res.json({ ...accountOf(user), prefs: user.prefs });
 }));
 
 authRoutes.put("/me/prefs", auth, asyncRoute(async (req: AuthedRequest, res) => {

@@ -154,6 +154,11 @@ export function Profile(): string {
       </div>
     </div>
 
+    ${state.user?.isAdmin ? `<div class="card" style="padding:16px 20px;border-radius:18px;margin-bottom:18px">
+      <h3 style="font-size:17px;margin:0 0 10px">Espace admin</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-go="admin-retours">Retours de test</button><button class="btn ghost sm" data-go="admin-paiements">Paiements MoMo</button></div>
+    </div>` : ""}
+
     <!-- 1. Mes Coordonnées Essentielles -->
     <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
       <h3 style="font-size:17px;margin:0 0 6px">Mes Coordonnées</h3>

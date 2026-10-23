@@ -25,6 +25,7 @@ import { QuoteModal } from "./lib/quotePdf";
 import { StudioInfoModal } from "./lib/studioInfo";
 import { cur } from "./state";
 import { NotFound } from "./views/not-found";
+import { FeedbackFab, FeedbackModal } from "./views/feedback";
 
 /* Pages rarement ouvertes (aide, pages légales, admin) : chargées à la demande plutôt que dans
    le fichier principal que chaque visiteuse télécharge, invitées comprises. Le premier rendu
@@ -57,9 +58,10 @@ export function render(): void {
                   v === "subscription" ? Subscription() :
                     v === "cgu" ? lazyView("cgu", () => import("./views/legal-terms").then((m) => m.Terms)) : v === "confidentialite" ? lazyView("confidentialite", () => import("./views/legal-privacy").then((m) => m.Privacy)) : v === "cookies" ? lazyView("cookies", () => import("./views/legal-cookies").then((m) => m.Cookies)) : v === "remboursement" ? lazyView("remboursement", () => import("./views/legal-refund").then((m) => m.Refund)) :
                       v === "reset-password" ? ResetPassword() : v === "admin-paiements" ? lazyView("admin-paiements", () => import("./views/admin-payments").then((m) => m.AdminPayments)) :
+                        v === "admin-retours" ? lazyView("admin-retours", () => import("./views/admin-feedback").then((m) => m.AdminFeedback)) :
                         v === "project" ? Project() : NotFound();
 
-  const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.themeModalOpen ? ThemePickerModal() : ""}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}${StudioInfoModal(state.studioInfoModal)}`;
+  const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.themeModalOpen ? ThemePickerModal() : ""}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}${StudioInfoModal(state.studioInfoModal)}${FeedbackFab()}${FeedbackModal()}`;
   const kept = v === lastView ? keepPlace() : null;
   root().innerHTML = `${mainHtml}${overlays}`;
   lastView = v;

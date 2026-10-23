@@ -58,21 +58,27 @@ function jpegSize(b: Buffer): { width: number; height: number } | null {
  * les octets (jamais un champ déclaré par le client). Renvoie une raison en français, prête à
  * être affichée, plutôt qu'un booléen muet.
  */
-export function checkPhoto(value: unknown): PhotoCheck {
+export function checkPhoto(value: unknown, limits: { side: number; bytes: number } = { side: MAX_PHOTO_SIDE, bytes: MAX_PHOTO_BYTES }): PhotoCheck {
   if (typeof value !== "string" || value.length === 0) return { ok: false, reason: "Photo absente" };
   const m = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(value.trim());
   if (!m) return { ok: false, reason: "Format non accepté : envoie une photo JPEG ou PNG" };
   const mime = m[1] as PhotoInfo["mime"];
   const bytes = Buffer.from(m[2]!, "base64");
   if (bytes.length === 0) return { ok: false, reason: "Photo vide" };
-  if (bytes.length > MAX_PHOTO_BYTES) return { ok: false, reason: `Photo trop lourde (${Math.round(bytes.length / 1000)} ko, maximum ${MAX_PHOTO_BYTES / 1000} ko)` };
+  if (bytes.length > limits.bytes) return { ok: false, reason: `Photo trop lourde (${Math.round(bytes.length / 1000)} ko, maximum ${limits.bytes / 1000} ko)` };
   const size = mime === "image/png" ? pngSize(bytes) : jpegSize(bytes);
   if (!size || size.width === 0 || size.height === 0) return { ok: false, reason: "Photo illisible" };
-  if (size.width > MAX_PHOTO_SIDE || size.height > MAX_PHOTO_SIDE) {
-    return { ok: false, reason: `Photo trop grande (${size.width}×${size.height}, maximum ${MAX_PHOTO_SIDE}×${MAX_PHOTO_SIDE})` };
+  if (size.width > limits.side || size.height > limits.side) {
+    return { ok: false, reason: `Photo trop grande (${size.width}×${size.height}, maximum ${limits.side}×${limits.side})` };
   }
   return { ok: true, info: { mime, bytes: bytes.length, width: size.width, height: size.height } };
 }
+
+/** Capture d'écran jointe à un retour de test (http/feedback.routes.ts) : un écran de téléphone
+    réduit à 480 px ne se lit plus, d'où un plus grand côté de 1 200 px. Le poids reste sous la
+    limite de corps HTTP (256 ko, index.ts) une fois en base64 avec le message. Jamais envoyée
+    à un modèle, seulement relue par l'admin. */
+export const SCREENSHOT_LIMITS = { side: 1200, bytes: 170_000 };
 
 /** Variante silencieuse pour les champs de création (`overrides`) : une photo invalide est
     simplement ignorée, elle ne fait pas échouer la création de tout un projet. La route

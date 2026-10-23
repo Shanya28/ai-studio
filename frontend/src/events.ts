@@ -4,7 +4,7 @@ import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, inlinePhoto, type PhotoField } from "./lib/photo";
 import { readPhotoFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
-import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, resetDraft, referralLink } from "./state";
+import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, resetDraft, referralLink } from "./state";
 import { runFx } from "./fx";
 import { submitAuth, submitForgotPassword, submitVerifyEmail, resendVerificationCode } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
@@ -25,6 +25,7 @@ import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConf
 import { playSuccess, playTimerEnd, toggleSound } from "./lib/sound";
 import { haptic } from "./lib/haptics";
 import { openKkiapayPayment } from "./lib/kkiapay";
+import { resetFeedback, submitFeedback, SCREENSHOT_MAX } from "./views/feedback";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
 // que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
@@ -61,6 +62,29 @@ document.addEventListener("click", async e => {
   if (target.id === "theme-modal-overlay") {
     state.themeModalOpen = false;
     return renderFn();
+  }
+  if (target.id === "feedback-overlay" && !state.feedback.busy) {
+    state.feedback.open = false;
+    return renderFn();
+  }
+  const fbKind = el("[data-fb-kind]");
+  if (fbKind) {
+    state.feedback.kind = fbKind.dataset.fbKind as typeof state.feedback.kind;
+    state.feedback.error = null;
+    return renderFn();
+  }
+  const fbFilter = el("[data-fb-filter]");
+  if (fbFilter) {
+    state.adminFeedbackFilter = fbFilter.dataset.fbFilter === "tous" ? "tous" : "nouveau";
+    return renderFn();
+  }
+  const fbStatus = el("[data-fb-status]");
+  if (fbStatus) {
+    try {
+      await api(`/admin/retours/${fbStatus.dataset.fbStatus}/statut`, { method: "POST", body: { status: fbStatus.dataset.status } });
+      await loadAdminFeedback();
+    } catch (err: any) { toast(err.message); }
+    return;
   }
   if (target.id === "quote-modal-overlay") {
     state.quoteModalOpen = false;
@@ -763,6 +787,10 @@ document.addEventListener("click", async e => {
       if (bar) bar.style.width = "100%";
       return;
     }
+    if (a === "feedback-open" || a === "feedback-again") { resetFeedback(true); return renderFn(); }
+    if (a === "feedback-close") { state.feedback.open = false; return renderFn(); }
+    if (a === "feedback-shot-clear") { state.feedback.screenshot = null; return renderFn(); }
+    if (a === "feedback-send") return submitFeedback();
     if (a === "open-theme-picker" || a === "toggle-theme") {
       state.themeModalOpen = true;
       return renderFn();
@@ -1265,6 +1293,20 @@ document.addEventListener("change", async e => {
   const target = e.target as HTMLElement;
   // Photo de main pour le nail art : réduite ici (lib/photoInput.ts) avant de partir, sinon
   // une photo de téléphone dépasse les bornes du fournisseur d'images et serait refusée.
+  if (target.id === "fb-step") {
+    const v = (target as HTMLSelectElement).value;
+    state.feedback.step = v ? Number(v) : null;
+    return;
+  }
+  if (target.id === "fb-shot") {
+    const input = target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    try { state.feedback.screenshot = await readPhotoFile(file, SCREENSHOT_MAX); state.feedback.error = null; }
+    catch (err: any) { state.feedback.error = err.message || "Capture illisible"; }
+    return renderFn();
+  }
   const ph = target.closest("[data-photo-input]") as HTMLInputElement | null;
   if (ph) {
     const file = ph.files?.[0];
@@ -1405,6 +1447,7 @@ document.addEventListener("change", async e => {
 
 document.addEventListener("input", e => {
   const target = e.target as HTMLElement;
+  if (target.id === "fb-message") { state.feedback.message = (target as HTMLTextAreaElement).value; return; }
   if (target.id === "mir-input") {
     const ta = target as HTMLTextAreaElement;
     ta.style.height = "auto";
@@ -1560,7 +1603,8 @@ document.addEventListener("pointerup", async () => {
 });
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && (state.themeModalOpen || state.quoteModalOpen || state.studioInfoModal || state.shareModalProject)) {
+  if (e.key === "Escape" && (state.themeModalOpen || state.quoteModalOpen || state.studioInfoModal || state.shareModalProject || state.feedback.open)) {
+    state.feedback.open = false;
     state.themeModalOpen = false;
     state.quoteModalOpen = false;
     state.quoteModalProject = null;

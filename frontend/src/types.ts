@@ -127,6 +127,10 @@ export interface User {
   name: string;
   emailVerified?: boolean;
   prefs?: Record<string, unknown>;
+  /** Affiche les liens de l'espace admin ; la vraie garde reste côté serveur (requireAdmin). */
+  isAdmin?: boolean;
+  /** Bouton « Mon avis » de la période de test (FEEDBACK=off côté serveur le retire). */
+  feedbackOpen?: boolean;
 }
 
 export interface DraftState {
@@ -301,6 +305,37 @@ export interface AdminPendingPayment extends PaymentSummary {
   providerRef: string | null;
 }
 
+export type FeedbackKind = "bloque" | "bizarre" | "idee" | "aime";
+
+/** Formulaire « Mon avis » (views/feedback.ts), ouvert par-dessus l'écran en cours pour que
+    l'appli sache où elle était. */
+export interface FeedbackFormState {
+  open: boolean;
+  kind: FeedbackKind | null;
+  message: string;
+  step: number | null;
+  screenshot: string | null;
+  busy: boolean;
+  error: string | null;
+  sent: boolean;
+}
+
+/** Réponse de GET /admin/retours (backend/src/http/admin.routes.ts). */
+export interface AdminFeedback {
+  id: string;
+  userEmail: string;
+  kind: FeedbackKind;
+  message: string;
+  step: number | null;
+  view: string;
+  projectId: string | null;
+  studio: StudioId | null;
+  device: string;
+  screenshot: string | null;
+  status: "nouveau" | "traite";
+  createdAt: string;
+}
+
 export interface CheckoutFormState {
   kind: "subscription" | "project" | null;
   planCode: "creator" | null;
@@ -357,6 +392,10 @@ export interface AppState {
   /** Voir views/admin-payments.ts : n'importe qui peut ouvrir #/admin-paiements, seule
       ADMIN_EMAILS y voit vraiment quelque chose, la garde réelle est côté serveur. */
   adminPending: AdminPendingPayment[];
+  feedback: FeedbackFormState;
+  adminFeedback: AdminFeedback[];
+  adminFeedbackLoading: boolean;
+  adminFeedbackFilter: "nouveau" | "tous";
   adminPendingLoaded: boolean;
   adminPendingLoading: boolean;
   checkout: CheckoutFormState;

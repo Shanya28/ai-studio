@@ -1,4 +1,4 @@
-import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId } from "./index.js";
+import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId, FeedbackRow } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
 import { MAX_VERIFICATION_ATTEMPTS } from "../domain/emailVerification.js";
 
@@ -9,6 +9,7 @@ export function memoryStore(): Store {
   const subscriptions = new Map<string, SubscriptionRow>();
   const payments = new Map<string, PaymentRow>();
   const processedWebhooks = new Set<string>();
+  const feedback = new Map<string, FeedbackRow>();
   const passwordResets = new Map<string, { userId: string; expiresAt: string }>();
   const emailVerifications = new Map<string, { userId: string; email: string; code: string; tokenHash: string; expiresAt: string; attempts: number }>();
   const id = () => Math.random().toString(36).slice(2, 12);
@@ -55,6 +56,7 @@ export function memoryStore(): Store {
       for (const [payId, pay] of payments) if (pay.userId === uid) payments.delete(payId);
       for (const [t, r] of passwordResets) if (r.userId === uid) passwordResets.delete(t);
       for (const [em, v] of emailVerifications) if (v.userId === uid) emailVerifications.delete(em);
+      for (const [fid, f] of feedback) if (f.userId === uid) feedback.delete(fid);
     },
 
     async createPasswordReset(userId, tokenHash, expiresAt) { passwordResets.set(tokenHash, { userId, expiresAt }); },
@@ -159,6 +161,21 @@ export function memoryStore(): Store {
     async listPaymentsByStatus(status, provider) {
       return [...payments.values()].filter((p) => p.status === status && p.provider === provider)
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+
+    async createFeedback(f) {
+      const row: FeedbackRow = { ...f, id: id(), status: "nouveau", createdAt: new Date().toISOString() };
+      feedback.set(row.id, row);
+      return row;
+    },
+    async listFeedback(limit = 200) {
+      return [...feedback.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
+    },
+    async setFeedbackStatus(fid, status) {
+      const f = feedback.get(fid);
+      if (!f) return false;
+      f.status = status;
+      return true;
     },
   };
 }

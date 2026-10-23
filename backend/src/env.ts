@@ -35,6 +35,9 @@ export const env = {
   /** Secret de hachage des webhooks (tableau de bord KKiaPay, Webhooks), facultatif. */
   kkiapayWebhookSecret: process.env.KKIAPAY_WEBHOOK_SECRET ?? "",
   nodeEnv: process.env.NODE_ENV ?? "development",
+  /** Formulaire « Mon avis » de la période de test (http/feedback.routes.ts). Ouvert par
+      défaut ; FEEDBACK=off le ferme (le bouton disparaît, les retours déjà reçus restent lisibles). */
+  feedbackOpen: process.env.FEEDBACK !== "off",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
   resendFrom: process.env.RESEND_FROM_EMAIL ?? "Wura <onboarding@resend.dev>",
   /** Numéro qui reçoit les paiements MTN MoMo tant qu'aucun agrégateur (Kkiapay) n'est branché :

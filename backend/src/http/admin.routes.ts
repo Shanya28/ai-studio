@@ -5,7 +5,8 @@ import { asyncRoute, auth, requireAdmin, rateLimit, type AuthedRequest } from ".
 import { settlePayment } from "../billing/index.js";
 
 /** Réservé à l'opératrice (voir ADMIN_EMAILS, env.ts) : confirmation manuelle des paiements
-    MoMo tant qu'aucun agrégateur n'est branché (voir billing/momo-manual-provider.ts). */
+    MoMo tant qu'aucun agrégateur n'est branché (voir billing/momo-manual-provider.ts), et
+    lecture des retours de test. */
 export const adminRoutes = Router();
 const limit = rateLimit(60, 60 * 1000);
 
@@ -31,4 +32,18 @@ adminRoutes.post("/paiements/:id/confirmer", limit, asyncRoute(async (req: Authe
   const eventId = `momo-manual-${payment.id}-${Date.now()}`;
   await settlePayment(payment.id, eventId, outcome, "momo_manual", payment.providerRef ?? eventId);
   res.json({ ok: true, status: outcome });
+}));
+
+/** Retours de la période de test (feedback.routes.ts), avec l'email de la testeuse. */
+adminRoutes.get("/retours", limit, asyncRoute(async (_req, res) => {
+  const rows = await store.listFeedback(300);
+  const emails = new Map<string, string>();
+  for (const id of new Set(rows.map((r) => r.userId))) emails.set(id, (await store.findUserById(id))?.email ?? "compte introuvable");
+  res.json(rows.map((r) => ({ ...r, userEmail: emails.get(r.userId)! })));
+}));
+
+adminRoutes.post("/retours/:id/statut", limit, asyncRoute(async (req, res) => {
+  const { status } = z.object({ status: z.enum(["nouveau", "traite"]) }).parse(req.body);
+  if (!(await store.setFeedbackStatus(req.params.id!, status))) return res.status(404).json({ error: "Retour introuvable" });
+  res.json({ ok: true, status });
 }));

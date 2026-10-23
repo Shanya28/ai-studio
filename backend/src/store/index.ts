@@ -61,6 +61,28 @@ export type SubscriptionRow = {
   lastPaymentId: string | null;
 };
 
+/* ---------- Retours de test ---------- */
+export type FeedbackKind = "bloque" | "bizarre" | "idee" | "aime";
+export type FeedbackStatus = "nouveau" | "traite";
+export type FeedbackRow = {
+  id: string;
+  userId: string;
+  kind: FeedbackKind;
+  message: string;
+  /** Numéro d'étape de sa fiche de mission, si elle l'a donné. */
+  step: number | null;
+  /** Où elle était : la vue, et le projet et son studio quand il y en a un. Posé par l'appli,
+      pas tapé par la testeuse. */
+  view: string;
+  projectId: string | null;
+  studio: string | null;
+  /** Navigateur et taille d'écran, pour reproduire un écran cassé. */
+  device: string;
+  screenshot: string | null;
+  status: FeedbackStatus;
+  createdAt: string;
+};
+
 export interface Store {
   createUser(u: Omit<User, "id" | "createdAt">): Promise<User>;
   findUserByEmail(email: string): Promise<User | null>;
@@ -131,6 +153,13 @@ export interface Store {
   /** File d'attente des paiements MoMo manuels que la cliente dit avoir envoyés, à vérifier
       et confirmer à la main (voir http/admin.routes.ts) : jamais un succès automatique. */
   listPaymentsByStatus(status: PaymentStatus, provider: PaymentProviderId): Promise<PaymentRow[]>;
+
+  /** Retours de test (formulaire « Mon avis ») : supprimés avec le compte. */
+  createFeedback(f: Omit<FeedbackRow, "id" | "status" | "createdAt">): Promise<FeedbackRow>;
+  /** Les plus récents d'abord. */
+  listFeedback(limit?: number): Promise<FeedbackRow[]>;
+  /** Faux si ce retour n'existe pas. */
+  setFeedbackStatus(id: string, status: FeedbackStatus): Promise<boolean>;
 }
 
 // Bloque tout ce qui importe { store } (donc le démarrage du serveur, voir index.ts) tant que

@@ -2,7 +2,7 @@ import pg from "pg";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
-import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId } from "./index.js";
+import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId, FeedbackRow } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
 import { MAX_VERIFICATION_ATTEMPTS } from "../domain/emailVerification.js";
 
@@ -34,6 +34,11 @@ export function pgStore(connectionString: string): Store {
   const pool = new pg.Pool({ connectionString, max: 10 });
   const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, emailVerified: r.email_verified ?? false, passwordChangedAt: r.password_changed_at ? r.password_changed_at.toISOString() : null, freeEventProjectId: r.free_event_project_id ?? null,
     referralCode: r.referral_code ?? null, referredBy: r.referred_by ?? null, referralRewardAt: r.referral_reward_at ? r.referral_reward_at.toISOString() : null, createdAt: r.created_at.toISOString() });
+  const toFeedback = (r: any): FeedbackRow => ({
+    id: r.id, userId: r.user_id, kind: r.kind, message: r.message, step: r.step, view: r.view,
+    projectId: r.project_id, studio: r.studio, device: r.device, screenshot: r.screenshot,
+    status: r.status, createdAt: new Date(r.created_at).toISOString(),
+  });
   const toPayment = (r: any): PaymentRow => ({
     id: r.id, userId: r.user_id, kind: r.kind, planCode: r.plan_code, period: r.period, projectId: r.project_id,
     amountFcfa: r.amount_fcfa, provider: r.provider, providerRef: r.provider_ref, status: r.status, method: r.method,
@@ -266,6 +271,23 @@ export function pgStore(connectionString: string): Store {
         [status, provider]
       );
       return rows.map(toPayment);
+    },
+
+    async createFeedback(f) {
+      const { rows } = await pool.query(
+        `insert into feedback (user_id, kind, message, step, view, project_id, studio, device, screenshot)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *`,
+        [f.userId, f.kind, f.message, f.step, f.view, f.projectId, f.studio, f.device, f.screenshot]
+      );
+      return toFeedback(rows[0]);
+    },
+    async listFeedback(limit = 200) {
+      const { rows } = await pool.query(`select * from feedback order by created_at desc limit $1`, [limit]);
+      return rows.map(toFeedback);
+    },
+    async setFeedbackStatus(id, status) {
+      const { rowCount } = await pool.query(`update feedback set status=$2 where id::text=$1`, [id, status]);
+      return (rowCount ?? 0) > 0;
     },
   };
 }

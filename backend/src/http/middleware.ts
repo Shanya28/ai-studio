@@ -35,12 +35,14 @@ export function auth(req: AuthedRequest, res: Response, next: NextFunction) {
 /** À monter après auth() : ADMIN_EMAILS (voir env.ts) plutôt qu'un rôle en base, cohérent avec
     un service à une seule opératrice pour l'instant. Coûte une lecture en base par requête,
     négligeable vu le volume de la file d'attente de confirmation manuelle. */
+// emailVerified exigé : sans lui, il suffirait de s'inscrire avec une adresse de la liste
+// qui n'a pas encore de compte pour devenir admin.
+export const isAdminUser = (user: { email: string; emailVerified?: boolean } | null): boolean =>
+  !!user && !!user.emailVerified && env.adminEmails.includes(user.email.toLowerCase());
+
 export async function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
   const user = await store.findUserById(req.userId!);
-  // emailVerified exigé : sans lui, il suffirait de s'inscrire avec une adresse de la liste
-  // qui n'a pas encore de compte pour devenir admin.
-  if (!user || !user.emailVerified || !env.adminEmails.includes(user.email.toLowerCase()))
-    return res.status(403).json({ error: "Accès réservé" });
+  if (!isAdminUser(user)) return res.status(403).json({ error: "Accès réservé" });
   next();
 }
 

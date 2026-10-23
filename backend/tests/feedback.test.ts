@@ -1,0 +1,85 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { signupWith } from "./signup.js";
+import { createApp } from "../src/index.js";
+import type { Server } from "node:http";
+
+let server: Server;
+const base = () => `http://127.0.0.1:${(server.address() as any).port}`;
+const start = () => new Promise<void>((r) => { server = createApp().listen(0, r); });
+const stop = () => new Promise<void>((r) => { server.close(() => r()); });
+
+const call = async (path: string, init: RequestInit = {}) => {
+  const res = await fetch(base() + path, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
+  return { status: res.status, body: await res.json().catch(() => null) as any };
+};
+const signup = signupWith(call);
+const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+/** PNG minimal : signature + IHDR (le validateur ne lit que l'en-tête). */
+function pngUri(width: number, height: number): string {
+  const head = Buffer.alloc(24);
+  head.writeUInt32BE(0x89504e47, 0);
+  head.writeUInt32BE(0x0d0a1a0a, 4);
+  head.writeUInt32BE(13, 8);
+  head.write("IHDR", 12, "ascii");
+  head.writeUInt32BE(width, 16);
+  head.writeUInt32BE(height, 20);
+  return `data:image/png;base64,${head.toString("base64")}`;
+}
+
+test("retour de test : envoyé par une testeuse, lu et traité par l'admin seulement", async (t) => {
+  await start(); t.after(stop);
+  const admin = await signup({ email: "shanyaoniloude@gmail.com", password: "motdepasse1" });
+  const testeuse = await signup({ email: "testeuse@example.com", password: "motdepasse1" });
+  const autre = await signup({ email: "autre@example.com", password: "motdepasse1" });
+
+  // Le compte dit à l'appli si elle doit montrer le bouton et les liens admin.
+  const me = await call("/auth/me", { headers: bearer(testeuse.body.token) });
+  assert.equal(me.body.feedbackOpen, true);
+  assert.equal(me.body.isAdmin, false);
+  assert.equal((await call("/auth/me", { headers: bearer(admin.body.token) })).body.isAdmin, true);
+
+  const own = await call("/projects", { method: "POST", headers: bearer(testeuse.body.token), body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
+  const foreign = await call("/projects", { method: "POST", headers: bearer(autre.body.token), body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
+
+  const sent = await call("/feedback", { method: "POST", headers: bearer(testeuse.body.token), body: JSON.stringify({
+    kind: "bloque", message: "Je ne trouve pas le bouton Partager", step: 4, view: "project", projectId: own.body.id,
+    device: "Android 13 · 412×915", screenshot: pngUri(540, 1200),
+  }) });
+  assert.equal(sent.status, 201);
+
+  // Le projet d'une autre n'est pas rattaché au retour : identifiant oublié, studio non lu.
+  const withForeign = await call("/feedback", { method: "POST", headers: bearer(testeuse.body.token), body: JSON.stringify({
+    kind: "idee", message: "Une idée en passant", view: "project", projectId: foreign.body.id,
+  }) });
+  assert.equal(withForeign.status, 201);
+
+  assert.equal((await call("/feedback", { method: "POST", body: JSON.stringify({ kind: "aime", message: "Super", view: "dashboard" }) })).status, 401);
+  assert.equal((await call("/feedback", { method: "POST", headers: bearer(testeuse.body.token), body: JSON.stringify({ kind: "autre", message: "Super", view: "dashboard" }) })).status, 400);
+  const tooBig = await call("/feedback", { method: "POST", headers: bearer(testeuse.body.token), body: JSON.stringify({ kind: "bizarre", message: "Capture géante", view: "dashboard", screenshot: pngUri(3000, 3000) }) });
+  assert.equal(tooBig.status, 400);
+  assert.match(tooBig.body.error, /trop grande/);
+
+  assert.equal((await call("/admin/retours", { headers: bearer(testeuse.body.token) })).status, 403);
+  const list = await call("/admin/retours", { headers: bearer(admin.body.token) });
+  assert.equal(list.status, 200);
+  assert.equal(list.body.length, 2);
+  const [idee, bloque] = list.body;
+  assert.equal(idee.projectId, null);
+  assert.equal(idee.studio, null);
+  assert.equal(bloque.userEmail, "testeuse@example.com");
+  assert.equal(bloque.studio, "event");
+  assert.equal(bloque.step, 4);
+  assert.equal(bloque.status, "nouveau");
+  assert.ok(bloque.screenshot.startsWith("data:image/png"));
+
+  assert.equal((await call(`/admin/retours/${bloque.id}/statut`, { method: "POST", headers: bearer(admin.body.token), body: JSON.stringify({ status: "traite" }) })).status, 200);
+  assert.equal((await call("/admin/retours/inconnu/statut", { method: "POST", headers: bearer(admin.body.token), body: JSON.stringify({ status: "traite" }) })).status, 404);
+  const after = await call("/admin/retours", { headers: bearer(admin.body.token) });
+  assert.equal(after.body.find((f: any) => f.id === bloque.id).status, "traite");
+
+  // Supprimer son compte supprime ses retours.
+  await call("/auth/me", { method: "DELETE", headers: bearer(testeuse.body.token), body: JSON.stringify({ password: "motdepasse1" }) });
+  assert.equal((await call("/admin/retours", { headers: bearer(admin.body.token) })).body.length, 0);
+});

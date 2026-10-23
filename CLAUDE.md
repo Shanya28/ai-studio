@@ -188,6 +188,10 @@ visé : deux régressions réelles de ce type ont été trouvées et corrigées 
 Si la route porte un identifiant dynamique (slug, jeton), `hashFor()` doit aussi savoir le
 reconstruire, sinon `syncInitialHash()` l'efface silencieusement de l'URL au premier rendu.
 
+## Retours de test (« Mon avis »)
+
+Bouton « Mon avis » (`views/feedback.ts`) sur les écrans connectés, jamais sur les pages publiques : un formulaire par-dessus l'écran en cours (type parmi bloquée, bizarre, idée, j'aime ; message ; étape de la fiche de mission ; capture facultative, 1 200 px et 170 ko au plus, `SCREENSHOT_LIMITS`). L'appli joint la vue, le projet ouvert et l'appareil ; le studio est relu côté serveur sur le projet, seulement s'il est à elle. `POST /feedback` (`http/feedback.routes.ts`, 30 par heure), table `feedback` supprimée avec le compte. Lecture et statut « Traité » dans `#/admin-retours` (`GET /admin/retours`), lien depuis Profil quand `isAdmin` (renvoyé par `/auth/me` avec `feedbackOpen`). Ce n'est pas un chat : rien ne répond dans l'appli. `FEEDBACK=off` sur Render retire le bouton à la fin des tests, les retours restent lisibles.
+
 ## Mise en ligne
 
 Domaine `wurastudio.app` (Hostinger, DNS chez Hostinger, posé le 23 octobre 2026) : `wurastudio.app` sert le frontend (Vercel, `www` redirige en 308), `api.wurastudio.app` le backend (Render, CNAME vers `ai-studio-8krd.onrender.com`, qui reste joignable). Base Postgres chez Neon (projet « wura », Francfort, connexion directe sans pooler), depuis le 23 octobre 2026 : l'ancienne base gratuite Render expirait et faisait tomber le site. Emails Resend depuis `bonjour@wurastudio.app` (DKIM, `send`, `rsend`, `_dmarc` dans les DNS). Variables : Vercel `VITE_API_BASE=https://api.wurastudio.app` (type Config, pas Secret : Vercel refuse un `VITE_` secret ; redéployer après tout changement, la valeur est figée au build), Render `FRONTEND_URL=https://wurastudio.app`, `PUBLIC_BASE_URL=https://api.wurastudio.app`. `index.html` (`og:url`, `og:image` absolus pour les aperçus WhatsApp), `sitemap.xml` et `robots.txt` portent le domaine en dur.

@@ -1,9 +1,9 @@
-import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment, ReferralState } from "./types";
+import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment, AdminFeedback, ReferralState } from "./types";
 import { api, authToken, setAuthToken, userFriendlyMessage } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, MONEY_TYPES, fcfa } from "./lib/palettes";
 import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE, ZONES_MONEY_BUDGET, ZONES_MONEY_BUSINESS, ZONES_MONEY_SAVINGS } from "./lib/zones";
 
-const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin-paiements", "referral"]);
+const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin-paiements", "admin-retours", "referral"]);
 
 export const state: AppState = {
   view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, studioInfoModal: null, projectChecklistExpanded: false, askOpen: false, flash: null, fxBusy: null,
@@ -23,6 +23,8 @@ export const state: AppState = {
   billing: null, billingLoading: false,
   payments: [], paymentsLoaded: false,
   adminPending: [], adminPendingLoaded: false, adminPendingLoading: false,
+  feedback: { open: false, kind: null, message: "", step: null, screenshot: null, busy: false, error: null, sent: false },
+  adminFeedback: [], adminFeedbackLoading: false, adminFeedbackFilter: "nouveau",
   checkout: {
     kind: null, planCode: null, period: "monthly", projectId: null, projectTitle: null, projectStudio: null, method: null,
     paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, status: null, busy: false, error: null,
@@ -150,6 +152,7 @@ export function go(v: string, tab?: string): void {
   if (v === "pricing") loadPricingConfig();
   if (v === "subscription") { loadBillingState(); loadPayments(); }
   if (v === "admin-paiements") loadAdminPending();
+  if (v === "admin-retours") loadAdminFeedback();
   if (v === "referral") loadReferral();
 }
 
@@ -196,6 +199,7 @@ export function restoreFromHash(): boolean {
     if (v === "pricing") loadPricingConfig();
     if (v === "subscription") { loadBillingState(); loadPayments(); }
     if (v === "admin-paiements") loadAdminPending();
+    if (v === "admin-retours") loadAdminFeedback();
     if (v === "referral") loadReferral();
     return true;
   }
@@ -376,4 +380,13 @@ export async function loadAdminPending(): Promise<void> {
   try { state.adminPending = await api<AdminPendingPayment[]>("/admin/paiements"); state.adminPendingLoaded = true; }
   catch (err: any) { toast(err.message); }
   state.adminPendingLoading = false; renderFn();
+}
+
+/** Même garde que loadAdminPending : 403 hors ADMIN_EMAILS, affiché comme une liste vide. */
+export async function loadAdminFeedback(): Promise<void> {
+  if (!authToken()) return;
+  state.adminFeedbackLoading = true; renderFn();
+  try { state.adminFeedback = await api<AdminFeedback[]>("/admin/retours"); }
+  catch (err: any) { toast(err.message); }
+  state.adminFeedbackLoading = false; renderFn();
 }
