@@ -4,7 +4,7 @@ export function Terms(): string {
   return LegalShell("cgu", "Conditions générales d'utilisation", `
   <h2>1. Qui édite ce site</h2>
   <p>Wura est édité à titre individuel par <strong>Shanya Oniloude</strong>, basée à Cotonou, Bénin. Il ne s'agit pas encore d'une société enregistrée : c'est une personne physique qui exploite le service.
-  Contact : <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. Le site est hébergé par Vercel Inc. (pages) et Render Services Inc. (serveur et base de données), aux États-Unis.</p>
+  Contact : <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. Le site est hébergé par Vercel Inc. (pages) et Render Services Inc. (serveur), sociétés américaines, et la base de données par Neon Inc., à Francfort.</p>
 
   <h2>2. Ce que fait le service</h2>
   <p>Wura aide à transformer une idée écrite en langage courant en un projet concret, dans cinq studios : Event (événements et cérémonies), Brand (marques), Beauty (routines et looks beauté), Carrière (CV, lettre de motivation, préparation d'entretien et étude de cas, pour tous les métiers) et Money (budget personnel 50/30/20, rentabilité micro-business et challenge d'épargne). Carrière Studio aide à préparer une candidature à partir de ce que tu écris, sans rien inventer sur toi ; il ne garantit aucun résultat de recrutement. Le contenu créatif (textes, structure, visuels) est produit par des modèles d'intelligence artificielle tiers (Google Gemini, via l'API Gemini, pour le texte et les photos) à partir de ce que tu écris ; les calculs (budgets, quantités, plannings) sont eux toujours effectués par un code déterministe, jamais devinés par le modèle.</p>
