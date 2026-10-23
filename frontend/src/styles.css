@@ -1992,3 +1992,13 @@ html.theme-dark .board-note {
 .fb-row{padding:16px 18px;border-radius:16px}
 .fb-row.is-done{opacity:.6}
 .fb-shot{max-width:180px;max-height:320px;border-radius:10px;border:1px solid var(--trait);display:block}
+.fb-mission{background:var(--fond-carte-subtil);border:1px solid var(--trait);border-radius:14px;padding:12px 14px;margin-top:6px}
+.fb-mission-label{font-size:13px;font-weight:600;color:var(--bois-fonce)}
+.fb-mission-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.fb-code-row{display:flex;gap:8px;margin-top:8px}
+.fb-code-row .inp{flex:1;min-width:0;padding:9px 12px;text-transform:uppercase}
+.fb-steps{display:grid;gap:6px}
+.fb-step{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;cursor:pointer}
+.fb-step input{margin-top:3px;accent-color:var(--bois);flex-shrink:0}
+.fb-step.is-done span{color:var(--gris);text-decoration:line-through}
+.fb-link{background:none;border:none;padding:0;margin-top:10px;font-size:12.5px;color:var(--gris);text-decoration:underline;cursor:pointer}

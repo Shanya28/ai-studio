@@ -318,7 +318,13 @@ export interface FeedbackFormState {
   busy: boolean;
   error: string | null;
   sent: boolean;
+  /** Saisie du code de mission (lib/missions.ts), avant validation. */
+  code: string;
+  codeError: string | null;
 }
+
+/** Réponse de GET /admin/testeuses : son code et les étapes cochées. */
+export interface AdminTester { email: string; mission: string | null; done: number[] }
 
 /** Réponse de GET /admin/retours (backend/src/http/admin.routes.ts). */
 export interface AdminFeedback {
@@ -326,6 +332,7 @@ export interface AdminFeedback {
   userEmail: string;
   kind: FeedbackKind;
   message: string;
+  mission: string | null;
   step: number | null;
   view: string;
   projectId: string | null;
@@ -394,6 +401,7 @@ export interface AppState {
   adminPending: AdminPendingPayment[];
   feedback: FeedbackFormState;
   adminFeedback: AdminFeedback[];
+  adminTesters: AdminTester[];
   adminFeedbackLoading: boolean;
   adminFeedbackFilter: "nouveau" | "tous";
   adminPendingLoaded: boolean;

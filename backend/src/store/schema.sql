@@ -141,3 +141,5 @@ create table if not exists feedback (
   created_at  timestamptz not null default now()
 );
 create index if not exists feedback_created_idx on feedback (created_at desc);
+-- Code de mission de test (frontend/src/lib/missions.ts), ajouté après la création de la table.
+alter table feedback add column if not exists mission text;

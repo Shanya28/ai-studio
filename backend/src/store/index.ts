@@ -69,7 +69,8 @@ export type FeedbackRow = {
   userId: string;
   kind: FeedbackKind;
   message: string;
-  /** Numéro d'étape de sa fiche de mission, si elle l'a donné. */
+  /** Code de sa mission de test (frontend/src/lib/missions.ts) et numéro d'étape, si donnés. */
+  mission: string | null;
   step: number | null;
   /** Où elle était : la vue, et le projet et son studio quand il y en a un. Posé par l'appli,
       pas tapé par la testeuse. */
@@ -160,6 +161,8 @@ export interface Store {
   listFeedback(limit?: number): Promise<FeedbackRow[]>;
   /** Faux si ce retour n'existe pas. */
   setFeedbackStatus(id: string, status: FeedbackStatus): Promise<boolean>;
+  /** Comptes qui ont tapé un code de mission (prefs.mission), pour l'avancement des tests. */
+  listTesters(): Promise<{ email: string; prefs: Record<string, unknown> }[]>;
 }
 
 // Bloque tout ce qui importe { store } (donc le démarrage du serveur, voir index.ts) tant que

@@ -44,7 +44,7 @@ test("retour de test : envoyé par une testeuse, lu et traité par l'admin seule
   const foreign = await call("/projects", { method: "POST", headers: bearer(autre.body.token), body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
 
   const sent = await call("/feedback", { method: "POST", headers: bearer(testeuse.body.token), body: JSON.stringify({
-    kind: "bloque", message: "Je ne trouve pas le bouton Partager", step: 4, view: "project", projectId: own.body.id,
+    kind: "bloque", message: "Je ne trouve pas le bouton Partager", mission: "E1", step: 4, view: "project", projectId: own.body.id,
     device: "Android 13 · 412×915", screenshot: pngUri(540, 1200),
   }) });
   assert.equal(sent.status, 201);
@@ -71,6 +71,8 @@ test("retour de test : envoyé par une testeuse, lu et traité par l'admin seule
   assert.equal(bloque.userEmail, "testeuse@example.com");
   assert.equal(bloque.studio, "event");
   assert.equal(bloque.step, 4);
+  assert.equal(bloque.mission, "E1");
+  assert.equal(idee.mission, null);
   assert.equal(bloque.status, "nouveau");
   assert.ok(bloque.screenshot.startsWith("data:image/png"));
 
@@ -78,6 +80,12 @@ test("retour de test : envoyé par une testeuse, lu et traité par l'admin seule
   assert.equal((await call("/admin/retours/inconnu/statut", { method: "POST", headers: bearer(admin.body.token), body: JSON.stringify({ status: "traite" }) })).status, 404);
   const after = await call("/admin/retours", { headers: bearer(admin.body.token) });
   assert.equal(after.body.find((f: any) => f.id === bloque.id).status, "traite");
+
+  // Avancement : le code et les étapes cochées, rangés dans ses préférences.
+  await call("/auth/me/prefs", { method: "PUT", headers: bearer(testeuse.body.token), body: JSON.stringify({ mission: "E1", missionDone: [1, 2, "x"] }) });
+  assert.equal((await call("/admin/testeuses", { headers: bearer(testeuse.body.token) })).status, 403);
+  const testers = await call("/admin/testeuses", { headers: bearer(admin.body.token) });
+  assert.deepEqual(testers.body, [{ email: "testeuse@example.com", mission: "E1", done: [1, 2] }]);
 
   // Supprimer son compte supprime ses retours.
   await call("/auth/me", { method: "DELETE", headers: bearer(testeuse.body.token), body: JSON.stringify({ password: "motdepasse1" }) });

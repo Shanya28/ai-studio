@@ -47,3 +47,14 @@ adminRoutes.post("/retours/:id/statut", limit, asyncRoute(async (req, res) => {
   if (!(await store.setFeedbackStatus(req.params.id!, status))) return res.status(404).json({ error: "Retour introuvable" });
   res.json({ ok: true, status });
 }));
+
+/** Avancement des tests : le code tapé par chaque testeuse et les étapes qu'elle a cochées.
+    Lu dans prefs, écrites par le client : un simple suivi, jamais une décision d'accès. */
+adminRoutes.get("/testeuses", limit, asyncRoute(async (_req, res) => {
+  const rows = await store.listTesters();
+  res.json(rows.map((r) => ({
+    email: r.email,
+    mission: typeof r.prefs.mission === "string" ? r.prefs.mission.slice(0, 4) : null,
+    done: Array.isArray(r.prefs.missionDone) ? r.prefs.missionDone.filter((n): n is number => Number.isInteger(n)).slice(0, 20) : [],
+  })));
+}));

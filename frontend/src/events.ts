@@ -25,7 +25,7 @@ import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConf
 import { playSuccess, playTimerEnd, toggleSound } from "./lib/sound";
 import { haptic } from "./lib/haptics";
 import { openKkiapayPayment } from "./lib/kkiapay";
-import { resetFeedback, submitFeedback, SCREENSHOT_MAX } from "./views/feedback";
+import { resetFeedback, submitFeedback, SCREENSHOT_MAX, setMissionCode, clearMissionCode, toggleMissionStep } from "./views/feedback";
 
 // Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
 // que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
@@ -791,6 +791,8 @@ document.addEventListener("click", async e => {
     if (a === "feedback-close") { state.feedback.open = false; return renderFn(); }
     if (a === "feedback-shot-clear") { state.feedback.screenshot = null; return renderFn(); }
     if (a === "feedback-send") return submitFeedback();
+    if (a === "mission-code") return setMissionCode();
+    if (a === "mission-clear") return clearMissionCode();
     if (a === "open-theme-picker" || a === "toggle-theme") {
       state.themeModalOpen = true;
       return renderFn();
@@ -1291,8 +1293,8 @@ async function patchCeremony(p: Project, ceremony: Record<string, unknown>, ok?:
 document.addEventListener("change", async e => {
   const p = cur();
   const target = e.target as HTMLElement;
-  // Photo de main pour le nail art : réduite ici (lib/photoInput.ts) avant de partir, sinon
-  // une photo de téléphone dépasse les bornes du fournisseur d'images et serait refusée.
+  const missionStep = target.closest("[data-mission-step]") as HTMLInputElement | null;
+  if (missionStep) return toggleMissionStep(Number(missionStep.dataset.missionStep), missionStep.checked);
   if (target.id === "fb-step") {
     const v = (target as HTMLSelectElement).value;
     state.feedback.step = v ? Number(v) : null;
@@ -1307,6 +1309,8 @@ document.addEventListener("change", async e => {
     catch (err: any) { state.feedback.error = err.message || "Capture illisible"; }
     return renderFn();
   }
+  // Photo de main pour le nail art : réduite ici (lib/photoInput.ts) avant de partir, sinon
+  // une photo de téléphone dépasse les bornes du fournisseur d'images et serait refusée.
   const ph = target.closest("[data-photo-input]") as HTMLInputElement | null;
   if (ph) {
     const file = ph.files?.[0];
@@ -1448,6 +1452,7 @@ document.addEventListener("change", async e => {
 document.addEventListener("input", e => {
   const target = e.target as HTMLElement;
   if (target.id === "fb-message") { state.feedback.message = (target as HTMLTextAreaElement).value; return; }
+  if (target.id === "fb-code") { state.feedback.code = (target as HTMLInputElement).value; return; }
   if (target.id === "mir-input") {
     const ta = target as HTMLTextAreaElement;
     ta.style.height = "auto";
@@ -1603,6 +1608,7 @@ document.addEventListener("pointerup", async () => {
 });
 
 document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.target as HTMLElement).id === "fb-code") { e.preventDefault(); setMissionCode(); return; }
   if (e.key === "Escape" && (state.themeModalOpen || state.quoteModalOpen || state.studioInfoModal || state.shareModalProject || state.feedback.open)) {
     state.feedback.open = false;
     state.themeModalOpen = false;

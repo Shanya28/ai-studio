@@ -15,6 +15,7 @@ const limit = rateLimit(30, 60 * 60 * 1000);
 const FeedbackSchema = z.object({
   kind: z.enum(["bloque", "bizarre", "idee", "aime"]),
   message: z.string().trim().min(3, "Écris quelques mots").max(2000, "2 000 caractères au plus"),
+  mission: z.string().regex(/^[A-Z0-9]{2,4}$/).nullable().optional(),
   step: z.number().int().min(1).max(20).nullable().optional(),
   view: z.string().regex(/^[a-z-]{1,40}$/),
   projectId: z.string().max(64).nullable().optional(),
@@ -35,7 +36,7 @@ feedbackRoutes.post("/", auth, limit, asyncRoute(async (req: AuthedRequest, res)
   // celui d'une autre est simplement oublié.
   const project = body.projectId ? await store.getProject(body.projectId, req.userId!) : null;
   const row = await store.createFeedback({
-    userId: req.userId!, kind: body.kind, message: body.message, step: body.step ?? null, view: body.view,
+    userId: req.userId!, kind: body.kind, message: body.message, mission: body.mission ?? null, step: body.step ?? null, view: body.view,
     projectId: project?.id ?? null, studio: project?.studio ?? null, device: body.device, screenshot,
   });
   res.status(201).json({ ok: true, id: row.id });

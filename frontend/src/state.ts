@@ -1,4 +1,4 @@
-import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment, AdminFeedback, ReferralState } from "./types";
+import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment, AdminFeedback, AdminTester, ReferralState } from "./types";
 import { api, authToken, setAuthToken, userFriendlyMessage } from "./lib/api";
 import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, MONEY_TYPES, fcfa } from "./lib/palettes";
 import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE, ZONES_MONEY_BUDGET, ZONES_MONEY_BUSINESS, ZONES_MONEY_SAVINGS } from "./lib/zones";
@@ -23,8 +23,8 @@ export const state: AppState = {
   billing: null, billingLoading: false,
   payments: [], paymentsLoaded: false,
   adminPending: [], adminPendingLoaded: false, adminPendingLoading: false,
-  feedback: { open: false, kind: null, message: "", step: null, screenshot: null, busy: false, error: null, sent: false },
-  adminFeedback: [], adminFeedbackLoading: false, adminFeedbackFilter: "nouveau",
+  feedback: { open: false, kind: null, message: "", step: null, screenshot: null, busy: false, error: null, sent: false, code: "", codeError: null },
+  adminFeedback: [], adminTesters: [], adminFeedbackLoading: false, adminFeedbackFilter: "nouveau",
   checkout: {
     kind: null, planCode: null, period: "monthly", projectId: null, projectTitle: null, projectStudio: null, method: null,
     paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, status: null, busy: false, error: null,
@@ -386,7 +386,9 @@ export async function loadAdminPending(): Promise<void> {
 export async function loadAdminFeedback(): Promise<void> {
   if (!authToken()) return;
   state.adminFeedbackLoading = true; renderFn();
-  try { state.adminFeedback = await api<AdminFeedback[]>("/admin/retours"); }
+  try {
+    [state.adminFeedback, state.adminTesters] = await Promise.all([api<AdminFeedback[]>("/admin/retours"), api<AdminTester[]>("/admin/testeuses")]);
+  }
   catch (err: any) { toast(err.message); }
   state.adminFeedbackLoading = false; renderFn();
 }

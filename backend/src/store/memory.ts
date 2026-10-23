@@ -171,6 +171,9 @@ export function memoryStore(): Store {
     async listFeedback(limit = 200) {
       return [...feedback.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
     },
+    async listTesters() {
+      return [...users.values()].filter((u) => u.prefs && "mission" in u.prefs).map((u) => ({ email: u.email, prefs: u.prefs }));
+    },
     async setFeedbackStatus(fid, status) {
       const f = feedback.get(fid);
       if (!f) return false;
