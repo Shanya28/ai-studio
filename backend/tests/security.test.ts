@@ -37,6 +37,32 @@ test("inscription : aucune session avant la confirmation, ni à l'inscription ni
   assert.ok(after.body.token);
 });
 
+test("se connecter avant de confirmer ne tue pas le code du premier email", async (t) => {
+  // Retour de test du 25 octobre 2026 : inscription, puis connexion « pour confirmer », et le
+  // code reçu en premier était refusé parce que la connexion en avait envoyé un autre.
+  await start(); t.after(stop);
+  const reg = await post("/auth/register", { email: "premier-mail@example.com", password: "motdepasse1" });
+  const login = await post("/auth/login", { email: "premier-mail@example.com", password: "motdepasse1" });
+  assert.equal(login.body.requiresVerification, true);
+  await post("/auth/resend-verification", { email: "premier-mail@example.com" });
+  const ok = await post("/auth/verify-email", { email: "premier-mail@example.com", code: reg.body.mockCode });
+  assert.equal(ok.status, 200, "le code du premier email reste valable");
+  assert.ok(ok.body.token);
+  const again = await post("/auth/verify-email", { email: "premier-mail@example.com", code: login.body.mockCode });
+  assert.equal(again.status, 400, "une fois confirmée, les autres codes meurent");
+});
+
+test("redemander un code ne remet pas les essais faux à zéro", async (t) => {
+  await start(); t.after(stop);
+  const reg = await post("/auth/register", { email: "compteur@example.com", password: "motdepasse1" });
+  const wrong = reg.body.mockCode === "111111" ? "222222" : "111111";
+  for (let i = 0; i < 4; i++) await post("/auth/verify-email", { email: "compteur@example.com", code: wrong });
+  const login = await post("/auth/login", { email: "compteur@example.com", password: "motdepasse1" });
+  await post("/auth/verify-email", { email: "compteur@example.com", code: login.body.mockCode === wrong ? "333333" : wrong });
+  const tropTard = await post("/auth/verify-email", { email: "compteur@example.com", code: login.body.mockCode });
+  assert.equal(tropTard.status, 400);
+});
+
 test("adresse admin inscrite sans confirmation : aucun accès à l'espace admin", async (t) => {
   await start(); t.after(stop);
   const reg = await post("/auth/register", { email: "shanyaoniloude@gmail.com", password: "motdepasse1" });

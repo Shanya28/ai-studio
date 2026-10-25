@@ -34,12 +34,12 @@ function verifyPanel(): string {
     </div>
     <h2 style="font-size:20px;margin:0 0 6px;color:var(--encre);font-family:Fraunces,serif">Vérifie ta boîte mail</h2>
     <p class="sub" style="margin:0 0 18px;font-size:14px;color:var(--gris);line-height:1.5">
-      Un code de confirmation à 6 chiffres a été envoyé à :<br><strong style="color:var(--encre)">${esc(a.email)}</strong>
+      Un email est parti à <strong style="color:var(--encre)">${esc(a.email)}</strong>.<br>Touche son bouton, ou tape ici le code reçu.
     </p>
 
-    ${a.verificationSent ? `<div style="background:rgba(46,125,50,0.1);color:#2E7D32;border:1px solid rgba(46,125,50,0.25);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px">Un nouveau code vient d'être envoyé.</div>` : ""}
+    ${a.verificationSent ? `<div style="background:rgba(46,125,50,0.1);color:#2E7D32;border:1px solid rgba(46,125,50,0.25);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px">Nouvel email envoyé. Les codes précédents marchent toujours.</div>` : ""}
 
-    <label for="au-verify-code" style="display:block;font-size:12.5px;color:var(--gris);margin-bottom:6px">Code de confirmation (6 chiffres)</label>
+    <label for="au-verify-code" style="display:block;font-size:12.5px;color:var(--gris);margin-bottom:6px">Code à 6 chiffres</label>
     <input class="inp" id="au-verify-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" value="${esc(a.verificationCode || "")}" style="text-align:center;font-size:28px;letter-spacing:8px;font-family:monospace;font-weight:700;padding:12px;margin-bottom:12px" autofocus>
 
     ${a.error ? `<p style="color:#A6555E;font-size:13.5px;margin:4px 0 12px">${esc(a.error)}</p>` : ""}

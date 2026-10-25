@@ -1,6 +1,6 @@
 import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId, FeedbackRow } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
-import { MAX_VERIFICATION_ATTEMPTS } from "../domain/emailVerification.js";
+import { MAX_VERIFICATION_ATTEMPTS, MAX_PENDING_VERIFICATIONS } from "../domain/emailVerification.js";
 
 /** Utilisé en développement et dans les tests. Même interface que Postgres. */
 export function memoryStore(): Store {
@@ -14,7 +14,9 @@ export function memoryStore(): Store {
   const aiCalls: (import("./index.js").AiCallRow & { at: string })[] = [];
   const settings = new Map<string, string>();
   const passwordResets = new Map<string, { userId: string; expiresAt: string }>();
-  const emailVerifications = new Map<string, { userId: string; email: string; code: string; tokenHash: string; expiresAt: string; attempts: number }>();
+  type EmailVerification = { userId: string; email: string; code: string; tokenHash: string; expiresAt: string; attempts: number };
+  /** Par adresse, les codes encore valables, du plus ancien au plus récent (voir pg.ts). */
+  const emailVerifications = new Map<string, EmailVerification[]>();
   const id = () => Math.random().toString(36).slice(2, 12);
   return {
     async createUser(u) {
@@ -58,7 +60,7 @@ export function memoryStore(): Store {
       subscriptions.delete(uid);
       for (const [payId, pay] of payments) if (pay.userId === uid) payments.delete(payId);
       for (const [t, r] of passwordResets) if (r.userId === uid) passwordResets.delete(t);
-      for (const [em, v] of emailVerifications) if (v.userId === uid) emailVerifications.delete(em);
+      for (const [em, list] of emailVerifications) if (list.some((v) => v.userId === uid)) emailVerifications.delete(em);
       for (const [fid, f] of feedback) if (f.userId === uid) feedback.delete(fid);
     },
 
@@ -71,28 +73,41 @@ export function memoryStore(): Store {
     },
 
     async createEmailVerification(userId, email, code, tokenHash, expiresAt) {
-      emailVerifications.set(email.toLowerCase(), { userId, email: email.toLowerCase(), code, tokenHash, expiresAt, attempts: 0 });
+      const key = email.toLowerCase(), now = new Date().toISOString();
+      const kept = (emailVerifications.get(key) ?? []).filter((v) => v.expiresAt >= now).slice(-(MAX_PENDING_VERIFICATIONS - 1));
+      const attempts = Math.max(0, ...kept.map((v) => v.attempts));
+      emailVerifications.set(key, [...kept, { userId, email: key, code, tokenHash, expiresAt, attempts }]);
     },
     async consumeEmailVerificationToken(tokenHash) {
-      const entry = [...emailVerifications.entries()].find(([, v]) => v.tokenHash === tokenHash);
-      if (!entry) return null;
-      emailVerifications.delete(entry[0]);
-      if (entry[1].expiresAt < new Date().toISOString()) return null;
-      const u = users.get(entry[1].userId);
-      if (u) u.emailVerified = true;
-      return { userId: entry[1].userId };
+      for (const [key, list] of emailVerifications) {
+        const v = list.find((x) => x.tokenHash === tokenHash);
+        if (!v) continue;
+        if (v.expiresAt < new Date().toISOString()) {
+          emailVerifications.set(key, list.filter((x) => x !== v));
+          return null;
+        }
+        emailVerifications.delete(key);
+        const u = users.get(v.userId);
+        if (u) u.emailVerified = true;
+        return { userId: v.userId };
+      }
+      return null;
     },
     async consumeEmailVerificationCode(email, code) {
       const key = email.toLowerCase();
-      const v = emailVerifications.get(key);
-      if (!v) return null;
-      if (v.code !== code) {
-        v.attempts++;
-        if (v.attempts >= MAX_VERIFICATION_ATTEMPTS) emailVerifications.delete(key);
+      const list = emailVerifications.get(key);
+      if (!list?.length) return null;
+      const v = list.find((x) => x.code === code);
+      if (!v) {
+        for (const x of list) x.attempts++;
+        if (list.some((x) => x.attempts >= MAX_VERIFICATION_ATTEMPTS)) emailVerifications.delete(key);
+        return null;
+      }
+      if (v.expiresAt < new Date().toISOString()) {
+        emailVerifications.set(key, list.filter((x) => x !== v));
         return null;
       }
       emailVerifications.delete(key);
-      if (v.expiresAt < new Date().toISOString()) return null;
       const u = users.get(v.userId);
       if (u) u.emailVerified = true;
       return { userId: v.userId };

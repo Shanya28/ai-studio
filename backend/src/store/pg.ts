@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId, FeedbackRow } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
-import { MAX_VERIFICATION_ATTEMPTS } from "../domain/emailVerification.js";
+import { MAX_VERIFICATION_ATTEMPTS, MAX_PENDING_VERIFICATIONS } from "../domain/emailVerification.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -116,10 +116,19 @@ export function pgStore(connectionString: string): Store {
       return { userId: r.user_id };
     },
     async createEmailVerification(userId, email, code, tokenHash, expiresAt) {
-      await pool.query(`delete from email_verifications where email=$1`, [email.toLowerCase()]);
+      const normEmail = email.toLowerCase();
+      // Les codes déjà envoyés restent valables (MAX_PENDING_VERIFICATIONS), et le nouveau hérite
+      // des essais faux déjà comptés : redemander un code ne remet pas le compteur à zéro.
+      await pool.query(`delete from email_verifications where email=$1 and expires_at < now()`, [normEmail]);
       await pool.query(
-        `insert into email_verifications (user_id, email, code, token_hash, expires_at) values ($1,$2,$3,$4,$5)`,
-        [userId, email.toLowerCase(), code, tokenHash, expiresAt]
+        `delete from email_verifications where email=$1 and id not in
+           (select id from email_verifications where email=$1 order by created_at desc limit $2)`,
+        [normEmail, MAX_PENDING_VERIFICATIONS - 1]
+      );
+      await pool.query(
+        `insert into email_verifications (user_id, email, code, token_hash, expires_at, attempts)
+         values ($1,$2,$3,$4,$5,(select coalesce(max(attempts),0) from email_verifications where email=$2))`,
+        [userId, normEmail, code, tokenHash, expiresAt]
       );
     },
     async consumeEmailVerificationToken(tokenHash) {
@@ -129,6 +138,7 @@ export function pgStore(connectionString: string): Store {
       );
       const r = rows[0];
       if (!r || new Date(r.expires_at).getTime() < Date.now()) return null;
+      await pool.query(`delete from email_verifications where user_id=$1`, [r.user_id]);
       await pool.query(`update users set email_verified=true where id=$1`, [r.user_id]);
       return { userId: r.user_id };
     },
@@ -147,6 +157,7 @@ export function pgStore(connectionString: string): Store {
         return null;
       }
       if (new Date(r.expires_at).getTime() < Date.now()) return null;
+      await pool.query(`delete from email_verifications where user_id=$1`, [r.user_id]);
       await pool.query(`update users set email_verified=true where id=$1`, [r.user_id]);
       return { userId: r.user_id };
     },
