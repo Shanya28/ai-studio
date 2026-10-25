@@ -11,7 +11,7 @@ const EXAMPLE_SHOP: PublicInvite = {
   title: "Maison Adjoa", studio: "brand", palette: "rose-or", date: null, time: null, place: null,
   invitation: null, photo: "/images/ui/brand.jpg", branding: true, theme: null, host: null, responded: 0,
   tagline: "Le pagne, en version douce.",
-  bio: "Sacs, foulards et pochettes cousus à Cotonou, en petite série. Commande sur WhatsApp, livraison au Bénin.",
+  bio: "Sacs et foulards en pagne, cousus à Cotonou.",
   photos: { brand: "/images/ui/brand.jpg", product: null, packaging: null, social: null },
   products: [
     { name: "Sac cabas wax", price: 18000, note: "Doublé coton, poche intérieure" },
@@ -23,10 +23,10 @@ const EXAMPLE_SHOP: PublicInvite = {
 };
 
 const OTHER_STUDIOS: [string, string, string][] = [
-  ["event", "Fêtes et cérémonies", "Invitation, budget, courses, dot et pagne"],
-  ["beauty", "Beauté", "Routine peau et cheveux, looks, nail art"],
-  ["money", "Budget", "Budget du mois, rentabilité, épargne"],
-  ["tech", "Carrière", "CV, lettre et préparation d'entretien"],
+  ["event", "Fêtes et cérémonies", "Invitation, budget, dot"],
+  ["beauty", "Beauté", "Peau, cheveux, ongles"],
+  ["money", "Budget", "Budget du mois, épargne"],
+  ["tech", "Carrière", "CV, entretien"],
 ];
 
 export function Landing(): string {
@@ -56,7 +56,7 @@ export function Landing(): string {
           </svg>
         `}
       </button>
-      <button class="theme-btn" data-act="open-theme-picker" title="Thème" style="background:none;border:none;cursor:pointer;padding:6px;display:flex;align-items:center;color:inherit" aria-label="Thème">
+      <button class="theme-btn" data-act="toggle-theme" title="Clair ou sombre" style="background:none;border:none;cursor:pointer;padding:6px;display:flex;align-items:center;color:inherit" aria-label="Passer en clair ou en sombre">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
         </svg>
@@ -72,8 +72,8 @@ export function Landing(): string {
   <main class="app-landing-main">
     <section class="ld-hero">
       <span class="ld-eyebrow">Brand Studio</span>
-      <h1>Ta marque, prête à vendre en quelques minutes</h1>
-      <p>Décris ton idée en une phrase. Wura te propose un nom, un logo et tes couleurs, calcule le prix de ta collection, prépare ton packaging et te donne une boutique à partager sur WhatsApp et Instagram.</p>
+      <h1>Ta marque, prête à vendre</h1>
+      <p>Une phrase sur ton idée, et tu repars avec un nom, un logo, tes prix et ta boutique WhatsApp.</p>
       <div class="ld-cta">
         <button class="btn" data-act="start-studio" data-studio="brand">Créer ma marque</button>
         ${loggedIn
@@ -85,16 +85,16 @@ export function Landing(): string {
 
     <section class="ld-example" aria-label="Exemple de boutique créée avec Wura">
       <div class="ld-phone">${BrandLinkInBio(EXAMPLE_SHOP, false, "embed")}</div>
-      <p class="ld-caption">Exemple : la boutique d'une créatrice d'accessoires en pagne, faite avec Wura.</p>
+      <p class="ld-caption">Exemple de boutique faite avec Wura</p>
     </section>
 
     <section class="ld-steps">
       <h2>Ce que tu obtiens</h2>
       <ol>
-        <li><b>Un nom et un slogan</b><span>Trois propositions, avec pourquoi chacune marche.</span></li>
-        <li><b>Ton logo et tes couleurs</b><span>Une charte simple, avec les codes à donner à ton imprimeur.</span></li>
-        <li><b>Les prix de ta collection</b><span>En FCFA, avec ton packaging et ton plan de lancement.</span></li>
-        <li><b>Ta boutique en ligne</b><span>Une page à mettre dans ta bio, où l'on commande sur ton WhatsApp.</span></li>
+        <li><b>Un nom et un slogan</b></li>
+        <li><b>Ton logo et tes couleurs</b></li>
+        <li><b>Les prix de ta collection, en FCFA</b></li>
+        <li><b>Ta boutique, commandes sur WhatsApp</b></li>
       </ol>
     </section>
 
