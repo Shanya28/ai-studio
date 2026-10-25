@@ -21,7 +21,6 @@ import { Inspirations } from "./views/inspirations";
 import { Referral } from "./views/referral";
 import { ShareModal } from "./lib/shareHub";
 import { PwaIosModal } from "./lib/pwa";
-import { ThemePickerModal } from "./lib/theme";
 import { QuoteModal } from "./lib/quotePdf";
 import { StudioInfoModal } from "./lib/studioInfo";
 import { cur } from "./state";
@@ -78,7 +77,7 @@ export function render(): void {
                         v === "admin" ? lazyView("admin", () => import("./views/admin-overview").then((m) => m.AdminOverview)) :
                         v === "project" ? Project() : NotFound();
 
-  const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.themeModalOpen ? ThemePickerModal() : ""}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}${StudioInfoModal(state.studioInfoModal)}${FeedbackFab()}${FeedbackModal()}`;
+  const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}${StudioInfoModal(state.studioInfoModal)}${FeedbackFab()}${FeedbackModal()}`;
   const kept = v === lastView ? keepPlace() : null;
   root().innerHTML = `${mainHtml}${overlays}`;
   lastView = v;

@@ -31,7 +31,7 @@ export function Side(a: string): string {
     ${it("inspirations", "Inspirations")}${it("referral", "Parrainage")}${it("aide", "Centre d'aide")}${it("profile", "Profil")}${it("subscription", "Abonnement")}
     ${!isStandalone() ? '<button class="btn ghost sm" data-act="install-pwa" style="margin:10px 12px;display:flex;align-items:center;gap:6px">Installer l\'application</button>' : ""}
     <a href="#" data-act="toggle-sound" style="display:flex;align-items:center;justify-content:space-between"><span>Sons de l'Atelier</span><small class="pill" style="font-size:10.5px;padding:2px 8px;background:${isSoundEnabled() ? "rgba(46,125,50,0.12)" : "rgba(126,111,113,0.12)"};color:${isSoundEnabled() ? "#2E7D32" : "var(--gris)"}">${isSoundEnabled() ? "Activés" : "Coupés"}</small></a>
-    <a href="#" data-act="open-theme-picker" style="display:flex;align-items:center;justify-content:space-between"><span>Thèmes d'affichage</span><small style="font-size:11px;color:var(--bois-fonce);font-weight:500">${esc(curTheme.name)}</small></a>
+    <a href="#" data-act="toggle-theme" style="display:flex;align-items:center;justify-content:space-between"><span>Mode sombre</span><small style="font-size:11px;color:var(--bois-fonce);font-weight:500">${curTheme.kind === "dark" ? "Activé" : "Coupé"}</small></a>
     ${whatsappLink("Aide sur WhatsApp", "Bonjour, j'ai besoin d'aide sur Wura.")}
     <a href="#" data-act="logout">Déconnexion</a>
     <div class="side-foot"><b style="font-family:Fraunces,serif;font-weight:400">Astuce</b><br>Clique sur Ajuster en haut d'un projet pour modifier n'importe quel détail en une phrase.</div>

@@ -19,7 +19,7 @@ import { cvContact, saveCvContact, type CvContact } from "./panels/tech";
 import { copyWhatsAppText, openWhatsAppDirect, exportStoryImage, buildWhatsAppMessage } from "./lib/shareHub";
 import { promptPwaInstall } from "./lib/pwa";
 import { toggleVoiceInput } from "./lib/voiceInput";
-import { toggleTheme, setTheme, getThemeDef, isDarkTheme, type ThemeId } from "./lib/theme";
+import { toggleTheme, isDarkTheme } from "./lib/theme";
 import { exportProjectPdf } from "./lib/pdfExport";
 import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConfig } from "./lib/quotePdf";
 import { playSuccess, playTimerEnd, toggleSound } from "./lib/sound";
@@ -60,10 +60,6 @@ export async function sendAI(): Promise<void> {
 document.addEventListener("click", async e => {
   const target = e.target as HTMLElement;
   const p = cur(), el = (t: string) => target.closest(t) as HTMLElement | null;
-  if (target.id === "theme-modal-overlay") {
-    state.themeModalOpen = false;
-    return renderFn();
-  }
   if (target.id === "feedback-overlay" && !state.feedback.busy) {
     state.feedback.open = false;
     return renderFn();
@@ -832,24 +828,8 @@ document.addEventListener("click", async e => {
     }
     if (a === "adm-export-csv") return exportFeedbackCsv();
     if (a === "mission-clear") return clearMissionCode();
-    if (a === "open-theme-picker" || a === "toggle-theme") {
-      state.themeModalOpen = true;
-      return renderFn();
-    }
-    if (a === "close-theme-modal") {
-      state.themeModalOpen = false;
-      return renderFn();
-    }
-    if (a === "select-theme") {
-      const themeId = (n.dataset.themeId as ThemeId) || "rose";
-      setTheme(themeId);
-      const def = getThemeDef(themeId);
-      toast(`Thème « ${def.name} » activé`);
-      return renderFn();
-    }
-    if (a === "quick-toggle-theme") {
-      const isDark = toggleTheme();
-      toast(isDark ? "Mode Nuit Velours activé" : "Mode Clair activé");
+    if (a === "toggle-theme") {
+      toggleTheme();
       return renderFn();
     }
     if (a === "export-pdf") {
@@ -1664,9 +1644,8 @@ document.addEventListener("pointerup", async () => {
 
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && (e.target as HTMLElement).id === "fb-code") { e.preventDefault(); setMissionCode(); return; }
-  if (e.key === "Escape" && (state.themeModalOpen || state.quoteModalOpen || state.studioInfoModal || state.shareModalProject || state.feedback.open)) {
+  if (e.key === "Escape" && (state.quoteModalOpen || state.studioInfoModal || state.shareModalProject || state.feedback.open)) {
     state.feedback.open = false;
-    state.themeModalOpen = false;
     state.quoteModalOpen = false;
     state.quoteModalProject = null;
     state.studioInfoModal = null;

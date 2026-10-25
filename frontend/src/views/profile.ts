@@ -1,7 +1,7 @@
 import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { whatsappUrl } from "../lib/whatsapp";
-import { THEMES, getTheme, getThemeDef } from "../lib/theme";
+import { getThemeDef } from "../lib/theme";
 import { isSoundEnabled } from "../lib/sound";
 import { isStandalone } from "../lib/pwa";
 import { state, esc } from "../state";
@@ -193,10 +193,9 @@ export function Profile(): string {
 
       <div class="kv">
         <div>
-          <b>Thème d'affichage</b>
-          <small style="display:block;color:var(--gris)">Actuel : ${esc(curTheme.name)}</small>
+          <b>Mode sombre</b>
         </div>
-        <button class="btn ghost sm" data-act="open-theme-picker">Changer de thème</button>
+        <button class="btn ghost sm" data-act="toggle-theme">${curTheme.kind === "dark" ? "Couper" : "Activer"}</button>
       </div>
 
       <div class="kv">

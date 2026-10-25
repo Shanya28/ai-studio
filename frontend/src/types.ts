@@ -468,7 +468,6 @@ export interface AppState {
   inspirationsFilter?: string;
 
   /** Modal Sélecteur de Thème */
-  themeModalOpen?: boolean;
 
   /** Modal Générateur de Devis & Facture Pro */
   quoteModalOpen?: boolean;

@@ -1299,112 +1299,7 @@ html.theme-dark {
   --card-shadow: 0 18px 40px -30px rgba(0, 0, 0, 0.7);
 }
 
-/* 3. SAUGE & LIN (Végétal & Zen) */
-html[data-theme="sauge"],
-html.theme-sauge {
-  --porcelaine: #F5F7F3;
-  --blush: #E2E9DF;
-  --bois: #6E8864;
-  --bois-fonce: #556E4C;
-  --prune: #222B21;
-  --champagne: #D5DDD2;
-  --encre: #222B21;
-  --gris: #6D7A6C;
-  --rose: #6E8864;
-  --trait: rgba(34, 43, 33, 0.12);
-
-  --fond: #F5F7F3;
-  --fond-carte: #FFFFFF;
-  --fond-carte-subtil: #EDF1EB;
-  --fond-input: #FFFFFF;
-  --fond-side: #FFFFFF;
-  --fond-topbar: rgba(245, 247, 243, 0.95);
-  --fond-bottombar: rgba(255, 255, 255, 0.96);
-  --fond-gradient-mir: linear-gradient(160deg, #FFFFFF, #F5F7F3);
-  --fond-gradient-cta: linear-gradient(150deg, #EEF3EC, #E2E9DF);
-  --fond-gradient-stage: linear-gradient(160deg, #EEF3EC, #E2E9DF);
-  --fond-gradient-auth: linear-gradient(170deg, #F5F7F3, #E4ECE1);
-  --fond-gradient-pub: linear-gradient(170deg, #F5F7F3, #E4ECE1);
-  --fond-shimmer: linear-gradient(90deg, #F5F7F3 25%, #E5ECE2 37%, #F5F7F3 63%);
-  --btn-bg: #222B21;
-  --btn-color: #FFFFFF;
-  --btn-hover-bg: #556E4C;
-  --btn-rose-bg: #556E4C;
-  --btn-rose-hover: #222B21;
-  --card-shadow: 0 18px 40px -30px rgba(34, 43, 33, 0.45);
-}
-
-/* 4. CAFÉ & TERRACOTTA (Chaud & Ambré) */
-html[data-theme="cafe"],
-html.theme-cafe {
-  --porcelaine: #FDF9F5;
-  --blush: #F7EBE3;
-  --bois: #C47959;
-  --bois-fonce: #A05A3B;
-  --prune: #2E211A;
-  --champagne: #EBD9CD;
-  --encre: #2E211A;
-  --gris: #7C6C64;
-  --rose: #C47959;
-  --trait: rgba(46, 33, 26, 0.12);
-
-  --fond: #FDF9F5;
-  --fond-carte: #FFFFFF;
-  --fond-carte-subtil: #F8F2EB;
-  --fond-input: #FFFFFF;
-  --fond-side: #FFFFFF;
-  --fond-topbar: rgba(253, 249, 245, 0.95);
-  --fond-bottombar: rgba(255, 255, 255, 0.96);
-  --fond-gradient-mir: linear-gradient(160deg, #FFFFFF, #FDF9F5);
-  --fond-gradient-cta: linear-gradient(150deg, #FAF1E8, #F7EBE3);
-  --fond-gradient-stage: linear-gradient(160deg, #FAF1E8, #F4E5DC);
-  --fond-gradient-auth: linear-gradient(170deg, #FDF9F5, #F6E8DE);
-  --fond-gradient-pub: linear-gradient(170deg, #FDF9F5, #F6E8DE);
-  --fond-shimmer: linear-gradient(90deg, #FDF9F5 25%, #F0E2D7 37%, #FDF9F5 63%);
-  --btn-bg: #2E211A;
-  --btn-color: #FFFFFF;
-  --btn-hover-bg: #A05A3B;
-  --btn-rose-bg: #C47959;
-  --btn-rose-hover: #2E211A;
-  --card-shadow: 0 18px 40px -30px rgba(46, 33, 26, 0.45);
-}
-
-/* 5. MINUIT & OR (Sombre Haute Couture) */
-html[data-theme="minuit"],
-html.theme-minuit {
-  --porcelaine: #0F1115;
-  --blush: #26221A;
-  --bois: #D4AF77;
-  --bois-fonce: #E5C596;
-  --prune: #EDE7DF;
-  --champagne: #D4AF77;
-  --encre: #F2EFE9;
-  --gris: #989EAA;
-  --rose: #D4AF77;
-  --trait: rgba(242, 239, 233, 0.12);
-
-  --fond: #0F1115;
-  --fond-carte: #161920;
-  --fond-carte-subtil: #20252F;
-  --fond-input: #14171E;
-  --fond-side: #0F1115;
-  --fond-topbar: rgba(15, 17, 21, 0.95);
-  --fond-bottombar: rgba(22, 25, 32, 0.96);
-  --fond-gradient-mir: linear-gradient(160deg, #1C212A, #13161C);
-  --fond-gradient-cta: linear-gradient(150deg, #232936, #181D26);
-  --fond-gradient-stage: linear-gradient(160deg, #212734, #171B23);
-  --fond-gradient-auth: linear-gradient(170deg, #161920, #0F1115);
-  --fond-gradient-pub: linear-gradient(170deg, #161920, #0F1115);
-  --fond-shimmer: linear-gradient(90deg, #161920 25%, #252B37 37%, #161920 63%);
-  --btn-bg: #D4AF77;
-  --btn-color: #0F1115;
-  --btn-hover-bg: #E5C596;
-  --btn-rose-bg: #D4AF77;
-  --btn-rose-hover: #E5C596;
-  --card-shadow: 0 18px 40px -30px rgba(0, 0, 0, 0.85);
-}
-
-/* RÈGLES SPÉCIFIQUES AUX MODES SOMBRES (Velours & Minuit) */
+/* RÈGLES SPÉCIFIQUES AU MODE SOMBRE */
 html.theme-dark body {
   background: var(--fond);
   color: var(--encre);
@@ -1468,9 +1363,6 @@ html.theme-dark .tag {
 }
 html.theme-dark .pv-tile.logo {
   background: var(--fond-carte) !important;
-}
-html.theme-dark .theme-choice-card:hover {
-  border-color: var(--bois) !important;
 }
 html.theme-dark .doc-page.word-style {
   background: var(--fond-carte) !important;

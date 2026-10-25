@@ -37,7 +37,6 @@ export const state: AppState = {
   pwaIosModalOpen: false,
   shareModalProject: null,
   inspirationsFilter: "all",
-  themeModalOpen: false,
   quoteModalOpen: false,
   quoteModalProject: null,
   profileTab: "identite",
