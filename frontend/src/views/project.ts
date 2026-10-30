@@ -234,6 +234,9 @@ export function Project(): string {
       : p.ceremony ? ["Donne plus à la réception", "Ajoute 20 invités", "Passe la palette en bordeaux"]
       : ["Je n'ai que 100 000 FCFA", "Ajoute 5 invitées", "Passe la palette en sauge"];
   const { desc } = heroSummary(p);
+  // La description et les vignettes ne s'affichent que sur le premier onglet : répétées sur
+  // chaque onglet, elles prenaient la moitié de l'écran avant le contenu (retour de test).
+  const firstTab = state.tab === Z[0]![0];
   return `<div class="shell">${Side("projects")}<main class="main">
     <button class="btn ghost sm back-nav-btn" data-go="projects" style="margin-bottom:12px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
@@ -243,7 +246,7 @@ export function Project(): string {
       <div>
         <div class="crumb">${S.name}</div>
         <h1 class="p-title">${esc(p.title)}</h1>
-        ${desc ? `<p class="p-desc">${esc(desc)}</p>` : ""}
+        ${desc && firstTab ? `<p class="p-desc">${esc(desc)}</p>` : ""}
         <div class="p-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>
       </div>
       <div class="p-actions">
@@ -264,7 +267,7 @@ export function Project(): string {
       </div>
     </div>
 
-    ${Cover(p)}
+    ${firstTab ? Cover(p) : ""}
 
     ${state.askOpen ? `<div class="ask"><span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Ajuster :</span>
       <input id="ai-in" placeholder="Ex : donne plus à la réception, passe la palette en bordeaux...">

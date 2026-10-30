@@ -38,7 +38,7 @@ export function Panel(p: Project): string {
         <div class="kv"><span>Date</span><b style="display:flex;gap:6px"><input type="date" class="kv-edit" data-field="date" value="${esc(p.date || "")}"><input type="time" class="kv-edit" data-field="time" value="${esc(p.time || "18:00")}" style="min-width:96px;max-width:110px"></b></div>
         <div class="kv"><span>Lieu</span><b><input type="text" class="kv-edit" data-field="place" placeholder="à définir" value="${esc(p.place || "")}"></b></div>
         <div class="bar" style="max-width:none;margin-top:16px"><i style="width:${progress(p)}%"></i></div></div>
-      <div class="card" style="grid-column:1/-1">${cardHead("Prochaines actions", "Les trois choses qui débloquent le reste.")}
+      <div class="card" style="grid-column:1/-1">${cardHead("Prochaines actions", "")}
         <div class="kv"><span>Envoyer le lien d'invitation</span><button class="btn rose sm" data-act="copy-link">Copier le lien</button></div>
         <div class="kv"><span>Voir la page que tes invitées reçoivent</span><button class="btn ghost sm" data-act="preview">Aperçu</button></div>
         ${p.ceremony ? `<div class="kv"><span>Poster l'appel à cotisation dans le groupe de la famille</span><button class="btn ghost sm" data-tab="cotisations">Voir le message</button></div>
@@ -49,11 +49,11 @@ export function Panel(p: Project): string {
   if (z === "vision") {
     const theme = p.modules.theme, mood = p.modules.mood;
     return `
-    ${H("Moodboard", "la direction visuelle, renouvelable à volonté")}
+    ${H("Moodboard", "")}
     <div class="card">${cardHead("Direction visuelle", P.name, ["mood-shuffle"])}
       ${mood ? `<div class="mood">${mood.tiles.slice(0, 4).map((t: any, i: number) => `<div class="tile ${i === 0 ? "big" : ""}">${photo(p, `mood${i}`, `Moodboard de ${p.title} : ${t.label || t.kind}`)}<b>${esc(t.label)}</b></div>`).join("")}</div>
       ${mood.tiles.length > 4 ? `<div class="chips" style="margin-top:12px">${mood.tiles.slice(4).map((t: any) => `<span class="chip" title="${esc(t.note || "")}">${esc(t.label)}</span>`).join("")}</div>` : ""}` : `<p class="note">Indisponible pour le moment.</p>`}</div>
-    ${H("Concept", "thème, ambiance, dress code")}
+    ${H("Concept", "")}
     <div class="grid2">
       <div class="card">${cardHead(theme ? esc(theme.name) : "Thème", theme ? "Composé pour ton événement." : "Indisponible.", ["theme-shift"])}
         ${theme ? `<p style="font-size:14.5px">${esc(theme.concept)}</p>
@@ -73,7 +73,7 @@ export function Panel(p: Project): string {
       <td style="text-align:right"><button class="chip" data-rsvp="${ix}">${g.status}</button></td></tr>`).join("");
     const msgs = p.modules.messages;
     return `
-      ${H("Invitation", "modifie à gauche, le résultat est à droite")}
+      ${H("Invitation", "")}
       <div class="card">${cardHead("Ta carte", `Gabarit ${iv.template}`, ["inv-template", "inv-regen"])}
       <div class="inv-wrap">
         <div class="inv-stage" id="inv-stage">${invitationCard({ invitation: iv }, 340, undefined, photoUrl(p, "invitation"))}</div>
@@ -91,8 +91,8 @@ export function Panel(p: Project): string {
             <button class="btn rose sm" data-act="download-inv">Télécharger</button>
             <button class="btn ghost sm" data-act="export-story-916" title="Image verticale à publier en statut WhatsApp ou en story">Image pour mon statut</button>
             <button class="btn ghost sm" data-act="copy-link">Copier le lien</button></div></div></div></div>
-      ${H("Lien d'invitation", "une page web, pas un fichier à envoyer")}
-      <div class="card">${cardHead("Ta page d'invitation", "Tes invitées répondent sans installer quoi que ce soit.")}
+      ${H("Lien d'invitation", "")}
+      <div class="card">${cardHead("Ta page d'invitation", "")}
         <div class="linkbox"><code>${location.origin}${location.pathname}#/i/${(p.link || "").replace(/^i\//, "")}</code>
           <button class="btn sm" data-act="share-whatsapp" style="margin-left:auto;flex:none">WhatsApp</button>
           <button class="btn ghost sm" data-act="copy-link" style="flex:none">Copier</button></div>
@@ -104,8 +104,8 @@ export function Panel(p: Project): string {
         <input class="inp" id="g-name" placeholder="Prénom de l'invitée" style="flex:1;min-width:160px">
         <button class="btn sm" data-act="add-guest">Ajouter</button></div>
         <table class="table"><tbody>${rows || `<tr><td style="color:var(--gris)">Personne pour l'instant. Envoie le lien, la liste se remplit toute seule.</td></tr>`}</tbody></table></div>
-      ${H("Messages", "prêts à coller ou partager directement")}
-      <div class="card">${cardHead("Invitation WhatsApp", "Le message qui accompagne le lien.", ["msg-again"])}
+      ${H("Messages", "")}
+      <div class="card">${cardHead("Invitation WhatsApp", "", ["msg-again"])}
         ${msgs ? `<div class="msg" id="m0">${esc(msgs.whatsapp)}</div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost sm" data-copy="m0">Copier</button>
@@ -128,30 +128,30 @@ export function Panel(p: Project): string {
         ${budget.lines.map((l: any) => `<tr><td>${esc(l.cat)}</td><td class="money" style="text-align:right">${fcfa(l.est)}</td>
           <td style="text-align:right"><input class="spend" type="number" min="0" step="500" value="${l.real || ""}" data-spend="${esc(l.cat)}" placeholder="0"></td></tr>`).join("")}
         </tbody></table>` : `<p class="note">Budget indisponible pour le moment.</p>`}</div>
-      ${H("Liste de courses", "quantités calculées sur le nombre d'invitées")}
+      ${H("Liste de courses", "")}
       <div class="card">${cardHead("À acheter", shoppingList ? `${shoppingList.reduce((n: number, g: any) => n + g.items.length, 0)} articles` : "", ["shop-eco"])}
         ${shoppingList ? shoppingList.map((g: any) => `<div class="list-group"><h4>${esc(g.group)}</h4>
         ${g.items.map((it: any, ix: number) => chk(p, `s:${g.group}:${ix}`, `${it.label}${it.qty != null ? ` × ${it.qty}` : ""}`)).join("")}</div>`).join("") : `<p class="note">Indisponible.</p>`}</div>
       ${H("Menu", `pour ${p.guests ?? "?"} personnes`)}
-      <div class="card">${cardHead("Ce qu'on mange", "Adapté au budget et au nombre.", ["food-eco"])}
+      <div class="card">${cardHead("Ce qu'on mange", "", ["food-eco"])}
         ${food ? `<div class="grid2">${food.sections.map((s: any) => `<div><h4 style="font-size:13px;color:var(--bois-fonce);margin-bottom:6px">${esc(s.name)}</h4>
           ${s.items.map((i: string) => `<div class="kv"><span>${esc(i)}</span></div>`).join("")}</div>`).join("")}</div>` : `<p class="note">Indisponible.</p>`}</div>
       ${p.ceremony ? "" : `${H("Planning", `arrivée à ${p.time || "18:00"}`)}
-      <div class="card">${cardHead("Déroulé", "Les horaires suivent l'heure d'arrivée.", ["sched-tight"])}
+      <div class="card">${cardHead("Déroulé", "", ["sched-tight"])}
         ${timeline ? `<div class="timeline">${timeline.map((s: any) => `<div class="tl"><b>${s.time}</b><span>${esc(s.label)}</span></div>`).join("")}</div>` : `<p class="note">Indisponible.</p>`}</div>`}`;
   }
 
   if (z === "jourj") {
     const checklist = p.modules.checklist, activities = p.modules.activities, playlist = p.modules.playlist;
     return `
-    ${H("Checklist", "elle se remplit quand tu avances ailleurs")}
+    ${H("Checklist", "")}
     <div class="card">${cardHead("À faire", `${Object.values(p.checked).filter(Boolean).length} éléments cochés`, ["check-again"])}
       ${checklist ? checklist.groups.map((g: any) => `<div class="list-group"><h4>${esc(g.group)}</h4>
         ${g.items.map((it: string, ix: number) => chk(p, `c:${g.group}:${ix}`, it)).join("")}</div>`).join("") : `<p class="note">Indisponible.</p>`}</div>
-    ${H("Activités", "adaptées au nombre et à l'ambiance")}
+    ${H("Activités", "")}
     <div class="card">${cardHead("Programme", activities ? `${activities.items.length} idées` : "", ["acts-new"])}
       ${activities ? `<div class="grid2">${activities.items.map((a: string) => `<div class="kv"><span>${esc(a)}</span></div>`).join("")}</div>` : `<p class="note">Indisponible.</p>`}</div>
-    ${H("Playlist", "une ambiance par moment")}
+    ${H("Playlist", "")}
     <div class="card">${cardHead("Ambiance musicale", esc(p.vibe), ["play-again"])}
       ${playlist ? playlist.blocks.map((x: any) => `<div class="kv"><b>${esc(x.moment)}</b><span style="text-align:right;max-width:55%">${esc(x.mood)}</span></div>`).join("") : `<p class="note">Indisponible.</p>`}
       <button class="btn ghost sm" style="margin-top:14px" data-act="copy-playlist">Copier la playlist</button></div>`;

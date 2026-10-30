@@ -80,7 +80,7 @@ function interview(p: Project): string {
   if (z === "jourj") {
     const jourj = m.jourj?.groups as { group: string; items: string[] }[] | undefined;
     return `
-    ${H("Le jour de l'entretien", "à cocher au fur et à mesure")}
+    ${H("Le jour de l'entretien", "")}
     <div class="card">${cardHead("Checklist", "", ["tech-jourj"])}
       ${jourj ? jourj.map(g => `<div class="list-group"><h4>${esc(g.group)}</h4>${g.items.map((it, ix) => chk(p, `j:${g.group}:${ix}`, it)).join("")}</div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>`;
   }
@@ -95,7 +95,7 @@ function interview(p: Project): string {
     <div class="card">${cardHead("Compétences", "De la plus importante à la moins importante.", ["tech-skills"])}
       ${skills ? skills.map(s => `<div class="kv"><span><b>${esc(s.name)}</b><br><small class="note">${esc(s.why)}</small></span>
         <b style="white-space:nowrap">${minutesBySkill.has(s.name) ? `${duration(minutesBySkill.get(s.name)!)} au planning` : ""}</b></div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>
-    ${H("Tes questions, à la fin", "montre que tu t'intéresses vraiment au poste")}
+    ${H("Tes questions, à la fin", "")}
     <div class="card">${cardHead("À poser au recruteur", "", ["tech-askback"])}
       ${askBack ? `<div id="ask-back">${askBack.map(q => `<div class="kv"><span>${esc(q)}</span></div>`).join("")}</div>${copyBtn("ask-back")}` : `<p class="note">Indisponible pour le moment.</p>`}</div>`;
 }
@@ -145,7 +145,7 @@ function caseStudy(p: Project): string {
   if (z === "linkedin") {
     const li = m.linkedin as { post: string; hashtags: string[] } | undefined;
     return `
-    ${H("LinkedIn", "prêt à publier")}
+    ${H("LinkedIn", "")}
     <div class="card">${cardHead("Ton post", "Relis-le et mets-le à ta voix avant de publier.", ["tech-linkedin"])}
       ${li ? `<div class="msg" id="li-post" style="white-space:pre-line">${esc(li.post)}\n\n${esc(li.hashtags.join(" "))}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
@@ -303,7 +303,7 @@ function toComplete(p: Project, prefix: string, items: string[]): string {
 
 function negotiationView(p: Project): string {
   return `
-    ${H("Négociation Salariale", "Modèles de phrases et stratégies pour valoriser tes compétences sans paraître hésitante")}
+    ${H("Négociation Salariale", "")}
     
     <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg, #fff, #FBFBF9);border-color:var(--champagne)">
       <h3 style="margin:0 0 6px;color:var(--bois-fonce)">Les 3 règles d'or de la négociation</h3>

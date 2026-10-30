@@ -37,13 +37,13 @@ export function PanelBeauty(p: Project): string {
     const hasPeau = p.beautyFocus.includes("peau");
     const hasCheveux = p.beautyFocus.includes("cheveux");
     return `
-    ${H("Ton profil", "déduit de ce que tu as écrit")}
+    ${H("Ton profil", "")}
     <div class="card">${cardHead(profile && hasPeau ? `Peau ${esc(profile.peau.toLowerCase())}` : "Profil", "Conseil et organisation, pas de diagnostic médical.", ["beauty-style"])}
       ${profile ? `${hasCheveux ? `<div class="kv"><span>Cheveux</span><b>${esc(profile.cheveux)}</b></div>` : ""}
       <div class="kv"><span>Objectifs</span><b>${profile.objectifs.map(esc).join(", ")}</b></div>
       <div class="kv"><span>Style</span><b>${esc(profile.style)}</b></div>` : ""}
       <div class="kv"><span>Budget produits</span><b>${fcfa(p.budget)}</b></div></div>
-    ${H("Plan de préparation", "si tu prépares un événement")}
+    ${H("Plan de préparation", "")}
     <div class="card">${cardHead("Avant le jour J", getready ? `${getready.groups.length} étapes` : "", ["beauty-getready"])}
       ${getready ? getready.groups.map((g) => `<div class="list-group"><h4>${esc(g.group)}</h4>
       ${g.items.map((it, ix) => `<label class="check ${p.checked[`g:${g.group}:${ix}`] ? "done" : ""}"><input type="checkbox" data-check="g:${esc(g.group)}:${ix}" ${p.checked[`g:${g.group}:${ix}`] ? "checked" : ""}><span>${esc(it)}</span></label>`).join("")}
@@ -56,7 +56,7 @@ export function PanelBeauty(p: Project): string {
     const selfCare = p.modules.selfCare as BeautySelfCareView | undefined;
     const daysWithTasks = (thisWeek ?? []).filter((d) => d.tasks.length > 0);
     return `
-      ${H("Mon planning de soins", "les gestes réunis pour ne rien oublier")}
+      ${H("Mon planning de soins", "")}
       <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
         <button class="btn sm" data-act="share-beauty-planning">Partager mon planning sur WhatsApp</button>
         <button class="btn ghost sm" data-act="copy-beauty-planning">Copier le planning</button>
@@ -67,10 +67,10 @@ export function PanelBeauty(p: Project): string {
         <div class="card"><h3>Soir</h3>
           ${everyDay?.soir.length ? everyDay.soir.map(planTask).join("") : `<p class="note">Rien de prévu le soir.</p>`}</div>
       </div>
-      ${H("Cette semaine", "les gestes hebdomadaires, répartis sur la semaine")}
+      ${H("Cette semaine", "")}
       <div class="card">
         ${daysWithTasks.length ? daysWithTasks.map((d) => `<div class="list-group"><h4>${esc(d.day)}</h4>${d.tasks.map(planTask).join("")}</div>`).join("") : `<p class="note">Rien de prévu cette semaine.</p>`}</div>
-      ${selfCare ? `${H("Rituels bien-être", "un moment pour toi, chaque semaine")}
+      ${selfCare ? `${H("Rituels bien-être", "")}
       <div class="card">${cardHead("Rituels", "", ["beauty-selfcare"])}
         ${selfCare.rituals.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("")}</div>` : ""}`;
   }
@@ -81,7 +81,7 @@ export function PanelBeauty(p: Project): string {
       ${routine ? routine.matin.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("") : `<p class="note">Indisponible.</p>`}</div>
     ${H("Soir", routine ? `${routine.soir.length} étapes` : "")}
     <div class="card">${routine ? routine.soir.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("") : ""}</div>
-    ${H("Cheveux", "idées adaptées à ton style")}
+    ${H("Cheveux", "")}
     <div class="grid2">${looks ? looks.hair.map((h: string) => `<div class="card"><h3 style="font-size:17px">${esc(h)}</h3></div>`).join("") : ""}</div>`;
 
   if (z === "cheveux") {
@@ -133,7 +133,7 @@ export function PanelBeauty(p: Project): string {
   }
 
   if (z === "looks") return `
-    ${H("Maquillage", "trois niveaux d'intensité")}
+    ${H("Maquillage", "")}
     <div class="card" style="margin-bottom:14px">${cardHead("Intensité", profile ? esc(profile.style) : "", ["beauty-style"])}</div>
     ${looks ? `<div class="grid3">${looks.looks.map((l: any) => `
       <div class="card"><h3 style="font-size:18px">${esc(l.name)}</h3><p class="note" style="margin:6px 0 12px">${esc(l.desc)}</p>

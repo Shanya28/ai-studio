@@ -18,9 +18,9 @@ function budgetView(p: Project): string {
 
   if (z === "enveloppes") {
     return `
-      ${H("Enveloppes de dépenses", "Pour séparer l'argent liquide, le MoMo et l'épargne")}
+      ${H("Enveloppes de dépenses", "")}
       <div class="card" style="margin-bottom:14px">
-        ${cardHead("Gestion par enveloppes", "Isoler ton argent selon son usage t'évite de piocher dans tes factures pour payer des imprévus.", ["money-envelopes"])}
+        ${cardHead("Gestion par enveloppes", "", ["money-envelopes"])}
       </div>
       <div class="grid2">
         ${m.enveloppes.map((env) => `
@@ -43,9 +43,9 @@ function budgetView(p: Project): string {
 
   if (z === "conseils") {
     return `
-      ${H("Conseils & Actions d'optimisation", "Des habitudes saines pour garder le contrôle")}
+      ${H("Conseils & Actions d'optimisation", "")}
       <div class="card" style="margin-bottom:14px">
-        ${cardHead("Stratégie bienveillante", "L'objectif n'est pas de te priver mais de donner une direction à chaque franc.", ["money-advice"])}
+        ${cardHead("Stratégie bienveillante", "", ["money-advice"])}
       </div>
       <div class="grid2">
         ${m.conseilsOptimisation.map((c, i) => `
@@ -84,7 +84,7 @@ function budgetView(p: Project): string {
       </div>
     </div>
 
-    ${H("Détail des postes de dépenses", "Ce que tu alloues à chaque domaine")}
+    ${H("Détail des postes de dépenses", "")}
     <div class="grid2">
       ${m.postes.map((pste, idx) => `
         <div class="card">
@@ -110,9 +110,9 @@ function businessView(p: Project): string {
 
   if (z === "seuil") {
     return `
-      ${H("Point Mort & Seuil de Rentabilité", "Le niveau d'activité pour couvrir tes charges fixes")}
+      ${H("Point Mort & Seuil de Rentabilité", "")}
       <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg, #fff, #FFFDF8);border-color:var(--champagne)">
-        ${cardHead("Objectif mensuel de rentabilité", "À partir de ce chiffre, chaque nouvelle vente devient un bénéfice net dans ta poche.", ["money-breakeven"])}
+        ${cardHead("Objectif mensuel de rentabilité", "", ["money-breakeven"])}
         <div class="grid2" style="margin-top:14px">
           <div>
             <span class="note">Ventes mensuelles minimum</span>
@@ -143,7 +143,7 @@ function businessView(p: Project): string {
 
   if (z === "leviers") {
     return `
-      ${H("Leviers de rentabilité", "Comment booster tes bénéfices sans faire fuir tes clientes")}
+      ${H("Leviers de rentabilité", "")}
       <div class="grid2">
         ${m.leviersRentabilite.map((levier, i) => `
           <div class="card">
@@ -177,7 +177,7 @@ function businessView(p: Project): string {
       </div>
     </div>
 
-    ${H("Décomposition du coût unitaire", "Chaque composant de ton coût de fabrication ou d'achat")}
+    ${H("Décomposition du coût unitaire", "")}
     <div class="card">
       <div class="grid2">
         ${m.postesDeCouts.filter(x => x.type === "variable").map(c => `
@@ -189,7 +189,7 @@ function businessView(p: Project): string {
       </div>
     </div>
 
-    ${H("Simulateur interactif en direct", "Fais glisser le curseur pour voir tes bénéfices réels selon ton volume de ventes")}
+    ${H("Simulateur interactif en direct", "")}
     <div class="card" style="background:linear-gradient(135deg, #fff, #FBFBF9);border:1.5px solid var(--bois);padding:20px;border-radius:16px;margin-top:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
         <div>
@@ -226,7 +226,7 @@ function savingsView(p: Project): string {
 
   if (z === "regles") {
     return `
-      ${H("Règles d'or anti-dépenses impulsives", "Des astuces psychologiques simples et infaillibles")}
+      ${H("Règles d'or anti-dépenses impulsives", "")}
       <div class="grid2">
         ${m.reglesAntiDepenses.map((regle, i) => `
           <div class="card">

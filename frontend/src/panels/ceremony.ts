@@ -40,7 +40,7 @@ function tempsZone(p: Project): string {
     }).join("") : `<div class="card">${cardHead("Les temps", "", ["temps-again"])}${unavailable}</div>`}
     ${plan.length ? `<div class="card">${cardHead("Répartition", "Les dépenses réelles se notent dans Logistique, poste par poste.", ["temps-again"])}
       ${plan.map(t => `<div class="kv"><span>${esc(t.label)}</span><b class="money">${fcfa(t.envelope)}</b></div>`).join("")}</div>` : ""}
-    ${H("Musique", "une ambiance par moment")}
+    ${H("Musique", "")}
     <div class="card">${cardHead("Ambiance musicale", esc(p.vibe), ["play-again"])}
       ${playlist ? playlist.blocks.map((x: any) => `<div class="kv"><b>${esc(x.moment)}</b><span style="text-align:right;max-width:55%">${esc(x.mood)}</span></div>`).join("") : unavailable}
       <button class="btn ghost sm" style="margin-top:14px" data-act="copy-playlist">Copier la playlist</button></div>`;
@@ -97,7 +97,7 @@ function cotisationsZone(p: Project): string {
   const pointMsg = t ? `Point cotisations - ${p.title}\n\nPromesses totales : ${priceFcfa(t.promised)}\nTotal déjà reçu : ${priceFcfa(t.given)}\nEncore attendu : ${priceFcfa(t.outstanding)}${cer?.tresorierNom ? `\nTrésorier(e) : ${cer.tresorierNom}${cer?.tresorierMomo ? ` (MoMo : ${cer.tresorierMomo})` : ""}` : ""}\n\nMerci à toute la famille pour votre solidarité.` : "";
 
   return `
-    ${H("Cotisations", "qui a promis, qui a donné, ce qui reste")}
+    ${H("Cotisations", "")}
     <div class="card" style="margin-bottom:14px">
       <div class="card-head"><div><h3 style="font-size:16px">Trésorier(e) MoMo de la famille</h3><small style="color:var(--gris)">Coordonnées pour centraliser les paiements</small></div></div>
       <p class="note" style="margin:4px 0 10px">Ces informations s'insèrent dans tes messages WhatsApp à la famille pour faciliter les virements.</p>
@@ -127,7 +127,7 @@ function cotisationsZone(p: Project): string {
         <button class="btn sm" data-act="cotis-add">Ajouter</button></div>
       <p class="note" style="margin-top:10px">Cette liste reste privée : elle n'apparaît jamais sur la page d'invitation. « Relancer » ouvre WhatsApp avec un message poli déjà écrit, rien ne part sans toi.</p></div>
     ${g ? `
-    ${H("Messages à la famille", "prêts à coller dans le groupe WhatsApp")}
+    ${H("Messages à la famille", "")}
     <div class="grid2">
       <div class="card">${cardHead("Appel à cotisation", "Sans montant : chacun promet selon ses moyens.", ["cotis-again"])}
         <div class="msg" id="cm0">${esc(g.appel)}${cer?.tresorierNom ? `\n\nTrésorier(e) : ${esc(cer.tresorierNom)}${cer?.tresorierMomo ? ` (MoMo : ${esc(cer.tresorierMomo)})` : ""}` : ""}</div>
