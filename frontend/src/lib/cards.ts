@@ -24,6 +24,11 @@ export function wrap(str: unknown, max: number): string[] {
 }
 export const fit = (lines: string[], avail: number, max: number): number =>
   Math.min(max, avail / (lines.reduce((n, l) => Math.max(n, l.length), 1) * .52));
+/** Taille de police pour qu'une ligne tienne dans `avail` : `em` est la largeur moyenne d'un
+    caractère, espacement des lettres compris, en fraction de la taille (capitales espacées
+    vers 0,8, bas de casse vers 0,55). */
+export const fitLine = (text: string, avail: number, max: number, em: number): number =>
+  Math.min(max, avail / (Math.max(text.length, 1) * em));
 export const initials = (s: unknown): string =>
   (String(s).split(/\s+/).filter(w => /^\p{L}/u.test(w)).slice(0, 2).map(w => w[0]!.toUpperCase()).join("") || "A");
 
@@ -252,7 +257,7 @@ export function logoCard(name: string, c: string[], kind: string, w = 240, photo
       
       <!-- Cartouche nom complet -->
       <rect x="${w * .18}" y="${h * .75}" width="${w * .64}" height="${h * .15}" rx="999" fill="#FFFDFB" opacity=".95" stroke="url(#${uid}-gold)" stroke-width="0.8"/>
-      <text x="${cx}" y="${h * .85}" text-anchor="middle" font-family="${N}" font-size="${(h * .076).toFixed(1)}" font-weight="600" letter-spacing="${(w * .022).toFixed(1)}" fill="${primaryInk}">${E(short.toUpperCase())}</text>
+      ${(() => { const fs = fitLine(short, w * .54, h * .076, .82); return `<text x="${cx}" y="${h * .825 + fs * .36}" text-anchor="middle" font-family="${N}" font-size="${fs.toFixed(1)}" font-weight="600" letter-spacing="${(fs * .16).toFixed(1)}" fill="${primaryInk}">${E(short.toUpperCase())}</text>`; })()}
     </svg>`;
   }
 
@@ -268,12 +273,12 @@ export function logoCard(name: string, c: string[], kind: string, w = 240, photo
       <path d="M${cx} ${h * .22} L${cx + 6} ${h * .27} L${cx} ${h * .32} L${cx - 6} ${h * .27} Z" fill="url(#${uid}-gold)"/>
       
       <!-- Nom de marque majestueux -->
-      <text x="${cx}" y="${cy + 2}" text-anchor="middle" font-family="${S}" font-size="${Math.min(h * .19, (w * .68) / (short.length * .52)).toFixed(1)}" font-weight="400" fill="${primaryInk}" letter-spacing="0.5">${E(short)}</text>
+      <text x="${cx}" y="${cy + 2}" text-anchor="middle" font-family="${S}" font-size="${fitLine(short, w * .68, h * .19, .56).toFixed(1)}" font-weight="400" fill="${primaryInk}" letter-spacing="0.5">${E(short)}</text>
       
       <!-- Filet d'or et sous-titre prestigieux -->
       <line x1="${cx - w * .22}" y1="${h * .68}" x2="${cx + w * .22}" y2="${h * .68}" stroke="url(#${uid}-gold)" stroke-width="0.8"/>
       <circle cx="${cx}" cy="${h * .68}" r="2" fill="url(#${uid}-gold)"/>
-      <text x="${cx}" y="${h * .79}" text-anchor="middle" font-family="${N}" font-size="${(h * .068).toFixed(1)}" font-weight="500" letter-spacing="${(w * .02).toFixed(1)}" fill="${c[2] || "#8A641B"}">MAISON DE CRÉATION</text>
+      ${(() => { const fs = fitLine("MAISON DE CRÉATION", w * .66, h * .068, .86); return `<text x="${cx}" y="${h * .79}" text-anchor="middle" font-family="${N}" font-size="${fs.toFixed(1)}" font-weight="500" letter-spacing="${(fs * .2).toFixed(1)}" fill="${c[2] || "#8A641B"}">MAISON DE CRÉATION</text>`; })()}
     </svg>`;
   }
 
@@ -291,10 +296,10 @@ export function logoCard(name: string, c: string[], kind: string, w = 240, photo
     <path d="M${w * .93 - 8} ${h * .9} L${w * .93} ${h * .9} L${w * .93} ${h * .9 - 8}" fill="none" stroke="url(#${uid}-gold)" stroke-width="1.6"/>
 
     <!-- Nom de marque en lettres capitales pures -->
-    <text x="${cx}" y="${h * .48}" text-anchor="middle" font-family="${S}" font-size="${Math.min(h * .21, (w * .72) / (short.length * .52)).toFixed(1)}" font-weight="400" fill="${primaryInk}" letter-spacing="${(w * .018).toFixed(1)}">${E(short.toUpperCase())}</text>
+    <text x="${cx}" y="${h * .48}" text-anchor="middle" font-family="${S}" font-size="${fitLine(short, w * .74, h * .21, .86).toFixed(1)}" font-weight="400" fill="${primaryInk}" letter-spacing="${(fitLine(short, w * .74, h * .21, .86) * .12).toFixed(1)}">${E(short.toUpperCase())}</text>
     
     <line x1="${w * .28}" y1="${h * .62}" x2="${w * .72}" y2="${h * .62}" stroke="url(#${uid}-gold)" stroke-width="0.8"/>
-    <text x="${cx}" y="${h * .75}" text-anchor="middle" font-family="${N}" font-size="${(h * .068).toFixed(1)}" font-weight="500" letter-spacing="${(w * .024).toFixed(1)}" fill="${c[2] || "#8A641B"}">ATELIER CRÉATIF · ÉDITION ORIGINALE</text>
+    ${(() => { const fs = fitLine("ATELIER CRÉATIF · ÉDITION ORIGINALE", w * .74, h * .068, .84); return `<text x="${cx}" y="${h * .75}" text-anchor="middle" font-family="${N}" font-size="${fs.toFixed(1)}" font-weight="500" letter-spacing="${(fs * .18).toFixed(1)}" fill="${c[2] || "#8A641B"}">ATELIER CRÉATIF · ÉDITION ORIGINALE</text>`; })()}
   </svg>`;
 }
 

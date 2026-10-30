@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fcfa, priceFcfa, beautyModulesFor, PALETTES } from "../src/lib/palettes.js";
-import { wrap, fit, initials } from "../src/lib/cards.js";
+import { wrap, fit, fitLine, initials } from "../src/lib/cards.js";
 import { invitationView } from "../src/lib/invitation.js";
 
 // Intl.NumberFormat("fr-FR") sépare les milliers par une espace fine insécable (U+202F),
@@ -45,6 +45,14 @@ test("wrap() coupe en lignes d'au plus `max` caractères et jamais plus de trois
 test("fit() reste dans les bornes [petite valeur, max]", () => {
   assert.ok(fit(["Mes 20 ans"], 200, 30) <= 30);
   assert.ok(fit(["Un très long titre qui dépasse largement"], 200, 30) < 30);
+});
+
+test("fitLine() garde une ligne de logo dans sa largeur, espacement compris", () => {
+  // Le sous-titre du logo en toutes lettres débordait de la carte (35 capitales espacées).
+  const text = "ATELIER CRÉATIF · ÉDITION ORIGINALE";
+  const size = fitLine(text, 300, 30, .84);
+  assert.ok(size * text.length * .84 <= 300.0001);
+  assert.equal(fitLine("Lunora", 300, 30, .84), 30);
 });
 
 test("initials() prend les deux premières lettres de mots réels, jamais vide", () => {

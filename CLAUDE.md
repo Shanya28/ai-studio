@@ -12,7 +12,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 
 | Partie | État |
 | --- | --- |
-| `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public, carnet éditorial avec recherche instantanée. 15 tests unitaires. |
+| `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, RSVP public, carnet éditorial avec recherche instantanée. 17 tests unitaires. |
 | `backend/` | API réelle en TypeScript. Compile, 143 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
 | Liaison des deux | Faite, diffusion en flux comprise : l'écran de génération suit les modules au fur et à mesure qu'ils arrivent, plus une attente chronométrée. |
 
@@ -30,7 +30,7 @@ cd ../frontend && npm install
 npm run dev         # http://localhost:5173, nécessite le backend sur :3000
 npm run build        # tsc -b && vite build
 npm run typecheck
-npm test            # 15 tests unitaires frontend
+npm test            # 17 tests unitaires frontend
 ```
 
 Sans `GEMINI_API_KEY` le backend tourne en mode maquette et aucune photo n'est générée (chaque case affiche « Photo non générée »), sans `DATABASE_URL` il stocke en mémoire, `IMAGE_GENERATION=off` coupe les seules photos. Les modes sont annoncés sur `GET /health`. La clé doit venir d'un projet Google Cloud **à facturation activée** : sur le palier gratuit, Google peut utiliser le contenu envoyé pour améliorer ses produits.
