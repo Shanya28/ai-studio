@@ -54,6 +54,24 @@ export const INSPIRATIONS: InspirationItem[] = [
     templatePrompt: "Créer une routine quotidienne soin visage pour peau noire mixte à grasse avec hyperpigmentation et taches, budget accessible.",
   },
   {
+    id: "cv-assistante",
+    studio: "tech",
+    title: "Mon CV et ma lettre",
+    palette: "rose-or",
+    studioLabel: "Carrière Studio",
+    desc: "Pour un poste d'assistante administrative, à partir de ton parcours.",
+    templatePrompt: "Je postule comme assistante administrative dans une entreprise à Cotonou. Prépare mon CV et ma lettre de motivation à partir de mon parcours.",
+  },
+  {
+    id: "entretien-vendeuse",
+    studio: "tech",
+    title: "Préparer un entretien",
+    palette: "sauge",
+    studioLabel: "Carrière Studio",
+    desc: "Les questions probables et un planning de révision jusqu'au jour J.",
+    templatePrompt: "J'ai un entretien pour un poste de conseillère de vente en boutique à Cotonou. Aide-moi à préparer les questions et à réviser.",
+  },
+  {
     id: "challenge-million-epargne",
     studio: "money",
     title: "Épargner 1 000 000 FCFA",
@@ -79,6 +97,7 @@ export function Inspirations(filter = "all"): string {
     if (filter === "brand") return it.studio === "brand";
     if (filter === "beauty") return it.studio === "beauty";
     if (filter === "money") return it.studio === "money";
+    if (filter === "tech") return it.studio === "tech";
     return true;
   });
 
@@ -99,6 +118,7 @@ export function Inspirations(filter = "all"): string {
       <button class="chip ${filter === "brand" ? "on" : ""}" data-insp-filter="brand">Marques</button>
       <button class="chip ${filter === "event" ? "on" : ""}" data-insp-filter="event">Fêtes</button>
       <button class="chip ${filter === "beauty" ? "on" : ""}" data-insp-filter="beauty">Beauté</button>
+      <button class="chip ${filter === "tech" ? "on" : ""}" data-insp-filter="tech">Carrière</button>
       <button class="chip ${filter === "money" ? "on" : ""}" data-insp-filter="money">Argent</button>
     </div>
 
