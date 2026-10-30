@@ -12,32 +12,11 @@ export interface FaqItem {
   keywords: string;
 }
 
-/** Réponses courtes et vérifiées dans le code : chaque phrase décrit ce que l'appli fait
-    vraiment aujourd'hui (réécrit le 30 octobre 2026, plusieurs réponses annonçaient des
-    fonctions qui n'existaient pas). Une fonction qui change doit changer sa réponse ici. */
+/** Seulement ce que l'écran ne peut pas dire : l'argent, la confiance, et quoi faire quand
+    quelque chose ne marche pas. Pas de mode d'emploi (organiser une fête, faire un devis) : si
+    un écran a besoin d'une explication, c'est l'écran qu'on corrige. Chaque réponse est
+    vérifiée dans le code ; une fonction qui change doit changer sa réponse ici. */
 export const FAQ_ITEMS: FaqItem[] = [
-  {
-    id: "comment-ca-marche",
-    category: "demarrer",
-    categoryLabel: "Démarrer",
-    question: "Comment ça marche ?",
-    answerHtml: `
-      <p>Écris ton idée en une phrase sur l'accueil, ou choisis un studio dans l'onglet Studios. Wura prépare ton projet en quelques instants : textes, calculs et photos dans tes couleurs.</p>
-      <p>Tout se modifie ensuite : les prix, les noms, la liste des invitées, ou une partie entière avec le bouton « Autre… » de chaque carte.</p>
-    `,
-    keywords: "commencer demarrer studio idee phrase creer projet comment marche",
-  },
-  {
-    id: "idee-vague",
-    category: "demarrer",
-    categoryLabel: "Démarrer",
-    question: "Je n'ai qu'une idée vague, c'est grave ?",
-    answerHtml: `
-      <p>Non. Quelques mots suffisent, par exemple « anniversaire chic pour 15 copines » ou « petite marque de gloss ». Plus tu donnes de détails (budget, date, nombre de personnes), plus le projet est juste.</p>
-      <p>Tu peux aussi partir d'une idée toute prête dans l'onglet Inspirations.</p>
-    `,
-    keywords: "idee vague inspiration exemple brief detail",
-  },
   {
     id: "bouton-ajuster",
     category: "demarrer",
@@ -81,58 +60,14 @@ export const FAQ_ITEMS: FaqItem[] = [
     keywords: "beaute peau medical dermatologue diagnostic conseil",
   },
   {
-    id: "invitation-reponses",
-    category: "fetes",
-    categoryLabel: "Fêtes et cérémonies",
-    question: "Comment envoyer mon invitation et suivre les réponses ?",
+    id: "argent",
+    category: "paiement",
+    categoryLabel: "Paiement",
+    question: "Wura encaisse-t-il de l'argent pour moi ?",
     answerHtml: `
-      <p>Dans l'onglet Invitées, copie le lien de ta page d'invitation et envoie-le sur WhatsApp. Tes invitées répondent sans créer de compte, et indiquent combien elles viennent.</p>
-      <p>Les réponses s'ajoutent toutes seules à ta liste. Tu peux aussi télécharger l'invitation en image pour ton statut.</p>
+      <p>Non. Les cotisations, les commandes de ta boutique et les acomptes de tes devis passent directement entre toi et tes proches ou tes clientes. Wura t'aide seulement à suivre qui a payé quoi.</p>
     `,
-    keywords: "invitation lien rsvp reponse invites whatsapp statut liste",
-  },
-  {
-    id: "ceremonie",
-    category: "fetes",
-    categoryLabel: "Fêtes et cérémonies",
-    question: "Comment organiser une dot, un mariage ou un baptême ?",
-    answerHtml: `
-      <p>Choisis le type de cérémonie à la création. Tu coches les temps de la journée (veillée, dot, mairie, église, mosquée, réception), chacun avec sa date, son heure et son budget.</p>
-      <p>Wura ajoute le pagne commun (nombre de pièces et coût), le suivi des cotisations et la répartition des rôles dans la famille.</p>
-    `,
-    keywords: "dot mariage bapteme ceremonie traditionnelle temps pagne roles famille",
-  },
-  {
-    id: "cotisations",
-    category: "fetes",
-    categoryLabel: "Fêtes et cérémonies",
-    question: "Comment suivre les cotisations de la famille ?",
-    answerHtml: `
-      <p>Note qui a promis combien et qui a déjà donné : Wura calcule ce qui reste. Le bouton « Relancer » ouvre WhatsApp avec un message poli pour la personne.</p>
-      <p>Wura n'encaisse rien : l'argent passe par toi ou par la personne trésorière que tu indiques. Les cotisations n'apparaissent jamais sur la page d'invitation.</p>
-    `,
-    keywords: "cotisations famille argent momo tresorier relancer promis donne",
-  },
-  {
-    id: "vitrine",
-    category: "marque",
-    categoryLabel: "Ma marque",
-    question: "Comment fonctionne ma boutique (vitrine) ?",
-    answerHtml: `
-      <p>C'est une page avec ton nom, ton slogan, ta collection et tes prix, à mettre dans ta bio Instagram ou en statut. Ajoute ton numéro WhatsApp (onglet Vitrine &amp; Bio) : chaque pièce aura un bouton « Commander ».</p>
-      <p>Dans l'onglet Produits, tu peux mettre la vraie photo de chaque pièce.</p>
-    `,
-    keywords: "vitrine boutique link in bio whatsapp commander produits photo prix",
-  },
-  {
-    id: "devis",
-    category: "marque",
-    categoryLabel: "Ma marque",
-    question: "Comment faire un devis ou un reçu ?",
-    answerHtml: `
-      <p>Dans un projet, ouvre « Plus » puis « Faire un devis ou un reçu ». Ajoute ta cliente et tes lignes : tu peux télécharger le PDF ou l'envoyer en texte sur WhatsApp.</p>
-    `,
-    keywords: "devis recu facture pdf client whatsapp",
+    keywords: "argent encaisser cotisations momo paiement commande acompte arnaque",
   },
   {
     id: "tarifs",
@@ -170,26 +105,9 @@ export const FAQ_ITEMS: FaqItem[] = [
 
 export function Help(): string {
   const loggedIn = Boolean(authToken());
-  const search = (state.helpSearch || "").trim().toLowerCase();
-  const activeCat = state.helpCategory || "all";
   const openId = state.openFaqId || null;
 
-  const categories: { id: string; label: string }[] = [
-    { id: "all", label: "Tout" },
-    { id: "demarrer", label: "Démarrer" },
-    { id: "fetes", label: "Fêtes et cérémonies" },
-    { id: "marque", label: "Ma marque" },
-    { id: "paiement", label: "Paiement" },
-    { id: "compte", label: "Mon compte" },
-  ];
-
-  const filteredItems = FAQ_ITEMS.filter(item => {
-    const matchesCat = activeCat === "all" || item.category === activeCat;
-    if (!matchesCat) return false;
-    if (!search) return true;
-    const haystack = `${item.question} ${item.keywords} ${item.answerHtml}`.toLowerCase();
-    return haystack.includes(search);
-  });
+  const filteredItems = FAQ_ITEMS;
 
   const waSupport = whatsappUrl("Bonjour, j'ai une question sur l'utilisation de Wura.");
 
@@ -210,34 +128,14 @@ export function Help(): string {
         <figcaption>Comment ça marche, en 20 secondes</figcaption>
       </figure>
 
-      <div class="help-search-container">
-        <div class="help-search-bar">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--gris);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" id="help-search" placeholder="Rechercher (invitation, devis, dot, mot de passe...)" value="${esc(state.helpSearch || "")}" autocomplete="off" />
-          ${state.helpSearch ? `<button class="btn ghost sm" id="help-clear-search" style="padding:4px 8px;font-size:12px">Effacer</button>` : ""}
-        </div>
-        <div id="help-results-count" style="font-size:12px;color:var(--gris);margin-top:6px;min-height:16px">
-          ${search ? `${filteredItems.length} réponse(s) trouvée(s)` : ""}
-        </div>
-      </div>
-    </div>
-
-    <!-- FILTRES DE CATÉGORIES -->
-    <div class="help-cat-bar" role="tablist" aria-label="Catégories d'aide">
-      ${categories.map(c => `
-        <button class="help-cat-chip ${activeCat === c.id ? "on" : ""}" data-help-cat="${c.id}" role="tab" aria-selected="${activeCat === c.id}">
-          ${c.label}
-        </button>
-      `).join("")}
     </div>
 
     <!-- LISTE DES QUESTIONS / FAQ EN ACCORDÉON -->
     <div class="help-faq-section">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <h2 style="font-size:20px;margin:0;color:var(--encre)">
-          ${activeCat === "all" ? "Questions fréquentes" : categories.find(c => c.id === activeCat)?.label || "Questions"}
+          Questions fréquentes
         </h2>
-        <span style="font-size:12.5px;color:var(--gris)">${filteredItems.length} article(s)</span>
       </div>
 
       ${filteredItems.length === 0 ? `
