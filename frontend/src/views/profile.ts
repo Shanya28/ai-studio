@@ -185,11 +185,6 @@ export function Profile(): string {
       <h3 style="font-size:17px;margin:0 0 6px">Assistance & Informations</h3>
       <p class="note" style="margin:0 0 16px">Guides, support humain et cadre légal.</p>
 
-      <div class="kv">
-        <span>Centre d'aide & FAQ</span>
-        <button class="btn ghost sm" data-go="aide">Consulter les guides</button>
-      </div>
-
       ${whatsappUrl() ? `
       <div class="kv">
         <span>Aide sur WhatsApp</span>

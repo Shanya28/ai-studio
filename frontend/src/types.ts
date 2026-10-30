@@ -479,10 +479,6 @@ export interface AppState {
   /** Formulaire de changement de mot de passe connecté */
   changePasswordState?: ChangePasswordState;
 
-  /** Centre d'aide : recherche, filtre de catégorie et ID de question dépliée */
-  helpSearch?: string;
-  helpCategory?: string;
-  openFaqId?: string | null;
 }
 
 export type ProfileTab = "identite" | "dna" | "preferences" | "securite";

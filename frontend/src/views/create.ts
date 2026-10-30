@@ -286,8 +286,8 @@ export function Create(): string {
 
           ${d.studio === "beauty" ? `
             <div style="padding:10px 14px;background:var(--fond-carte-subtil);border-radius:12px;border:1px dashed var(--trait);display:flex;align-items:center;justify-content:space-between;gap:10px">
-              <span style="font-size:12.5px;color:var(--gris)">Tu souhaites un diagnostic beauté guidé étape par étape ?</span>
-              <button class="btn ghost sm" data-act="open-beauty-wizard" style="font-size:11.5px;flex-shrink:0;padding:4px 10px">Lancer le diagnostic</button>
+              <span style="font-size:12.5px;color:var(--gris)">Tu préfères répondre à quelques questions, étape par étape ?</span>
+              <button class="btn ghost sm" data-act="open-beauty-wizard" style="font-size:11.5px;flex-shrink:0;padding:4px 10px">Commencer</button>
             </div>
           ` : ""}
         </div>

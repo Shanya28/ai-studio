@@ -27,7 +27,7 @@ export function Side(a: string): string {
   <!-- SIDEBAR DESKTOP (à gauche sur grand écran) -->
   <aside class="side desktop-sidebar"><div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="34" height="34"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
     ${it("dashboard", "Accueil")}${it("create", "Studios")}${it("projects", "Mes projets")}
-    ${it("inspirations", "Inspirations")}${it("referral", "Parrainage")}${it("aide", "Centre d'aide")}${it("profile", "Profil")}${it("subscription", "Abonnement")}
+    ${it("inspirations", "Inspirations")}${it("referral", "Parrainage")}${it("aide", "Aide")}${it("profile", "Profil")}${it("subscription", "Abonnement")}
     ${!isStandalone() ? '<button class="btn ghost sm" data-act="install-pwa" style="margin:10px 12px;display:flex;align-items:center;gap:6px">Installer l\'application</button>' : ""}
     <a href="#" data-act="toggle-theme" style="display:flex;align-items:center;justify-content:space-between"><span>Mode sombre</span><small style="font-size:11px;color:var(--bois-fonce);font-weight:500">${curTheme.kind === "dark" ? "Activé" : "Coupé"}</small></a>
     ${whatsappLink("Aide sur WhatsApp", "Bonjour, j'ai besoin d'aide sur Wura.")}

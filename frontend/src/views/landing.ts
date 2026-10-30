@@ -93,7 +93,7 @@ export function Landing(): string {
     <!-- PIED DE PAGE DISCRET -->
     <div style="text-align:center;margin-top:28px">
       <div style="display:flex;gap:12px;justify-content:center;font-size:12px;color:var(--gris)">
-        <a href="#/aide" data-go="aide" style="color:inherit;text-decoration:none">Centre d'aide</a> ·
+        <a href="#/aide" data-go="aide" style="color:inherit;text-decoration:none">Aide</a> ·
         <a href="#/cgu" data-go="cgu" style="color:inherit;text-decoration:none">CGU</a> ·
         <a href="#/confidentialite" data-go="confidentialite" style="color:inherit;text-decoration:none">Confidentialité</a>
       </div>
