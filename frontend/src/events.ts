@@ -249,9 +249,15 @@ document.addEventListener("click", async e => {
     return renderFn();
   }
   if ((n = el("[data-use-template]"))) {
+    // Ouvre le studio de l'idée avec son texte déjà écrit. Rien n'est créé avant « Créer mon
+    // projet » : avant, le texte partait vers la liste des studios, qui l'effaçait au choix.
+    const studio = n.dataset.templateStudio as StudioId;
+    resetDraft();
+    state.draft.studio = studio;
     state.draft.text = n.dataset.useTemplate!;
+    if (studio === "beauty") state.draft.budget = 25000;
     go("create");
-    toast("Modèle inspirant prêt ! Rends-le réel en un clic");
+    toast("Idée reprise : ajuste le texte, puis crée ton projet");
     return;
   }
   if ((n = el("[data-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.dna ? null : n.dataset.dna!; return renderFn(); }
