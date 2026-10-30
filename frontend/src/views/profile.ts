@@ -1,6 +1,5 @@
 import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
-import { whatsappUrl } from "../lib/whatsapp";
 import { getThemeDef } from "../lib/theme";
 import { isStandalone } from "../lib/pwa";
 import { state, esc } from "../state";
@@ -185,13 +184,10 @@ export function Profile(): string {
       <h3 style="font-size:17px;margin:0 0 6px">Assistance & Informations</h3>
       <p class="note" style="margin:0 0 16px">Guides, support humain et cadre légal.</p>
 
-      ${whatsappUrl() ? `
       <div class="kv">
-        <span>Aide sur WhatsApp</span>
-        <a href="${whatsappUrl("Bonjour, j'ai besoin d'aide sur Wura.")}" target="_blank" rel="noopener" class="btn ghost sm" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;color:#1B9E4B">
-          Contacter l'opératrice
-        </a>
-      </div>` : ""}
+        <span>Aide</span>
+        <button class="btn ghost sm" data-go="aide">Une question, un souci</button>
+      </div>
 
       ${!isStandalone() ? `
       <div class="kv">
