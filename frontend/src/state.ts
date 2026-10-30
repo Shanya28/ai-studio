@@ -355,11 +355,14 @@ export async function loadProjects(): Promise<void> {
 }
 
 /** Public : la section Tarifs doit s'afficher même déconnectée. Chargé une seule fois. */
+/** Appelé pendant le rendu (liste des studios, prix des cérémonies) : après un échec, on attend
+    30 secondes avant de réessayer, sinon chaque rendu relancerait la requête et le message. */
+let pricingFailedAt = 0;
 export async function loadPricingConfig(): Promise<void> {
-  if (state.pricingConfig || state.pricingLoading) return;
+  if (state.pricingConfig || state.pricingLoading || Date.now() - pricingFailedAt < 30_000) return;
   state.pricingLoading = true; renderFn();
   try { state.pricingConfig = await api<PricingConfig>("/billing/config"); }
-  catch (err: any) { toast(err.message); }
+  catch (err: any) { pricingFailedAt = Date.now(); toast(err.message); }
   state.pricingLoading = false; renderFn();
 }
 

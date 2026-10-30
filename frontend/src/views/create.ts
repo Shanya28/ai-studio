@@ -135,6 +135,7 @@ export function Create(): string {
 
   // 1. ÉCRAN D'ACCUEIL : LE LOOKBOOK DES 5 ATELIERS (ZÉRO SÉLECTEUR)
   if (!d.studio) {
+    loadPricingConfig();
     return `<div class="shell">${Side("create")}<main class="main">
       <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
@@ -154,13 +155,16 @@ export function Create(): string {
         <div class="studios-lookbook-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(270px, 1fr));gap:18px">
           ${STUDIOS.map(x => {
             const info = ATELIER_DETAILS[x.id] || { name: x.name, tagline: x.desc, badge: "Atelier", highlights: [] };
+            // Pendant le lancement tout est offert (backend LAUNCH_FREE_UNTIL) : « Gratuit » sur
+            // trois cartes seulement laissait croire que Brand et Event étaient payants.
+            const badge = state.pricingConfig?.launchFree ? "Offert au lancement" : info.badge;
             return `
             <div class="card studio-lookbook-card" data-studio="${x.id}" role="button" tabindex="0" style="padding:0;border-radius:20px;overflow:hidden;cursor:pointer;border:1px solid var(--trait);background:var(--fond-carte);box-shadow:0 4px 16px rgba(58,42,45,0.06);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;display:flex;flex-direction:column">
               <div style="height:140px;width:100%;position:relative;overflow:hidden;background:var(--fond-carte-subtil)">
                 <img src="${UI_PHOTO[x.id as keyof typeof UI_PHOTO] || UI_PHOTO.event}" alt="${esc(info.name)}" style="width:100%;height:100%;object-fit:cover;display:block">
                 <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(0,0,0,0.02) 0%, rgba(43,31,34,0.48) 100%)"></div>
                 <span class="pill" style="position:absolute;top:12px;left:12px;background:rgba(255,255,255,0.92);backdrop-filter:blur(6px);color:var(--bois-fonce);font-weight:600;font-size:11px;padding:3px 10px;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,0.1)">
-                  ${esc(info.badge)}
+                  ${esc(badge)}
                 </span>
               </div>
 
