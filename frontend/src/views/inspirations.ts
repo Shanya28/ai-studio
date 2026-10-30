@@ -3,14 +3,15 @@ import { studioThumbnail } from "../lib/cards";
 import { Side } from "./side";
 import { state, esc } from "../state";
 
+/** Idées de départ écrites par nous, présentées comme telles : pas de « communauté » ni de
+    résultats obtenus tant qu'aucune vraie utilisatrice n'a partagé son projet (retour de test
+    du 30 octobre 2026 : trop de texte, et des chiffres qui ressemblaient à des témoignages). */
 export interface InspirationItem {
   id: string;
   studio: "brand" | "event" | "beauty" | "money" | "tech";
   title: string;
-  category: string;
   palette: keyof typeof PALETTES;
   desc: string;
-  highlights: string[];
   templatePrompt: string;
   studioLabel: string;
 }
@@ -19,67 +20,55 @@ export const INSPIRATIONS: InspirationItem[] = [
   {
     id: "cire-et-sable",
     studio: "brand",
-    title: "Cire & Sable",
-    category: "Déco & Bougies",
+    title: "Une marque de bougies",
     palette: "rose-or",
     studioLabel: "Brand Studio",
-    desc: "Une marque de bougies artisanales en cire végétale pour les femmes qui aiment les intérieurs raffinés sans payer le prix du luxe.",
-    highlights: ["Marge unitaire : 64%", "3 déclinaisons de packaging", "Stratégie Instagram & TikTok"],
+    desc: "Bougies en cire végétale, douces et à prix abordable.",
     templatePrompt: "Créer une marque de bougies artisanales en cire de soja naturelle, élégante et chaleureuse, pour femmes de 20 à 35 ans.",
   },
   {
     id: "anniversaire-rose-gold",
     studio: "event",
-    title: "Cocktail Privé 25 Ans",
-    category: "Soirée & Fête",
+    title: "Mes 25 ans",
     palette: "rose-argent",
     studioLabel: "Event Studio",
-    desc: "Un anniversaire intimiste pour 30 amies proches : cartons d'invitation avec RSVP en ligne, cocktails signatures et playlist lounge.",
-    highlights: ["30 invitées confirmées", "Lien RSVP WhatsApp prêt", "Budget 180 000 FCFA optimisé"],
+    desc: "Une soirée pour 30 amies, avec invitation et réponses en ligne.",
     templatePrompt: "Organiser une soirée d'anniversaire chic et intime pour 25 ans avec 30 amies, cocktail dinatoire et ambiance rose poudré et argent.",
   },
   {
     id: "dot-amina-yao",
     studio: "event",
-    title: "Dot d'Amina & Yao",
-    category: "Cérémonie Traditionnelle",
+    title: "Une dot",
     palette: "bordeaux",
     studioLabel: "Cérémonie",
-    desc: "Une dot traditionnelle complète avec 8 pièces de pagne officiel, enveloppes par temps de la journée, et répartition des rôles pour la famille.",
-    highlights: ["8 pièces de pagne Vlisco", "Planning cadencé par temps", "Trésorerie MoMo des cotisations"],
+    desc: "Le pagne de la famille, les cotisations et qui fait quoi.",
     templatePrompt: "Organiser une cérémonie de dot traditionnelle complète avec pagne officiel pour les deux familles, gestion des cotisations et rôles.",
   },
   {
     id: "routine-eclat-anti-taches",
     studio: "beauty",
-    title: "Routine Éclat & Anti-taches",
-    category: "Soin de la Peau",
+    title: "Une routine éclat",
     palette: "sauge",
     studioLabel: "Beauty Studio",
-    desc: "Un rituel matin et soir de 15 minutes pour estomper les taches d'hyperpigmentation et illuminer le teint sans agresser la peau.",
-    highlights: ["Teint unifié en 6 semaines", "Produits accessibles sous 25 000 FCFA", "Gestes sans hydroquinone"],
+    desc: "Matin et soir en 15 minutes, avec des produits à petit prix.",
     templatePrompt: "Créer une routine quotidienne soin visage pour peau noire mixte à grasse avec hyperpigmentation et taches, budget accessible.",
   },
   {
     id: "challenge-million-epargne",
     studio: "money",
-    title: "Cap sur 1 000 000 FCFA",
-    category: "Épargne & Sécurité",
+    title: "Épargner 1 000 000 FCFA",
     palette: "sauge",
     studioLabel: "Money Studio",
-    desc: "Un challenge d'épargne progressif sur 10 mois avec coussin de sécurité pour démarrer sereinement l'année.",
-    highlights: ["100 000 FCFA / mois mis de côté", "Paliers à cocher chaque semaine", "Coussin d'urgence de 3 mois"],
+    desc: "Un défi sur 10 mois, avec des paliers à cocher.",
     templatePrompt: "Gérer mon argent pour épargner 1 000 000 FCFA sur 10 mois avec un salaire ou des rentrées régulières, challenge progressif.",
   },
   {
     id: "delices-dafrique-traiteur",
     studio: "money",
-    title: "Rentabilité Délices & Saveurs",
-    category: "Micro-Business Traiteur",
+    title: "Mon activité traiteur",
     palette: "rose-or",
     studioLabel: "Money Studio",
-    desc: "Calcul précis du coût unitaire des barquettes traiteur, fixation du prix de vente rentable et identification du point mort.",
-    highlights: ["Coût de revient : 1 650 FCFA", "Prix conseillé : 3 500 FCFA", "Point mort : 52 barquettes/mois"],
+    desc: "Le coût d'une barquette et le bon prix de vente.",
     templatePrompt: "Calculer la rentabilité et le seuil de rentabilité pour mon activité traiteur de plats à emporter le midi.",
   },
 ];
@@ -100,56 +89,37 @@ export function Inspirations(filter = "all"): string {
     </button>
     <div class="topline">
       <div>
-        <h1 class="hi">Inspirations de la communauté</h1>
-        <p class="sub">Découvre ce que d'autres créatrices ont imaginé et utilise leurs projets comme tremplin pour le tien.</p>
+        <h1 class="hi">Des idées pour commencer</h1>
       </div>
       <button class="btn sm" data-go="create">+ Créer mon projet</button>
     </div>
 
     <div class="filter-tabs" style="display:flex;gap:8px;margin:22px 0 26px;flex-wrap:wrap">
-      <button class="chip ${filter === "all" ? "on" : ""}" data-insp-filter="all">Tous les projets</button>
-      <button class="chip ${filter === "money" ? "on" : ""}" data-insp-filter="money">Argent & Business</button>
-      <button class="chip ${filter === "brand" ? "on" : ""}" data-insp-filter="brand">Marques & Boutiques</button>
-      <button class="chip ${filter === "event" ? "on" : ""}" data-insp-filter="event">Événements & Cérémonies</button>
-      <button class="chip ${filter === "beauty" ? "on" : ""}" data-insp-filter="beauty">Beauté & Soins</button>
+      <button class="chip ${filter === "all" ? "on" : ""}" data-insp-filter="all">Tout</button>
+      <button class="chip ${filter === "brand" ? "on" : ""}" data-insp-filter="brand">Marques</button>
+      <button class="chip ${filter === "event" ? "on" : ""}" data-insp-filter="event">Fêtes</button>
+      <button class="chip ${filter === "beauty" ? "on" : ""}" data-insp-filter="beauty">Beauté</button>
+      <button class="chip ${filter === "money" ? "on" : ""}" data-insp-filter="money">Argent</button>
     </div>
 
     <div class="grid3" style="gap:20px">
       ${items.map(it => {
         const pal = PALETTES[it.palette];
         return `
-          <div class="card insp-card" style="display:flex;flex-direction:column;justify-content:space-between;padding:22px;border-radius:18px;border:1px solid var(--trait);background:var(--fond-carte)">
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-                <span class="pill" style="font-size:11.5px;display:flex;align-items:center;gap:6px">
-                  ${studioThumbnail(it.studio, 18, "50%")} <span>${esc(it.studioLabel)}</span>
-                </span>
-                <span class="note" style="font-size:12px">${esc(it.category)}</span>
-              </div>
-
-              <h3 style="font-size:20px;margin:0 0 8px;font-family:Fraunces,serif;color:var(--bois-fonce)">${esc(it.title)}</h3>
-              <p style="font-size:14px;color:var(--gris);line-height:1.5;margin:0 0 16px">${esc(it.desc)}</p>
-
-              <div style="background:var(--fond-carte-subtil);border-radius:12px;padding:12px;margin-bottom:16px">
-                <span class="note" style="display:block;margin-bottom:6px;font-weight:600">Points clés obtenus :</span>
-                <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5;color:var(--encre)">
-                  ${it.highlights.map(h => `<li>${esc(h)}</li>`).join("")}
-                </ul>
+          <div class="card insp-card" style="display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:18px;border:1px solid var(--trait);background:var(--fond-carte)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+              <span class="pill" style="font-size:11.5px;display:flex;align-items:center;gap:6px">
+                ${studioThumbnail(it.studio, 18, "50%")} <span>${esc(it.studioLabel)}</span>
+              </span>
+              <div class="pv-sw" style="display:flex;gap:3px" title="${esc(pal.name)}">
+                ${pal.c.map(c => `<i style="background:${c};width:12px;height:12px;border-radius:50%;display:inline-block"></i>`).join("")}
               </div>
             </div>
-
             <div>
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:14px">
-                <div class="pv-sw" style="display:flex;gap:3px">
-                  ${pal.c.map(c => `<i style="background:${c};width:14px;height:14px;border-radius:50%;display:inline-block"></i>`).join("")}
-                </div>
-                <small style="color:var(--gris);font-size:11px">${esc(pal.name)}</small>
-              </div>
-
-              <button class="btn sm" data-use-template="${esc(it.templatePrompt)}" style="width:100%;text-align:center">
-                S'inspirer de cette création
-              </button>
+              <h3 style="font-size:19px;margin:0 0 4px;font-family:Fraunces,serif;color:var(--bois-fonce)">${esc(it.title)}</h3>
+              <p style="font-size:13.5px;color:var(--gris);line-height:1.45;margin:0">${esc(it.desc)}</p>
             </div>
+            <button class="btn sm" data-use-template="${esc(it.templatePrompt)}" style="width:100%;text-align:center">Partir de cette idée</button>
           </div>
         `;
       }).join("")}

@@ -168,10 +168,6 @@ export function Create(): string {
                 <h3 style="font-family:Fraunces,serif;font-size:20px;color:var(--encre);margin:0">
                   ${esc(info.name)}
                 </h3>
-                <p style="font-size:13.5px;color:var(--gris);line-height:1.5;margin:0">
-                  ${esc(info.tagline)}
-                </p>
-
                 <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px">
                   ${info.highlights.map(h => `<span style="font-size:11px;color:var(--bois-fonce);background:rgba(185,131,122,0.1);padding:3px 8px;border-radius:8px;font-weight:500">• ${esc(h)}</span>`).join("")}
                 </div>

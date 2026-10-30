@@ -46,7 +46,7 @@ Si tu ajoutes un module, respecte cette frontière : un schéma Zod pour la part
 ## Conventions
 
 - Des mots simples, qui disent ce que l'appli produit (« un nom et un slogan », « les prix de ta collection »), jamais de formules creuses (« logos d'orfèvre », « artisanat moderne ») ni de promesse que le code ne tient pas (pas de « logo vectoriel », pas de « cagnotte MoMo » : on suit les cotisations, on n'encaisse rien).
-- Écran d'un projet : une action principale (« Partager »), « Ajuster », et le reste dans le menu « Plus » (`.p-more`). Un seul indicateur d'avancement (parties prêtes), pas de codes couleur hors de la charte de marque. La description et les vignettes (`Cover`) ne s'affichent que sur le premier onglet ; un titre de section (`H`) ne porte de sous-titre que s'il donne un chiffre ou une consigne utile (retour de test du 30 octobre 2026 : « surchargé, trop de textes »).
+- Écran d'un projet : une action principale (« Partager »), « Ajuster », et le reste dans le menu « Plus » (`.p-more`). Un seul indicateur d'avancement (parties prêtes), pas de codes couleur hors de la charte de marque. La description et les vignettes (`Cover`) ne s'affichent que sur le premier onglet ; un titre de section (`H`) ne porte de sous-titre que s'il donne un chiffre ou une consigne utile (retour de test du 30 octobre 2026 : « surchargé, trop de textes »). L'onglet Inspirations montre des idées de départ écrites par nous et présentées comme telles (`INSPIRATIONS`, `views/inspirations.ts`) : jamais « la communauté » ni des résultats obtenus tant qu'aucune vraie utilisatrice n'a partagé son projet.
 
 - Toute l'interface et tous les textes générés sont en français.
 - Pas de tiret cadratin. Virgule, deux-points ou point médian.
