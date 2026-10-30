@@ -1679,6 +1679,10 @@ html.theme-dark .board-note {
   color: var(--encre);
   flex: 1;
 }
+/* Vidéo « Comment ça marche » du Centre d'aide : verticale, centrée, jamais plus large que l'écran. */
+.help-video { margin: 0 auto 22px; max-width: 300px; }
+.help-video video { width: 100%; aspect-ratio: 9 / 16; display: block; border-radius: 18px; background: var(--fond-carte-subtil); border: 1px solid var(--trait); }
+.help-video figcaption { text-align: center; font-size: 12.5px; color: var(--gris); margin-top: 8px; }
 .faq-badge {
   font-size: 11px;
   color: var(--bois-fonce);

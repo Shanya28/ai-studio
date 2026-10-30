@@ -5,356 +5,166 @@ import { whatsappUrl } from "../lib/whatsapp";
 
 export interface FaqItem {
   id: string;
-  category: "studios" | "boutique" | "ceremonie" | "paiements" | "ajustements" | "beaute" | "securite";
+  category: "demarrer" | "fetes" | "marque" | "paiement" | "compte";
   categoryLabel: string;
   question: string;
   answerHtml: string;
   keywords: string;
 }
 
+/** Réponses courtes et vérifiées dans le code : chaque phrase décrit ce que l'appli fait
+    vraiment aujourd'hui (réécrit le 30 octobre 2026, plusieurs réponses annonçaient des
+    fonctions qui n'existaient pas). Une fonction qui change doit changer sa réponse ici. */
 export const FAQ_ITEMS: FaqItem[] = [
-  // Histoire & Origine
   {
-    id: "histoire-nom-wura",
-    category: "studios",
-    categoryLabel: "Histoire & Identité",
-    question: "Pourquoi l'Atelier s'appelle-t-il Wura ?",
+    id: "comment-ca-marche",
+    category: "demarrer",
+    categoryLabel: "Démarrer",
+    question: "Comment ça marche ?",
     answerHtml: `
-      <p><strong>Wùrà</strong> signifie <strong>« Or »</strong> en langue Yoruba.</p>
-      <p>Dans la culture Yoruba, Wùrà désigne la matière la plus précieuse et inaltérable. L'or ne rouille jamais, conserve son éclat et se polit avec soin et fierté.</p>
-      <p>Nous avons choisi ce nom car chaque projet façonné ici a une valeur inestimable :</p>
-      <ul>
-        <li><strong>Money Studio :</strong> Gérer ses finances, faire fructifier son argent et bâtir son indépendance. C'est l'or entre tes mains.</li>
-        <li><strong>Carrière Studio :</strong> Structurer son CV, réussir ses simulations d'entretiens et propulser son ambition professionnelle.</li>
-        <li><strong>Brand Studio :</strong> Bâtir son univers de marque, son identité visuelle et son catalogue commercial.</li>
-        <li><strong>Event & Cérémonies :</strong> Honorer les moments précieux de la vie (mariages, dots, fêtes) gravés pour toujours.</li>
-        <li><strong>Beauty Studio :</strong> Célébrer son corps, révéler son éclat naturel et se chérir comme un joyau rare.</li>
-      </ul>
-      <p>Wura t'aide à monter tes projets : tu décris ton idée en une phrase, et l'appli prépare le reste (textes, calculs, photos), que tu ajustes ensuite à ta façon.</p>
+      <p>Écris ton idée en une phrase sur l'accueil, ou choisis un studio dans l'onglet Studios. Wura prépare ton projet en quelques instants : textes, calculs et photos dans tes couleurs.</p>
+      <p>Tout se modifie ensuite : les prix, les noms, la liste des invitées, ou une partie entière avec le bouton « Autre… » de chaque carte.</p>
     `,
-    keywords: "wura histoire nom yoruba signification or origine marque valeur atelier",
-  },
-
-  // Studios & Démarrage
-  {
-    id: "studios-comment-ca-marche",
-    category: "studios",
-    categoryLabel: "Studios & Démarrage",
-    question: "Comment fonctionne chaque studio dans l'Atelier ?",
-    answerHtml: `
-      <p>Wura réunit 5 studios spécialisés selon tes besoins :</p>
-      <ul>
-        <li><strong>Event Studio :</strong> Anniversaires, dîners intimes, soirées privées. Il élabore le budget, le rétroplanning minute par minute, la liste d'achats et une page d'invitation avec RSVP en direct.</li>
-        <li><strong>Cérémonies & Fêtes :</strong> Mariages coutumiers, dots traditionnelles, baptêmes. Gestion du pagne officiel (famille et invité(e)s), rituels solennels et trésorerie MoMo dédiée.</li>
-        <li><strong>Brand Studio :</strong> Nom de marque, charte graphique, packaging, persona client, plan éditorial réseaux sociaux et mini-site Link-in-Bio pour créatrices.</li>
-        <li><strong>Beauty Studio :</strong> Diagnostics personnalisés, routines peaux noires et métissées, soins capillaires afro (types 3C à 4C, locks, tresses) et nail art.</li>
-        <li><strong>Money Studio :</strong> Répartition de budget 50/30/20, calcul de marge unitaire pour commerçantes et seuil de rentabilité.</li>
-        <li><strong>Carrière Studio :</strong> CV soigné, lettre de motivation percutante et simulation d'entretiens professionnels.</li>
-      </ul>
-    `,
-    keywords: "studio event brand beauty money tech carriere fonctionnement atelier demarrage",
+    keywords: "commencer demarrer studio idee phrase creer projet comment marche",
   },
   {
-    id: "studios-pas-d-idee",
-    category: "studios",
-    categoryLabel: "Studios & Démarrage",
-    question: "Que faire si je n'ai qu'une idée vague ou si je manque d'inspiration ?",
+    id: "idee-vague",
+    category: "demarrer",
+    categoryLabel: "Démarrer",
+    question: "Je n'ai qu'une idée vague, c'est grave ?",
     answerHtml: `
-      <p>Tu n'as pas besoin d'un brief parfait. Écris simplement ce qui te passe par la tête en quelques mots (par exemple : <em>« Soirée d'anniversaire chic pour 15 copines à Cotonou »</em> ou <em>« Petite marque de gloss hydratant »</em>).</p>
-      <p>Tu peux aussi cliquer sur la section <strong>Inspirations</strong> depuis le menu pour explorer des projets complets déjà construits et les adapter à ton propre univers en un clic.</p>
+      <p>Non. Quelques mots suffisent, par exemple « anniversaire chic pour 15 copines » ou « petite marque de gloss ». Plus tu donnes de détails (budget, date, nombre de personnes), plus le projet est juste.</p>
+      <p>Tu peux aussi partir d'une idée toute prête dans l'onglet Inspirations.</p>
     `,
-    keywords: "inspiration idee vague modele template debut commencer",
+    keywords: "idee vague inspiration exemple brief detail",
   },
   {
-    id: "studios-saisie-vocale",
-    category: "studios",
-    categoryLabel: "Studios & Démarrage",
-    question: "Comment utiliser la saisie vocale pour dicter mes projets au micro ?",
+    id: "bouton-ajuster",
+    category: "demarrer",
+    categoryLabel: "Démarrer",
+    question: "À quoi sert le bouton « Ajuster » ?",
     answerHtml: `
-      <p>À côté de la zone de saisie sur la page d'accueil et dans les formulaires de création, clique sur l'icône de microphone. Autorise l'accès au micro de ton navigateur puis parle naturellement.</p>
-      <p>Tes paroles sont retranscrites directement dans le texte. Tu peux ainsi concevoir ton projet les mains libres depuis ton smartphone ou ton ordinateur.</p>
+      <p>Il change ton projet sans tout recommencer. Il sait modifier le budget, le nombre d'invitées, la palette de couleurs, les prix, le nom ou le logo, et refaire une partie.</p>
+      <p>Exemples : « Je n'ai que 100 000 FCFA », « Ajoute 5 invitées », « Passe la palette en bordeaux ».</p>
     `,
-    keywords: "micro microphone vocal dicter voix parole smartphone",
+    keywords: "ajuster modifier retouche changer budget invites palette prix",
   },
   {
-    id: "studios-reprendre-creation",
-    category: "studios",
-    categoryLabel: "Studios & Démarrage",
-    question: "Comment reprendre une création en cours ou explorer un atelier spécifique ?",
+    id: "photo-non-generee",
+    category: "demarrer",
+    categoryLabel: "Démarrer",
+    question: "Pourquoi une case affiche « Photo non générée » ?",
     answerHtml: `
-      <p>Dès ton arrivée sur le <strong>Tableau de bord</strong> :</p>
-      <ul>
-        <li>Le bloc <strong>« Reprendre ma création »</strong> met directement en lumière ton projet le plus récent, avec sa vignette d'atelier, ses couleurs et son niveau d'avancement. Clique sur <em>« Continuer cette création → »</em> pour rouvrir immédiatement ton espace de travail.</li>
-        <li>Tu peux également formuler une nouvelle idée dans le champ de saisie rapide (au clavier ou au micro) pour lancer instantanément une création assistée.</li>
-        <li>Pour choisir librement un univers parmi nos 5 ateliers complets (Événement & Cérémonies, Marque, Beauté, Carrière, Finances), ouvre l'onglet <strong>Studios</strong> dans le menu latéral.</li>
-      </ul>
+      <p>La photo n'a pas pu être créée cette fois. Appuie sur « Régénérer » dans la case pour réessayer. Si ça continue, écris-moi sur WhatsApp.</p>
     `,
-    keywords: "reprendre creation accueil tableau de bord continuer projet studios atelier demarrage",
+    keywords: "photo image non generee regenerer vide erreur",
   },
   {
-    id: "studios-rechercher-projets",
-    category: "studios",
-    categoryLabel: "Studios & Démarrage",
-    question: "Comment retrouver et filtrer rapidement mes projets créés ?",
+    id: "cv-honnete",
+    category: "demarrer",
+    categoryLabel: "Démarrer",
+    question: "Carrière : Wura peut-il inventer des choses sur mon CV ?",
     answerHtml: `
-      <p>Dans l'onglet <strong>Projets</strong> (<em>Mes créations</em>) :</p>
-      <ul>
-        <li>Une barre de recherche instantanée est disponible en tête de galerie dès que tu possèdes des projets.</li>
-        <li>Tu peux rechercher en direct par <strong>nom de création</strong>, par <strong>nom de studio</strong> (Event, Brand, Beauté, Carrière, Money), par <strong>ambiance</strong> (ex: <em>Élégant, Minimaliste, Royal</em>) ou par <strong>palette de couleurs</strong>.</li>
-        <li>Pour effacer la recherche et réafficher l'ensemble de tes créations, clique sur la croix <strong>✕</strong> à droite du champ ou appuie simplement sur la touche <strong>Échap</strong>.</li>
-      </ul>
+      <p>Non. Le CV et la lettre ne reprennent que ce que tu as écrit. Ce qui manque est signalé à part, pour que tu l'ajoutes seulement si c'est vrai.</p>
+      <p>Ton nom, ton téléphone et ton email se tapent au-dessus du CV et restent sur ton téléphone. Tu le télécharges en PDF ou pour Word.</p>
     `,
-    keywords: "rechercher chercher filtrer projets mes creations carnet trouver filtre mot cle",
-  },
-
-  // Boutique, Link-in-Bio & Devis
-  {
-    id: "boutique-link-in-bio",
-    category: "boutique",
-    categoryLabel: "Boutique & Devis",
-    question: "Qu'est-ce que le mini-site Link-in-Bio pour créatrices et comment l'utiliser ?",
-    answerHtml: `
-      <p>Le mini-site <strong>Link-in-Bio</strong> est une page vitrine ultra-légère conçue pour remplacer Linktree avec une élégance sur-mesure. Elle regroupe :</p>
-      <ul>
-        <li>Le nom de ta marque, ton slogan et ta bio.</li>
-        <li>Tes offres, services ou produits phares avec tarifs détaillés.</li>
-        <li>Un bouton de commande directe vers ton WhatsApp avec un message pré-rédigé.</li>
-        <li>Les photos de ta marque, générées dans tes couleurs : ambiance, collection, packaging.</li>
-      </ul>
-      <p>Pour l'activer, ouvre un projet dans <strong>Brand Studio</strong>, puis sélectionne l'onglet <em>Vitrine & Bio</em>.</p>
-    `,
-    keywords: "linkinbio link in bio linktree vitrine boutique instagram tiktok whatsapp vente",
+    keywords: "cv lettre carriere inventer experience pdf word coordonnees",
   },
   {
-    id: "boutique-devis-pdf",
-    category: "boutique",
-    categoryLabel: "Boutique & Devis",
-    question: "Comment générer un devis ou une facture professionnelle en PDF ?",
+    id: "beaute-medical",
+    category: "demarrer",
+    categoryLabel: "Démarrer",
+    question: "Beauty : les conseils remplacent-ils un médecin ?",
     answerHtml: `
-      <p>Dans n'importe quel projet de marque ou d'événement, clique sur le bouton <strong>Devis & Reçu Pro</strong> :</p>
-      <ol>
-        <li>Indique le nom de ta cliente et ses coordonnées.</li>
-        <li>Ajoute les prestations ou articles vendus (quantité, prix unitaire en FCFA ou autre devise).</li>
-        <li>Renseigne tes modalités d'acompte (ex: 50% à la réservation) et tes numéros de paiement.</li>
-        <li>Clique sur <strong>Télécharger le PDF haute définition</strong> pour obtenir un document officiel prêt à imprimer ou à envoyer.</li>
-      </ol>
+      <p>Non. Beauty Studio donne des conseils d'organisation et de beauté, pas un diagnostic. En cas d'acné sévère, d'eczéma, d'allergie ou de lésion, consulte une dermatologue.</p>
     `,
-    keywords: "devis facture recu pdf telecharger impression tarif prestation",
+    keywords: "beaute peau medical dermatologue diagnostic conseil",
   },
   {
-    id: "boutique-partage-whatsapp",
-    category: "boutique",
-    categoryLabel: "Boutique & Devis",
-    question: "Comment envoyer un devis directement sur WhatsApp avec le récapitulatif ?",
+    id: "invitation-reponses",
+    category: "fetes",
+    categoryLabel: "Fêtes et cérémonies",
+    question: "Comment envoyer mon invitation et suivre les réponses ?",
     answerHtml: `
-      <p>Dans la fenêtre du générateur de devis, clique sur <strong>Copier pour WhatsApp</strong> ou <strong>Ouvrir dans WhatsApp</strong>.</p>
-      <p>Un message propre et structuré est généré avec la désignation de chaque prestation, le total, les conditions de paiement et tes coordonnées Mobile Money. Tu n'as plus qu'à l'envoyer en un clic à ta cliente.</p>
+      <p>Dans l'onglet Invitées, copie le lien de ta page d'invitation et envoie-le sur WhatsApp. Tes invitées répondent sans créer de compte, et indiquent combien elles viennent.</p>
+      <p>Les réponses s'ajoutent toutes seules à ta liste. Tu peux aussi télécharger l'invitation en image pour ton statut.</p>
     `,
-    keywords: "whatsapp devis message envoi direct partage mobile",
-  },
-
-  // Cérémonies, Mariages & Fêtes
-  {
-    id: "ceremonie-dot-coutumiere",
-    category: "ceremonie",
-    categoryLabel: "Cérémonies & Dot",
-    question: "Comment organiser une dot traditionnelle ou un mariage coutumier ?",
-    answerHtml: `
-      <p>Lors de la création de ton événement, coche l'option <strong>Cérémonie traditionnelle</strong> ou choisis le type <em>Mariage / Dot</em>. Wura prépare un espace dédié aux coutumes :</p>
-      <ul>
-        <li>Le calendrier des temps solennels (accueil de la belle-famille, libations, présentation des présents, bénédiction parentale).</li>
-        <li>La gestion des rôles d'honneur (porte-parole, maîtresse de cérémonie, témoins).</li>
-        <li>L'organisation du pagne officiel pour créer une harmonie visuelle entre les familles.</li>
-      </ul>
-    `,
-    keywords: "dot mariage coutumier ceremonie tradition famille rituel etapes",
+    keywords: "invitation lien rsvp reponse invites whatsapp statut liste",
   },
   {
-    id: "ceremonie-pagne-officiel",
-    category: "ceremonie",
-    categoryLabel: "Cérémonies & Dot",
-    question: "Comment gérer le pagne officiel de la famille et des invité(e)s ?",
+    id: "ceremonie",
+    category: "fetes",
+    categoryLabel: "Fêtes et cérémonies",
+    question: "Comment organiser une dot, un mariage ou un baptême ?",
     answerHtml: `
-      <p>Dans l'onglet <strong>Cérémonie & Pagne</strong> de ton projet, tu peux consigner les références du pagne officiel (tissu wax, bazin, kente ou dentelle), les contacts des fournisseurs, les tarifs au coupon et les dates limites de confection pour les couturiers.</p>
-      <p>Ces indications peuvent être incluses sur la page d'invitation privée transmise aux proches.</p>
+      <p>Choisis le type de cérémonie à la création. Tu coches les temps de la journée (veillée, dot, mairie, église, mosquée, réception), chacun avec sa date, son heure et son budget.</p>
+      <p>Wura ajoute le pagne commun (nombre de pièces et coût), le suivi des cotisations et la répartition des rôles dans la famille.</p>
     `,
-    keywords: "pagne tissu wax bazin kente dentelle uniforme famille invites",
+    keywords: "dot mariage bapteme ceremonie traditionnelle temps pagne roles famille",
   },
   {
-    id: "ceremonie-tresorier-momo",
-    category: "ceremonie",
-    categoryLabel: "Cérémonies & Dot",
-    question: "Comment désigner un trésorier ou une trésorière pour les cotisations MoMo ?",
+    id: "cotisations",
+    category: "fetes",
+    categoryLabel: "Fêtes et cérémonies",
+    question: "Comment suivre les cotisations de la famille ?",
     answerHtml: `
-      <p>Pour éviter toute confusion lors d'un grand événement familial, l'Atelier te permet de renseigner le nom et le numéro Mobile Money de la personne responsable de la trésorerie.</p>
-      <p>Ce contact apparaît sur les récapitulatifs pour que les participations et cotisations soient directement adressées à la bonne personne de confiance.</p>
+      <p>Note qui a promis combien et qui a déjà donné : Wura calcule ce qui reste. Le bouton « Relancer » ouvre WhatsApp avec un message poli pour la personne.</p>
+      <p>Wura n'encaisse rien : l'argent passe par toi ou par la personne trésorière que tu indiques. Les cotisations n'apparaissent jamais sur la page d'invitation.</p>
     `,
-    keywords: "tresorier tresoriere cotisations momo mtn moov wave collecte",
+    keywords: "cotisations famille argent momo tresorier relancer promis donne",
   },
   {
-    id: "ceremonie-rsvp-invitations",
-    category: "ceremonie",
-    categoryLabel: "Cérémonies & Dot",
-    question: "Comment fonctionnent les invitations numériques avec confirmation RSVP en direct ?",
+    id: "vitrine",
+    category: "marque",
+    categoryLabel: "Ma marque",
+    question: "Comment fonctionne ma boutique (vitrine) ?",
     answerHtml: `
-      <p>Chaque événement dispose d'une page d'invitation avec un lien unique (ex: <code>#/i/ton-evenement</code>). En envoyant ce lien sur WhatsApp ou par message :</p>
-      <ul>
-        <li>Tes invités découvrent la date, l'heure, le lieu avec plan, le dress code et le déroulé.</li>
-        <li>Ils indiquent s'ils viennent ou ne peuvent pas venir en un clic, sans avoir besoin de créer de compte.</li>
-        <li>Tu visualises la liste des réponses à jour en temps réel dans ton onglet <strong>Invités & RSVP</strong>.</li>
-      </ul>
+      <p>C'est une page avec ton nom, ton slogan, ta collection et tes prix, à mettre dans ta bio Instagram ou en statut. Ajoute ton numéro WhatsApp (onglet Vitrine &amp; Bio) : chaque pièce aura un bouton « Commander ».</p>
+      <p>Dans l'onglet Produits, tu peux mettre la vraie photo de chaque pièce.</p>
     `,
-    keywords: "rsvp invitation confirmation presence reponse lien invite public",
-  },
-
-  // Paiements & Tarification
-  {
-    id: "paiements-tarifs-lancement",
-    category: "paiements",
-    categoryLabel: "Paiements & MoMo",
-    question: "Quels sont les tarifs de Wura ?",
-    answerHtml: `
-      <p>Pendant la <strong>phase de lancement</strong>, tous les studios sont offerts, jusqu'au 1er janvier 2027 : tu ne paies rien pour créer tes projets, tes invitations, tes devis et tes routines.</p>
-      <p>Lorsque la facturation sera active, une offre Découverte gratuite permettra toujours de tester l'application, tandis qu'un abonnement Créatrice sans engagement débloquera des exports avancés et la personnalisation intégrale sans mention.</p>
-    `,
-    keywords: "prix tarif abonnement gratuit offre lancement paiement fcfa",
+    keywords: "vitrine boutique link in bio whatsapp commander produits photo prix",
   },
   {
-    id: "paiements-moyens-acceptes",
-    category: "paiements",
-    categoryLabel: "Paiements & MoMo",
-    question: "Quels moyens de paiement sont supportés sur la plateforme ?",
+    id: "devis",
+    category: "marque",
+    categoryLabel: "Ma marque",
+    question: "Comment faire un devis ou un reçu ?",
     answerHtml: `
-      <p>Wura est pensée pour les créatrices d'Afrique de l'Ouest et intègre les solutions de paiement locales les plus fiables :</p>
-      <ul>
-        <li><strong>MTN Mobile Money</strong></li>
-        <li><strong>Moov Money</strong></li>
-        <li><strong>Wave</strong></li>
-        <li><strong>Cartes bancaires (Visa, Mastercard)</strong></li>
-      </ul>
-      <p>Tu peux également configurer tes propres numéros MoMo dans ton <strong>Profil</strong> pour recevoir directement les paiements et acomptes de tes clientes.</p>
+      <p>Dans un projet, ouvre « Plus » puis « Faire un devis ou un reçu ». Ajoute ta cliente et tes lignes : tu peux télécharger le PDF ou l'envoyer en texte sur WhatsApp.</p>
     `,
-    keywords: "momo mtn moov wave carte bancaire visa mastercard paiement",
+    keywords: "devis recu facture pdf client whatsapp",
   },
   {
-    id: "paiements-securite",
-    category: "paiements",
-    categoryLabel: "Paiements & MoMo",
-    question: "Mes transactions et mes informations financières sont-elles sécurisées ?",
+    id: "tarifs",
+    category: "paiement",
+    categoryLabel: "Paiement",
+    question: "Combien ça coûte ?",
     answerHtml: `
-      <p>Oui. Toutes les communications transitent par des protocoles sécurisés et chiffrés (HTTPS/TLS). Les paiements sont traités par des prestataires financiers certifiés. Wura ne stocke jamais de coordonnées bancaires confidentielles ou de codes secrets de portefeuille mobile.</p>
+      <p>Pendant le lancement, jusqu'au 1er janvier 2027, tout est offert : il n'y a rien à payer.</p>
+      <p>Ensuite, Beauty, Carrière et Money resteront gratuits, ainsi que ton premier événement. Les autres projets se débloqueront à l'unité (événement 1 500 FCFA, cérémonie ou marque 3 000 FCFA), ou tous avec l'offre Créatrice (4 900 FCFA par mois).</p>
     `,
-    keywords: "securite donnees bancaires protection chiffrement fiabilite",
-  },
-
-  // Retouches & Ajustements
-  {
-    id: "ajustements-bouton-ajuster",
-    category: "ajustements",
-    categoryLabel: "Retouches & Ajustements",
-    question: "Comment fonctionne le bouton « Ajuster » en haut d'un projet ?",
-    answerHtml: `
-      <p>Le bouton <strong>Ajuster</strong> te permet de demander n'importe quelle retouche en une simple phrase sans avoir à tout recommencer.</p>
-      <p>Par exemple :</p>
-      <ul>
-        <li><em>« Remplace le poulet yassa par un mérou braisé et aloco dans le menu »</em></li>
-        <li><em>« Recalcule le budget total pour 25 personnes au lieu de 15 »</em></li>
-        <li><em>« Adopte un ton plus prestigieux et solennel pour l'invitation »</em></li>
-        <li><em>« Propose une gamme de couleurs plus chaude avec du doré et du terracotta »</em></li>
-      </ul>
-      <p>Wura applique la modification instantanément et met à jour les modules liés.</p>
-    `,
-    keywords: "ajuster retouche modifier phrase prompt menu budget couleur",
+    keywords: "prix tarif cout gratuit payer lancement creatrice abonnement fcfa momo",
   },
   {
-    id: "ajustements-export-formats",
-    category: "ajustements",
-    categoryLabel: "Retouches & Ajustements",
-    question: "Dans quels formats puis-je exporter mes documents et projets ?",
+    id: "donnees",
+    category: "compte",
+    categoryLabel: "Mon compte",
+    question: "Que devient ce que j'écris ?",
     answerHtml: `
-      <p>Selon le studio et le type de document, plusieurs options d'export sont disponibles :</p>
-      <ul>
-        <li><strong>PDF haute résolution :</strong> Devis, reçus, factures professionnelles, CV et lettres de motivation.</li>
-        <li><strong>Document Word (.docx) :</strong> Export complet de la synthèse de ton projet pour archivage ou relecture sur ordinateur.</li>
-        <li><strong>Format Story (Image) :</strong> Visuels d'invitation et aperçus de produits optimisés pour les réseaux sociaux.</li>
-        <li><strong>Copie texte WhatsApp :</strong> Formats condensés avec séparateurs propres pour messagerie instantanée.</li>
-      </ul>
+      <p>Tes projets sont à toi et ne sont visibles que par toi, sauf les pages que tu partages (invitation, vitrine). Nous ne vendons aucune donnée.</p>
+      <p>Pour préparer ton projet, ce que tu écris est envoyé à Gemini, l'IA de Google.</p>
     `,
-    keywords: "export pdf word docx story image telechargement format",
-  },
-
-  // Beauté & Soins Spécifiques
-  {
-    id: "beaute-peaux-cheveux-4c",
-    category: "beaute",
-    categoryLabel: "Beauté & Soins",
-    question: "Les routines sont-elles formulées pour les peaux noires, métissées et cheveux crépus 4C ?",
-    answerHtml: `
-      <p>Oui. Beauty Studio a été pensé pour célébrer la diversité des beautés afro et métissées. Il prend en compte :</p>
-      <ul>
-        <li>Les particularités des peaux pigmentées : prévention des taches d'hyperpigmentation, maintien de la barrière lipidique, protection solaire sans film blanc.</li>
-        <li>Les textures capillaires exigeantes : cheveux crépus (4A, 4B, 4C), cheveux frisés, bouclés, locksés ou nattés, avec des méthodes de rétention de longueur et d'hydratation (LOC / LCO).</li>
-        <li>Les trésors botaniques africains : beurre de karité brut, huiles de baobab, de ricin et de moringa.</li>
-      </ul>
-    `,
-    keywords: "beaute peau noire metisse cheveux crepus 4c routine karite soins",
+    keywords: "donnees confidentialite vendre prive ia google gemini securite",
   },
   {
-    id: "beaute-avis-medical",
-    category: "beaute",
-    categoryLabel: "Beauté & Soins",
-    question: "Les conseils beauté remplacent-ils un avis dermatologique ou médical ?",
+    id: "compte",
+    category: "compte",
+    categoryLabel: "Mon compte",
+    question: "Mot de passe oublié, ou changer mes informations ?",
     answerHtml: `
-      <p><strong>Non.</strong> Le Beauty Studio fournit des conseils d'organisation, d'inspiration cosmétique et de bien-être quotidien. Il ne constitue en aucun cas un diagnostic médical ou dermatologique.</p>
-      <p>En cas d'acné sévère, d'eczéma, de pelade, d'allergies ou de lésions cutanées, consulte toujours une dermatologue ou un professionnel de santé agréé.</p>
+      <p>Sur l'écran de connexion, « Mot de passe oublié » t'envoie un lien par email. Dans Profil, tu changes ton prénom, ton numéro WhatsApp et ton mot de passe (8 caractères au moins), et tu peux supprimer ton compte.</p>
     `,
-    keywords: "medical medecin sante dermatologue peau allergie avertissement",
-  },
-
-  // Compte & Sécurité
-  {
-    id: "securite-mot-de-passe",
-    category: "securite",
-    categoryLabel: "Compte & Sécurité",
-    question: "Comment changer mon mot de passe ou mettre à jour mes informations personnelles ?",
-    answerHtml: `
-      <p>Ouvre la page <strong>Profil</strong> depuis le menu :</p>
-      <ul>
-        <li>Dans la section <strong>Mes Coordonnées</strong> : mets à jour ton prénom, ton nom de marque, ta ville et ton numéro WhatsApp de contact.</li>
-        <li>Dans la section <strong>Préférences de l'Application</strong> : personnalise ton thème visuel, les sons de l'Atelier, ta devise par défaut (FCFA, EUR, USD, GHS) et ton numéro Mobile Money.</li>
-        <li>Dans la section <strong>Sécurité du Compte</strong> : saisis ton mot de passe actuel puis ton nouveau mot de passe (au moins 8 caractères) pour le valider immédiatement.</li>
-      </ul>
-    `,
-    keywords: "mot de passe securite profil modifier email compte identite preferences",
-  },
-  {
-    id: "securite-export-projets",
-    category: "securite",
-    categoryLabel: "Compte & Sécurité",
-    question: "Comment exporter ou sauvegarder mes projets créés ?",
-    answerHtml: `
-      <p>Tu restes l'unique propriétaire de ton travail. Tous tes projets sont automatiquement sauvegardés sur ton compte et accessibles dès ta connexion.</p>
-      <p>Pour exporter et partager tes créations, chaque projet propose des options de téléchargement adaptées :</p>
-      <ul>
-        <li><strong>Fiche projet officielle en PDF :</strong> Dossier complet et soigné prêt à imprimer ou à transmettre.</li>
-        <li><strong>Devis & Reçu Pro en PDF :</strong> Document officiel avec décompte des prestations et coordonnées MoMo.</li>
-        <li><strong>Synthèse Word (.docx) :</strong> Pour archiver et relire tes contenus sur ordinateur.</li>
-        <li><strong>Visuel Story (format 9:16) :</strong> Image élégante adaptée aux statuts WhatsApp et réseaux sociaux.</li>
-        <li><strong>Récapitulatifs pour WhatsApp :</strong> Copie en un clic d'un texte clair et formaté.</li>
-      </ul>
-    `,
-    keywords: "export sauvegarder documents pdf word docx story telecharger formats conserver",
-  },
-  {
-    id: "securite-confidentialite-ia",
-    category: "securite",
-    categoryLabel: "Compte & Sécurité",
-    question: "Mes idées et mes données personnelles sont-elles vendues ou rendues publiques ?",
-    answerHtml: `
-      <p><strong>Absolument pas.</strong> Tes idées, tes textes et tes listes de contacts restent ta propriété exclusive. Nous ne vendons aucune donnée personnelle à des fins publicitaires ou à des tiers.</p>
-      <p>Les requêtes techniques transmises aux modèles d'intelligence artificielle via nos canaux sécurisés d'entreprise ne sont pas utilisées pour entraîner des modèles publics tiers.</p>
-    `,
-    keywords: "confidentialite donnees privees secret vie privee propriete",
+    keywords: "mot de passe oublie profil compte changer supprimer prenom whatsapp",
   },
 ];
 
@@ -365,14 +175,12 @@ export function Help(): string {
   const openId = state.openFaqId || null;
 
   const categories: { id: string; label: string }[] = [
-    { id: "all", label: "Toutes les questions" },
-    { id: "studios", label: "Studios & Démarrage" },
-    { id: "boutique", label: "Link-in-Bio & Devis" },
-    { id: "ceremonie", label: "Cérémonies & Dot" },
-    { id: "paiements", label: "Paiements & MoMo" },
-    { id: "ajustements", label: "Retouches & Ajuster" },
-    { id: "beaute", label: "Beauté & Soins" },
-    { id: "securite", label: "Compte & Données" },
+    { id: "all", label: "Tout" },
+    { id: "demarrer", label: "Démarrer" },
+    { id: "fetes", label: "Fêtes et cérémonies" },
+    { id: "marque", label: "Ma marque" },
+    { id: "paiement", label: "Paiement" },
+    { id: "compte", label: "Mon compte" },
   ];
 
   const filteredItems = FAQ_ITEMS.filter(item => {
@@ -392,77 +200,24 @@ export function Help(): string {
       Retour
     </button>
 
-    <!-- EN-TÊTE DU CENTRE D'AIDE -->
     <div class="help-header">
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
-        <span class="pill" style="font-size:12px;background:var(--fond-carte-subtil);color:var(--bois-fonce);border:1px solid var(--trait)">
-          Guides & Questions Fréquentes
-        </span>
-      </div>
-      <h1 class="hi" style="font-size:clamp(26px,4vw,34px);margin:0 0 10px">Centre d'aide & Documentation</h1>
-      <p class="sub" style="max-width:62ch;margin:0 0 24px">
-        Tout ce dont tu as besoin pour maîtriser l'Atelier, lancer ton mini-site créatrice, générer tes devis professionnels et organiser tes cérémonies.
-      </p>
+      <h1 class="hi" style="font-size:clamp(26px,4vw,34px);margin:0 0 16px">Centre d'aide</h1>
 
-      <!-- BARRE DE RECHERCHE DYNAMIQUE -->
+      <!-- Démo de 20 secondes, sous-titrée dans l'image (beaucoup regardent sans le son).
+           Fichier servi par le site, pas une vidéo YouTube : pas de traceur. -->
+      <figure class="help-video">
+        <video src="/videos/comment-ca-marche.mp4" poster="/videos/comment-ca-marche.jpg" controls playsinline preload="none" muted></video>
+        <figcaption>Comment ça marche, en 20 secondes</figcaption>
+      </figure>
+
       <div class="help-search-container">
         <div class="help-search-bar">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--gris);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" id="help-search" placeholder="Rechercher une réponse (devis, dot, MoMo, bouton Ajuster, cheveux 4C...)" value="${esc(state.helpSearch || "")}" autocomplete="off" />
+          <input type="text" id="help-search" placeholder="Rechercher (invitation, devis, dot, mot de passe...)" value="${esc(state.helpSearch || "")}" autocomplete="off" />
           ${state.helpSearch ? `<button class="btn ghost sm" id="help-clear-search" style="padding:4px 8px;font-size:12px">Effacer</button>` : ""}
         </div>
         <div id="help-results-count" style="font-size:12px;color:var(--gris);margin-top:6px;min-height:16px">
           ${search ? `${filteredItems.length} réponse(s) trouvée(s)` : ""}
-        </div>
-      </div>
-    </div>
-
-    <!-- GUIDES D'ACTION PRATIQUE RAPIDES -->
-    <div style="margin:30px 0 34px">
-      <h2 style="font-size:19px;margin:0 0 14px;color:var(--bois-fonce)">Guides pratiques essentiels</h2>
-      <div class="help-guides-grid">
-        <div class="help-guide-card" data-help-cat="boutique" data-search-content="devis recu pro facture pdf client mobile money">
-          <div class="help-guide-icon" style="background:#FFF0ED;color:#B9837A">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          </div>
-          <div>
-            <h3 style="font-size:16px;margin:0 0 4px">Générateur de Devis & Reçu Pro</h3>
-            <p style="font-size:13px;color:var(--gris);margin:0 0 10px">Édite un devis aux couleurs de ta marque en 1 clic, téléchargeable en PDF haute définition et partageable sur WhatsApp.</p>
-            <button class="btn ghost sm" data-go="projects" style="font-size:12px">Voir mes projets →</button>
-          </div>
-        </div>
-
-        <div class="help-guide-card" data-help-cat="boutique" data-search-content="link in bio mini site vitrine mobile whatsapp catalogue">
-          <div class="help-guide-icon" style="background:#F5EFF5;color:#8E4A8E">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-          </div>
-          <div>
-            <h3 style="font-size:16px;margin:0 0 4px">Mini-Site Link-in-Bio Créatrice</h3>
-            <p style="font-size:13px;color:var(--gris);margin:0 0 10px">Une vitrine raffinée pour tes clientes avec liens WhatsApp directs et numéros MoMo pour tes réseaux sociaux.</p>
-            <button class="btn ghost sm" data-go="create" style="font-size:12px">Créer ma vitrine →</button>
-          </div>
-        </div>
-
-        <div class="help-guide-card" data-help-cat="ceremonie" data-search-content="dot ceremonie mariage coutumier pagne tresorier">
-          <div class="help-guide-icon" style="background:#FBE9E7;color:#D84315">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-          </div>
-          <div>
-            <h3 style="font-size:16px;margin:0 0 4px">Organiser une Cérémonie & Dot</h3>
-            <p style="font-size:13px;color:var(--gris);margin:0 0 10px">Gère le pagne officiel de la famille, le calendrier des étapes solennelles et centralise les cotisations MoMo.</p>
-            <button class="btn ghost sm" data-go="create" style="font-size:12px">Planifier une cérémonie →</button>
-          </div>
-        </div>
-
-        <div class="help-guide-card" data-help-cat="ajustements" data-search-content="ajuster retouche bouton prompt modification phrase">
-          <div class="help-guide-icon" style="background:#F1F8E9;color:#2E7D32">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-          </div>
-          <div>
-            <h3 style="font-size:16px;margin:0 0 4px">Retouches avec le bouton « Ajuster »</h3>
-            <p style="font-size:13px;color:var(--gris);margin:0 0 10px">Un plat à remplacer dans le menu ou un budget à réévaluer ? Décris ta modification en une phrase dans ton projet.</p>
-            <button class="btn ghost sm" data-go="projects" style="font-size:12px">Ouvrir un projet →</button>
-          </div>
         </div>
       </div>
     </div>
@@ -480,7 +235,7 @@ export function Help(): string {
     <div class="help-faq-section">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <h2 style="font-size:20px;margin:0;color:var(--encre)">
-          ${activeCat === "all" ? "Toutes les questions fréquentes" : categories.find(c => c.id === activeCat)?.label || "Questions"}
+          ${activeCat === "all" ? "Questions fréquentes" : categories.find(c => c.id === activeCat)?.label || "Questions"}
         </h2>
         <span style="font-size:12.5px;color:var(--gris)">${filteredItems.length} article(s)</span>
       </div>
@@ -489,7 +244,7 @@ export function Help(): string {
         <div class="card" style="text-align:center;padding:40px 20px;background:var(--fond-carte-subtil)">
           <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--bois-fonce);margin-bottom:12px"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
           <h3 style="font-size:18px;margin:0 0 6px">Aucune réponse trouvée</h3>
-          <p style="font-size:13.5px;color:var(--gris);margin:0 0 16px">Essaie avec un autre mot-clé ou contacte directement notre équipe pour une assistance personnalisée.</p>
+          <p style="font-size:13.5px;color:var(--gris);margin:0 0 16px">Essaie un autre mot, ou écris-moi sur WhatsApp.</p>
           <button class="btn ghost sm" id="help-reset-all">Voir toutes les questions</button>
         </div>
       ` : `
@@ -500,7 +255,6 @@ export function Help(): string {
               <div class="faq-item ${isOpen ? "open" : ""}" id="faq-${item.id}" data-search-content="${esc(`${item.question} ${item.keywords}`)}">
                 <button class="faq-question-btn" data-faq-toggle="${item.id}" aria-expanded="${isOpen}">
                   <span class="faq-question-text">${item.question}</span>
-                  <span class="faq-badge">${item.categoryLabel}</span>
                   <svg class="faq-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
                 <div class="faq-answer-panel" ${isOpen ? "" : "hidden"}>
@@ -519,15 +273,8 @@ export function Help(): string {
     <div class="card help-support-box" style="margin-top:40px;border-color:var(--trait)">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap">
         <div>
-          <span class="pill" style="font-size:11px;background:var(--fond-carte-subtil);color:var(--bois-fonce);margin-bottom:6px">Assistance Personnalisée</span>
-          <h2 style="font-size:20px;margin:0 0 6px">Tu n'as pas trouvé la réponse à ta question ?</h2>
-          <p style="font-size:13.5px;color:var(--gris);margin:0;max-width:54ch">
-            Notre équipe est disponible pour t'accompagner dans la création de tes projets, la configuration de tes devis et l'utilisation de l'Atelier.
-          </p>
-          <div style="font-size:12px;color:var(--gris);margin-top:10px;display:flex;gap:14px;flex-wrap:wrap">
-            <span>Horaires : Lundi au Samedi, 8h00 - 20h00 GMT+1</span>
-            <span>Localisation : Cotonou, Bénin</span>
-          </div>
+          <h2 style="font-size:20px;margin:0 0 6px">Pas trouvé ta réponse ?</h2>
+          <p style="font-size:13.5px;color:var(--gris);margin:0;max-width:54ch">Une personne te répond sur WhatsApp, depuis Cotonou.</p>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:10px;min-width:220px">
