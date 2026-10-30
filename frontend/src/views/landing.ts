@@ -1,6 +1,5 @@
 import { authToken } from "../lib/api";
 import { studioThumbnail } from "../lib/cards";
-import { isSoundEnabled } from "../lib/sound";
 import type { PublicInvite } from "../types";
 import { BrandLinkInBio } from "./brandLinkBio";
 
@@ -31,7 +30,6 @@ const OTHER_STUDIOS: [string, string, string][] = [
 
 export function Landing(): string {
   const loggedIn = Boolean(authToken());
-  const soundOn = isSoundEnabled();
 
   return `
   <!-- HEADER MOBILE ÉPURÉ RESPECTANT LE HAUT DE L'APPAREIL -->
@@ -41,21 +39,6 @@ export function Landing(): string {
       <div class="logo-text"><b>Wura</b><span>Maison de Création</span></div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-      <button class="sound-btn ${soundOn ? "is-active" : "is-muted"}" data-act="toggle-sound" title="${soundOn ? "Sons activés (cliquer pour couper)" : "Sons coupés (cliquer pour activer)"}" style="background:${soundOn ? "rgba(46,125,50,0.08)" : "none"};border:1px solid ${soundOn ? "rgba(46,125,50,0.25)" : "transparent"};border-radius:50%;cursor:pointer;padding:6px;display:flex;align-items:center;color:${soundOn ? "#2E7D32" : "var(--gris)"};transition:all .15s" aria-label="Sons">
-        ${soundOn ? `
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-          </svg>
-        ` : `
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <line x1="23" y1="9" x2="17" y2="15"/>
-            <line x1="17" y1="9" x2="23" y2="15"/>
-          </svg>
-        `}
-      </button>
       <button class="theme-btn" data-act="toggle-theme" title="Clair ou sombre" style="background:none;border:none;cursor:pointer;padding:6px;display:flex;align-items:center;color:inherit" aria-label="Passer en clair ou en sombre">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>

@@ -22,7 +22,7 @@ import { toggleVoiceInput } from "./lib/voiceInput";
 import { toggleTheme, isDarkTheme } from "./lib/theme";
 import { exportProjectPdf } from "./lib/pdfExport";
 import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConfig } from "./lib/quotePdf";
-import { playSuccess, playTimerEnd, toggleSound } from "./lib/sound";
+import { playSuccess, playTimerEnd } from "./lib/sound";
 import { haptic } from "./lib/haptics";
 import { openKkiapayPayment } from "./lib/kkiapay";
 import { resetFeedback, submitFeedback, SCREENSHOT_MAX, setMissionCode, clearMissionCode, toggleMissionStep } from "./views/feedback";
@@ -354,23 +354,17 @@ document.addEventListener("click", async e => {
   // Sauvegarde Identité & Contact
   if (el("#pf-save-identite") || el("#pf-save")) {
     const name = ($("#pf-name") as HTMLInputElement)?.value.trim() || state.draft.host || state.user?.name || "";
-    const brand = ($("#pf-brand") as HTMLInputElement)?.value.trim() || "";
     const phone = ($("#pf-phone") as HTMLInputElement)?.value.trim() || "";
-    const city = ($("#pf-city") as HTMLInputElement)?.value.trim() || "";
 
     state.draft.host = name;
-    state.draft.brandName = brand;
     state.draft.contactPhone = phone || null;
-    state.draft.city = city;
 
     try {
       const current = (state.user?.prefs ?? {}) as Record<string, any>;
       const merged = {
         ...current,
         host: name,
-        brandName: brand,
         contactPhone: phone || null,
-        city,
         avatarIcon: state.draft.avatarIcon || "initials",
         palette: state.draft.palette,
         vibe: state.draft.vibe,
@@ -409,37 +403,6 @@ document.addEventListener("click", async e => {
     return renderFn();
   }
 
-  // Sauvegarde Préférences & MoMo
-  if (el("#pf-save-prefs")) {
-    const curInp = ($("#pf-currency") as HTMLSelectElement)?.value || state.draft.currency || "FCFA";
-    const momoNum = ($("#pf-momo-number") as HTMLInputElement)?.value.trim() || "";
-    const toneInp = ($("#pf-ai-tone") as HTMLSelectElement)?.value;
-    if (toneInp) state.draft.aiTone = toneInp;
-    const budgetInp = parseInt(($("#pf-budget") as HTMLInputElement)?.value || "", 10);
-    const guestsInp = parseInt(($("#pf-guests") as HTMLInputElement)?.value || "", 10);
-
-    state.draft.currency = curInp;
-    state.draft.momoNumber = momoNum;
-    if (!isNaN(budgetInp) && budgetInp > 0) state.draft.budget = budgetInp;
-    if (!isNaN(guestsInp) && guestsInp > 0) state.draft.guests = guestsInp;
-
-    try {
-      const current = (state.user?.prefs ?? {}) as Record<string, any>;
-      const merged = {
-        ...current,
-        currency: state.draft.currency,
-        momoNumber: state.draft.momoNumber,
-        momoProvider: state.draft.momoProvider || "mtn",
-        aiTone: state.draft.aiTone || "chaleureux",
-        budget: state.draft.budget,
-        guests: state.draft.guests,
-      };
-      await api("/auth/me/prefs", { method: "PUT", body: merged });
-      if (state.user) state.user.prefs = merged;
-      toast("Préférences enregistrées");
-    } catch (err: any) { toast(err.message); }
-    return renderFn();
-  }
 
   // Changement de mot de passe
   if (el("#pf-change-pwd-btn")) {
@@ -772,11 +735,6 @@ document.addEventListener("click", async e => {
       const targetId = n.dataset.target || "mir-input";
       toggleVoiceInput(targetId, n);
       return;
-    }
-    if (a === "toggle-sound") {
-      const on = toggleSound();
-      toast(on ? "Sons activés" : "Sons coupés");
-      return renderFn();
     }
     if (a === "pitch-timer-toggle") {
       const btn = document.getElementById("btn-pitch-start");

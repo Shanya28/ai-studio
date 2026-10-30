@@ -26,6 +26,6 @@ export function Cookies(): string {
   <p>Si un jour un outil de mesure d'audience ou publicitaire est ajouté, cette page sera mise à jour et un bandeau de consentement sera ajouté avant son activation, pas après.</p>
 
   <h2>Vérifier par toi-même</h2>
-  <p>Dans les outils de développement de ton navigateur (F12), onglet « Application » ou « Stockage » : l'espace Cookies pour ce site est vide. Le stockage local ne contient que ton jeton de session <code>wura_token</code>, tes choix d'interface (thème visuel, sons) et les coordonnées de ton CV si tu en prépares un.</p>
+  <p>Dans les outils de développement de ton navigateur (F12), onglet « Application » ou « Stockage » : l'espace Cookies pour ce site est vide. Le stockage local ne contient que ton jeton de session <code>wura_token</code>, ton choix d'affichage (clair ou sombre) et les coordonnées de ton CV si tu en prépares un.</p>
   `);
 }

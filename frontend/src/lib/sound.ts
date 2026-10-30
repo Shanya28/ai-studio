@@ -15,21 +15,10 @@ function getAudioContext(): AudioContext | null {
   return ctx;
 }
 
+/** Sons décoratifs coupés et leur réglage retiré (retour de test du 30 octobre 2026 : inutile).
+    Seul le bip de fin du minuteur de pitch reste, parce qu'il sert à quelque chose. */
 export function isSoundEnabled(): boolean {
-  try {
-    return localStorage.getItem("ai_studio_sound") !== "muted";
-  } catch {
-    return true;
-  }
-}
-
-export function toggleSound(): boolean {
-  const next = !isSoundEnabled();
-  try {
-    localStorage.setItem("ai_studio_sound", next ? "on" : "muted");
-  } catch {}
-  if (next) playSuccess();
-  return next;
+  return false;
 }
 
 /** Carillon magique ascendant ("Sparkle") à la génération d'un projet */
@@ -97,7 +86,6 @@ export function playTap(): void {
 
 /** Bip sonore harmonieux de fin de minuteur (pitch 2 min) */
 export function playTimerEnd(): void {
-  if (!isSoundEnabled()) return;
   const ac = getAudioContext();
   if (!ac) return;
   [659.25, 880, 1046.5].forEach((freq, i) => {

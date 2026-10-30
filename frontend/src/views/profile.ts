@@ -2,7 +2,6 @@ import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { whatsappUrl } from "../lib/whatsapp";
 import { getThemeDef } from "../lib/theme";
-import { isSoundEnabled } from "../lib/sound";
 import { isStandalone } from "../lib/pwa";
 import { state, esc } from "../state";
 import { Side } from "./side";
@@ -88,8 +87,6 @@ export function Profile(): string {
   const curAvatarId = d.avatarIcon || "initials";
   const curAvatar = AVATAR_OPTIONS.find(a => a.id === curAvatarId) || AVATAR_OPTIONS[0]!;
 
-  const curToneId = d.aiTone || "chaleureux";
-  const curCurrency = d.currency || "FCFA";
   const curTheme = getThemeDef();
 
   const isCreatorPlan = state.billing?.plan === "creator";
@@ -165,19 +162,8 @@ export function Profile(): string {
           <input class="inp" id="pf-name" value="${esc(state.user?.name || (d.host && d.host !== "Shanya" ? d.host : ""))}" placeholder="ex: Nadia">
         </div>
         <div>
-          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Nom de marque / Studio</label>
-          <input class="inp" id="pf-brand" value="${esc(d.brandName || "")}" placeholder="ex: Maison Kenza">
-        </div>
-      </div>
-
-      <div class="grid2" style="margin-top:12px">
-        <div>
           <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Numéro WhatsApp</label>
           <input class="inp" id="pf-phone" value="${esc(d.contactPhone || "")}" placeholder="ex: +229 97 00 00 00">
-        </div>
-        <div>
-          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Ville de résidence</label>
-          <input class="inp" id="pf-city" value="${esc(d.city || "")}" placeholder="ex: Cotonou">
         </div>
       </div>
 
@@ -186,55 +172,11 @@ export function Profile(): string {
       </div>
     </div>
 
-    <!-- 2. Préférences de l'Application -->
+    <!-- 2. Affichage -->
     <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
-      <h3 style="font-size:17px;margin:0 0 6px">Préférences de l'Application</h3>
-      <p class="note" style="margin:0 0 16px">Affichage visuel, sons et gestion financière.</p>
-
-      <div class="kv">
-        <div>
-          <b>Mode sombre</b>
-        </div>
+      <div class="kv" style="border:none;padding:0">
+        <b>Mode sombre</b>
         <button class="btn ghost sm" data-act="toggle-theme">${curTheme.kind === "dark" ? "Couper" : "Activer"}</button>
-      </div>
-
-      <div class="kv">
-        <div>
-          <b>Sons de l'Atelier</b>
-          <small style="display:block;color:var(--gris)">Effets sonores feutrés et clochettes douces</small>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px">
-          <span class="pill" style="font-size:11.5px;font-weight:600;padding:3px 10px;background:${isSoundEnabled() ? "rgba(46,125,50,0.12)" : "rgba(126,111,113,0.12)"};color:${isSoundEnabled() ? "#2E7D32" : "var(--gris)"}">
-            ${isSoundEnabled() ? "Activés" : "Coupés"}
-          </span>
-          <button class="btn ghost sm" data-act="toggle-sound">
-            ${isSoundEnabled() ? "Couper" : "Activer"}
-          </button>
-        </div>
-      </div>
-
-      <div class="grid2" style="margin-top:14px">
-        <div>
-          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Devise par défaut</label>
-          <select class="inp" id="pf-currency">
-            ${CURRENCIES.map(curr => `<option value="${curr.id}" ${curCurrency === curr.id ? "selected" : ""}>${esc(curr.label)}</option>`).join("")}
-          </select>
-        </div>
-        <div>
-          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Ton d'écriture de l'IA</label>
-          <select class="inp" id="pf-ai-tone">
-            ${AI_TONES.map(t => `<option value="${t.id}" ${curToneId === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}
-          </select>
-        </div>
-      </div>
-
-      <div style="margin-top:12px">
-        <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Numéro Mobile Money (pour tes règlements)</label>
-        <input class="inp" id="pf-momo-number" value="${esc(d.momoNumber || "")}" placeholder="ex: 97 XX XX XX">
-      </div>
-
-      <div style="margin-top:16px;text-align:right">
-        <button class="btn sm" id="pf-save-prefs">Enregistrer mes préférences</button>
       </div>
     </div>
 
