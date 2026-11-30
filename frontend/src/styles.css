@@ -182,9 +182,10 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
 .payment-row>span:first-child{color:var(--gris)}
 
 /* AUTHENTIFICATION */
-.auth-wrap{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}
+.auth-wrap{display:grid;grid-template-columns:minmax(440px,5fr) 7fr;min-height:100vh}
 @media(max-width:900px){.auth-wrap{grid-template-columns:1fr}}
 .auth-form{max-width:400px;width:100%;margin:0 auto;padding:60px 20px}
+@media(min-width:901px){.auth-form{max-width:440px;align-self:center;padding:48px 32px}.auth-form .hi{font-size:clamp(32px,2.5vw,40px)}}
 .auth-google{width:100%;justify-content:space-between;margin-top:8px}
 .auth-google:disabled{opacity:1;color:var(--gris)}
 .auth-divider{display:flex;align-items:center;gap:10px;margin:18px 0;color:var(--gris);font-size:12.5px}
@@ -198,18 +199,19 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
 .auth-consent{display:flex;align-items:flex-start;gap:9px;font-size:12.5px;color:var(--gris);line-height:1.5;margin:14px 0 0;cursor:pointer}
 .auth-consent input{width:16px;height:16px;flex:none;margin-top:1px;accent-color:var(--bois-fonce)}
 .auth-consent a{color:var(--bois-fonce)}
-.auth-visual{position:relative;background:var(--fond-gradient-auth);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.auth-visual{background:var(--fond-gradient-auth);display:flex;flex-direction:column;justify-content:center;gap:28px;padding:clamp(28px,4vw,56px);overflow:hidden;box-sizing:border-box;height:100vh;height:100dvh;position:sticky;top:0}
 @media(max-width:900px){.auth-visual{display:none}}
-.auth-tagline{font-family:"Fraunces",serif;font-size:28px;text-align:center;color:var(--prune);margin-bottom:50px;position:relative;z-index:1}
+.auth-tagline{font-family:"Fraunces",serif;font-size:clamp(28px,2.6vw,42px);line-height:1.15;color:var(--prune);margin:0;letter-spacing:-.01em}
 .auth-tagline em{font-style:italic;font-weight:300;color:var(--bois-fonce)}
-.auth-cards{position:relative;width:360px;height:230px}
-.auth-card{position:absolute;background:var(--fond-carte);border-radius:14px;padding:8px;box-shadow:0 24px 48px -30px rgba(58,42,45,.5);width:120px;text-align:center;white-space:nowrap}
-.auth-card svg{width:100%;height:auto;border-radius:8px;display:block}
-.auth-card b{display:block;font-family:"Fraunces",serif;font-weight:400;font-size:12px;margin-top:6px;color:var(--bois-fonce)}
-.ac-1{left:0;top:10px;transform:rotate(-8deg);z-index:1}
-.ac-2{left:84px;top:62px;transform:rotate(4deg);z-index:2}
-.ac-3{left:168px;top:0;transform:rotate(9deg);z-index:3;width:110px}
-.ac-4{left:250px;top:58px;transform:rotate(-4deg);z-index:4;width:110px}
+/* Mosaïque : Brand en grand (studio vedette), les autres autour. */
+.av-grid{flex:1;min-height:0;max-height:720px;display:grid;gap:14px;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:1fr 1fr;
+  grid-template-areas:"brand event beauty" "brand tech money"}
+.av-tile{position:relative;margin:0;border-radius:18px;overflow:hidden;background:var(--blush);box-shadow:0 20px 40px -28px rgba(58,42,45,.55)}
+.av-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.av-tile figcaption{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 12px;font-family:"Fraunces",serif;font-size:15px;color:#FCF8F6;
+  background:linear-gradient(180deg,transparent,rgba(30,20,22,.62))}
+.av-brand{grid-area:brand}.av-event{grid-area:event}.av-beauty{grid-area:beauty}.av-tech{grid-area:tech}.av-money{grid-area:money}
+.av-brand figcaption{font-size:20px;padding:40px 18px 16px}
 
 /* SHELL & NAVIGATION */
 .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
@@ -715,8 +717,7 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
    le logo dans une tuile à hauteur fixe (texte coupé). Ces conteneurs veulent toujours un
    remplissage complet façon photo, jamais le ratio naturel : on force donc explicitement. */
 .cv svg,.tile svg,.asset .vis svg,.studio-preview svg{width:100% !important;height:100% !important;object-fit:cover !important;display:block}
-.asset .vis img,.pv-tile img,.auth-card img,.dna-preview-visual img,.pin-media img{width:100%;height:100%;object-fit:cover;display:block}
-.auth-card img{border-radius:8px;height:86px}
+.asset .vis img,.pv-tile img,.dna-preview-visual img,.pin-media img{width:100%;height:100%;object-fit:cover;display:block}
 .pin-media img{height:150px}
 
 /* Photo prévue mais absente (refus de Gemini, panne, clé manquante) : une
@@ -1922,6 +1923,39 @@ html.theme-dark .board-note {
   .ld-foot{grid-area:foot;margin-top:48px;padding:20px 0 28px;border-top:1px solid var(--trait);
     display:flex;justify-content:space-between;align-items:center}
   .ld-foot-sign{margin:0;order:-1}
+}
+/* Ordinateur : les autres studios deviennent des cartes photo, et l'ensemble grandit avec l'écran
+   pour occuper la place au lieu de rester à taille de téléphone. */
+@media(min-width:900px){
+  .ld-eyebrow{font-size:13px;padding:6px 14px}
+  .ld-cta .btn{padding:16px 30px;font-size:16px}
+  .ld-hero small{font-size:13px}
+  .ld-more h2{font-size:24px}
+  .ld-more .landing-studio-bar{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;border-radius:16px}
+  .ld-more .landing-studio-bar .studio-thumb{width:100% !important;height:auto !important;min-width:0 !important;min-height:0 !important;
+    aspect-ratio:2/1 !important;border-radius:0 !important;border:none !important;box-shadow:none !important}
+  .ld-more .landing-studio-bar .studio-thumb img{border-radius:0 !important}
+  .ld-more .landing-studio-bar:hover .studio-thumb{transform:none}
+  .ld-more .landing-studio-bar>div:not(.studio-thumb){padding:12px 14px 14px}
+  .ld-more .landing-studio-bar b{font-size:15px}
+  .ld-more .landing-studio-bar span{font-size:13px}
+  .ld-more .landing-studio-bar .ld-more-arrow{display:none}
+  .ld-more{margin-top:40px;padding-top:28px}
+}
+@media(min-width:1280px){
+  .app-landing-header,.app-landing-main{max-width:1280px}
+  .app-landing-main{grid-template-columns:minmax(0,1fr) 420px}
+  .ld-example{width:420px}
+  .ld-phone{width:360px;height:566px;zoom:1.1667}
+  .ld-more{max-width:640px}
+}
+@media(min-width:1600px){
+  .app-landing-header,.app-landing-main{max-width:1440px}
+  .app-landing-main{grid-template-columns:minmax(0,1fr) 468px}
+  .ld-example{width:468px}
+  .ld-phone{zoom:1.3}
+  .ld-more{max-width:720px}
+  .ld-cta .btn{padding:18px 34px;font-size:17px}
 }
 .ld-more .landing-studio-bar b{font-size:13.5px;color:var(--encre);display:block}
 .ld-more .landing-studio-bar span{font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -2,25 +2,21 @@ import { api, setAuthToken, userFriendlyMessage } from "../lib/api";
 import { googleClientId } from "../lib/googleSignIn";
 import type { User } from "../types";
 import { state, esc, $, go, renderFn } from "../state";
-import { PALETTES } from "../lib/palettes";
-import { UI_PHOTO, uiPhoto, invitationCard, logoCard } from "../lib/cards";
-import type { InvitationView } from "../types";
+import { UI_PHOTO } from "../lib/cards";
 
+/** Panneau visuel de la connexion (ordinateur seulement) : une mosaïque des photos fixes de
+    l'interface, une par studio, qui remplit toute la moitié droite de l'écran. */
 function authVisual(): string {
-  const c = PALETTES["rose-or"].c;
-  const demo: { invitation: InvitationView } = {
-    invitation: {
-      template: "arche", line1: "Tu es invitée", line2: "Mes 20 ans", line3: "samedi 18 octobre",
-      line4: "Rooftop, Cotonou", line5: "", rsvp: "", bg: c[0]!, ink: c[4]!, accent: c[2]!, palette: c,
-    },
-  };
+  const tile = (cls: string, src: string, label: string) =>
+    `<figure class="av-tile ${cls}"><img src="${src}" alt="" loading="lazy"><figcaption>${label}</figcaption></figure>`;
   return `<div class="auth-visual" aria-hidden="true">
     <p class="auth-tagline">Une idée en tête ?<br><em>Rends-la réelle.</em></p>
-    <div class="auth-cards">
-      <div class="auth-card ac-1">${invitationCard(demo, 92, undefined, UI_PHOTO.invitation)}<b>Event</b></div>
-      <div class="auth-card ac-2">${logoCard("Lunora", c, "wordmark", 150, UI_PHOTO.brand)}<b>Brand</b></div>
-      <div class="auth-card ac-3">${uiPhoto(UI_PHOTO.beauty, "Nail art, exemple de look")}<b>Beauty</b></div>
-      <div class="auth-card ac-4">${uiPhoto(UI_PHOTO.tech, "Bureau prêt pour un entretien")}<b>Carrière</b></div>
+    <div class="av-grid">
+      ${tile("av-brand", UI_PHOTO.brand, "Brand")}
+      ${tile("av-event", UI_PHOTO.event, "Fêtes et cérémonies")}
+      ${tile("av-beauty", UI_PHOTO.beauty, "Beauté")}
+      ${tile("av-tech", UI_PHOTO.tech, "Carrière")}
+      ${tile("av-money", UI_PHOTO.money, "Budget")}
     </div>
   </div>`;
 }
