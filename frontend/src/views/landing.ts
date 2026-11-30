@@ -53,6 +53,7 @@ export function Landing(): string {
   </header>
 
   <main class="app-landing-main">
+    <div class="ld-top">
     <section class="ld-hero">
       <span class="ld-eyebrow">Brand Studio</span>
       <h1>Ta marque, prête à vendre</h1>
@@ -70,6 +71,7 @@ export function Landing(): string {
       <div class="ld-phone">${BrandLinkInBio(EXAMPLE_SHOP, false, "embed")}</div>
       <p class="ld-caption">Exemple de boutique faite avec Wura</p>
     </section>
+    </div>
 
     <section class="ld-steps">
       <h2>Ce que tu obtiens</h2>
@@ -83,11 +85,13 @@ export function Landing(): string {
 
     <section class="ld-more">
       <h2>Wura t'aide aussi pour</h2>
+      <div class="ld-more-list">
       ${OTHER_STUDIOS.map(([id, name, line]) => `<div class="landing-studio-bar" data-act="open-studio-info" data-studio="${id}" role="button" tabindex="0">
         ${studioThumbnail(id, 44, "50%")}
         <div style="flex:1;min-width:0"><b>${name}</b><span>${line}</span></div>
         <span class="ld-more-arrow" aria-hidden="true">→</span>
       </div>`).join("")}
+      </div>
     </section>
 
     <!-- PIED DE PAGE DISCRET -->
