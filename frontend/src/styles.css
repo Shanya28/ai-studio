@@ -1853,23 +1853,22 @@ html.theme-dark .board-note {
 .ld-phone .bb{pointer-events:none}
 .ld-caption{text-align:center;font-size:12.5px;color:var(--gris);margin:12px 0 0}
 .ld-more{margin:34px auto 0;max-width:480px}
+.ld-more h2{font-size:22px;margin:0 0 14px;text-align:center}
 .ld-more-list{display:flex;flex-direction:column;gap:10px}
-/* Ordinateur et tablette en paysage : la page d'accueil prend la largeur au lieu de rester
-   une colonne de téléphone. Texte à gauche, exemple de boutique à droite. */
-@media(min-width:900px){
-  .app-landing-header{max-width:1180px;padding-left:40px;padding-right:40px}
-  .app-landing-main{max-width:1180px;padding-left:40px;padding-right:40px}
-  .ld-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;align-items:center;margin-top:24px}
-  .ld-hero{text-align:left;padding:0}
-  .ld-hero h1{font-size:clamp(40px,4.4vw,58px);margin:0 0 18px;max-width:14ch}
-  .ld-hero p{font-size:17px;margin:0 0 28px;max-width:480px}
-  .ld-cta{flex-direction:row;max-width:none;margin:0}
+/* Tablette et ordinateur : boutons côte à côte au centre, exemple de boutique
+   dessous, autres studios en grille sur toute la largeur. */
+@media(min-width:600px){
+  .app-landing-header{max-width:1180px;padding-left:clamp(24px,4vw,40px);padding-right:clamp(24px,4vw,40px)}
+  .app-landing-main{max-width:1180px;padding-left:clamp(24px,4vw,40px);padding-right:clamp(24px,4vw,40px)}
+  .ld-top{margin-top:32px}
+  .ld-cta{flex-direction:row;justify-content:center;max-width:none}
   .ld-cta .btn{padding:15px 28px}
-  .ld-example{margin:0 auto;width:360px}
+  .ld-example{margin-top:40px;width:360px}
   .ld-more{max-width:none;margin-top:64px}
+  .ld-more h2{font-size:28px;margin-bottom:20px}
   .ld-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 }
-@media(min-width:1200px){.ld-more-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1100px){.ld-more-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ld-more .landing-studio-bar b{font-size:13.5px;color:var(--encre);display:block}
 .ld-more .landing-studio-bar span{font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ld-more-arrow{color:var(--bois-fonce)}

@@ -56,8 +56,6 @@ export function Landing(): string {
     <div class="ld-top">
     <section class="ld-hero">
       <span class="ld-eyebrow">Brand Studio</span>
-      <h1>Ta marque, prête à vendre</h1>
-      <p>Une phrase sur ton idée, et tu repars avec un nom, un logo, tes prix et ta boutique WhatsApp.</p>
       <div class="ld-cta">
         <button class="btn" data-act="start-studio" data-studio="brand">Créer ma marque</button>
         ${loggedIn
