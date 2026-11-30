@@ -82,16 +82,13 @@ export function Landing(): string {
       </div>
     </section>
 
-    <!-- PIED DE PAGE DISCRET -->
-    <div class="ld-foot" style="text-align:center;margin-top:28px">
-      <div style="display:flex;gap:12px;justify-content:center;font-size:12px;color:var(--gris)">
-        <a href="#/aide" data-go="aide" style="color:inherit;text-decoration:none">Aide</a> ·
-        <a href="#/cgu" data-go="cgu" style="color:inherit;text-decoration:none">CGU</a> ·
-        <a href="#/confidentialite" data-go="confidentialite" style="color:inherit;text-decoration:none">Confidentialité</a>
-      </div>
-      <p style="font-size:11px;color:var(--bois-fonce);margin:10px 0 0;font-style:italic">
-        Wura · Maison de Création
-      </p>
-    </div>
+    <footer class="ld-foot">
+      <nav class="ld-foot-links" aria-label="Liens utiles">
+        <a href="#/aide" data-go="aide">Aide</a>
+        <a href="#/cgu" data-go="cgu">CGU</a>
+        <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a>
+      </nav>
+      <p class="ld-foot-sign">Wura · Maison de Création</p>
+    </footer>
   </main>`;
 }

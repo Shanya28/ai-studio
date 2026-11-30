@@ -1869,19 +1869,39 @@ html.theme-dark .board-note {
   .ld-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 }
 @media(min-width:1100px){.ld-more-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
-/* Ordinateur : deux colonnes, boutons et autres studios à gauche, exemple de boutique à droite,
-   le tout sur un seul écran. */
+.ld-foot{margin-top:32px;text-align:center}
+.ld-foot-links{display:flex;gap:18px;justify-content:center;font-size:12px}
+.ld-foot-links a{color:var(--gris);text-decoration:none}
+.ld-foot-links a:hover{color:var(--encre)}
+.ld-foot-sign{font-size:11px;color:var(--bois-fonce);margin:10px 0 0;font-style:italic}
+/* Ordinateur : une composition centrée dans l'écran. A gauche, l'action (Brand Studio) puis les
+   autres studios en grille 2 × 2 ; à droite, la boutique d'exemple dans un vrai cadre de téléphone.
+   Les deux colonnes sont centrées verticalement l'une contre l'autre, pied de page en bas. */
 @media(min-width:900px){
-  .app-landing-main{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 360px;column-gap:clamp(40px,7vw,96px);grid-template-areas:"hero ex" "more ex" "foot foot";align-items:start;padding-top:clamp(16px,4vh,48px)}
+  .app-landing-header{max-width:1120px;padding-bottom:0}
+  .app-landing-main{max-width:1120px;min-height:calc(100vh - 78px);min-height:calc(100dvh - 78px);display:grid;
+    grid-template-columns:minmax(0,1fr) 360px;column-gap:clamp(56px,8vw,128px);
+    grid-template-rows:1fr auto auto 1fr auto;grid-template-areas:". ex" "hero ex" "more ex" ". ex" "foot foot";
+    padding-top:24px;padding-bottom:0}
   .ld-top{display:contents}
-  .ld-hero{grid-area:hero;text-align:left;align-self:end;padding:0}
-  .ld-cta{flex-direction:column;justify-content:flex-start;max-width:360px;margin:0}
-  .ld-example{grid-area:ex;margin:0;width:360px;align-self:center}
-  .ld-more{grid-area:more;margin:44px 0 0;max-width:420px}
-  .app-landing-header{max-width:1080px}
-  .ld-more h2{text-align:left;font-size:22px;margin-bottom:14px}
-  .ld-more-list{display:flex;flex-direction:column;gap:10px}
-  .ld-foot{grid-area:foot}
+  .ld-hero{grid-area:hero;text-align:left;padding:0}
+  .ld-eyebrow{margin-bottom:18px}
+  .ld-cta{flex-direction:row;justify-content:flex-start;max-width:none;margin:0}
+  .ld-cta .btn{padding:14px 26px;font-size:15px}
+  .ld-hero small{margin-top:14px}
+  .ld-example{grid-area:ex;align-self:center;margin:0;width:360px;position:relative}
+  .ld-example::before{content:"";position:absolute;inset:-60px -80px;z-index:-1;pointer-events:none;
+    background:radial-gradient(closest-side,rgba(185,131,122,.28),transparent)}
+  .ld-phone{height:566px;border-color:#241a1d;box-shadow:0 0 0 1px rgba(185,131,122,.25),0 40px 80px -30px rgba(58,42,45,.55);
+    -webkit-mask-image:linear-gradient(180deg,#000 93%,transparent);mask-image:linear-gradient(180deg,#000 93%,transparent)}
+  .ld-caption{margin-top:16px}
+  .ld-more{grid-area:more;margin:56px 0 0;max-width:560px;padding-top:32px;border-top:1px solid var(--trait)}
+  .ld-more h2{text-align:left;font-size:20px;margin-bottom:16px}
+  .ld-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .ld-more .landing-studio-bar{padding:12px}
+  .ld-foot{grid-area:foot;margin-top:48px;padding:20px 0 28px;border-top:1px solid var(--trait);
+    display:flex;justify-content:space-between;align-items:center}
+  .ld-foot-sign{margin:0;order:-1}
 }
 .ld-more .landing-studio-bar b{font-size:13.5px;color:var(--encre);display:block}
 .ld-more .landing-studio-bar span{font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
