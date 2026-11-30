@@ -1869,6 +1869,20 @@ html.theme-dark .board-note {
   .ld-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 }
 @media(min-width:1100px){.ld-more-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Ordinateur : deux colonnes, boutons et autres studios à gauche, exemple de boutique à droite,
+   le tout sur un seul écran. */
+@media(min-width:900px){
+  .app-landing-main{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 360px;column-gap:clamp(40px,7vw,96px);grid-template-areas:"hero ex" "more ex" "foot foot";align-items:start;padding-top:clamp(16px,4vh,48px)}
+  .ld-top{display:contents}
+  .ld-hero{grid-area:hero;text-align:left;align-self:end;padding:0}
+  .ld-cta{flex-direction:column;justify-content:flex-start;max-width:360px;margin:0}
+  .ld-example{grid-area:ex;margin:0;width:360px;align-self:center}
+  .ld-more{grid-area:more;margin:44px 0 0;max-width:420px}
+  .app-landing-header{max-width:1080px}
+  .ld-more h2{text-align:left;font-size:22px;margin-bottom:14px}
+  .ld-more-list{display:flex;flex-direction:column;gap:10px}
+  .ld-foot{grid-area:foot}
+}
 .ld-more .landing-studio-bar b{font-size:13.5px;color:var(--encre);display:block}
 .ld-more .landing-studio-bar span{font-size:12px;color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ld-more-arrow{color:var(--bois-fonce)}
