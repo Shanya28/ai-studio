@@ -73,16 +73,6 @@ export function Landing(): string {
     </section>
     </div>
 
-    <section class="ld-steps">
-      <h2>Ce que tu obtiens</h2>
-      <ol>
-        <li><b>Un nom et un slogan</b></li>
-        <li><b>Ton logo et tes couleurs</b></li>
-        <li><b>Les prix de ta collection, en FCFA</b></li>
-        <li><b>Ta boutique, commandes sur WhatsApp</b></li>
-      </ol>
-    </section>
-
     <section class="ld-more">
       <h2>Wura t'aide aussi pour</h2>
       <div class="ld-more-list">
