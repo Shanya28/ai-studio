@@ -44,7 +44,7 @@ export function Referral(): string {
           <div class="bar" style="margin-bottom:12px;height:8px;background:var(--trait);border-radius:999px;overflow:hidden">
             <i style="width:${pct}%;display:block;height:100%;background:var(--rose);transition:width .3s"></i>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center">
+          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center">
             ${[1, 2, 3, 4, 5].map(step => {
               const done = verifiedCount >= step;
               return `
@@ -60,7 +60,7 @@ export function Referral(): string {
         <div style="background:var(--fond-carte-subtil);border:1px dashed var(--rose);padding:14px;border-radius:12px;margin-bottom:18px">
           <span class="note" style="display:block;margin-bottom:6px">Ton lien d'invitation personnel :</span>
           <div style="display:flex;gap:8px;align-items:center">
-            <input type="text" readonly value="${esc(refLink || "Chargement…")}" id="ref-link-input" style="flex:1;font-size:13px;padding:8px 10px;border:1px solid var(--trait);border-radius:8px;background:var(--fond-carte)">
+            <input type="text" readonly value="${esc(refLink || "Chargement…")}" id="ref-link-input" style="flex:1;min-width:0;font-size:13px;padding:8px 10px;border:1px solid var(--trait);border-radius:8px;background:var(--fond-carte)">
             <button class="btn sm" data-act="copy-ref-link">Copier</button>
           </div>
         </div>
