@@ -1,4 +1,5 @@
 import { api, ApiError, setAuthToken, authToken, forgetDeviceData, userFriendlyMessage } from "./lib/api";
+import { toggleSide } from "./views/side";
 import type { GuestStatus, PaletteKey, Project, ProfileTab, StudioId } from "./types";
 import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, inlinePhoto, type PhotoField } from "./lib/photo";
@@ -778,6 +779,7 @@ document.addEventListener("click", async e => {
     }
     if (a === "adm-export-csv") return exportFeedbackCsv();
     if (a === "mission-clear") return clearMissionCode();
+    if (a === "toggle-side") return toggleSide();
     if (a === "toggle-theme") {
       toggleTheme();
       return renderFn();

@@ -216,13 +216,33 @@ p.hero-tag{font-family:"Fraunces",serif;font-style:italic;color:var(--bois-fonce
 .mobile-topbar{display:none}
 .mobile-bottom-bar{display:none}
 
-.side{border-right:1px solid var(--trait);padding:22px 16px;display:flex;flex-direction:column;gap:6px;background:var(--fond-side)}
-.side .logo{margin-bottom:22px;padding:0 8px;cursor:pointer}
-.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--gris);font-size:14.5px;text-decoration:none;white-space:nowrap}
+.side{border-right:1px solid var(--trait);padding:22px 16px;display:flex;flex-direction:column;gap:4px;background:var(--fond-side);
+  position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:22px}
+.side .logo{padding:0 8px;cursor:pointer;min-width:0}
+.side .logo-text span{white-space:nowrap}
+.side-toggle{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border:none;border-radius:10px;background:none;color:var(--gris);cursor:pointer}
+.side-toggle:hover{background:var(--fond-carte-subtil);color:var(--encre)}
+.side a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;color:var(--gris);font-size:14.5px;text-decoration:none;white-space:nowrap}
+.side a svg{flex-shrink:0}
+.side-theme{display:flex;flex:1;justify-content:space-between;align-items:center}
+.side-theme small{font-size:11px;color:var(--bois-fonce);font-weight:500}
+.side-legal{font-size:11.5px;color:var(--gris);padding:12px 12px 0;display:flex;gap:10px;flex-wrap:wrap}
+.side-legal a{padding:0;font-size:11.5px}
+.shell{transition:grid-template-columns .22s ease}
+/* Menu replié : une colonne d'icônes, le nom au survol (title). */
+html.side-collapsed .shell{grid-template-columns:72px minmax(0,1fr)}
+html.side-collapsed .side{padding:22px 12px;align-items:center}
+html.side-collapsed .side .side-label{display:none}
+html.side-collapsed .side-head{flex-direction:column;gap:14px}
+html.side-collapsed .side .logo{padding:0}
+html.side-collapsed .side-toggle svg{transform:scaleX(-1)}
+html.side-collapsed .side a{justify-content:center;padding:11px;width:44px;box-sizing:border-box}
 .side a:hover{background:var(--fond-carte-subtil);color:var(--encre)}
 .side a.on{background:var(--blush);color:var(--bois-fonce);font-weight:500}
-.side a[data-act="logout"]{margin-top:12px;padding-top:15px;border-top:1px solid var(--trait)}
-.side-foot{margin-top:auto;background:var(--fond-gradient-cta);border-radius:14px;padding:14px;font-size:13px;color:var(--encre)}
+.side a[data-act="logout"]{margin-top:12px;position:relative}
+.side a[data-act="logout"]::before{content:"";position:absolute;left:0;right:0;top:-7px;border-top:1px solid var(--trait)}
+.side-foot{margin-top:auto;white-space:normal;background:var(--fond-gradient-cta);border-radius:14px;padding:14px;font-size:13px;color:var(--encre)}
 
 .main{padding:clamp(20px,3.4vw,40px) clamp(18px,3.4vw,44px) 70px;max-width:1180px;min-width:0;width:100%;margin-inline:auto;box-sizing:border-box}
 /* Une case de grille ou de rangée ne doit jamais être élargie par son contenu (lien long,
