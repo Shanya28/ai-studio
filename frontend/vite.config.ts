@@ -1,5 +1,4 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
-import { phonePreview } from "./dev/phonePreview";
 
 /** Politique de sécurité du contenu, posée au build seulement (sous `vite dev`, le
     rechargement à chaud a besoin de websockets et de scripts que cette règle bloquerait). Elle
@@ -42,6 +41,6 @@ export default defineConfig(({ mode }) => {
     console.warn("\n  VITE_API_BASE manquant : l'appli compilée appellera localhost:3000 et affichera « en maintenance » en ligne.\n");
   return {
     server: { port: 5173 },
-    plugins: [contentSecurityPolicy(apiBase), phonePreview()],
+    plugins: [contentSecurityPolicy(apiBase)],
   };
 });

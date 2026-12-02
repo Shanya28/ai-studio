@@ -1,7 +1,7 @@
-// Lance le backend et le frontend, puis ouvre l'aperçu téléphone dans le navigateur de l'ordinateur :
+// Lance le backend et le frontend en mode sûr, pour regarder l'appli dans Responsively App
+// (plusieurs téléphones côte à côte, mis à jour à chaque fichier enregistré) :
 //   cd frontend && npm run apercu
-// L'appli s'affiche dans un cadre de téléphone (http://localhost:5173/telephone, dev/phonePreview.ts)
-// et chaque fichier enregistré s'y voit tout de suite (rechargement à chaud de Vite).
+// puis colle http://localhost:5173 dans la barre d'adresse de Responsively.
 //
 // Réglages imposés, quel que soit backend/.env : IA et photos en maquette (rien n'est facturé),
 // stockage en mémoire (la base de production n'est jamais touchée), aucun email envoyé.
@@ -35,7 +35,7 @@ const children = [
     RESEND_API_KEY: "",
     KKIAPAY_SECRET: "", KKIAPAY_PUBLIC_KEY: "", KKIAPAY_PRIVATE_KEY: "",
   }),
-  run("web", join(root, "frontend"), ["run", "dev", "--", "--port", WEB_PORT, "--strictPort", "--open", "/telephone"], {
+  run("web", join(root, "frontend"), ["run", "dev", "--", "--port", WEB_PORT, "--strictPort"], {
     VITE_API_BASE: api,
   }),
 ];
@@ -55,7 +55,7 @@ process.on("SIGTERM", stopAll);
 setTimeout(() => {
   console.log(`
   ┌──────────────────────────────────────────────┐
-    Aperçu téléphone : ${web}/telephone
+    Dans Responsively, ouvre : ${web}
     Ctrl+C ici pour tout arrêter.
   └──────────────────────────────────────────────┘
 `);
