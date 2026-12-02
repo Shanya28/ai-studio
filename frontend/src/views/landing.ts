@@ -3,8 +3,8 @@ import { UI_PHOTO } from "../lib/cards";
 
 /** Page d'accueil (2 décembre 2026, « tellement publicitaire ») : plus de studio vedette, plus
     d'exemple de boutique ni de « Gratuit pendant le lancement ». Une question, les cinq studios en
-    photos carrées avec un seul mot dessous, « J'ai déjà un compte » (seul accès à la connexion,
-    pas de doublon dans l'en-tête). Toucher un studio mène à
+    photos carrées avec un seul mot dessous, « Connexion » en haut à droite (seul accès à la
+    connexion). Toucher un studio mène à
     l'inscription, puis au studio choisi (start-studio, events.ts). */
 const CHOICES: [id: keyof typeof UI_PHOTO, label: string, aria: string][] = [
   ["brand", "Marque", "Créer ma marque"],
@@ -29,20 +29,20 @@ export function Landing(): string {
           <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
         </svg>
       </button>
+      ${loggedIn
+        ? `<button class="btn ghost sm" data-go="dashboard">Mes projets</button>`
+        : `<button class="btn ghost sm" data-go="auth" data-auth-mode="login">Connexion</button>`}
     </div>
   </header>
 
   <main class="app-landing-main ld-simple">
-    <h1>Que veux-tu créer ?</h1>
+    <h1>Qu'est-ce qu'on prépare ?</h1>
     <div class="ld-tiles">
       ${CHOICES.map(([id, label, aria]) => `<button class="ld-tile" data-act="start-studio" data-studio="${id}" aria-label="${aria}">
         <img src="${UI_PHOTO[id]}" alt="" loading="lazy">
         <span>${label}</span>
       </button>`).join("")}
     </div>
-    ${loggedIn
-      ? `<button class="ld-login" data-go="dashboard">Mes projets</button>`
-      : `<button class="ld-login" data-go="auth" data-auth-mode="login">J'ai déjà un compte</button>`}
 
     <footer class="ld-foot">
       <nav class="ld-foot-links" aria-label="Liens utiles">

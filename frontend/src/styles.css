@@ -1837,15 +1837,23 @@ html.theme-dark .board-note {
 .ld-head-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
 .ld-head-actions .theme-btn{background:none;border:none;cursor:pointer;padding:6px;display:flex;align-items:center;color:inherit}
 .ld-head-actions .btn{padding:7px 14px;font-size:13px;border-radius:20px}
-.ld-simple{max-width:400px;min-height:calc(100dvh - 70px);display:flex;flex-direction:column;justify-content:center;padding-top:24px}
-.ld-simple h1{font-size:clamp(24px,6vw,30px);font-weight:500;margin:0 0 18px;text-align:center}
-.ld-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 12px}
-.ld-tile{width:calc((100% - 24px) / 3);max-width:120px;padding:0;border:0;background:none;color:var(--encre);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
-.ld-tile img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;border-radius:16px;border:1px solid var(--trait);transition:transform .15s,border-color .15s}
-.ld-tile:hover img{transform:translateY(-2px);border-color:var(--bois)}
-.ld-tile span{font-size:13.5px;font-weight:500}
-@media(min-width:760px){.ld-simple{max-width:760px}.ld-tiles{flex-wrap:nowrap;gap:16px}.ld-tile{width:auto;flex:1;max-width:136px}}
-.ld-login{display:block;margin:20px auto 0;background:none;border:0;color:var(--bois-fonce);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;padding:8px}
+.ld-simple{max-width:460px;min-height:calc(100dvh - 70px);display:flex;flex-direction:column;padding-top:16px}
+/* Deux marges automatiques (titre, pied de page) : le bloc question + photos se place au milieu
+   de l'écran, le pied de page reste en bas. */
+.ld-simple h1{margin:auto 0 18px;font-size:clamp(28px,7.5vw,36px);font-weight:500;text-align:center}
+.ld-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 14px}
+.ld-tile{width:calc((100% - 14px) / 2);max-width:138px;padding:0;border:0;background:none;color:var(--encre);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ld-tile img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;border-radius:20px;border:1px solid var(--trait);transition:transform .15s,border-color .15s}
+.ld-tile:hover img{transform:translateY(-3px);border-color:var(--bois)}
+.ld-tile span{font-size:15px;font-weight:500}
+@media(min-width:760px){
+  .ld-simple{max-width:1120px}
+  .ld-simple h1{font-size:clamp(36px,3.4vw,48px);margin-bottom:36px}
+  .ld-tiles{flex-wrap:nowrap;gap:22px}
+  .ld-tile{width:auto;flex:1;max-width:210px}
+  .ld-tile span{font-size:16px}
+  .app-landing-header{max-width:1120px}
+}
 .ld-foot{margin-top:auto;padding:32px 0 8px;text-align:center}
 .ld-foot-links{display:flex;gap:18px;justify-content:center;font-size:12px}
 .ld-foot-links a{color:var(--gris);text-decoration:none}
