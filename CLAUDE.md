@@ -33,7 +33,8 @@ npm run typecheck
 npm test            # 17 tests unitaires frontend
 npm run apercu      # lance backend + frontend en mode sûr (maquette, mémoire, aucun email, quel que
                     #   soit backend/.env : rien de facturé, la prod jamais touchée) ; l'opératrice
-                    #   regarde http://localhost:5173 dans Responsively App, en direct
+                    #   ouvre localhost:5173/telephone dans le Simple Browser de VS Code, à côté du
+                    #   code (cadre de téléphone, dev/phonePreview.ts, servi par vite dev seulement)
 ```
 
 Sans `GEMINI_API_KEY` le backend tourne en mode maquette et aucune photo n'est générée (chaque case affiche « Photo non générée »), sans `DATABASE_URL` il stocke en mémoire, `IMAGE_GENERATION=off` coupe les seules photos. Les modes sont annoncés sur `GET /health`. La clé doit venir d'un projet Google Cloud **à facturation activée** : sur le palier gratuit, Google peut utiliser le contenu envoyé pour améliorer ses produits.

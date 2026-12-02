@@ -1,7 +1,7 @@
-// Lance le backend et le frontend en mode sûr, pour regarder l'appli dans Responsively App
-// (plusieurs téléphones côte à côte, mis à jour à chaque fichier enregistré) :
+// Lance le backend et le frontend en mode sûr, pour voir l'appli dans un téléphone à côté du code :
 //   cd frontend && npm run apercu
-// puis colle http://localhost:5173 dans la barre d'adresse de Responsively.
+// puis, dans VS Code, Ctrl+Shift+P > « Simple Browser: Show » > http://localhost:5173/telephone
+// (dev/phonePreview.ts). Marche aussi dans Responsively App avec http://localhost:5173.
 //
 // Réglages imposés, quel que soit backend/.env : IA et photos en maquette (rien n'est facturé),
 // stockage en mémoire (la base de production n'est jamais touchée), aucun email envoyé.
@@ -55,7 +55,8 @@ process.on("SIGTERM", stopAll);
 setTimeout(() => {
   console.log(`
   ┌──────────────────────────────────────────────┐
-    Dans Responsively, ouvre : ${web}
+    Téléphone dans VS Code : Ctrl+Shift+P > Simple Browser: Show
+      puis ${web}/telephone
     Ctrl+C ici pour tout arrêter.
   └──────────────────────────────────────────────┘
 `);
