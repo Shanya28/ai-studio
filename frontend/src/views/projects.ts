@@ -6,7 +6,8 @@ import { Side } from "./side";
 /** Recherche affichée seulement à partir de ce nombre de projets : en dessous, tout tient à l'écran. */
 const SEARCH_FROM = 7;
 
-/** Mes projets : une carte par projet (photo, titre, studio, date), comme l'accueil. Partager et
+/** Mes projets : une carte par projet (photo, titre, studio, date). Seulement retrouver ses
+    projets : créer se fait depuis l'Accueil et Studios, pas d'ici. Partager et
     supprimer se font depuis le projet (bouton Partager, menu Plus), pas depuis la liste. */
 export function Projects(): string {
   const count = state.projects.length;
@@ -17,7 +18,6 @@ export function Projects(): string {
   return `<div class="shell">${Side("projects")}<main class="main">
     <div class="proj-head">
       <h1 class="hi">Mes projets</h1>
-      <button class="btn sm" data-go="create">Nouveau projet</button>
     </div>
 
     ${count >= SEARCH_FROM ? `
@@ -39,8 +39,8 @@ export function Projects(): string {
       <p id="proj-search-empty" style="display:none;grid-column:1/-1;text-align:center;color:var(--gris)">Aucun projet ne correspond.</p>
     </div>` : `
       <div class="proj-empty">
-        <p>Tu n'as pas encore de projet.</p>
-        <button class="btn" data-go="create">Créer mon premier projet</button>
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.5a2 2 0 0 1 1.4.6L12.5 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+        <p>Aucun projet pour l'instant</p>
       </div>
     `}
   </main></div>`;
