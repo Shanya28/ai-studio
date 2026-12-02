@@ -112,7 +112,8 @@ function nextStepPanel(p: ProjectType): string {
 export function Project(): string {
   const p = cur(); if (!p) return Dashboard();
   const S = studioOf(p), Z = zonesOf(p);
-  if (!Z.some(z => z[0] === state.tab)) state.tab = Z[0]![0]!;
+  // « board » (Récapitulatif) s'ouvre depuis le menu Plus, hors des onglets.
+  if (state.tab !== "board" && !Z.some(z => z[0] === state.tab)) state.tab = Z[0]![0]!;
   const meta = p.studio === "money"
     ? (p.type === "business"
       ? [p.modules.businessPlan?.activite || "Activité", `Marge ${p.modules.businessPlan?.tauxMargePourcent ?? 0}%`, `Point mort ${p.modules.businessPlan?.pointMortUnitesParMois ?? 0} ventes`]
@@ -158,6 +159,7 @@ export function Project(): string {
              <details class="p-more">
                <summary class="btn ghost sm">Plus</summary>
                <div class="p-more-menu">
+                 <button data-tab="board">Récapitulatif</button>
                  <button data-act="export-pdf">Télécharger la fiche PDF</button>
                  <button data-act="open-quote-modal">Faire un devis ou un reçu</button>
                  <button data-act="export-story-916">Image pour mon statut</button>

@@ -64,11 +64,11 @@ export const BEAUTY_INK = PALETTES["rose-or"].c;
 
 /** Brand en tête : studio vedette, choisi par l'opératrice le 22 octobre 2026. */
 export const STUDIOS: StudioDef[] = [
-  { id: "brand", name: "Brand Studio", desc: "Transformer une idée en marque structurée." },
-  { id: "event", name: "Event Studio", desc: "Organiser un événement de A à Z." },
-  { id: "beauty", name: "Beauty Studio", desc: "Routine, looks et préparation." },
-  { id: "tech", name: "Carrière Studio", desc: "CV, lettre, entretien, projet à présenter." },
-  { id: "money", name: "Money Studio", desc: "Budget perso, rentabilité micro-business & challenge d'épargne." },
+  { id: "brand", name: "Marque", desc: "Transformer une idée en marque structurée." },
+  { id: "event", name: "Événement", desc: "Organiser un événement de A à Z." },
+  { id: "beauty", name: "Beauté", desc: "Routine, looks et préparation." },
+  { id: "tech", name: "Carrière", desc: "CV, lettre, entretien, projet à présenter." },
+  { id: "money", name: "Finances", desc: "Budget perso, rentabilité micro-business & challenge d'épargne." },
 ];
 
 export const MONEY_TYPES: TypeDef[] = [

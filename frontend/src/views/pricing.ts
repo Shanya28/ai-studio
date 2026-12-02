@@ -31,7 +31,7 @@ function studioTable(): string {
   const rows: StudioRow[] = [
     {
       id: "beauty",
-      name: "Beauty Studio",
+      name: "Beauté",
       badge: "Soins & Looks",
       free: "Complet : routines, looks, nail art, produits",
       unit: "Gratuit",
@@ -39,7 +39,7 @@ function studioTable(): string {
     },
     {
       id: "money",
-      name: "Money Studio",
+      name: "Finances",
       badge: "Budget & Épargne",
       free: "Complet : budget 50/30/20, rentabilité & challenge",
       unit: "Gratuit",
@@ -47,7 +47,7 @@ function studioTable(): string {
     },
     {
       id: "tech",
-      name: "Carrière Studio",
+      name: "Carrière",
       badge: "CV & Entretiens",
       free: "Complet : candidatures, préparation d'entretiens",
       unit: "Gratuit",
@@ -55,7 +55,7 @@ function studioTable(): string {
     },
     {
       id: "event",
-      name: "Event Studio",
+      name: "Événement",
       badge: "Événements festifs",
       free: `${cfg.freeFullProjects.event} projet complet offert (avec mention Wura)`,
       unit: `${priceFcfa(event)} le projet (sans mention)`,
@@ -71,7 +71,7 @@ function studioTable(): string {
     },
     {
       id: "brand",
-      name: "Brand Studio",
+      name: "Marque",
       badge: "Marque & Vente",
       free: "Aperçu offert : positionnement & noms",
       unit: `${priceFcfa(brand)} le projet complet`,

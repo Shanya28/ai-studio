@@ -83,7 +83,7 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
       <div class="bb-actions">
         ${canOrder ? `<a class="bb-btn bb-btn-main" href="${esc(order(`Bonjour ${pv.title}, je viens de voir votre boutique et j'aimerais passer commande.`))}" target="_blank" rel="noopener">${WA_ICON}<span>Commander sur WhatsApp</span></a>`
           : demo ? `<span class="bb-btn bb-btn-main">${WA_ICON}<span>Commander sur WhatsApp</span></span>`
-          : isOwner ? `<p class="bb-warn">Ajoute ton numéro WhatsApp (onglet Vitrine &amp; Bio) : sans lui, le bouton « Commander » n'apparaît pas et tes clientes ne peuvent pas te joindre.</p>` : ""}
+          : isOwner ? `<p class="bb-warn">Ajoute ton numéro WhatsApp (onglet Boutique) : sans lui, le bouton « Commander » n'apparaît pas et tes clientes ne peuvent pas te joindre.</p>` : ""}
         ${shareUrl ? `<button class="bb-btn bb-btn-ghost" data-act="share-storefront" data-title="${esc(pv.title)}" data-url="${esc(shareUrl)}" aria-label="Partager la boutique" title="Partager la boutique">${SHARE_ICON}</button>` : ""}
       </div>
 

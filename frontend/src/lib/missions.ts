@@ -29,13 +29,13 @@ export const MISSIONS: Mission[] = [
     "title": "Brand, vendeuse active",
     "mission": "Crée dans Wura le projet de ta marque actuelle, comme si tu la relançais.",
     "steps": [
-      "Ouvrir Brand Studio et décrire sa marque avec ses mots",
+      "Ouvrir le studio Marque et décrire sa marque avec ses mots",
       "Choisir une palette",
-      "Lire Identité : noms, slogans",
-      "Regarder Visuel : packaging, produit, Instagram",
+      "Lire l'onglet Marque : noms, slogan, logo",
+      "Regarder les photos : packaging (Produits), publication Instagram (Lancement)",
       "Remplir les prix de sa collection dans Produits",
       "Ajouter la vraie photo d'au moins une pièce (onglet Produits)",
-      "Ouvrir Vitrine & Bio et copier le lien"
+      "Ouvrir Boutique et copier le lien"
     ]
   },
   {
@@ -44,7 +44,7 @@ export const MISSIONS: Mission[] = [
     "mission": "Tu as une idée de marque mais rien de prêt. Monte-la dans Wura de A à Z.",
     "steps": [
       "Décrire son idée même floue",
-      "Parcourir Identité, Visuel, Produits, Vitrine, Lancement",
+      "Parcourir Marque, Produits, Boutique, Lancement",
       "Régénérer une partie qui ne lui plaît pas, ou utiliser Ajuster",
       "Partager le lien de la vitrine à 2 amies"
     ]

@@ -2073,3 +2073,22 @@ html.theme-dark .proj-empty svg{background:rgba(185,131,122,.16);color:var(--ros
 /* Haut d'un projet : une seule grande photo (views/project.ts, Cover). */
 .p-cover{margin:18px 0 6px;border-radius:20px;overflow:hidden;aspect-ratio:16/9;max-height:340px;background:var(--fond-carte-subtil)}
 .p-cover img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* Parties repliables d'un onglet de projet (lib/fold.ts). */
+.fold{border:1px solid var(--trait);border-radius:18px;background:var(--fond-carte);margin:12px 0}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:16px 18px;color:var(--encre)}
+.fold>summary::-webkit-details-marker{display:none}
+.fold-t{font-family:Fraunces,serif;font-size:17px;flex:1}
+.fold>summary small{color:var(--gris);font-size:12.5px}
+.fold>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--gris);border-bottom:2px solid var(--gris);transform:rotate(-45deg);transition:transform .2s;flex-shrink:0}
+.fold[open]>summary::after{transform:rotate(45deg)}
+.fold-body{padding:0 18px 18px}
+.fold-body>.card{box-shadow:none}
+.p-sec{font-family:Fraunces,serif;font-size:18px;margin:22px 0 10px;color:var(--encre)}
+/* Marque : les trois logos côte à côte, même sur téléphone. */
+.logo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.logo-grid .logo-card{padding:8px}
+.logo-grid .logo-card svg{width:100%;height:auto}
+.logo-grid .logo-card div{font-size:12px!important;padding-top:6px!important}
+/* Onglets d'un projet : 4 ou 5 tiennent sur un téléphone sans être coupés. */
+@media(max-width:560px){.project-tabs-bar{gap:2px}.project-tabs-bar button{padding:7px 10px;font-size:13px}}
