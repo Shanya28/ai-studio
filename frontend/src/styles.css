@@ -2059,3 +2059,14 @@ a.crumb{display:inline-flex;align-items:center;gap:4px;text-decoration:none;colo
 a.crumb:hover{color:var(--bois-fonce)}
 .p-next{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 16px;font-size:13px;color:var(--gris)}
 .p-next .btn{font-size:12.5px;padding:5px 12px}
+
+/* ---------- Mes projets, même carte que l'accueil (2 décembre 2026) ---------- */
+.proj-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.proj-head .hi{margin:0}
+.dash-proj.editorial-proj-card:hover{transform:none;box-shadow:none!important}
+.proj-search-wrap{position:relative;margin-bottom:14px}
+.proj-search-wrap input{width:100%;box-sizing:border-box;padding:10px 36px 10px 14px;border-radius:14px;border:1px solid var(--trait);background:var(--fond-carte);color:var(--encre);font-size:14px}
+#proj-search-clear{position:absolute;right:10px;top:9px;background:none;border:0;color:var(--gris);cursor:pointer}
+#proj-search-feedback{margin-top:6px;font-size:12px;color:var(--gris)}
+.proj-empty{text-align:center;padding:40px 16px;color:var(--gris)}
+.proj-empty p{margin:0 0 14px}

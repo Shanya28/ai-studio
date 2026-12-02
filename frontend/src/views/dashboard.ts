@@ -84,7 +84,7 @@ const COVER_KEYS: Record<string, string[]> = {
   beauty: ["look", "nail0", "nail1"],
   tech: ["desk", "mockup"],
 };
-function coverOf(p: Project): string {
+export function coverOf(p: Project): string {
   const url = (COVER_KEYS[p.studio] || []).map(k => photoUrl(p, k)).find(Boolean);
   return url
     ? `<img src="${esc(url)}" alt="" loading="lazy">`
