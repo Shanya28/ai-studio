@@ -396,7 +396,6 @@ export interface AppState {
   heroLock: boolean;
   heroTimer: ReturnType<typeof setInterval> | null;
   studioInfoModal: StudioId | null;
-  projectChecklistExpanded: boolean;
   askOpen: boolean;
   flash: FlashState | null;
   fxBusy: string | null;

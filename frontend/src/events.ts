@@ -162,10 +162,6 @@ document.addEventListener("click", async e => {
     };
     return go("create");
   }
-  if ((n = el("[data-act='toggle-project-checklist']"))) {
-    state.projectChecklistExpanded = !state.projectChecklistExpanded;
-    return renderFn();
-  }
   if ((n = el("[data-act='delete-avatar-photo']"))) {
     state.draft.avatarPhoto = null;
     if (state.user) {

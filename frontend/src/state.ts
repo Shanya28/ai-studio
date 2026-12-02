@@ -6,7 +6,7 @@ import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN,
 const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin", "admin-paiements", "admin-retours", "admin-missions", "admin-comptes", "admin-service", "referral"]);
 
 export const state: AppState = {
-  view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, studioInfoModal: null, projectChecklistExpanded: false, askOpen: false, flash: null, fxBusy: null,
+  view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, studioInfoModal: null, askOpen: false, flash: null, fxBusy: null,
   projects: [], projectsLoaded: false, projectsLoading: false, current: null, rsvpDone: false, user: null, authNext: null, authTab: null,
   auth: { mode: "login", email: "", password: "", name: "", verificationCode: "", verificationSent: false, legalAccepted: false, forgotSent: false, error: null, busy: false },
   genStatus: {}, briefReceived: false,
