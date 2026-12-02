@@ -135,8 +135,6 @@ export function Dashboard(): string {
           </button>`).join("")}
         </div>
       </section>
-    ` : `
-      <p class="dash-empty"><a href="#/create" data-go="create">Voir les studios</a></p>
-    `}
+    ` : ""}
   </main></div>`;
 }
