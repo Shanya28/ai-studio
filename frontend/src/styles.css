@@ -2058,3 +2058,18 @@ html.theme-dark .proj-empty svg{background:rgba(185,131,122,.16);color:var(--ros
 .au-slow{margin:10px 0 0;font-size:13px;color:var(--gris);text-align:center;opacity:0;animation:au-slow .4s ease 6s forwards}
 @keyframes au-slow{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.au-spin{animation-duration:1.6s}}
+
+/* Écran de création (views/generating.ts) : le logo, une phrase, une barre, l'étape en cours. */
+.gen-simple{align-items:center;text-align:center;margin:0 auto;max-width:440px}
+.gen-simple .gen-read{max-width:none;margin:18px 0 22px}
+.gen-mark{width:72px;height:72px;border-radius:18px;animation:gen-breathe 2.4s ease-in-out infinite}
+@keyframes gen-breathe{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.8}}
+.gen-bar{width:100%;height:8px;border-radius:4px;background:var(--trait);overflow:hidden}
+.gen-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--bois),#D4AF37);transition:width .5s ease}
+.gen-now{margin:16px 0 4px;font-size:15px;color:var(--encre);font-weight:500}
+.gen-count{margin:0;font-size:13px;color:var(--gris)}
+@media (prefers-reduced-motion:reduce){.gen-mark{animation:none}}
+
+/* Haut d'un projet : une seule grande photo (views/project.ts, Cover). */
+.p-cover{margin:18px 0 6px;border-radius:20px;overflow:hidden;aspect-ratio:16/9;max-height:340px;background:var(--fond-carte-subtil)}
+.p-cover img{width:100%;height:100%;object-fit:cover;display:block}

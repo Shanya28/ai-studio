@@ -47,23 +47,19 @@ export function Generating(): string {
   const modules = modulesFor(studio);
   const done = modules.filter(([key]) => state.genStatus[key]).length;
 
+  // Une seule ligne d'étape (la première pas encore finie) et une seule barre : plus de grille
+  // de cartes « Logo · Palette · Packaging… » qui mélangeait tout (retour du 2 décembre 2026).
   const steps = [{ label: "Comprendre ton idée", done: state.briefReceived }, ...phasesFor(studio).map(ph => ({
     label: ph.label, done: state.briefReceived && ph.keys.every(k => state.genStatus[k]),
   }))];
-  let current = false;
-  const stepsHtml = steps.map(s => {
-    const active = !s.done && !current && (current = true);
-    return `<div class="gen-step ${s.done ? "done" : active ? "active" : ""}">
-      <i>${s.done ? "✓" : active ? "●" : "○"}</i><span>${s.label}${active ? "…" : ""}</span></div>`;
-  }).join("");
+  const now = steps.find(s => !s.done)?.label ?? "Dernières touches";
+  const pct = Math.round((done / Math.max(1, modules.length)) * 100);
 
-  return `<div class="shell">${Side("create")}<main class="main"><div class="gen-wrap">
-    <h2 class="gen-read">${label ? `« ${esc(label)} »` : "Ton projet"} prend vie.</h2>
-    <div class="gen-steps">${stepsHtml}</div>
-    <div class="gen-grid">${modules.map(([key, l]) => {
-      const st = state.genStatus[key];
-      return `<div class="gen-card ${st || "pending"}"><b>${esc(l)}</b>${st === "done" ? "<em>✓ prêt</em>" : st === "failed" ? "<em>indisponible</em>" : "<em>…</em>"}</div>`;
-    }).join("")}</div>
-    <p class="sub" style="margin-top:22px">${done} sur ${modules.length} parties prêtes. Les dernières arrivent…</p>
+  return `<div class="shell">${Side("create")}<main class="main"><div class="gen-wrap gen-simple">
+    <img class="gen-mark" src="/icons/logo-mark.png" alt="" aria-hidden="true">
+    <h2 class="gen-read">${label ? `« ${esc(label)} »` : "Ton projet"} prend vie</h2>
+    <div class="gen-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${modules.length}" aria-valuenow="${done}"><i style="width:${Math.max(4, pct)}%"></i></div>
+    <p class="gen-now" role="status">${esc(now)}…</p>
+    <p class="gen-count">${done} sur ${modules.length} parties prêtes</p>
   </div></main></div>`;
 }

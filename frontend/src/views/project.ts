@@ -1,16 +1,14 @@
 import type { Project as ProjectType } from "../types";
 import { PALETTES, fcfa, priceFcfa, BRAND_TYPES, GEN_MODULES, CEREMONY_MODULES, CEREMONY_TYPES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
-import { invitationCard, logoCard } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
-import { invitationView } from "../lib/invitation";
 import { state, esc, cur, studioOf, zonesOf, headsComing } from "../state";
 import { Side } from "./side";
 import { Panel } from "../panels/event";
 import { PanelBrand } from "../panels/brand";
 import { PanelBeauty } from "../panels/beauty";
-import { PanelTech, duration } from "../panels/tech";
+import { PanelTech } from "../panels/tech";
 import { PanelMoney } from "../panels/money";
-import { Dashboard } from "./dashboard";
+import { Dashboard, COVER_KEYS } from "./dashboard";
 import { Board } from "./board";
 import { LockedPanel } from "./locked";
 
@@ -54,83 +52,16 @@ function heroSummary(p: ProjectType): { desc: string; mood: string[] } {
   return { desc: p.modules.theme?.concept || "", mood: [] };
 }
 
-/** Mosaïque éditoriale asymétrique : mêmes visuels réels qu'avant (aucun contenu fabriqué),
-    juste composés comme une page de moodboard plutôt qu'une grille SaaS uniforme. */
+/** Haut d'un projet (2 décembre 2026, « logo par ci, palette par là, c'est mélangé ») : une seule
+    grande photo, la première générée du projet (mêmes clés que la vignette de Mes projets), au
+    lieu d'une mosaïque logo + packaging + palette + noms qui répétait les onglets juste dessous.
+    Sans photo générée (Finances, Beauté sans ongles, photo refusée), rien : les onglets suffisent,
+    et la case « Photo non générée » avec Régénérer reste dans l'onglet qui porte la photo. */
 export function Cover(p: ProjectType): string {
-  const c = PALETTES[p.palette].c;
-  if (p.studio === "money") {
-    if (p.type === "business") {
-      const m = p.modules.businessPlan;
-      return `<div class="cover-ed">
-      <button class="cv ced-mood txt" data-tab="rentabilite"><span>Marge unitaire</span><p style="font-size:22px;color:var(--vert, #2e7d32);font-weight:700">+${m ? fcfa(m.margeUnitaireFcfa) : ""}</p></button>
-      <button class="cv ced-inv txt" data-tab="seuil"><span>Point mort</span><p style="font-size:20px;font-weight:700">${m ? `${m.pointMortUnitesParMois} ventes/mois` : ""}</p></button>
-      <button class="cv ced-detail full txt" data-tab="rentabilite"><span>Prix conseillé</span><p style="font-size:18px;font-weight:700">${m ? fcfa(m.prixVenteConseille) : ""}</p></button></div>`;
-    }
-    if (p.type === "savings") {
-      const m = p.modules.savingsPlan;
-      return `<div class="cover-ed">
-      <button class="cv ced-mood txt" data-tab="objectif"><span>Cible</span><p style="font-size:22px;font-weight:700;color:var(--bois)">${m ? fcfa(m.montantCible) : ""}</p></button>
-      <button class="cv ced-inv txt" data-tab="objectif"><span>Effort mensuel</span><p style="font-size:20px;font-weight:700">${m ? `${fcfa(m.effortMensuel)} / mois` : ""}</p></button>
-      <button class="cv ced-detail full txt" data-tab="challenge"><span>Challenge</span><p>${m?.challenge?.length ? `${m.challenge.length} étapes vers l'objectif` : "Plan d'épargne"}</p></button></div>`;
-    }
-    const m = p.modules.budgetPlan;
-    return `<div class="cover-ed">
-    <button class="cv ced-mood txt" data-tab="repartition"><span>50% Besoins</span><p style="font-size:22px;font-weight:700;color:var(--bois)">${m ? fcfa(Math.round(m.revenuEstime * m.partBesoins)) : ""}</p></button>
-    <button class="cv ced-inv txt" data-tab="repartition"><span>20% Épargne</span><p style="font-size:20px;font-weight:700;color:var(--vert, #2e7d32)">${m ? fcfa(Math.round(m.revenuEstime * m.partEpargne)) : ""}</p></button>
-    <button class="cv ced-detail full txt" data-tab="enveloppes"><span>Enveloppes MoMo / Cash</span><p>${m?.enveloppes?.length ? `${m.enveloppes.length} enveloppes configurées` : "Gestion budgétaire"}</p></button></div>`;
-  }
-  if (p.studio === "brand") {
-    const logo = p.modules.visual?.logo || "wordmark", locked = !!p.access && !p.access.unlocked;
-    const names = p.modules.names?.names || [];
-    return `<div class="cover-ed">
-    <button class="cv ced-mood" data-tab="visuel" style="background:#fff">${logoCard(p.title, c, logo, 420, photoUrl(p, "brand"))}</button>
-    <button class="cv ced-inv ${locked ? "locked" : ""}" data-tab="produits" ${locked ? `style="background:linear-gradient(135deg,${c[1]},${c[3]})"` : ""}>${locked ? `<span class="lock-mark">Photo verrouillée</span>` : photo(p, "packaging", `Packaging de ${p.title}`, { regen: false })}<b>Packaging</b></button>
-    <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
-    <button class="cv ced-detail txt" data-tab="identite">${names.length ? `<span>Noms proposés</span>${names.slice(0, 3).map((n: any) => `<div class="pv-tl"><u>·</u>${esc(n.name)}</div>`).join("")}` : `<span>Positionnement</span><p>${esc((p.modules.strategy?.positionnement || "").slice(0, 140))}</p>`}</button></div>`;
-  }
-  if (p.studio === "tech") {
-    const m = p.modules;
-    if (p.type === "etude-de-cas") {
-      const timing = m.pitchTiming;
-      return `<div class="cover-ed">
-      <button class="cv ced-mood" data-tab="histoire">${photo(p, "mockup", `Ton projet ${m.story?.titre || p.title} sur un écran`, { regen: false })}<b>${esc(m.story?.titre || p.title)}</b></button>
-      <button class="cv ced-inv txt" data-tab="oral"><span>Version entretien</span><p>${timing ? `${Math.round(timing.totalSeconds / 60)} min à l'oral` : "Pitch"}</p></button>
-      <button class="cv ced-detail full txt" data-tab="histoire"><span>Le problème</span><p>${esc((m.story?.probleme || "").slice(0, 140))}</p></button></div>`;
-    }
-    if (p.type === "candidature") return `<div class="cover-ed">
-      <button class="cv ced-mood" data-tab="cv">${photo(p, "desk", "Espace de travail pour préparer ta candidature", { regen: false })}<b>${esc(p.techPoste || "Ta candidature")}</b></button>
-      <button class="cv ced-inv txt" data-tab="lettre"><span>Lettre</span><p>${m.lettre ? esc(m.lettre.objet) : "À venir"}</p></button>
-      <button class="cv ced-detail full txt" data-tab="cv"><span>Ton profil</span><p>${esc((m.cv?.profil || "").slice(0, 140))}</p></button></div>`;
-    const plan = m.revisionPlan;
-    return `<div class="cover-ed">
-    <button class="cv ced-mood" data-tab="evaluation">${photo(p, "desk", "Espace de travail pour préparer l'entretien", { regen: false })}<b>${esc(p.techPoste || "Ton entretien")}</b></button>
-    <button class="cv ced-inv txt" data-tab="planning"><span>Planning</span><p>${plan ? `${plan.days.length} jours · ${duration(plan.minutesPerDay)} par jour` : "À venir"}</p></button>
-    <button class="cv ced-detail full txt" data-tab="questions"><span>Ce qu'ils vont évaluer</span><p>${esc((m.skills?.skills ?? []).map((s: any) => s.name).join(", "))}</p></button></div>`;
-  }
-  if (p.studio === "beauty") {
-    // Les photos (look, ongles) n'existent que si "ongles" fait partie du focus (seul focus
-    // qui génère le module looks, voir panels/beauty.ts) : pour tout autre focus (dents,
-    // corps...), la couverture est faite de texte réel, jamais d'une illustration générique.
-    if (p.beautyFocus.includes("ongles") && p.modules.looks) {
-      const nails = p.modules.looks.nails || [], look = p.modules.looks.looks?.[0];
-      return `<div class="cover-ed">
-      <button class="cv ced-mood" data-tab="looks">${look ? photo(p, "look", `Look ${look.name}`, { regen: false }) : ""}<b>${esc(look?.name || "")}</b></button>
-      <button class="cv ced-inv" data-tab="looks">${nails[0] ? photo(p, "nail0", `Nail art ${nails[0].name}`, { regen: false }) : ""}<b>${esc(nails[0]?.name || "Ongles")}</b></button>
-      <button class="cv ced-detail full txt" data-tab="looks"><span>${esc(look?.name || "Look")}</span><p>${esc((look?.desc || "").slice(0, 140))}</p></button></div>`;
-    }
-    const profile = p.modules.profile, getready = p.modules.getready;
-    const focusLabel = p.beautyFocus.map((f) => BEAUTY_FOCUS_OPTIONS.find((o) => o.id === f)?.label ?? f).join(" · ");
-    return `<div class="cover-ed">
-    <button class="cv ced-mood txt" data-tab="profil"><span>${esc(focusLabel)}</span><p>${esc(profile?.style || p.vibe)}</p></button>
-    <button class="cv ced-inv txt" data-tab="profil"><span>Avant le jour J</span><p>${getready?.groups.length ? `${getready.groups.length} étapes` : "Plan"}</p></button>
-    <button class="cv ced-detail full txt" data-tab="profil"><span>Objectifs</span><p>${esc((profile?.objectifs || []).join(", "))}</p></button></div>`;
-  }
-  const mood = p.modules.mood?.tiles || [], theme = p.modules.theme, locked = !!p.access && !p.access.unlocked;
-  return `<div class="cover-ed">
-    <button class="cv ced-mood" data-tab="vision">${mood[0] ? photo(p, "mood0", `Moodboard de ${theme?.name || p.title}`, { regen: false }) : ""}<b>${esc(theme?.name || p.title)}</b></button>
-    <button class="cv ced-inv" data-tab="invitees" style="background:linear-gradient(150deg,${c[0]},${c[2]})">${invitationCard({ invitation: invitationView(p) }, 92, undefined, photoUrl(p, "invitation"))}<b>Invitation</b></button>
-    <div class="cv ced-pal"><span>Palette</span><div class="pv-sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</div><em>${esc(PALETTES[p.palette].name)}</em></div>
-    <button class="cv ced-detail ${locked ? "locked" : ""}" data-tab="vision" ${locked ? `style="background:linear-gradient(135deg,${c[1]},${c[3]})"` : ""}>${locked ? `<span class="lock-mark">Photo verrouillée</span>` : mood[1] ? photo(p, "mood1", `Moodboard : ${mood[1].label || ""}`, { regen: false }) : ""}<b>${esc(mood[1]?.label || "Ambiance")}</b></button></div>`;
+  if (p.access && !p.access.unlocked) return "";
+  const key = (COVER_KEYS[p.studio] || []).find(k => photoUrl(p, k));
+  if (!key) return "";
+  return `<div class="p-cover">${photo(p, key, `Photo de ${p.title}`, { regen: false })}</div>`;
 }
 
 /** Projet verrouillé (deuxième Event, ou Brand sans paiement ni offre Créatrice) : le serveur
@@ -153,8 +84,7 @@ function lockPanel(p: ProjectType): string {
 /** Ton univers visuel : que des champs réels (style choisi, ambiance, personnalité de marque
     déjà générée). Rien n'est inventé pour cette carte, en particulier pas de typographie :
     l'app n'en propose qu'une seule, partout.
-    Pas de pastilles de palette ici : Cover() (juste au-dessus sur la page projet) en affiche
-    déjà une, sans rien apporter de plus à la répéter.
+    Pas de pastilles de palette ici : l'onglet qui porte la palette les montre déjà.
     N'existe pas en Beauty (voir l'appel conditionnel plus bas) : jugée sans utilité propre
     pour ce studio, Style/Ambiance/objectifs y sont déjà visibles ailleurs sur la page. */
 function visualDNACard(p: ProjectType): string {

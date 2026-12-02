@@ -78,7 +78,7 @@ export function assetsOf(p: Project): AssetTile[] {
 /* ---------- DASHBOARD ---------- */
 /** Photo qui représente un projet sur l'accueil : la première photo générée qui existe, sinon la
     photo fixe de son studio. Jamais la case « non générée » ici : la vignette ne sert qu'à reconnaître. */
-const COVER_KEYS: Record<string, string[]> = {
+export const COVER_KEYS: Record<string, string[]> = {
   brand: ["brand", "packaging", "product", "social"],
   event: ["mood0", "invitation", "mood1"],
   beauty: ["look", "nail0", "nail1"],
