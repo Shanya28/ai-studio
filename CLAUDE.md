@@ -31,9 +31,10 @@ npm run dev         # http://localhost:5173, nécessite le backend sur :3000
 npm run build        # tsc -b && vite build
 npm run typecheck
 npm test            # 17 tests unitaires frontend
-npm run dev:tel     # backend + frontend ouverts au Wi-Fi : l'adresse à ouvrir sur le téléphone
-                    #   s'affiche, chaque enregistrement s'y voit en direct. Maquette, mémoire et
-                    #   aucun email imposés (scripts/dev-tel.mjs) : rien de facturé, la prod jamais touchée
+npm run apercu      # lance backend + frontend et ouvre l'appli dans un cadre de téléphone
+                    #   (localhost:5173/telephone, dev/phonePreview.ts, jamais dans le build) : chaque
+                    #   enregistrement s'y voit en direct. Maquette, mémoire et aucun email imposés
+                    #   (scripts/apercu.mjs) : rien de facturé, la prod jamais touchée
 ```
 
 Sans `GEMINI_API_KEY` le backend tourne en mode maquette et aucune photo n'est générée (chaque case affiche « Photo non générée »), sans `DATABASE_URL` il stocke en mémoire, `IMAGE_GENERATION=off` coupe les seules photos. Les modes sont annoncés sur `GET /health`. La clé doit venir d'un projet Google Cloud **à facturation activée** : sur le palier gratuit, Google peut utiliser le contenu envoyé pour améliorer ses produits.
