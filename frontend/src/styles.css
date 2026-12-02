@@ -1976,13 +1976,65 @@ a.crumb:hover{color:var(--bois-fonce)}
 .p-next .btn{font-size:12.5px;padding:5px 12px}
 
 /* ---------- Mes projets, même carte que l'accueil (2 décembre 2026) ---------- */
-.proj-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.proj-head .hi{margin:0}
+/* Onglet Projets : le bandeau de l'accueil (.dash-hero), en plus bas. */
+.proj-hero{min-height:0;padding:26px 24px;margin-bottom:20px}
+.proj-hero .dash-hero-mark{width:150px;right:-24px;bottom:-40px}
 .dash-proj.editorial-proj-card:hover{box-shadow:none!important}
 .proj-search-wrap{position:relative;margin-bottom:14px}
 .proj-search-wrap input{width:100%;box-sizing:border-box;padding:10px 36px 10px 14px;border-radius:14px;border:1px solid var(--trait);background:var(--fond-carte);color:var(--encre);font-size:14px}
 #proj-search-clear{position:absolute;right:10px;top:9px;background:none;border:0;color:var(--gris);cursor:pointer}
 #proj-search-feedback{margin-top:6px;font-size:12px;color:var(--gris)}
-.proj-empty{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:64px 16px;color:var(--gris)}
-.proj-empty svg{opacity:.55}
-.proj-empty p{margin:0;font-size:14.5px}
+.proj-empty{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:56px 16px;color:var(--gris)}
+.proj-empty svg{width:76px;height:76px;padding:20px;box-sizing:border-box;border-radius:50%;background:var(--blush);color:var(--bois-fonce)}
+html.theme-dark .proj-empty svg{background:rgba(185,131,122,.16);color:var(--rose)}
+.proj-empty p{margin:0;font-size:15px}
+
+/* ---------- Profil, liste de réglages repliable (2 décembre 2026) ---------- */
+.pf-page{max-width:620px}
+.pf-head{display:flex;align-items:center;gap:16px;margin:4px 0 22px}
+.pf-id{min-width:0}
+.pf-id h1{font-size:24px;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-id p{margin:0;font-size:13px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-id .pf-plan{margin-top:4px;color:var(--bois-fonce);font-weight:600}
+.pf-link{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.pf-link-danger{color:#A6555E;font-size:13px}
+.pf-list{border:1px solid var(--trait);border-radius:18px;background:var(--fond-carte);overflow:hidden;margin-bottom:14px}
+.pf-row{display:flex;align-items:center;gap:10px;width:100%;padding:15px 16px;background:none;border:0;border-top:1px solid var(--trait);color:var(--encre);font:inherit;font-size:15px;text-align:left;cursor:pointer;list-style:none;box-sizing:border-box}
+.pf-list>:first-child>.pf-row,.pf-list>.pf-row:first-child{border-top:0}
+.pf-row::-webkit-details-marker{display:none}
+.pf-row span{flex:1}
+.pf-row small{color:var(--gris);font-size:13px}
+.pf-chev{color:var(--gris);flex-shrink:0;transition:transform .15s}
+.pf-fold[open] .pf-chev{transform:rotate(90deg)}
+.pf-fold{border-top:1px solid var(--trait)}
+.pf-list>.pf-fold:first-child{border-top:0}
+.pf-fold>.pf-row{border-top:0}
+.pf-body{display:flex;flex-direction:column;gap:6px;padding:0 16px 18px}
+.pf-body .note{margin:0 0 6px}
+.pf-body label{font-size:12.5px;color:var(--gris);margin-top:6px}
+.pf-body .btn{align-self:flex-start;margin-top:10px}
+.pf-msg{margin:6px 0 0;font-size:13px;padding:8px 12px;border-radius:8px}
+.pf-err{color:#C0392B;background:rgba(192,57,43,.08)}
+.pf-ok{color:#27AE60;background:rgba(39,174,96,.08)}
+.pf-danger{margin-top:18px;padding-top:14px;border-top:1px solid var(--trait)}
+.pf-delete-box{padding:12px;border-radius:12px;border:1px solid rgba(166,85,94,.35);background:rgba(166,85,94,.05)}
+.pf-switch{position:relative;width:40px;height:24px;border-radius:12px;background:var(--trait);flex-shrink:0;transition:background .15s}
+.pf-switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.pf-switch.on{background:var(--bois)}
+.pf-switch.on::after{transform:translateX(16px)}
+.pf-out span{color:#A6555E}
+.pf-legal{text-align:center;font-size:12.5px;color:var(--gris);margin:18px 0 8px}
+.pf-legal a{color:var(--gris)}
+
+/* ---------- Studios : une photo, un nom, une ligne (2 décembre 2026) ---------- */
+.st-page{max-width:980px}
+.st-title{font-size:clamp(26px,6vw,36px);margin:4px 0 18px}
+.st-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:760px){.st-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+.st-card{display:flex;flex-direction:column;padding:0;overflow:hidden;border:1px solid var(--trait);border-radius:18px;background:var(--fond-carte);color:var(--encre);font:inherit;text-align:left;cursor:pointer}
+.st-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;transition:transform .25s}
+.st-txt{display:flex;flex-direction:column;gap:2px;padding:10px 12px 12px}
+.st-txt b{font-family:Fraunces,serif;font-size:17px;font-weight:600}
+.st-txt small{font-size:12.5px;color:var(--gris)}
+.st-ideas{text-align:center;margin:20px 0 8px;font-size:13.5px}
+.st-ideas a{color:var(--bois-fonce);font-weight:600}

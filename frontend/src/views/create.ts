@@ -135,56 +135,24 @@ export function Create(): string {
 
   // 1. ÉCRAN D'ACCUEIL : LE LOOKBOOK DES 5 ATELIERS (ZÉRO SÉLECTEUR)
   if (!d.studio) {
-    loadPricingConfig();
-    return `<div class="shell">${Side("create")}<main class="main">
-      <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-        Retour
-      </button>
-
-      <div style="max-width:880px;margin:0 auto">
-        <div style="margin-bottom:24px">
-          <h1 style="font-family:Fraunces,serif;font-size:clamp(24px,5.5vw,34px);color:var(--encre);margin:0 0 6px;line-height:1.2">
-            Que veux-tu créer ?
-          </h1>
-          <p style="font-size:14.5px;color:var(--gris);margin:0;line-height:1.5">
-            Choisis un studio, puis décris ton idée en une phrase. <a href="#/inspirations" data-go="inspirations" style="color:var(--bois-fonce);font-weight:600">Des idées pour commencer</a>
-          </p>
-        </div>
-
-        <div class="studios-lookbook-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(270px, 1fr));gap:18px">
-          ${STUDIOS.map(x => {
-            const info = ATELIER_DETAILS[x.id] || { name: x.name, tagline: x.desc, badge: "Atelier", highlights: [] };
-            // Pendant le lancement tout est offert (backend LAUNCH_FREE_UNTIL) : « Gratuit » sur
-            // trois cartes seulement laissait croire que Brand et Event étaient payants.
-            const badge = state.pricingConfig?.launchFree ? "Offert au lancement" : info.badge;
-            return `
-            <div class="card studio-lookbook-card" data-studio="${x.id}" role="button" tabindex="0" style="padding:0;border-radius:20px;overflow:hidden;cursor:pointer;border:1px solid var(--trait);background:var(--fond-carte);box-shadow:0 4px 16px rgba(58,42,45,0.06);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;display:flex;flex-direction:column">
-              <div style="height:140px;width:100%;position:relative;overflow:hidden;background:var(--fond-carte-subtil)">
-                <img src="${UI_PHOTO[x.id as keyof typeof UI_PHOTO] || UI_PHOTO.event}" alt="${esc(info.name)}" style="width:100%;height:100%;object-fit:cover;display:block">
-                <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(0,0,0,0.02) 0%, rgba(43,31,34,0.48) 100%)"></div>
-                <span class="pill" style="position:absolute;top:12px;left:12px;background:rgba(255,255,255,0.92);backdrop-filter:blur(6px);color:var(--bois-fonce);font-weight:600;font-size:11px;padding:3px 10px;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,0.1)">
-                  ${esc(badge)}
-                </span>
-              </div>
-
-              <div style="padding:18px 20px 20px;flex:1;display:flex;flex-direction:column;gap:8px">
-                <h3 style="font-family:Fraunces,serif;font-size:20px;color:var(--encre);margin:0">
-                  ${esc(info.name)}
-                </h3>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px">
-                  ${info.highlights.map(h => `<span style="font-size:11px;color:var(--bois-fonce);background:rgba(185,131,122,0.1);padding:3px 8px;border-radius:8px;font-weight:500">• ${esc(h)}</span>`).join("")}
-                </div>
-
-                <div style="margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--trait)">
-                  <span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Commencer</span>
-                  <span style="width:28px;height:28px;border-radius:50%;background:var(--blush);color:var(--bois-fonce);display:grid;place-items:center;font-size:14px;font-weight:700">→</span>
-                </div>
-              </div>
-            </div>`;
-          }).join("")}
-        </div>
+    /* Studios (2 décembre 2026, « surchargé ») : une photo, un nom, une ligne. Plus d'étiquette
+       « Offert au lancement », de liste de points ni de ligne « Commencer » : toute la carte s'ouvre. */
+    const LIST: [id: keyof typeof UI_PHOTO, name: string, line: string][] = [
+      ["brand", "Marque", "Nom, prix, boutique"],
+      ["event", "Événement", "Thème, budget, invitation"],
+      ["beauty", "Beauté", "Routine, nail art, produits"],
+      ["money", "Finances", "Budget, rentabilité, épargne"],
+      ["tech", "Carrière", "CV, lettre, entretien"],
+    ];
+    return `<div class="shell">${Side("create")}<main class="main st-page">
+      <h1 class="st-title">Que veux-tu créer ?</h1>
+      <div class="st-grid">
+        ${LIST.map(([id, name, line]) => `<button class="studio-lookbook-card st-card" data-studio="${id}">
+          <img src="${UI_PHOTO[id]}" alt="" loading="lazy">
+          <span class="st-txt"><b>${name}</b><small>${line}</small></span>
+        </button>`).join("")}
       </div>
+      <p class="st-ideas"><a href="#/inspirations" data-go="inspirations">Des idées pour commencer</a></p>
     </main></div>`;
   }
 

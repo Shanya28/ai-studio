@@ -16,9 +16,11 @@ export function Projects(): string {
   );
 
   return `<div class="shell">${Side("projects")}<main class="main">
-    <div class="proj-head">
-      <h1 class="hi">Mes projets</h1>
-    </div>
+    <section class="dash-hero proj-hero">
+      <img class="dash-hero-mark" src="/icons/logo-mark.png" alt="" aria-hidden="true">
+      ${state.projectsLoaded && count ? `<p class="dash-date">${count} projet${count > 1 ? "s" : ""}</p>` : ""}
+      <h1>Mes projets</h1>
+    </section>
 
     ${count >= SEARCH_FROM ? `
       <div class="proj-search-wrap">

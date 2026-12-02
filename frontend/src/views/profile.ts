@@ -92,15 +92,17 @@ export function Profile(): string {
   const isCreatorPlan = state.billing?.plan === "creator";
   const pwdState = state.changePasswordState;
 
-  return `<div class="shell">${Side("profile")}<main class="main">
-    <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-      Retour
-    </button>
+  const hasPhoto = Boolean(d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto);
+  // Une section reste ouverte après un rendu quand elle a quelque chose à montrer (erreur,
+  // succès, suppression en cours) : <details> se referme sinon à chaque rendu.
+  const pwdOpen = Boolean(pwdState?.error || pwdState?.success || pwdState?.busy || state.accountDelete.confirming);
+  const chevron = `<svg class="pf-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
+  const link = (attrs: string, label: string, extra = "") => `<button class="pf-row" ${attrs}><span>${label}</span>${extra}${chevron}</button>`;
 
-    <!-- En-tête Profil Élégant & Sobre avec Photo de Profil (Sans aucun débordement) -->
-    <div class="card" style="padding:18px 16px;border-radius:18px;margin-bottom:18px;box-sizing:border-box;overflow:hidden;width:100%">
-      <div style="display:flex;align-items:center;gap:15px;box-sizing:border-box;width:100%">
+  /* Profil (2 décembre 2026, « surchargé ») : une liste à la manière des réglages d'un téléphone.
+     Les formulaires (coordonnées, mot de passe) restent repliés tant qu'on ne touche pas leur ligne. */
+  return `<div class="shell">${Side("profile")}<main class="main pf-page">
+    <section class="pf-head">
         <!-- Médaillon Photo de Profil avec bouton caméra ancré -->
         <div style="position:relative;width:68px;height:68px;flex-shrink:0">
           <div class="pf-avatar-circle" style="width:68px;height:68px;border-radius:50%;overflow:hidden;clip-path:circle(50% at 50% 50%);-webkit-clip-path:circle(50% at 50% 50%);background:linear-gradient(135deg, ${c[0]}22, ${c[1]}33);border:2.5px solid ${c[0]};box-shadow:0 3px 12px rgba(58,42,45,0.12);position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box">
@@ -114,139 +116,43 @@ export function Profile(): string {
           </label>
         </div>
 
-        <div style="flex:1;min-width:0;overflow:hidden">
-          <h2 style="font-size:18.5px;margin:0 0 2px;color:var(--encre);font-family:Fraunces,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-            ${esc(state.user?.name || (d.host && d.host !== "Shanya" ? d.host : "") || "Créatrice")}
-          </h2>
-          <p style="margin:0 0 6px;font-size:12.5px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-            ${esc(state.user?.email || "compte@wurastudio.app")}
-          </p>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="pill" style="font-size:10.5px;font-weight:600;padding:2px 8px;background:${isCreatorPlan ? "rgba(46,125,50,0.12)" : "var(--fond-carte-subtil)"};color:${isCreatorPlan ? "#2E7D32" : "var(--bois-fonce)"}">
-              ${isCreatorPlan ? "Compte Créatrice" : "Plan Découverte"}
-            </span>
-            ${(d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto) ? `
-              <button class="btn ghost sm" data-act="delete-avatar-photo" style="font-size:10.5px;padding:2px 8px;border-radius:12px;color:#A6555E;border-color:rgba(166,85,94,0.3)" title="Supprimer ma photo de profil">Retirer photo</button>
-            ` : ""}
-          </div>
+        <div class="pf-id">
+          <h1>${esc(state.user?.name || "Créatrice")}</h1>
+          <p>${esc(state.user?.email || "")}</p>
+          <p class="pf-plan">${isCreatorPlan ? "Créatrice" : "Découverte"}${hasPhoto ? ` · <button class="pf-link" data-act="delete-avatar-photo">Retirer la photo</button>` : ""}</p>
         </div>
-      </div>
-    </div>
+    </section>
 
-    <!-- Raccourcis Rapides (Abonnement, Parrainage) -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px">
-      <div class="card" data-go="subscription" style="cursor:pointer;padding:14px;border-radius:14px;text-align:center;border:1px solid var(--trait)">
-        <div style="display:grid;place-items:center;height:24px;margin-bottom:6px;color:var(--bois-fonce)">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M11 3 8 9l4 12 4-12-3-6"/><path d="M2 9h20"/></svg>
+    <div class="pf-list">
+      <details class="pf-fold">
+        <summary class="pf-row"><span>Mes coordonnées</span>${chevron}</summary>
+        <div class="pf-body">
+          <p class="note">Elles préremplissent tes invitations, devis et boutique.</p>
+          <label for="pf-name">Prénom</label>
+          <input class="inp" id="pf-name" value="${esc(state.user?.name || "")}" placeholder="ex : Nadia">
+          <label for="pf-phone">Numéro WhatsApp</label>
+          <input class="inp" id="pf-phone" value="${esc(d.contactPhone || "")}" placeholder="ex : +229 97 00 00 00">
+          <button class="btn sm" id="pf-save-identite">Enregistrer</button>
         </div>
-        <b style="font-size:13px;display:block;color:var(--encre)">Abonnement</b>
-        <small style="font-size:11px;color:var(--gris)">${isCreatorPlan ? "Gérer mon offre" : "Passer à Créatrice"}</small>
-      </div>
-      <div class="card" data-go="referral" style="cursor:pointer;padding:14px;border-radius:14px;text-align:center;border:1px solid var(--trait)">
-        <div style="display:grid;place-items:center;height:24px;margin-bottom:6px;color:var(--bois-fonce)">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </div>
-        <b style="font-size:13px;display:block;color:var(--encre)">Parrainage</b>
-        <small style="font-size:11px;color:var(--gris)">1 mois offert</small>
-      </div>
-    </div>
+      </details>
 
-    <!-- 1. Mes Coordonnées Essentielles -->
-    <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
-      <h3 style="font-size:17px;margin:0 0 6px">Mes Coordonnées</h3>
-      <p class="note" style="margin:0 0 16px">Utilisées pour préremplir tes invitations, devis et boutique.</p>
-
-      <div class="grid2">
-        <div>
-          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Prénom d'usage</label>
-          <input class="inp" id="pf-name" value="${esc(state.user?.name || (d.host && d.host !== "Shanya" ? d.host : ""))}" placeholder="ex: Nadia">
-        </div>
-        <div>
-          <label style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">Numéro WhatsApp</label>
-          <input class="inp" id="pf-phone" value="${esc(d.contactPhone || "")}" placeholder="ex: +229 97 00 00 00">
-        </div>
-      </div>
-
-      <div style="margin-top:16px;text-align:right">
-        <button class="btn sm" id="pf-save-identite">Enregistrer mes coordonnées</button>
-      </div>
-    </div>
-
-    <!-- 2. Affichage -->
-    <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
-      <div class="kv" style="border:none;padding:0">
-        <b>Mode sombre</b>
-        <button class="btn ghost sm" data-act="toggle-theme">${curTheme.kind === "dark" ? "Couper" : "Activer"}</button>
-      </div>
-    </div>
-
-    <!-- 3. Assistance & Légal -->
-    <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
-      <h3 style="font-size:17px;margin:0 0 6px">Assistance & Informations</h3>
-      <p class="note" style="margin:0 0 16px">Guides, support humain et cadre légal.</p>
-
-      <div class="kv">
-        <span>Aide</span>
-        <button class="btn ghost sm" data-go="aide">Une question, un souci</button>
-      </div>
-
-      ${!isStandalone() ? `
-      <div class="kv">
-        <span>Application mobile</span>
-        <button class="btn ghost sm" data-act="install-pwa">Installer sur l'écran d'accueil</button>
-      </div>` : ""}
-
-      <div class="kv">
-        <span>Conditions & Confidentialité</span>
-        <span style="font-size:13px"><a href="#/cgu" data-go="cgu">CGU</a> · <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a></span>
-      </div>
-    </div>
-
-    <!-- 4. Sécurité du Compte -->
-    <div class="card" style="padding:20px;border-radius:18px;margin-bottom:18px">
-      <h3 style="font-size:17px;margin:0 0 6px">Sécurité du Compte</h3>
-      <p class="note" style="margin:0 0 16px">Modification et mise à jour de ton mot de passe.</p>
-
-      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
-        <div>
-          <label style="font-size:12px;color:var(--gris);display:block;margin-bottom:4px">Mot de passe actuel</label>
+      <details class="pf-fold" ${pwdOpen ? "open" : ""}>
+        <summary class="pf-row"><span>Mot de passe et compte</span>${chevron}</summary>
+        <div class="pf-body">
+          <label for="pf-old-pwd">Mot de passe actuel</label>
           <input class="inp" id="pf-old-pwd" type="password" placeholder="••••••••">
-        </div>
-        <div>
-          <label style="font-size:12px;color:var(--gris);display:block;margin-bottom:4px">Nouveau mot de passe</label>
+          <label for="pf-new-pwd">Nouveau mot de passe</label>
           <input class="inp" id="pf-new-pwd" type="password" placeholder="••••••••">
-        </div>
-        <div>
-          <label style="font-size:12px;color:var(--gris);display:block;margin-bottom:4px">Confirmer le nouveau mot de passe</label>
+          <label for="pf-confirm-pwd">Confirmer le nouveau mot de passe</label>
           <input class="inp" id="pf-confirm-pwd" type="password" placeholder="••••••••">
-        </div>
-
-        ${pwdState?.error ? `<div style="color:#C0392B;font-size:13px;padding:8px 12px;background:rgba(192,57,43,0.08);border-radius:8px;border:1px solid rgba(192,57,43,0.2)">${esc(pwdState.error)}</div>` : ""}
-        ${pwdState?.success ? `<div style="color:#27AE60;font-size:13px;padding:8px 12px;background:rgba(39,174,96,0.08);border-radius:8px;border:1px solid rgba(39,174,96,0.2)">${esc(pwdState.success)}</div>` : ""}
-
-        <div>
-          <button class="btn sm" id="pf-change-pwd-btn" ${pwdState?.busy ? "disabled" : ""}>
-            ${pwdState?.busy ? "Mise à jour…" : "Mettre à jour mon mot de passe"}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 5. DÉCONNEXION & ZONE SENSIBLE (TOTALEMENT VISIBLE ET ACCESSIBLE DIRECTEMENT) -->
-    <div class="card" style="padding:22px;border-radius:18px;margin-bottom:24px;border:1.5px solid rgba(166,85,94,0.25);background:rgba(166,85,94,0.03);text-align:center">
-      <h3 style="font-size:16px;margin:0 0 6px;color:#A6555E">Session & Compte</h3>
-      <p class="note" style="margin:0 auto 16px;max-width:320px">Tu pourras te reconnecter à tout moment pour retrouver tous tes projets.</p>
-
-      <button class="btn" data-act="logout" style="width:100%;padding:14px;background:#A6555E;color:#fff;border-radius:14px;font-size:15.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 14px rgba(166,85,94,0.25);border:none">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        Se déconnecter
-      </button>
-
-      <div style="margin-top:16px">
+          ${pwdState?.error ? `<p class="pf-msg pf-err">${esc(pwdState.error)}</p>` : ""}
+          ${pwdState?.success ? `<p class="pf-msg pf-ok">${esc(pwdState.success)}</p>` : ""}
+          <button class="btn sm" id="pf-change-pwd-btn" ${pwdState?.busy ? "disabled" : ""}>${pwdState?.busy ? "Mise à jour…" : "Changer le mot de passe"}</button>
+          <div class="pf-danger">
         ${!state.accountDelete.confirming ? `
-          <button class="btn ghost sm" style="color:var(--gris);border:none;font-size:12px" data-act="account-delete-start">Supprimer mon compte définitivement</button>
+          <button class="pf-link pf-link-danger" data-act="account-delete-start">Supprimer mon compte définitivement</button>
         ` : `
-          <div style="padding:12px;background:#fff;border-radius:12px;border:1px solid #E7B9B9;margin-top:10px">
+          <div class="pf-delete-box">
             <p class="note" style="color:#A6555E;margin:0 0 8px">Action irréversible. Entre ton mot de passe :</p>
             <input class="inp" id="ad-pass" type="password" placeholder="Mot de passe" style="margin-bottom:8px">
             ${state.accountDelete.error ? `<p style="color:#A6555E;font-size:13px;margin:0 0 8px">${esc(state.accountDelete.error)}</p>` : ""}
@@ -256,7 +162,23 @@ export function Profile(): string {
             </div>
           </div>
         `}
-      </div>
+          </div>
+        </div>
+      </details>
     </div>
+
+    <div class="pf-list">
+      ${link('data-go="subscription"', "Abonnement", `<small>${isCreatorPlan ? "Créatrice" : "Découverte"}</small>`)}
+      ${link('data-go="referral"', "Parrainage")}
+      <button class="pf-row" data-act="toggle-theme" role="switch" aria-checked="${curTheme.kind === "dark"}"><span>Mode sombre</span><i class="pf-switch ${curTheme.kind === "dark" ? "on" : ""}"></i></button>
+    </div>
+
+    <div class="pf-list">
+      ${link('data-go="aide"', "Aide")}
+      ${!isStandalone() ? link('data-act="install-pwa"', "Installer l'application") : ""}
+      <button class="pf-row pf-out" data-act="logout"><span>Se déconnecter</span></button>
+    </div>
+
+    <p class="pf-legal"><a href="#/cgu" data-go="cgu">CGU</a> · <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a></p>
   </main></div>`;
 }
