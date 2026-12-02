@@ -68,19 +68,19 @@ function forgotPanel(): string {
 export function Auth(): string {
   const a = state.auth;
   if (a.mode === "verify") return `<div class="auth-wrap"><main class="auth-form">
-    <div class="logo" style="margin-bottom:20px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
+    <div class="logo" style="margin-bottom:20px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b></div></div>
     ${verifyPanel()}
   </main>${authVisual()}</div>`;
 
   if (a.mode === "forgot") return `<div class="auth-wrap"><main class="auth-form">
-    <div class="logo" style="margin-bottom:26px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
+    <div class="logo" style="margin-bottom:26px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b></div></div>
     <h1 class="hi">Mot de passe oublié</h1>
     <p class="sub">On t'envoie un lien pour en choisir un nouveau.</p>
     ${forgotPanel()}
   </main>${authVisual()}</div>`;
 
   return `<div class="auth-wrap"><main class="auth-form">
-    <div class="logo" style="margin-bottom:22px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
+    <div class="logo" style="margin-bottom:22px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b></div></div>
     <h1 class="hi">${a.mode === "login" ? "Content de te revoir" : "Créer ton compte"}</h1>
     <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes studios et projets." : "Une marque, une fête, un CV ou un budget : décris ton idée, Wura prépare le reste."}</p>
 

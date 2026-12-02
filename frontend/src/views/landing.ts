@@ -36,7 +36,7 @@ export function Landing(): string {
   <header class="app-landing-header">
     <div class="logo">
       <img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="32" height="32" style="border-radius:8px">
-      <div class="logo-text"><b>Wura</b><span>Maison de Création</span></div>
+      <div class="logo-text"><b>Wura</b></div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
       <button class="theme-btn" data-act="toggle-theme" title="Clair ou sombre" style="background:none;border:none;cursor:pointer;padding:6px;display:flex;align-items:center;color:inherit" aria-label="Passer en clair ou en sombre">
@@ -88,7 +88,7 @@ export function Landing(): string {
         <a href="#/cgu" data-go="cgu">CGU</a>
         <a href="#/confidentialite" data-go="confidentialite">Confidentialité</a>
       </nav>
-      <p class="ld-foot-sign">Wura · Maison de Création</p>
+      <p class="ld-foot-sign">Wura</p>
     </footer>
   </main>`;
 }

@@ -216,8 +216,14 @@ Domaine `wurastudio.app` (Hostinger, DNS chez Hostinger, posé le 23 octobre 202
   (un champ rempli renvoie un faux succès sans rien écrire). Pas de CAPTCHA : le rate-limiting
   existant suffisait, éviter un tiers qui contredirait la politique « zéro tracker ».
 
-- Contact WhatsApp (`frontend/src/lib/whatsapp.ts`) : lien wa.me vers l'opératrice dans le menu
-  latéral, le pied de page et l'écran de paiement (la peur de l'arnaque freine le paiement MoMo à
+- Navigation (2 décembre 2026, « trop chargé, publicitaire ») : 4 entrées seulement, Accueil,
+  Studios, Mes projets, Profil (`views/side.ts`, ordinateur et barre du bas). Abonnement,
+  Parrainage, mode sombre, Aide, installation et déconnexion vivent dans Profil ; Inspirations
+  s'ouvre depuis la page Studios. Accueil connecté (`views/dashboard.ts`) : le champ « Que veux-tu
+  créer ? » puis les 4 derniers projets (photo, titre, studio), rien d'autre. Plus de « Maison de
+  Création » sous le logo dans l'appli (gardé dans les textes partagés et les PDF).
+- Contact WhatsApp (`frontend/src/lib/whatsapp.ts`) : lien wa.me vers l'opératrice dans la page
+  Aide, le pied de page et l'écran de paiement (la peur de l'arnaque freine le paiement MoMo à
   distance). Numéro dans `VITE_WHATSAPP_NUMBER` (`frontend/.env.local`, jamais dans le code) ;
   vide, aucun lien. Un humain joignable, pas un chatbot.
 

@@ -174,7 +174,7 @@ export function Pricing(): string {
   <div class="nav">
     <a href="#" class="logo" data-go="landing">
       <img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="34" height="34">
-      <div class="logo-text"><b>Wura</b><span>Maison de Création</span></div>
+      <div class="logo-text"><b>Wura</b></div>
     </a>
     <div style="display:flex;align-items:center;gap:10px">
       <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="display:inline-flex;align-items:center;gap:6px;font-size:13px">

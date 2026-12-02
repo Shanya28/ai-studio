@@ -1,7 +1,3 @@
-import { getThemeDef } from "../lib/theme";
-import { isStandalone } from "../lib/pwa";
-import { whatsappUrl } from "../lib/whatsapp";
-import { state, esc } from "../state";
 
 /** Barre latérale repliable sur ordinateur : réduite, elle ne garde que les icônes. Le choix est une
     préférence de l'appareil (localStorage, wrappé : la page marche sans), posée en classe sur <html>
@@ -26,8 +22,6 @@ export function toggleSide(): void {
 const svg = (body: string) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 export function Side(a: string): string {
-  const wa = whatsappUrl("Bonjour, j'ai besoin d'aide sur Wura.");
-  const curTheme = getThemeDef();
 
   const icons: Record<string, string> = {
     dashboard: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20v-9.5Z"/><path d="M9 21v-7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v7"/></svg>`,
@@ -59,25 +53,17 @@ export function Side(a: string): string {
   <!-- SIDEBAR DESKTOP (à gauche sur grand écran) -->
   <aside class="side desktop-sidebar">
     <div class="side-head">
-      <div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="34" height="34"><div class="logo-text side-label"><b>Wura</b><span>Maison de Création</span></div></div>
+      <div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="34" height="34"><div class="logo-text side-label"><b>Wura</b></div></div>
       <button class="side-toggle" data-act="toggle-side" aria-expanded="${!collapsed}" aria-label="${toggleLabel}" title="${toggleLabel}">${svg(`<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>`)}</button>
     </div>
-    ${it("dashboard", "Accueil")}${it("create", "Studios")}${it("projects", "Mes projets")}
-    ${it("inspirations", "Inspirations")}${it("referral", "Parrainage")}${it("aide", "Aide")}${it("profile", "Profil")}${it("subscription", "Abonnement")}
-    ${!isStandalone() ? `<a href="#" data-act="install-pwa" title="Installer l'application" aria-label="Installer l'application">${icons.install}<span class="side-label">Installer l'application</span></a>` : ""}
-    <a href="#" data-act="toggle-theme" title="Mode sombre" aria-label="Mode sombre">${icons.theme}<span class="side-label side-theme">Mode sombre<small>${curTheme.kind === "dark" ? "Activé" : "Coupé"}</small></span></a>
-    ${wa ? `<a href="${wa}" target="_blank" rel="noopener" title="Aide sur WhatsApp" aria-label="Aide sur WhatsApp">${icons.whatsapp}<span class="side-label">Aide sur WhatsApp</span></a>` : ""}
-    <a href="#" data-act="logout" title="Déconnexion" aria-label="Déconnexion">${icons.logout}<span class="side-label">Déconnexion</span></a>
-    <div class="side-foot side-label"><b style="font-family:Fraunces,serif;font-weight:400">Astuce</b><br>Clique sur Ajuster en haut d'un projet pour modifier n'importe quel détail en une phrase.</div>
-    <div class="side-legal side-label">
-      <a href="#/aide" data-go="aide">Aide</a><a href="#/cgu" data-go="cgu">CGU</a><a href="#/confidentialite" data-go="confidentialite">Confidentialité</a></div></aside>
+    ${it("dashboard", "Accueil")}${it("create", "Studios")}${it("projects", "Mes projets")}${it("profile", "Profil")}
+  </aside>
 
   <!-- BOTTOM BAR MOBILE (en bas sur smartphone, 5 onglets accessibles au pouce) -->
   <nav class="mobile-bottom-bar" aria-label="Navigation mobile">
     ${mobTab("dashboard", "Accueil")}
     ${mobTab("create", "Studios")}
     ${mobTab("projects", "Projets")}
-    ${mobTab("inspirations", "Inspirations")}
     ${mobTab("profile", "Profil")}
   </nav>`;
 }

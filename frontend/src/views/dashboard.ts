@@ -3,7 +3,7 @@ import { PALETTES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
 import { logoCard, invitationCard, studioThumbnail } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
-import { state, esc, studioOf, progress, loadBillingState, relativeTime, subtitleOf } from "../state";
+import { state, esc, studioOf } from "../state";
 import { Side } from "./side";
 
 export interface AssetTile { n: string; s: string; v: string; id: string; tab: string; }
@@ -76,122 +76,67 @@ export function assetsOf(p: Project): AssetTile[] {
 }
 
 /* ---------- DASHBOARD ---------- */
+/** Photo qui représente un projet sur l'accueil : la première photo générée qui existe, sinon la
+    photo fixe de son studio. Jamais la case « non générée » ici : la vignette ne sert qu'à reconnaître. */
+const COVER_KEYS: Record<string, string[]> = {
+  brand: ["brand", "packaging", "product", "social"],
+  event: ["mood0", "invitation", "mood1"],
+  beauty: ["look", "nail0", "nail1"],
+  tech: ["desk", "mockup"],
+};
+function coverOf(p: Project): string {
+  const url = (COVER_KEYS[p.studio] || []).map(k => photoUrl(p, k)).find(Boolean);
+  return url
+    ? `<img src="${esc(url)}" alt="" loading="lazy">`
+    : studioThumbnail(studioOf(p).id, 56, "12px");
+}
+
+const RECENT_MAX = 4;
+
 export function Dashboard(): string {
   const h = new Date().getHours(), hello = h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
-  const userName = state.user?.name || (state.draft.host && state.draft.host !== "Shanya" ? state.draft.host : "");
+  const userName = state.user?.name || "";
   const greeting = userName ? `${hello} ${esc(userName)}` : hello;
-  if (!state.billing && !state.billingLoading) loadBillingState();
 
   const projects = state.projects || [];
-  const sorted = [...projects].sort((a, b) => {
-    const ta = new Date(a.updatedAt || a.createdAt || 0).getTime();
-    const tb = new Date(b.updatedAt || b.createdAt || 0).getTime();
-    return tb - ta;
-  });
-  const latest = sorted[0];
-
-  const latestPal = latest ? ((latest.palette && PALETTES[latest.palette]) ? PALETTES[latest.palette] : PALETTES["rose-or"]) : PALETTES["rose-or"];
-  const latestC = latestPal?.c || PALETTES["rose-or"].c;
-  const latestPct = latest ? progress(latest) : 0;
-  const latestSub = latest ? subtitleOf(latest) : "";
+  const recent = [...projects].sort((a, b) =>
+    new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime(),
+  ).slice(0, RECENT_MAX);
 
   return `<div class="shell">${Side("dashboard")}<main class="main">
     <div class="mobile-app-header">
       <div class="logo" data-go="dashboard">
         <img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="28" height="28">
-        <div class="logo-text"><b>Wura</b><span>Maison de Création</span></div>
+        <div class="logo-text"><b>Wura</b></div>
       </div>
-      <button class="credit-pill" data-go="subscription">${state.billing ? (state.billing.plan === "creator" ? "Créatrice" : "Gratuit") : "…"}</button>
     </div>
 
-    <div class="topline">
-      <h1 class="hi">${greeting}</h1>
-    </div>
+    <h1 class="hi dash-hi">${greeting}</h1>
 
     <div class="mir-card mir-hero">
-      <h2 class="mir-heading">Nouvelle création</h2>
-      <p class="mir-sub">Décris ton idée en une phrase : Wura prépare tout le reste.</p>
-      <textarea id="mir-input" rows="2" placeholder="Ex : je lance ma marque de bijoux en perles à Cotonou…" style="width:100%;box-sizing:border-box"></textarea>
-      <div class="mir-row" style="display:flex;gap:8px;align-items:center">
-        <button class="btn" id="mir-submit" style="flex:1">Créer mon projet →</button>
-        <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter ton idée au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
-      </div>
-      <div class="mir-suggest" role="group" aria-label="Suggestions d'idées">
-        <button class="chip" data-mir-fill="Lancer ma marque de cosmétiques naturels">Créer ma marque</button>
-        <button class="chip" data-mir-fill="Dîner entre amies pour fêter une nouvelle étape">Soirée & Dîner</button>
-        <button class="chip" data-mir-fill="Nouveau look chic et moderne pour une célébration">Look & Style</button>
-        <button class="chip" data-mir-fill="Organiser mon budget mensuel et mes économies">Mon budget</button>
+      <label class="mir-heading" for="mir-input">Que veux-tu créer ?</label>
+      <textarea id="mir-input" rows="2" placeholder="Ex : je lance ma marque de bijoux en perles"></textarea>
+      <div class="mir-row">
+        <button class="btn" id="mir-submit" style="flex:1">Créer</button>
+        <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
       </div>
     </div>
 
-    ${latest ? `
-      <div style="margin-top:26px">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-          <div style="display:flex;align-items:center;gap:8px">
-            <h2 style="font-size:18px;font-family:Fraunces,serif;color:var(--encre);margin:0">Reprendre ma création</h2>
-            <span style="font-size:11px;font-weight:600;color:var(--rose);background:rgba(185,131,122,0.12);padding:2px 8px;border-radius:10px">En cours</span>
-          </div>
-          <a href="#/projects" data-go="projects" style="font-size:12.5px;color:var(--bois-fonce);font-weight:600;text-decoration:none">
-            Voir tous mes projets (${projects.length}) →
-          </a>
+    ${recent.length ? `
+      <section class="dash-recent">
+        <div class="dash-recent-head">
+          <h2>Mes projets</h2>
+          ${projects.length > RECENT_MAX ? `<a href="#/projects" data-go="projects">Tout voir</a>` : ""}
         </div>
-
-        <article class="editorial-proj-card" style="background:var(--fond-carte);border:1px solid var(--trait);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;position:relative;box-shadow:0 4px 20px rgba(58,42,45,0.04);box-sizing:border-box;overflow:hidden">
-          <div style="height:3px;border-radius:3px;background:linear-gradient(90deg, ${latestC[1]}, ${latestC[2]}, ${latestC[3]});margin:-20px -20px 4px -20px"></div>
-
-          <div class="editorial-proj-body" data-open="${latest.id}" style="cursor:pointer;display:flex;flex-direction:column;gap:12px">
-            <div style="display:flex;gap:14px;align-items:flex-start">
-              ${studioThumbnail(studioOf(latest).id, 52, "13px")}
-              <div style="flex:1;min-width:0">
-                <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap">
-                  <span style="font-size:11px;font-weight:600;color:var(--rose);letter-spacing:0.3px;text-transform:uppercase">${esc(studioOf(latest).name)}</span>
-                  <span style="font-size:10px;color:var(--gris)">·</span>
-                  <span style="font-size:11.5px;color:var(--gris)">Modifié ${relativeTime(latest.updatedAt || latest.createdAt)}</span>
-                </div>
-                <h3 style="font-family:Fraunces,Georgia,serif;font-size:18px;font-weight:600;color:var(--encre);margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                  ${esc(latest.title)}
-                </h3>
-              </div>
-            </div>
-
-            <div style="background:var(--fond-carte-subtil);padding:10px 14px;border-radius:12px;border:1px solid rgba(58,42,45,0.04);font-size:12.5px;color:var(--encre);line-height:1.45">
-              ${esc(latestSub)}
-            </div>
-
-            <div style="display:flex;align-items:center;justify-content:space-between;padding-top:2px">
-              <div style="display:flex;align-items:center;gap:4px">
-                ${latestC.map(hex => `<span style="width:9px;height:9px;border-radius:50%;background:${hex};display:inline-block"></span>`).join("")}
-                <span style="font-size:11px;color:var(--gris);margin-left:5px">${esc(latestPal.name)}</span>
-              </div>
-              <span style="font-size:11.5px;font-style:italic;color:var(--bois-fonce);opacity:0.9">${esc(latest.vibe || "Élégant")}</span>
-            </div>
-          </div>
-
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--trait);margin-top:2px">
-            <div>
-              ${latestPct >= 95 ? `
-                <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--bois-fonce);background:rgba(46,125,50,0.08);padding:4px 10px;border-radius:12px">
-                  <span style="width:6px;height:6px;border-radius:50%;background:var(--bois)"></span>
-                  Prêt à partager
-                </span>
-              ` : `
-                <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;color:var(--bois-fonce);background:rgba(185,131,122,0.1);padding:4px 10px;border-radius:12px">
-                  <span style="width:6px;height:6px;border-radius:50%;background:var(--rose)"></span>
-                  En cours (${latestPct}%)
-                </span>
-              `}
-            </div>
-
-            <button class="btn sm" data-open="${latest.id}" style="padding:7px 16px;font-size:12.5px;border-radius:18px;font-weight:600">
-              Continuer cette création →
-            </button>
-          </div>
-        </article>
-      </div>
+        <div class="dash-list">
+          ${recent.map(p => `<button class="dash-proj" data-open="${p.id}">
+            <span class="dash-cover">${coverOf(p)}</span>
+            <span class="dash-txt"><b>${esc(p.title)}</b><small>${esc(studioOf(p).name)}</small></span>
+          </button>`).join("")}
+        </div>
+      </section>
     ` : `
-      <div style="margin-top:20px;text-align:center">
-        <button class="btn ghost sm" data-go="create" style="padding:7px 16px;font-size:12px;border-radius:18px">Voir tous les studios →</button>
-      </div>
+      <p class="dash-empty"><a href="#/create" data-go="create">Voir les studios</a></p>
     `}
   </main></div>`;
 }

@@ -42,7 +42,7 @@ export function Help(): string {
   if (loggedIn) return `<div class="shell">${Side("aide")}<main class="main">${content}</main></div>`;
   return `
     <header class="app-landing-header">
-      <div class="logo" data-go="landing"><img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="30" height="30"><div class="logo-text"><b>Wura</b><span>Maison de Création</span></div></div>
+      <div class="logo" data-go="landing"><img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="30" height="30"><div class="logo-text"><b>Wura</b></div></div>
       <div style="display:flex;gap:10px;align-items:center">
         <button class="btn ghost sm" data-go="landing">Accueil</button>
         <button class="btn ghost sm" data-go="auth">Connexion</button>

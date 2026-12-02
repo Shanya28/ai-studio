@@ -148,7 +148,7 @@ export function Create(): string {
             Que veux-tu créer ?
           </h1>
           <p style="font-size:14.5px;color:var(--gris);margin:0;line-height:1.5">
-            Choisis un studio, puis décris ton idée en une phrase.
+            Choisis un studio, puis décris ton idée en une phrase. <a href="#/inspirations" data-go="inspirations" style="color:var(--bois-fonce);font-weight:600">Des idées pour commencer</a>
           </p>
         </div>
 

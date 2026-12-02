@@ -2,7 +2,7 @@ import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
 import { paletteUiPhoto, uiPhoto } from "../lib/cards";
 import { getThemeDef } from "../lib/theme";
 import { isStandalone } from "../lib/pwa";
-import { state, esc } from "../state";
+import { state, esc, loadBillingState } from "../state";
 import { Side } from "./side";
 import type { ProfileTab, StudioId } from "../types";
 
@@ -88,6 +88,7 @@ export function Profile(): string {
 
   const curTheme = getThemeDef();
 
+  if (!state.billing && !state.billingLoading) loadBillingState();
   const isCreatorPlan = state.billing?.plan === "creator";
   const pwdState = state.changePasswordState;
 
