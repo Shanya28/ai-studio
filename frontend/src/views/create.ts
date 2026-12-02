@@ -169,42 +169,27 @@ export function Create(): string {
     placeholder: "Décris ton projet avec tes mots...",
   };
 
-  // 2. LE CARNET D'ATELIER (EXPRESSION LIBRE & CALME SANS SÉLECTEURS FORCÉS)
-  return `<div class="shell">${Side("create")}<main class="main">
-    <button class="btn ghost sm back-nav-btn" data-act="go-back" data-back-to="dashboard" style="margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;font-size:13px">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-      Retour
-    </button>
+  // 2. L'ÉCRAN D'UN STUDIO (2 décembre 2026, allégé) : un seul retour, la photo du studio avec son
+  // nom, puis le champ. Plus d'étiquette « Atelier de création » ni de long texte d'explication.
+  const SHORT: Record<string, [name: string, hint: string]> = {
+    brand: ["Marque", "Ce que tu vends, à qui, ton style."],
+    event: ["Événement", "L'ambiance, le nombre d'invités, le budget, la date."],
+    beauty: ["Beauté", "Ta peau ou tes cheveux, ce que tu veux changer, ton budget."],
+    money: ["Finances", "Ton revenu, tes dépenses, ton objectif."],
+    tech: ["Carrière", "Le poste visé, ton parcours, ce qui t'inquiète."],
+  };
+  const [shortName, hint] = SHORT[d.studio] || [info.name, ""];
+  return `<div class="shell">${Side("create")}<main class="main st-page st-one">
+    <button class="st-back" data-act="back-studio"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Studios</button>
 
-    <div style="max-width:680px;margin:0 auto">
-      <button class="btn ghost sm" data-act="back-studio" style="margin-bottom:18px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border-radius:18px">
-        ← Choisir un autre atelier
-      </button>
+    <div class="st-banner">
+      <img src="${UI_PHOTO[d.studio as keyof typeof UI_PHOTO] || UI_PHOTO.event}" alt="">
+      <h1>${esc(shortName)}</h1>
+    </div>
 
-      <!-- En-tête de l'Atelier -->
-      <div class="card" style="padding:18px 20px;border-radius:18px;margin-bottom:18px;display:flex;align-items:center;gap:16px;background:var(--fond-carte-subtil);border:1px solid var(--trait)">
-        ${studioThumbnail(d.studio, 54, "50%")}
-        <div style="flex:1;min-width:0">
-          <span class="pill" style="font-size:10.5px;padding:2px 8px;font-weight:600;margin-bottom:4px;display:inline-block">Atelier de création</span>
-          <h2 style="font-family:Fraunces,serif;font-size:21px;color:var(--encre);margin:0 0 2px">
-            ${esc(info.name)}
-          </h2>
-          <p style="font-size:12.5px;color:var(--gris);margin:0">
-            ${esc(info.tagline)}
-          </p>
-        </div>
-      </div>
-
-      <!-- Le Carnet d'Expression Libre (Zéro questionnaire ni sélecteurs forcés) -->
-      <div class="card" style="padding:22px 20px;border-radius:20px;border:1px solid var(--trait)">
-        <div style="margin-bottom:16px">
-          <label for="brief" style="font-family:Fraunces,serif;font-size:17.5px;color:var(--encre);display:block;margin-bottom:4px">
-            Raconte ton projet
-          </label>
-          <p style="font-size:13px;color:var(--gris);margin:0;line-height:1.45">
-            Écris ce que tu as en tête : l'ambiance, le nombre d'invités, le budget, la date. Plus tu donnes de détails, plus ton projet sera juste.
-          </p>
-        </div>
+      <div class="card st-form">
+        <label for="brief" class="st-label">Raconte ton projet</label>
+        ${hint ? `<p class="st-hint">${esc(hint)}</p>` : ""}
 
         <textarea id="brief" rows="6" class="inp" style="width:100%;padding:14px 16px;font-size:14.5px;line-height:1.6;border-radius:14px;resize:vertical;min-height:140px;box-sizing:border-box;border:1.5px solid var(--trait);background:var(--fond-carte)" placeholder="${esc(info.placeholder)}">${esc(d.text)}</textarea>
 
@@ -214,7 +199,7 @@ export function Create(): string {
             <label for="f-title" style="font-size:12.5px;color:var(--gris);display:block;margin-bottom:4px">
               ${d.studio === "brand" ? "Nom de la marque" : d.studio === "money" ? "Titre ou activité" : "Nom du projet"} <small style="font-weight:400">(facultatif)</small>
             </label>
-            <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="${d.studio === "brand" ? "Si tu en as un en tête (sinon l'Atelier t'en proposera trois)" : "Donne un titre ou laisse l'Atelier en trouver un"}">
+            <input class="inp" id="f-title" value="${esc(d.title)}" placeholder="${d.studio === "brand" ? "Si tu en as un (sinon Wura t'en propose trois)" : "Donne un titre ou laisse Wura en trouver un"}">
           </div>
 
           ${d.studio === "money" ? `
@@ -260,17 +245,8 @@ export function Create(): string {
           ` : ""}
         </div>
 
-        <!-- Bouton de Création -->
-        <div style="margin-top:24px">
-          <button class="btn" id="go-generate" style="width:100%;padding:15px;font-size:15.5px;font-weight:600;border-radius:24px;justify-content:center;box-shadow:0 4px 16px rgba(185,131,122,0.3)">
-            Créer mon projet →
-          </button>
-          <p style="text-align:center;font-size:12px;color:var(--gris);margin:10px 0 0">
-            Chaque détail pourra être modifié, ajusté et personnalisé à tout moment.
-          </p>
-        </div>
+        <button class="btn st-go" id="go-generate">Créer mon projet</button>
       </div>
-    </div>
   </main></div>`;
 }
 
@@ -327,7 +303,7 @@ export async function submitCreate(): Promise<void> {
     d.date = ($("#f-date") as HTMLInputElement | null)?.value || "";
     d.time = ($("#f-time") as HTMLInputElement | null)?.value || "18:00";
   }
-  if (d.text.trim().length < 8) return toast("Décris ton projet en quelques mots (au moins une phrase) pour que l'Atelier puisse le concevoir");
+  if (d.text.trim().length < 8) return toast("Décris ton projet en une phrase au moins");
   const overrides: Record<string, unknown> = {};
   if (d.studio) overrides.studio = d.studio;
   if (d.studio === "money" && d.budget) overrides.budget = d.budget;
