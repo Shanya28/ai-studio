@@ -4,6 +4,7 @@ import { productUiPhoto, uiPhoto } from "../lib/cards";
 import { photo, photoPick } from "../lib/photo";
 import { state, esc } from "../state";
 import { cardHead } from "../fx";
+import { fold } from "../lib/fold";
 
 function H(t: string, s: string): string {
   return `<div class="zone-h"><h2>${t}</h2><span>${s}</span></div>`;
@@ -37,14 +38,12 @@ export function PanelBeauty(p: Project): string {
     const hasPeau = p.beautyFocus.includes("peau");
     const hasCheveux = p.beautyFocus.includes("cheveux");
     return `
-    ${H("Ton profil", "")}
     <div class="card">${cardHead(profile && hasPeau ? `Peau ${esc(profile.peau.toLowerCase())}` : "Profil", "Conseil et organisation, pas de diagnostic médical.", ["beauty-style"])}
       ${profile ? `${hasCheveux ? `<div class="kv"><span>Cheveux</span><b>${esc(profile.cheveux)}</b></div>` : ""}
       <div class="kv"><span>Objectifs</span><b>${profile.objectifs.map(esc).join(", ")}</b></div>
       <div class="kv"><span>Style</span><b>${esc(profile.style)}</b></div>` : ""}
       <div class="kv"><span>Budget produits</span><b>${fcfa(p.budget)}</b></div></div>
-    ${H("Plan de préparation", "")}
-    <div class="card">${cardHead("Avant le jour J", getready ? `${getready.groups.length} étapes` : "", ["beauty-getready"])}
+    <div class="card" style="margin-top:14px">${cardHead("Avant le jour J", getready ? `${getready.groups.length} étapes` : "", ["beauty-getready"])}
       ${getready ? getready.groups.map((g) => `<div class="list-group"><h4>${esc(g.group)}</h4>
       ${g.items.map((it, ix) => `<label class="check ${p.checked[`g:${g.group}:${ix}`] ? "done" : ""}"><input type="checkbox" data-check="g:${esc(g.group)}:${ix}" ${p.checked[`g:${g.group}:${ix}`] ? "checked" : ""}><span>${esc(it)}</span></label>`).join("")}
       ${advicePins(g.advices)}</div>`).join("") : `<p class="note">Indisponible.</p>`}</div>`;
@@ -56,7 +55,6 @@ export function PanelBeauty(p: Project): string {
     const selfCare = p.modules.selfCare as BeautySelfCareView | undefined;
     const daysWithTasks = (thisWeek ?? []).filter((d) => d.tasks.length > 0);
     return `
-      ${H("Mon planning de soins", "")}
       <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
         <button class="btn sm" data-act="share-beauty-planning">Partager mon planning sur WhatsApp</button>
         <button class="btn ghost sm" data-act="copy-beauty-planning">Copier le planning</button>
@@ -67,22 +65,16 @@ export function PanelBeauty(p: Project): string {
         <div class="card"><h3>Soir</h3>
           ${everyDay?.soir.length ? everyDay.soir.map(planTask).join("") : `<p class="note">Rien de prévu le soir.</p>`}</div>
       </div>
-      ${H("Cette semaine", "")}
-      <div class="card">
-        ${daysWithTasks.length ? daysWithTasks.map((d) => `<div class="list-group"><h4>${esc(d.day)}</h4>${d.tasks.map(planTask).join("")}</div>`).join("") : `<p class="note">Rien de prévu cette semaine.</p>`}</div>
-      ${selfCare ? `${H("Rituels bien-être", "")}
-      <div class="card">${cardHead("Rituels", "", ["beauty-selfcare"])}
-        ${selfCare.rituals.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("")}</div>` : ""}`;
+      ${fold("be-week", "Cette semaine", daysWithTasks.length ? daysWithTasks.map((d) => `<div class="list-group"><h4>${esc(d.day)}</h4>${d.tasks.map(planTask).join("")}</div>`).join("") : `<p class="note">Rien de prévu cette semaine.</p>`, { sub: daysWithTasks.length ? `${daysWithTasks.length} jour${daysWithTasks.length > 1 ? "s" : ""}` : "" })}
+      ${selfCare ? fold("be-rituals", "Rituels bien-être", `${cardHead("", "", ["beauty-selfcare"])}
+        ${selfCare.rituals.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("")}`, { sub: `${selfCare.rituals.length}` }) : ""}`;
   }
 
   if (z === "routines") return `
-    ${H("Matin", routine ? `${routine.matin.length} étapes` : "")}
     <div class="card">${cardHead("Routine du matin", "Le matin, l'écran solaire est l'étape non négociable.", ["beauty-short", "beauty-full"])}
       ${routine ? routine.matin.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("") : `<p class="note">Indisponible.</p>`}</div>
-    ${H("Soir", routine ? `${routine.soir.length} étapes` : "")}
-    <div class="card">${routine ? routine.soir.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("") : ""}</div>
-    ${H("Cheveux", "")}
-    <div class="grid2">${looks ? looks.hair.map((h: string) => `<div class="card"><h3 style="font-size:17px">${esc(h)}</h3></div>`).join("") : ""}</div>`;
+    <div class="card" style="margin-top:14px"><h3>Routine du soir</h3>${routine ? routine.soir.map((s, ix) => `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`).join("") : ""}</div>
+    ${looks?.hair?.length ? fold("be-hair-ideas", "Idées de coiffure", looks.hair.map((h: string) => `<div class="kv"><span>${esc(h)}</span></div>`).join(""), { sub: `${looks.hair.length}` }) : ""}`;
 
   if (z === "cheveux") {
     const hairCare = p.modules.hairCare as BeautyHairCareView | undefined;
@@ -90,10 +82,9 @@ export function PanelBeauty(p: Project): string {
       `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`
     ).join("") : `<p class="note">Indisponible.</p>`;
     return `
-      ${H("Soin cheveux", hairCare ? `${hairCare.daily.length + hairCare.weekly.length + hairCare.washDay.length} gestes` : "")}
       <div class="card">${cardHead("Chaque jour", "Gestes très courts, tous les jours.", ["beauty-hair"])}${section(hairCare?.daily)}</div>
-      <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Chaque semaine</h3><p class="note">Un moment un peu plus long.</p>${section(hairCare?.weekly)}</div>
-      <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Jour de lavage</h3><p class="note">L'enchaînement complet.</p>${section(hairCare?.washDay)}</div>`;
+      ${fold("be-hair-week", "Chaque semaine", section(hairCare?.weekly), { sub: hairCare ? `${hairCare.weekly.length} gestes` : "" })}
+      ${fold("be-hair-wash", "Jour de lavage", section(hairCare?.washDay), { sub: hairCare ? `${hairCare.washDay.length} gestes` : "" })}`;
   }
 
   if (z === "levres") {
@@ -102,9 +93,8 @@ export function PanelBeauty(p: Project): string {
       `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`
     ).join("") : `<p class="note">Indisponible.</p>`;
     return `
-      ${H("Soin des lèvres", lipsCare ? `${lipsCare.daily.length + lipsCare.weekly.length} gestes` : "")}
       <div class="card">${cardHead("Chaque jour", "Un baume adapté, répété plusieurs fois par jour.", ["beauty-lips"])}${section(lipsCare?.daily)}</div>
-      <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Chaque semaine</h3><p class="note">Un geste un peu plus riche.</p>${section(lipsCare?.weekly)}</div>`;
+      ${fold("be-lips-week", "Chaque semaine", section(lipsCare?.weekly), { sub: lipsCare ? `${lipsCare.weekly.length} gestes` : "" })}`;
   }
 
   if (z === "dents") {
@@ -113,10 +103,8 @@ export function PanelBeauty(p: Project): string {
       `<div class="kv"><b>${ix + 1}. ${esc(s.step)}</b><span style="text-align:right;max-width:58%">${esc(s.why)}</span></div>${advicePins(s.advices)}`
     ).join("") : `<p class="note">Indisponible.</p>`;
     return `
-      ${H("Matin", oralCare ? `${oralCare.matin.length} étapes` : "")}
       <div class="card">${cardHead("Routine du matin", "Le brossage biquotidien reste la base.", ["beauty-oral"])}${section(oralCare?.matin)}</div>
-      ${H("Soir", oralCare ? `${oralCare.soir.length} étapes` : "")}
-      <div class="card">${section(oralCare?.soir)}</div>`;
+      <div class="card" style="margin-top:14px"><h3>Routine du soir</h3>${section(oralCare?.soir)}</div>`;
   }
 
   if (z === "corps") {
@@ -127,9 +115,8 @@ export function PanelBeauty(p: Project): string {
       ${advicePins(s.advices)}`
     ).join("") : `<p class="note">Indisponible.</p>`;
     return `
-      ${H("Soin du corps", bodyCare ? `${bodyCare.daily.length + bodyCare.weekly.length} gestes` : "")}
       <div class="card">${cardHead("Chaque jour", "Douche et hydratation, juste après.", ["beauty-body"])}${section(bodyCare?.daily)}</div>
-      <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Chaque semaine</h3><p class="note">Un moment dédié, une fois par semaine.</p>${section(bodyCare?.weekly)}</div>`;
+      ${fold("be-body-week", "Chaque semaine", section(bodyCare?.weekly), { sub: bodyCare ? `${bodyCare.weekly.length} gestes` : "" })}`;
   }
 
   if (z === "looks") return `
@@ -141,8 +128,8 @@ export function PanelBeauty(p: Project): string {
     ${looks.looks[0] ? `<div class="tile" style="height:260px;margin:14px 0">${photo(p, "look", `Look ${looks.looks[0].name}`)}<b>${esc(looks.looks[0].name)}</b></div>` : ""}
     ${H("Ongles", `${looks.nails.length} concepts`)}
     <div class="card" style="margin-bottom:14px">${cardHead("Nail art", p.onglesEnvie ? `Le premier réalise ton envie : « ${esc(p.onglesEnvie)} ». Chaque description se donne telle quelle à ta nail tech.` : "Décrits pour ta nail tech, photographiés dans tes couleurs.", ["beauty-nails"])}
-      <div class="field" style="margin-top:14px"><label>Ta main en photo</label>${photoPick(p.onglesPhoto, "project")}
-        <p class="note" style="margin-top:8px">${p.onglesPhoto ? "Les nail arts sont peints sur ta main. Après un changement de photo, régénère chaque case pour la voir." : "Ajoute une photo de ta main pour voir chaque nail art sur tes ongles à toi."} Elle reste dans ton projet, jamais sur une page publique.</p></div></div>
+      ${fold("be-hand", "Ta main en photo", `<div class="field">${photoPick(p.onglesPhoto, "project")}
+        <p class="note" style="margin-top:8px">${p.onglesPhoto ? "Les nail arts sont peints sur ta main. Après un changement de photo, régénère chaque case pour la voir." : "Ajoute une photo de ta main pour voir chaque nail art sur tes ongles à toi."} Elle reste dans ton projet, jamais sur une page publique.</p></div>`, { sub: p.onglesPhoto ? "ajoutée" : "facultatif" })}</div>
     <div class="grid2">${looks.nails.slice(0, 2).map((n: any, i: number) => `
       <div class="card" style="padding:0;overflow:hidden"><div class="tile" style="height:220px;border-radius:0">${photo(p, `nail${i}`, `Nail art ${n.name}`)}</div>
         <div style="padding:12px 16px">

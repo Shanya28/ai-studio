@@ -2,6 +2,7 @@ import type { Project } from "../types";
 import { photo, photoPick, hasPhoto } from "../lib/photo";
 import { state, esc } from "../state";
 import { cardHead } from "../fx";
+import { fold } from "../lib/fold";
 
 function chk(p: Project, k: string, l: string): string {
   return `<label class="check ${p.checked[k] ? "done" : ""}"><input type="checkbox" data-check="${esc(k)}" ${p.checked[k] ? "checked" : ""}><span>${esc(l)}</span></label>`;
@@ -34,26 +35,25 @@ function interview(p: Project): string {
   if (z === "questions") {
     const qs = (m.questions?.questions ?? []) as { kind: string; question: string; piste: string }[];
     return `
-    <div class="card" style="margin-bottom:14px">${cardHead("Questions probables", "Les pistes partent de ton parcours. Quand une piste te demande de chercher un exemple, c'est qu'il manquait dans ce que tu as écrit : je n'en ai pas inventé.", ["tech-questions"])}
+    <div class="card" style="margin-bottom:14px">${cardHead("Questions probables", "Sous chaque question, une piste tirée de ton parcours. Rien n'est inventé.", ["tech-questions"])}
       <div style="margin-top:10px">
         <button class="btn ghost sm" data-act="copy-tech-questions">Copier toutes les questions</button>
       </div>
     </div>
-    ${["parcours", "technique", "comportementale"].map(kind => {
+    ${["parcours", "technique", "comportementale"].map((kind, k) => {
       const list = qs.filter(q => q.kind === kind);
       if (!list.length) return "";
-      const [title, sub] = KIND_LABEL[kind]!;
-      return `${H(title, sub)}<div class="grid2">${list.map(q => `
-        <div class="card"><h3 style="font-size:16.5px">${esc(q.question)}</h3>
-          <p class="note" style="margin:10px 0 4px">Piste pour ta réponse</p><p style="font-size:14.5px;margin:0">${esc(q.piste)}</p></div>`).join("")}</div>`;
+      const [title] = KIND_LABEL[kind]!;
+      return fold(`te-q-${kind}`, title, list.map(q => `
+        <div class="kv" style="display:block"><b style="display:block;font-size:15px">${esc(q.question)}</b>
+          <p class="note" style="margin:6px 0 0">${esc(q.piste)}</p></div>`).join(""), { open: k === 0, sub: `${list.length}` });
     }).join("")}`;
   }
 
   if (z === "exercices") {
     const items = (m.exercises?.items ?? []) as { title: string; statement: string; hint: string }[];
     return `
-    ${H("Exercices", "vingt à quarante-cinq minutes chacun")}
-    <div class="card" style="margin-bottom:14px">${cardHead("Pour t'entraîner", "Fais-les sans regarder l'indice d'abord.", ["tech-exercises"])}</div>
+    <div class="card" style="margin-bottom:14px">${cardHead("Pour t'entraîner", "20 à 45 minutes chacun. Essaie avant de regarder l'indice.", ["tech-exercises"])}</div>
     <div class="grid2">${items.map(x => `
       <div class="card"><h3 style="font-size:16.5px">${esc(x.title)}</h3><p style="font-size:14.5px">${esc(x.statement)}</p>
         <details class="tech-hint"><summary>Voir l'indice</summary><p class="note" style="margin-top:8px">${esc(x.hint)}</p></details></div>`).join("")}</div>`;
@@ -80,9 +80,9 @@ function interview(p: Project): string {
   if (z === "jourj") {
     const jourj = m.jourj?.groups as { group: string; items: string[] }[] | undefined;
     return `
-    ${H("Le jour de l'entretien", "")}
     <div class="card">${cardHead("Checklist", "", ["tech-jourj"])}
-      ${jourj ? jourj.map(g => `<div class="list-group"><h4>${esc(g.group)}</h4>${g.items.map((it, ix) => chk(p, `j:${g.group}:${ix}`, it)).join("")}</div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>`;
+      ${jourj ? jourj.map(g => `<div class="list-group"><h4>${esc(g.group)}</h4>${g.items.map((it, ix) => chk(p, `j:${g.group}:${ix}`, it)).join("")}</div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>
+    ${fold("te-nego", "Parler salaire", negotiationView(p))}`;
   }
 
   // evaluation
@@ -90,14 +90,12 @@ function interview(p: Project): string {
   for (const d of plan?.days ?? []) for (const t of d.tasks) if (t.kind === "revision") minutesBySkill.set(t.skill, (minutesBySkill.get(t.skill) ?? 0) + t.minutes);
   const askBack = m.askBack?.questions as string[] | undefined;
   return `
-    ${H("Ce qu'ils vont évaluer", p.techPoste ? esc(p.techPoste) : "pour ce poste")}
     <div class="tile" style="height:200px;margin-bottom:14px">${photo(p, "desk", `Espace de travail pour préparer l'entretien${p.techPoste ? ` de ${p.techPoste}` : ""}`)}<b>Ta préparation</b></div>
     <div class="card">${cardHead("Compétences", "De la plus importante à la moins importante.", ["tech-skills"])}
       ${skills ? skills.map(s => `<div class="kv"><span><b>${esc(s.name)}</b><br><small class="note">${esc(s.why)}</small></span>
         <b style="white-space:nowrap">${minutesBySkill.has(s.name) ? `${duration(minutesBySkill.get(s.name)!)} au planning` : ""}</b></div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>
-    ${H("Tes questions, à la fin", "")}
-    <div class="card">${cardHead("À poser au recruteur", "", ["tech-askback"])}
-      ${askBack ? `<div id="ask-back">${askBack.map(q => `<div class="kv"><span>${esc(q)}</span></div>`).join("")}</div>${copyBtn("ask-back")}` : `<p class="note">Indisponible pour le moment.</p>`}</div>`;
+    ${fold("te-askback", "Tes questions au recruteur", `${cardHead("", "", ["tech-askback"])}
+      ${askBack ? `<div id="ask-back">${askBack.map(q => `<div class="kv"><span>${esc(q)}</span></div>`).join("")}</div>${copyBtn("ask-back")}` : `<p class="note">Indisponible pour le moment.</p>`}`, { sub: askBack ? `${askBack.length}` : "" })}`;
 }
 
 function caseStudy(p: Project): string {
@@ -110,13 +108,12 @@ function caseStudy(p: Project): string {
     const timing = m.pitchTiming as { totalSeconds: number; parts: { seconds: number }[] } | undefined;
     const sec = (s: number) => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`;
     return `
-    ${H("Version entretien", timing ? `${sec(timing.totalSeconds)} à l'oral` : "à l'oral")}
 
-    <div class="card" style="margin-bottom:16px;border:1.5px solid var(--bois);background:linear-gradient(135deg, #fff, #FFFDFB)">
+    <div class="card" style="margin-bottom:16px;border:1.5px solid var(--bois)">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <div>
-          <h3 style="margin:0;font-size:16px;color:var(--bois-fonce)">Entraînement Oral au Pitch (2 minutes)</h3>
-          <p class="note" style="margin:2px 0 0">Chronomètre calibré pour poser ta voix sans précipitation, avec signal sonore de fin.</p>
+          <h3 style="margin:0;font-size:16px;color:var(--bois-fonce)">Entraîne-toi : 2 minutes</h3>
+          <p class="note" style="margin:2px 0 0">Un son te prévient à la fin.</p>
         </div>
         <div id="pitch-timer-display" style="font-size:26px;font-family:monospace;font-weight:700;color:var(--bois)">02:00</div>
       </div>
@@ -124,8 +121,8 @@ function caseStudy(p: Project): string {
         <div id="pitch-timer-bar" style="width:100%;height:100%;background:var(--bois);transition:width 0.4s ease"></div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
-        <button class="btn sm" id="btn-pitch-start" data-act="pitch-timer-toggle">Démarrer l'oral</button>
-        <button class="btn ghost sm" data-act="pitch-timer-reset">Réinitialiser (2 min)</button>
+        <button class="btn sm" id="btn-pitch-start" data-act="pitch-timer-toggle">Démarrer</button>
+        <button class="btn ghost sm" data-act="pitch-timer-reset">Recommencer</button>
         <button class="mic-btn" data-act="voice-input" data-target="pitch-transcript" title="Activer la transcription vocale en direct" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
       </div>
       <div style="margin-top:12px">
@@ -133,7 +130,7 @@ function caseStudy(p: Project): string {
       </div>
     </div>
 
-    <div class="card">${cardHead("« Parle-moi d'un projet dont tu es fière »", "Entraîne-toi à voix haute avec le minuteur : le temps de chaque partie est indiqué.", ["tech-pitch"])}
+    <div class="card">${cardHead("« Parle-moi d'un projet dont tu es fière »", timing ? `${sec(timing.totalSeconds)} en tout, le temps de chaque partie est indiqué.` : "", ["tech-pitch"])}
       <div class="timeline" id="pitch">${parts.map((x, i) => `<div class="tl"><b>${timing ? sec(timing.parts[i]?.seconds ?? 0) : ""}</b>
         <span><strong>${esc(x.label)}</strong><br>${esc(x.script)}</span></div>`).join("")}</div>
       ${parts.length ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
@@ -145,7 +142,6 @@ function caseStudy(p: Project): string {
   if (z === "linkedin") {
     const li = m.linkedin as { post: string; hashtags: string[] } | undefined;
     return `
-    ${H("LinkedIn", "")}
     <div class="card">${cardHead("Ton post", "Relis-le et mets-le à ta voix avant de publier.", ["tech-linkedin"])}
       ${li ? `<div class="msg" id="li-post" style="white-space:pre-line">${esc(li.post)}\n\n${esc(li.hashtags.join(" "))}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
@@ -164,9 +160,8 @@ function caseStudy(p: Project): string {
   if (!s) return `<p class="note">L'étude de cas n'a pas pu être préparée : réessaie.</p>`;
   return `
     <div class="tile" style="height:280px;margin-bottom:14px">${photo(p, "mockup", `Ton projet ${s.titre} sur un écran d'ordinateur`)}<b>${esc(s.titre)}</b></div>
-    <div class="card" style="margin-bottom:14px"><h3 style="font-size:15px">Ta capture d'écran</h3>
-      <p class="note">Posée telle quelle sur l'écran de la photo ci-dessus. Change-la, puis régénère la photo.</p>
-      ${photoPick(p.techCapture, "project", "techCapture")}</div>
+    ${fold("te-capture", "Ta capture d'écran", `<p class="note" style="margin-top:0">Posée sur l'écran de la photo ci-dessus. Change-la, puis régénère la photo.</p>
+      ${photoPick(p.techCapture, "project", "techCapture")}`, { sub: p.techCapture ? "ajoutée" : "facultatif" })}
     <div class="card" id="case-study">${cardHead(esc(s.titre), esc(s.accroche), ["tech-story"])}
       <p class="note" style="margin:14px 0 4px">Le problème</p><p style="font-size:14.5px;margin:0">${esc(s.probleme)}</p>
       <p class="note" style="margin:14px 0 4px">Ce que j'ai fait</p><p style="font-size:14.5px;margin:0">${esc(s.role)}</p>
@@ -303,9 +298,7 @@ function toComplete(p: Project, prefix: string, items: string[]): string {
 
 function negotiationView(p: Project): string {
   return `
-    ${H("Négociation Salariale", "")}
-    
-    <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg, #fff, #FBFBF9);border-color:var(--champagne)">
+    <div class="card" style="margin-bottom:16px;border-color:var(--champagne)">
       <h3 style="margin:0 0 6px;color:var(--bois-fonce)">Les 3 règles d'or de la négociation</h3>
       <ul style="font-size:14px;line-height:1.6;margin:0;padding-left:18px">
         <li><b>Ne donne jamais un chiffre isolé en premier :</b> Parle toujours d'une fourchette (ex : 350 000 à 450 000 FCFA net) et lie-la à la valeur concrète que tu apportes.</li>

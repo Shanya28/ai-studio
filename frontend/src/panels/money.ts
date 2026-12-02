@@ -2,6 +2,7 @@ import type { Project, MoneyBudgetView, MoneyBusinessView, MoneySavingsView } fr
 import { state, esc } from "../state";
 import { fcfa } from "../lib/palettes";
 import { cardHead } from "../fx";
+import { fold } from "../lib/fold";
 
 function chk(p: Project, k: string, l: string): string {
   return `<label class="check ${p.checked[k] ? "done" : ""}"><input type="checkbox" data-check="${esc(k)}" ${p.checked[k] ? "checked" : ""}><span>${esc(l)}</span></label>`;
@@ -18,7 +19,7 @@ function budgetView(p: Project): string {
 
   if (z === "enveloppes") {
     return `
-      ${H("Enveloppes de dépenses", "")}
+      ${H("Tes enveloppes", "")}
       <div class="card" style="margin-bottom:14px">
         ${cardHead("Gestion par enveloppes", "", ["money-envelopes"])}
       </div>
@@ -43,7 +44,7 @@ function budgetView(p: Project): string {
 
   if (z === "conseils") {
     return `
-      ${H("Conseils & Actions d'optimisation", "")}
+      ${H("Conseils", "")}
       <div class="card" style="margin-bottom:14px">
         ${cardHead("Stratégie bienveillante", "", ["money-advice"])}
       </div>
@@ -64,7 +65,7 @@ function budgetView(p: Project): string {
   const totalEpargne = m.postes.filter(x => x.categorie === "epargne").reduce((s, x) => s + x.montant, 0);
 
   return `
-    ${H("Répartition 50 / 30 / 20", `Revenu net estimé : ${fcfa(m.revenuEstime)}`)}
+    ${H("Ton budget 50 / 30 / 20", `Revenu net estimé : ${fcfa(m.revenuEstime)}`)}
 
     <div class="grid3" style="margin-bottom:16px">
       <div class="card" style="border-top:4px solid var(--bois)">
@@ -84,8 +85,7 @@ function budgetView(p: Project): string {
       </div>
     </div>
 
-    ${H("Détail des postes de dépenses", "")}
-    <div class="grid2">
+    ${fold("mo-postes", "Poste par poste", `<div class="grid2">
       ${m.postes.map((pste, idx) => `
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center">
@@ -99,7 +99,7 @@ function budgetView(p: Project): string {
           </div>
         </div>
       `).join("")}
-    </div>
+    </div>`, { sub: `${m.postes.length} postes` })}
   `;
 }
 
@@ -110,7 +110,7 @@ function businessView(p: Project): string {
 
   if (z === "seuil") {
     return `
-      ${H("Point Mort & Seuil de Rentabilité", "")}
+      ${H("Ton seuil de rentabilité", "")}
       <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg, #fff, #FFFDF8);border-color:var(--champagne)">
         ${cardHead("Objectif mensuel de rentabilité", "", ["money-breakeven"])}
         <div class="grid2" style="margin-top:14px">
@@ -177,8 +177,7 @@ function businessView(p: Project): string {
       </div>
     </div>
 
-    ${H("Décomposition du coût unitaire", "")}
-    <div class="card">
+    ${fold("mo-couts", "Ce que coûte une pièce", `
       <div class="grid2">
         ${m.postesDeCouts.filter(x => x.type === "variable").map(c => `
           <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--trait)">
@@ -186,32 +185,31 @@ function businessView(p: Project): string {
             <b>${fcfa(c.montant)}</b>
           </div>
         `).join("")}
-      </div>
-    </div>
+      </div>`, { sub: fcfa(m.coutRevientUnitaire) })}
 
-    ${H("Simulateur interactif en direct", "")}
-    <div class="card" style="background:linear-gradient(135deg, #fff, #FBFBF9);border:1.5px solid var(--bois);padding:20px;border-radius:16px;margin-top:10px">
+    <h2 class="p-sec">Et si tu vendais plus ?</h2>
+    <div class="card" style="border:1.5px solid var(--bois);padding:20px;border-radius:16px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
         <div>
-          <b style="font-size:16px;color:var(--bois-fonce)">Volume de ventes mensuel simulé</b>
-          <p class="note" style="margin:2px 0 0">Ajuste pour tester différents objectifs de vente</p>
+          <b style="font-size:16px;color:var(--bois-fonce)">Ventes par mois</b>
+          <p class="note" style="margin:2px 0 0">Fais glisser pour essayer.</p>
         </div>
         <div style="font-size:22px;font-weight:700;color:var(--bois)" id="sim-qty-val">${Math.max(m.pointMortUnitesParMois * 2, 20)} ventes</div>
       </div>
 
       <input type="range" id="sim-qty-slider" min="1" max="${Math.max(m.pointMortUnitesParMois * 5, 200)}" value="${Math.max(m.pointMortUnitesParMois * 2, 20)}" style="width:100%;margin:12px 0;accent-color:var(--bois)" data-price="${m.prixVenteConseille}" data-unit-margin="${m.margeUnitaireFcfa}" data-fixed-costs="${m.chargesFixesEstimees}">
 
-      <div class="grid3" style="margin-top:16px;background:#fff;padding:16px;border-radius:12px;border:1px solid var(--trait);gap:12px">
+      <div class="grid3" style="margin-top:16px;background:var(--fond-carte-subtil);padding:16px;border-radius:12px;border:1px solid var(--trait);gap:12px">
         <div>
-          <small style="color:var(--gris);font-size:11px">Chiffre d'Affaires</small>
+          <small style="color:var(--gris);font-size:11px">Ce que tu encaisses</small>
           <h3 style="font-size:18px;margin:4px 0" id="sim-ca-val">${fcfa(Math.max(m.pointMortUnitesParMois * 2, 20) * m.prixVenteConseille)}</h3>
         </div>
         <div>
-          <small style="color:var(--gris);font-size:11px">Charges Fixes</small>
+          <small style="color:var(--gris);font-size:11px">Charges fixes</small>
           <h3 style="font-size:18px;margin:4px 0">${fcfa(m.chargesFixesEstimees)}</h3>
         </div>
         <div>
-          <small style="color:var(--vert, #2e7d32);font-size:11px;font-weight:600">Bénéfice Net dans ta poche</small>
+          <small style="color:var(--vert, #2e7d32);font-size:11px;font-weight:600">Ce qui te reste</small>
           <h3 style="font-size:20px;margin:4px 0;color:var(--vert, #2e7d32)" id="sim-net-val">+${fcfa((Math.max(m.pointMortUnitesParMois * 2, 20) * m.margeUnitaireFcfa) - m.chargesFixesEstimees)}</h3>
         </div>
       </div>
@@ -226,7 +224,7 @@ function savingsView(p: Project): string {
 
   if (z === "regles") {
     return `
-      ${H("Règles d'or anti-dépenses impulsives", "")}
+      ${H("Tes règles", "")}
       <div class="grid2">
         ${m.reglesAntiDepenses.map((regle, i) => `
           <div class="card">
@@ -240,7 +238,7 @@ function savingsView(p: Project): string {
 
   if (z === "challenge") {
     return `
-      ${H("Challenge d'Épargne Paliers", `Progresse étape par étape vers les ${fcfa(m.montantCible)}`)}
+      ${H("Ton challenge", `Progresse étape par étape vers les ${fcfa(m.montantCible)}`)}
       <div class="card" style="margin-bottom:14px">
         ${cardHead("Suivi de tes versements", "Coche chaque étape au fur et à mesure que tu déposes l'argent sur ton compte épargne ou MoMo dédié.", ["money-challenge"])}
       </div>
@@ -284,7 +282,7 @@ function savingsView(p: Project): string {
 
     <div class="card" style="background:linear-gradient(135deg, #fff, #F8FAF7);border-color:var(--sauge)">
       <h3>Prête à relever le challenge ?</h3>
-      <p style="margin:6px 0 14px;font-size:14.5px">Passe sur l'onglet <b>Challenge d'Épargne</b> pour cocher tes étapes semaine par semaine et voir ton solde grimper.</p>
+      <p style="margin:6px 0 14px;font-size:14.5px">Dans l'onglet <b>Challenge</b>, coche tes étapes semaine après semaine.</p>
     </div>
   `;
 }

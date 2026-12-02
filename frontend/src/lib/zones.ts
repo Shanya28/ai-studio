@@ -10,7 +10,7 @@ export const ZONES_CEREMONY: [string, string][] = [["apercu", "Aperçu"], ["visi
 export const ZONES_BRAND: [string, string][] = [["identite", "Marque"], ["produits", "Produits"], ["vitrine", "Boutique"], ["lancement", "Lancement"]];
 /** Carrière Studio (clé « tech ») : une série d'onglets par entrée, le type du projet décide (state.ts, zonesOf). */
 export const ZONES_TECH_CANDIDATURE: [string, string][] = [["cv", "CV"], ["lettre", "Lettre"], ["nego", "Salaire"]];
-export const ZONES_TECH_ENTRETIEN: [string, string][] = [["evaluation", "Compétences"], ["questions", "Questions"], ["exercices", "Exercices"], ["planning", "Planning"], ["nego", "Salaire"], ["jourj", "Jour J"]];
+export const ZONES_TECH_ENTRETIEN: [string, string][] = [["evaluation", "Le poste"], ["questions", "Questions"], ["exercices", "Exercices"], ["planning", "Planning"], ["jourj", "Jour J"]];
 export const ZONES_TECH_CAS: [string, string][] = [["histoire", "L'histoire"], ["oral", "À l'oral"], ["nego", "Salaire"], ["linkedin", "LinkedIn"]];
 export const ZONES_BEAUTY: [string, string][] = [
   ["profil", "Profil"], ["planning", "Planning"], ["routines", "Routines"], ["cheveux", "Cheveux"],
