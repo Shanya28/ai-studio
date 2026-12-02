@@ -1,16 +1,17 @@
 import { authToken } from "../lib/api";
-import { studioIcon } from "../lib/cards";
+import { UI_PHOTO } from "../lib/cards";
 
 /** Page d'accueil (2 décembre 2026, « tellement publicitaire ») : plus de studio vedette, plus
-    d'exemple de boutique, de grandes photos ni de « Gratuit pendant le lancement ». Une question,
-    les cinq studios en liste, un lien pour se connecter. Toucher un studio mène à l'inscription,
-    puis au studio choisi (start-studio, events.ts). */
-const CHOICES: [id: string, label: string][] = [
-  ["brand", "Ma marque"],
-  ["event", "Une fête, une cérémonie"],
-  ["beauty", "Ma routine beauté"],
-  ["money", "Mon budget"],
-  ["tech", "Mon CV, un entretien"],
+    d'exemple de boutique ni de « Gratuit pendant le lancement ». Une question, les cinq studios en
+    photos carrées avec un seul mot dessous, « J'ai déjà un compte » (seul accès à la connexion,
+    pas de doublon dans l'en-tête). Toucher un studio mène à
+    l'inscription, puis au studio choisi (start-studio, events.ts). */
+const CHOICES: [id: keyof typeof UI_PHOTO, label: string, aria: string][] = [
+  ["brand", "Marque", "Créer ma marque"],
+  ["event", "Événement", "Organiser un événement ou une cérémonie"],
+  ["beauty", "Beauté", "Ma routine beauté"],
+  ["money", "Finances", "Mes finances : budget, épargne"],
+  ["tech", "Carrière", "Ma carrière : CV, entretien"],
 ];
 
 export function Landing(): string {
@@ -28,22 +29,20 @@ export function Landing(): string {
           <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
         </svg>
       </button>
-      ${loggedIn
-        ? `<button class="btn ghost sm" data-go="dashboard">Mes projets</button>`
-        : `<button class="btn ghost sm" data-go="auth" data-auth-mode="login">Connexion</button>`}
     </div>
   </header>
 
   <main class="app-landing-main ld-simple">
     <h1>Que veux-tu créer ?</h1>
-    <div class="ld-choices">
-      ${CHOICES.map(([id, label]) => `<button class="ld-choice" data-act="start-studio" data-studio="${id}">
-        <span class="ld-choice-ico" aria-hidden="true">${studioIcon(id)}</span>
-        <span class="ld-choice-txt">${label}</span>
-        <svg class="ld-choice-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    <div class="ld-tiles">
+      ${CHOICES.map(([id, label, aria]) => `<button class="ld-tile" data-act="start-studio" data-studio="${id}" aria-label="${aria}">
+        <img src="${UI_PHOTO[id]}" alt="" loading="lazy">
+        <span>${label}</span>
       </button>`).join("")}
     </div>
-    ${loggedIn ? "" : `<button class="ld-login" data-go="auth" data-auth-mode="login">J'ai déjà un compte</button>`}
+    ${loggedIn
+      ? `<button class="ld-login" data-go="dashboard">Mes projets</button>`
+      : `<button class="ld-login" data-go="auth" data-auth-mode="login">J'ai déjà un compte</button>`}
 
     <footer class="ld-foot">
       <nav class="ld-foot-links" aria-label="Liens utiles">
