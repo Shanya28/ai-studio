@@ -2050,3 +2050,11 @@ html.theme-dark .proj-empty svg{background:rgba(185,131,122,.16);color:var(--ros
 .st-label{display:block;font-family:Fraunces,serif;font-size:18px;color:var(--encre);margin-bottom:4px}
 .st-hint{margin:0 0 12px;font-size:13px;color:var(--gris)}
 .st-go{width:100%;justify-content:center;margin-top:22px;padding:15px;font-size:15.5px;border-radius:24px}
+
+/* Bouton occupé (views/auth.ts, busyLabel) : roue qui tourne + phrase si l'attente dure. */
+.au-spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:au-spin .7s linear infinite}
+@keyframes au-spin{to{transform:rotate(360deg)}}
+.btn:disabled .au-spin{opacity:.9}
+.au-slow{margin:10px 0 0;font-size:13px;color:var(--gris);text-align:center;opacity:0;animation:au-slow .4s ease 6s forwards}
+@keyframes au-slow{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.au-spin{animation-duration:1.6s}}

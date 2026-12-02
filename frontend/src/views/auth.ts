@@ -6,6 +6,14 @@ import { UI_PHOTO } from "../lib/cards";
 
 /** Panneau visuel de la connexion (ordinateur seulement) : une mosaïque des photos fixes de
     l'interface, une par studio, qui remplit toute la moitié droite de l'écran. */
+/** Bouton occupé : une roue qui tourne et ce qui se passe, au lieu de « … » qui donnait l'air
+    figé. Si l'attente dure (serveur qui se réveille, réseau lent), une phrase apparaît dessous
+    au bout de 6 secondes, par une animation CSS (.au-slow), sans minuteur. */
+export function busyLabel(text: string): string {
+  return `<span class="au-spin" aria-hidden="true"></span>${text}`;
+}
+const SLOW_NOTE = `<p class="au-slow" role="status">Ça prend un peu plus de temps que d'habitude, ne ferme pas la page.</p>`;
+
 function authVisual(): string {
   const tile = (cls: string, src: string, label: string) =>
     `<figure class="av-tile ${cls}"><img src="${src}" alt="" loading="lazy"><figcaption>${label}</figcaption></figure>`;
@@ -41,8 +49,9 @@ function verifyPanel(): string {
     ${a.error ? `<p style="color:#A6555E;font-size:13.5px;margin:4px 0 12px">${esc(a.error)}</p>` : ""}
 
     <button class="btn" id="au-verify-submit" style="width:100%;padding:14px;font-size:15px;margin-bottom:12px" ${a.busy ? "disabled" : ""}>
-      ${a.busy ? "Vérification…" : "Confirmer mon compte →"}
+      ${a.busy ? busyLabel("Vérification…") : "Confirmer mon compte →"}
     </button>
+    ${a.busy ? SLOW_NOTE : ""}
 
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px">
       <button class="chip" id="au-resend-code" type="button">Renvoyer le code</button>
@@ -59,7 +68,8 @@ function forgotPanel(): string {
   return `<div class="field">
     <label for="au-email">Email</label><input class="inp" id="au-email" type="email" value="${esc(a.email)}" style="margin-bottom:12px">
     ${a.error ? `<p style="color:#A6555E;font-size:13.5px;margin-top:0">${esc(a.error)}</p>` : ""}
-    <button class="btn" id="au-forgot-submit" ${a.busy ? "disabled" : ""}>${a.busy ? "…" : "Envoyer le lien"}</button>
+    <button class="btn" id="au-forgot-submit" ${a.busy ? "disabled" : ""}>${a.busy ? busyLabel("Envoi…") : "Envoyer le lien"}</button>
+    ${a.busy ? SLOW_NOTE : ""}
     <br><button class="chip" id="au-switch" data-mode="login" style="margin-top:14px">← Retour à la connexion</button>
   </div>`;
 }
@@ -101,7 +111,8 @@ export function Auth(): string {
         a.mode === "register" ? `<label class="auth-consent"><input type="checkbox" id="au-legal" ${a.legalAccepted ? "checked" : ""}>
         <span>J'accepte les <a href="#/cgu" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="#/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>` : ""}
       ${a.error ? `<p style="color:#A6555E;font-size:13.5px;margin-top:12px">${esc(a.error)}</p>` : ""}
-      <button class="btn" id="au-submit" style="margin-top:18px;width:100%;padding:14px;font-size:15px" ${a.busy ? "disabled" : ""}>${a.busy ? "…" : a.mode === "login" ? "Se connecter" : "Créer mon compte →"}</button>
+      <button class="btn" id="au-submit" style="margin-top:18px;width:100%;padding:14px;font-size:15px" ${a.busy ? "disabled" : ""}>${a.busy ? busyLabel(a.mode === "login" ? "Connexion…" : "Création du compte…") : a.mode === "login" ? "Se connecter" : "Créer mon compte →"}</button>
+      ${a.busy ? SLOW_NOTE : ""}
       <br><button class="chip" id="au-mode-switch" style="margin-top:14px;width:100%">${a.mode === "login" ? "Pas encore de compte ? Créer un compte" : "Déjà inscrite ? Se connecter"}</button>
     </div>
   </main>

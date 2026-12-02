@@ -1,3 +1,4 @@
+import { busyLabel } from "./auth";
 import { api } from "../lib/api";
 import { state, esc, $, renderFn } from "../state";
 
@@ -19,7 +20,7 @@ export function ResetPassword(): string {
       <label for="rp-pass">Mot de passe</label>
       <input class="inp" id="rp-pass" type="password" value="${esc(r.password)}" placeholder="Huit caractères minimum">
       ${r.error ? `<p style="color:#A6555E;font-size:13.5px;margin-top:12px">${esc(r.error)}</p>` : ""}
-      <button class="btn" id="rp-submit" style="margin-top:18px" ${r.busy ? "disabled" : ""}>${r.busy ? "…" : "Changer mon mot de passe"}</button>
+      <button class="btn" id="rp-submit" style="margin-top:18px" ${r.busy ? "disabled" : ""}>${r.busy ? busyLabel("Enregistrement…") : "Changer mon mot de passe"}</button>
     </div>
   </main></div>`;
 }
