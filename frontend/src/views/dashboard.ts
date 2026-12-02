@@ -1,9 +1,9 @@
 import type { Project } from "../types";
 import { PALETTES, BEAUTY_FOCUS_OPTIONS } from "../lib/palettes";
-import { logoCard, invitationCard, studioThumbnail } from "../lib/cards";
+import { logoCard, invitationCard, UI_PHOTO } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
-import { state, esc, studioOf } from "../state";
+import { state, esc, studioOf, relativeTime } from "../state";
 import { Side } from "./side";
 
 export interface AssetTile { n: string; s: string; v: string; id: string; tab: string; }
@@ -86,22 +86,23 @@ const COVER_KEYS: Record<string, string[]> = {
 };
 export function coverOf(p: Project): string {
   const url = (COVER_KEYS[p.studio] || []).map(k => photoUrl(p, k)).find(Boolean);
-  return url
-    ? `<img src="${esc(url)}" alt="" loading="lazy">`
-    : studioThumbnail(studioOf(p).id, 56, "12px");
+  return `<img src="${esc(url || UI_PHOTO[studioOf(p).id as keyof typeof UI_PHOTO] || UI_PHOTO.event)}" alt="" loading="lazy">`;
 }
 
-const RECENT_MAX = 4;
 
 export function Dashboard(): string {
   const h = new Date().getHours(), hello = h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
   const userName = state.user?.name || "";
   const greeting = userName ? `${hello} ${esc(userName)}` : hello;
+  const day = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const today = day.charAt(0).toUpperCase() + day.slice(1);
 
   const projects = state.projects || [];
-  const recent = [...projects].sort((a, b) =>
+  // L'accueil ne montre que le dernier projet touché (« Reprendre ») ; la liste complète vit
+  // dans l'onglet Projets, pour que les deux écrans ne se répètent pas.
+  const latest = [...projects].sort((a, b) =>
     new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime(),
-  ).slice(0, RECENT_MAX);
+  )[0];
 
   return `<div class="shell">${Side("dashboard")}<main class="main">
     <div class="mobile-app-header">
@@ -111,7 +112,11 @@ export function Dashboard(): string {
       </div>
     </div>
 
-    <h1 class="hi dash-hi">${greeting}</h1>
+    <section class="dash-hero${latest ? "" : " dash-hero-tall"}">
+      <img class="dash-hero-mark" src="/icons/logo-mark.png" alt="" aria-hidden="true">
+      <p class="dash-date">${esc(today)}</p>
+      <h1>${greeting}</h1>
+    </section>
 
     <div class="mir-card mir-hero">
       <label class="mir-heading" for="mir-input">Que veux-tu créer ?</label>
@@ -122,18 +127,13 @@ export function Dashboard(): string {
       </div>
     </div>
 
-    ${recent.length ? `
+    ${latest ? `
       <section class="dash-recent">
-        <div class="dash-recent-head">
-          <h2>Mes projets</h2>
-          ${projects.length > RECENT_MAX ? `<a href="#/projects" data-go="projects">Tout voir</a>` : ""}
-        </div>
-        <div class="dash-list">
-          ${recent.map(p => `<button class="dash-proj" data-open="${p.id}">
-            <span class="dash-cover">${coverOf(p)}</span>
-            <span class="dash-txt"><b>${esc(p.title)}</b><small>${esc(studioOf(p).name)}</small></span>
-          </button>`).join("")}
-        </div>
+        <h2 class="dash-recent-title">Reprendre</h2>
+        <button class="dash-proj dash-resume" data-open="${latest.id}">
+          <span class="dash-cover">${coverOf(latest)}</span>
+          <span class="dash-txt"><b>${esc(latest.title)}</b><small>${esc(studioOf(latest).name)} · ${relativeTime(latest.updatedAt || latest.createdAt)}</small></span>
+        </button>
       </section>
     ` : ""}
   </main></div>`;

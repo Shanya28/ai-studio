@@ -1941,21 +1941,33 @@ body.fb-down .fb-fab{transform:translateY(140%);opacity:0;pointer-events:none}
 .bb-emblem{width:86px;height:86px;margin:0 auto 12px;display:block;filter:drop-shadow(0 4px 14px rgba(0,0,0,.35))}
 
 /* ---------- Accueil connecté, version simple (2 décembre 2026) ---------- */
-.dash-hi{margin:0 0 18px}
+/* En-tête de l'accueil connecté : un bandeau aux couleurs de Wura (prune vers bois de rose), le
+   logo doré en filigrane, la date et le bonjour. Le champ de création se pose à cheval dessus. */
+.dash-hero{position:relative;overflow:hidden;border-radius:24px;padding:34px 24px 76px;min-height:clamp(170px,26vh,260px);box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;color:#FCF8F6;
+  background:linear-gradient(135deg,#3A2A2D 0%,#5a3b3f 55%,#B9837A 130%)}
+.dash-hero-mark{position:absolute;right:-30px;bottom:-30px;width:clamp(190px,24vh,260px);height:auto;aspect-ratio:1;border-radius:40px;opacity:.28;transform:rotate(-12deg);pointer-events:none}
+.dash-date{margin:0 0 6px;font-size:13px;letter-spacing:.04em;color:#F1DED7;opacity:.85}
+.dash-hero h1{margin:0;font-size:clamp(30px,8vw,44px);line-height:1.08;color:#FCF8F6;max-width:14ch}
+/* Sans projet, rien sous le champ : le bandeau prend plus de hauteur. */
+.dash-hero-tall{min-height:clamp(240px,40vh,380px)}
+.dash-hero + .mir-card{margin-top:-44px;position:relative;z-index:1}
 .mir-hero .mir-heading{display:block;font-family:Fraunces,serif;font-size:20px;margin:0 0 12px}
 .dash-recent{margin-top:8px}
-.dash-recent-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
-.dash-recent-head h2{font-size:18px;margin:0;color:var(--encre)}
-.dash-recent-head a{font-size:13px;color:var(--bois-fonce);font-weight:600;text-decoration:none}
-.dash-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.dash-proj{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--trait);border-radius:16px;background:var(--fond-carte);color:var(--encre);text-align:left;cursor:pointer;font:inherit;transition:border-color .15s}
-.dash-proj:hover{border-color:var(--bois)}
-.dash-cover{width:56px;height:56px;flex-shrink:0;border-radius:12px;overflow:hidden;background:var(--fond-carte-subtil)}
+.dash-recent-title{font-size:20px;margin:0 0 12px;color:var(--encre)}
+/* « Reprendre » : le dernier projet seul, en grande carte. */
+.dash-resume{width:100%;max-width:560px}
+.dash-resume .dash-cover{aspect-ratio:auto;height:clamp(130px,20vh,190px)}
+.dash-resume .dash-txt b{font-size:19px}
+/* Projets en grandes cartes photo : deux colonnes sur téléphone, davantage sur ordinateur. */
+.dash-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:760px){.dash-list{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}}
+.dash-proj{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;border:1px solid var(--trait);border-radius:18px;background:var(--fond-carte);color:var(--encre);text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,transform .15s}
+.dash-proj:hover{border-color:var(--bois);transform:translateY(-2px)}
+.dash-cover{display:block;width:100%;aspect-ratio:4/3;overflow:hidden;background:var(--fond-carte-subtil)}
 .dash-cover img{width:100%;height:100%;object-fit:cover;display:block}
-.dash-cover .studio-thumb{box-shadow:none!important;border:0!important}
-.dash-txt{display:flex;flex-direction:column;min-width:0;gap:2px}
+.dash-txt{display:flex;flex-direction:column;min-width:0;gap:2px;padding:10px 12px 12px}
 .dash-txt b{font-family:Fraunces,serif;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dash-txt small{font-size:12.5px;color:var(--gris)}
+.dash-txt small{font-size:12.5px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- Écran projet allégé (2 décembre 2026) ---------- */
 a.crumb{display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:var(--gris)}
@@ -1966,7 +1978,7 @@ a.crumb:hover{color:var(--bois-fonce)}
 /* ---------- Mes projets, même carte que l'accueil (2 décembre 2026) ---------- */
 .proj-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .proj-head .hi{margin:0}
-.dash-proj.editorial-proj-card:hover{transform:none;box-shadow:none!important}
+.dash-proj.editorial-proj-card:hover{box-shadow:none!important}
 .proj-search-wrap{position:relative;margin-bottom:14px}
 .proj-search-wrap input{width:100%;box-sizing:border-box;padding:10px 36px 10px 14px;border-radius:14px;border:1px solid var(--trait);background:var(--fond-carte);color:var(--encre);font-size:14px}
 #proj-search-clear{position:absolute;right:10px;top:9px;background:none;border:0;color:var(--gris);cursor:pointer}
