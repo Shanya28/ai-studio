@@ -1760,14 +1760,19 @@ html.theme-dark .board-note {
   to { transform: translateY(0); opacity: 1; }
 }
 
-.studio-info-sheet {
-  animation: sheet-slide-up 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-.studio-info-close-btn:hover {
-  background: rgba(58, 42, 45, 0.12) !important;
-  transform: scale(1.06);
-}
+/* Panneau d'un studio (lib/studioInfo.ts) : monte du bas sur téléphone, centré sur ordinateur. */
+.studio-info-backdrop{position:fixed;inset:0;z-index:999;display:flex;align-items:flex-end;justify-content:center;background:rgba(43,31,34,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fadeIn .2s ease-out}
+.studio-info-sheet{position:relative;width:100%;max-width:460px;background:var(--fond);border-radius:24px 24px 0 0;border-top:1px solid var(--trait);padding:26px 22px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.2);animation:sheet-slide-up .26s cubic-bezier(.2,.8,.3,1)}
+.studio-info-sheet h2{font-size:24px;margin:0 0 14px;color:var(--encre)}
+.studio-info-lead{margin:0 0 8px;font-size:13.5px;color:var(--gris)}
+.studio-info-sheet ul{margin:0 0 22px;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.studio-info-sheet li{position:relative;padding-left:18px;font-size:15px;line-height:1.45;color:var(--encre)}
+.studio-info-sheet li::before{content:"";position:absolute;left:2px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--bois)}
+.studio-info-go{width:100%;justify-content:center;padding:14px;font-size:15.5px;border-radius:22px}
+.studio-info-close{position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(58,42,45,.07);color:var(--encre);display:grid;place-items:center;cursor:pointer}
+.studio-info-close:hover{background:rgba(58,42,45,.14)}
+html.theme-dark .studio-info-close{background:rgba(255,255,255,.08)}
+@media(min-width:760px){.studio-info-backdrop{align-items:center}.studio-info-sheet{border-radius:24px;border:1px solid var(--trait)}}
 
 /* Barre d'action tactile collante au-dessus du clavier virtuel */
 .mobile-sticky-action {
@@ -1846,13 +1851,15 @@ html.theme-dark .board-note {
 .ld-tile img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;border-radius:20px;border:1px solid var(--trait);transition:transform .15s,border-color .15s}
 .ld-tile:hover img{transform:translateY(-3px);border-color:var(--bois)}
 .ld-tile span{font-size:15px;font-weight:500}
+/* Ordinateur : les cinq photos en portrait sur toute la largeur, pour occuper l'écran
+   au lieu de laisser une bande vide au-dessus et au-dessous. */
 @media(min-width:760px){
-  .ld-simple{max-width:1120px}
-  .ld-simple h1{font-size:clamp(36px,3.4vw,48px);margin-bottom:36px}
-  .ld-tiles{flex-wrap:nowrap;gap:22px}
-  .ld-tile{width:auto;flex:1;max-width:210px}
-  .ld-tile span{font-size:16px}
-  .app-landing-header{max-width:1120px}
+  .ld-simple,.app-landing-header{max-width:1280px}
+  .ld-simple h1{font-size:clamp(36px,3.4vw,52px);margin-bottom:clamp(28px,4vh,48px)}
+  .ld-tiles{flex-wrap:nowrap;gap:clamp(14px,1.6vw,24px)}
+  .ld-tile{width:auto;flex:1;max-width:none;gap:12px}
+  .ld-tile img{aspect-ratio:3/4;max-height:52vh;border-radius:24px}
+  .ld-tile span{font-size:17px}
 }
 .ld-foot{margin-top:auto;padding:32px 0 8px;text-align:center}
 .ld-foot-links{display:flex;gap:18px;justify-content:center;font-size:12px}

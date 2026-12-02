@@ -4,8 +4,9 @@ import { UI_PHOTO } from "../lib/cards";
 /** Page d'accueil (2 décembre 2026, « tellement publicitaire ») : plus de studio vedette, plus
     d'exemple de boutique ni de « Gratuit pendant le lancement ». Une question, les cinq studios en
     photos carrées avec un seul mot dessous, « Connexion » en haut à droite (seul accès à la
-    connexion). Toucher un studio mène à
-    l'inscription, puis au studio choisi (start-studio, events.ts). */
+    connexion). Toucher une photo ouvre le
+    panneau du studio (lib/studioInfo.ts) : ce qu'elle obtient, puis Commencer, qui seul mène à
+    l'inscription. */
 const CHOICES: [id: keyof typeof UI_PHOTO, label: string, aria: string][] = [
   ["brand", "Marque", "Créer ma marque"],
   ["event", "Événement", "Organiser un événement ou une cérémonie"],
@@ -38,7 +39,7 @@ export function Landing(): string {
   <main class="app-landing-main ld-simple">
     <h1>Qu'est-ce qu'on prépare ?</h1>
     <div class="ld-tiles">
-      ${CHOICES.map(([id, label, aria]) => `<button class="ld-tile" data-act="start-studio" data-studio="${id}" aria-label="${aria}">
+      ${CHOICES.map(([id, label, aria]) => `<button class="ld-tile" data-act="open-studio-info" data-studio="${id}" aria-label="${aria}">
         <img src="${UI_PHOTO[id]}" alt="" loading="lazy">
         <span>${label}</span>
       </button>`).join("")}

@@ -150,7 +150,6 @@ document.addEventListener("click", async e => {
       state.auth.error = null;
       state.draft.studio = studio;
       if (example) state.draft.text = example;
-      toast("Inscris-toi en 30 secondes pour créer ton projet");
       return go("auth");
     }
     state.draft = {
