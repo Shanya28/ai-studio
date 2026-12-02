@@ -1,7 +1,8 @@
 import type { FeedbackKind } from "../types";
 import { api, authToken } from "../lib/api";
 import { missionOf, type Mission } from "../lib/missions";
-import { state, cur, esc, renderFn, toast } from "../state";
+import { savePrefs } from "../lib/prefs";
+import { state, cur, esc, renderFn } from "../state";
 
 /* ---------- « MON AVIS » (période de test) ----------
    Un bouton discret sur les écrans connectés ouvre un formulaire par-dessus l'écran en cours :
@@ -31,22 +32,6 @@ const myDone = (): number[] => {
   const d = state.user?.prefs?.missionDone;
   return Array.isArray(d) ? d.filter((n): n is number => Number.isInteger(n)) : [];
 };
-
-/* Les enregistrements partent un par un, chacun avec les préférences du moment : deux cases
-   cochées vite l'une après l'autre envoyaient deux requêtes simultanées, et la plus ancienne
-   arrivée en dernier effaçait la seconde case. */
-let saving: Promise<void> = Promise.resolve();
-
-function savePrefs(patch: Record<string, unknown>): Promise<void> {
-  if (!state.user) return Promise.resolve();
-  state.user.prefs = { ...(state.user.prefs ?? {}), ...patch };
-  renderFn();
-  saving = saving.then(async () => {
-    try { await api("/auth/me/prefs", { method: "PUT", body: state.user?.prefs ?? {} }); }
-    catch (err: any) { toast(err.message); }
-  });
-  return saving;
-}
 
 export function setMissionCode(): Promise<void> | void {
   const m = missionOf(state.feedback.code);

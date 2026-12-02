@@ -25,6 +25,7 @@ import { exportProjectPdf } from "./lib/pdfExport";
 import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConfig } from "./lib/quotePdf";
 import { playSuccess, playTimerEnd } from "./lib/sound";
 import { haptic } from "./lib/haptics";
+import { stepsOf, guideIndex, setGuide } from "./lib/guide";
 import { openKkiapayPayment } from "./lib/kkiapay";
 import { resetFeedback, submitFeedback, SCREENSHOT_MAX, setMissionCode, clearMissionCode, toggleMissionStep } from "./views/feedback";
 import { exportFeedbackCsv } from "./lib/feedbackCsv";
@@ -607,6 +608,21 @@ document.addEventListener("click", async e => {
       try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setLogo", value: n.dataset.logo }] } })); }
       catch (err: any) { toast(err.message); }
       return renderFn();
+    }
+    // Parcours guidé d'un projet (lib/guide.ts).
+    if (a === "guide-next" || a === "guide-prev" || a === "guide-all" || a === "guide-resume") {
+      if (!p) return;
+      const n = stepsOf(p).length, i = guideIndex(p) ?? 0;
+      if (a === "guide-resume") { state.tab = ""; return setGuide(p, 0); }
+      if (a === "guide-all") { state.tab = zonesOf(p)[0]![0]!; return setGuide(p, -1); }
+      if (a === "guide-prev") return setGuide(p, Math.max(0, i - 1));
+      if (i + 1 >= n) {
+        state.tab = zonesOf(p)[0]![0]!;
+        toast("C'est fait. Tout ton projet t'attend dans les onglets.");
+        return setGuide(p, n);
+      }
+      haptic(10);
+      return setGuide(p, i + 1);
     }
     if (a === "preview") { state.rsvpDone = false; return go("public"); }
     if (a === "share-whatsapp" || a === "share-link") {

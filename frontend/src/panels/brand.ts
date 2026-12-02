@@ -15,37 +15,40 @@ function chk(p: Project, k: string, l: string): string {
   return `<label class="check ${p.checked[k] ? "done" : ""}"><input type="checkbox" data-check="${esc(k)}" ${p.checked[k] ? "checked" : ""}><span>${esc(l)}</span></label>`;
 }
 
-export function PanelBrand(p: Project): string {
+export function PanelBrand(p: Project, part?: string): string {
   const z = state.tab, P = PALETTES[p.palette];
   const strat = p.modules.strategy, names = p.modules.names, visual = p.modules.visual,
     products = p.modules.products?.products, packaging = p.modules.packaging, social = p.modules.social, launch = p.modules.launch;
 
   /* Onglet Marque (identite + ancien visuel, 2 décembre 2026) : ce qu'elle montre au monde
-     d'abord (nom, slogan, logo, couleurs), la réflexion derrière repliée en dessous. */
-  if (z === "identite" || z === "visuel") return `
-    <div class="card">${cardHead("Ton nom", "", ["brand-names"])}
+     d'abord (nom, slogan, logo, couleurs), la réflexion derrière repliée en dessous. Chaque
+     morceau sert aussi seul d'étape du parcours guidé (part, lib/guide.ts). */
+  const titled = !part;
+  const pieces: Record<string, () => string> = {
+    nom: () => `
+    <div class="card">${cardHead(titled ? "Ton nom" : "", "", ["brand-names"])}
       ${names ? names.names.map((n: any) => `<div class="kv name-row"><span><b>${esc(n.name)}</b><small class="note" style="display:block;margin:2px 0 0">${esc(n.why)}</small></span>
-        ${p.title === n.name ? `<em class="pill" style="white-space:nowrap;font-style:normal">Nom actuel</em>` : `<button class="btn ghost sm" data-act="pick-name" data-name="${esc(n.name)}">Choisir</button>`}</div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>
-
-    ${names?.taglines?.length ? `<div class="card" style="margin-top:12px"><h3>Slogan</h3>
+        ${p.title === n.name ? `<em class="pill" style="white-space:nowrap;font-style:normal">Nom actuel</em>` : `<button class="btn ghost sm" data-act="pick-name" data-name="${esc(n.name)}">Choisir</button>`}</div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>`,
+    slogan: () => `
+    ${names?.taglines?.length ? `<div class="card" style="margin-top:12px">${titled ? "<h3>Slogan</h3>" : ""}
       <p style="font-size:16px;margin:6px 0 0">${esc(names.taglines[0])}</p>
-      ${names.taglines.length > 1 ? `<p class="note" style="margin-top:10px">Autres idées : ${names.taglines.slice(1).map((t: string) => esc(t)).join(" · ")}</p>` : ""}</div>` : ""}
-
-    <h2 class="p-sec">Logo</h2>
+      ${names.taglines.length > 1 ? `<p class="note" style="margin-top:10px">Autres idées : ${names.taglines.slice(1).map((t: string) => esc(t)).join(" · ")}</p>` : ""}</div>` : ""}`,
+    logo: () => `
+${titled ? `<h2 class="p-sec">Logo</h2>` : ""}
     <div class="logo-grid">${["wordmark", "monogramme", "embleme"].map(k => `
       <button class="card logo-card ${visual && visual.logo === k ? "on" : ""}" data-act="pick-logo" data-logo="${k}">
         ${logoCard(p.title, P.c, k, 200, photoUrl(p, "brand"))}<div style="padding-top:10px;font-size:13.5px">${LOGO_LABEL[k]}</div></button>`).join("")}</div>
     <div style="display:flex;gap:8px;margin:12px 0 0;flex-wrap:wrap;align-items:center">
       <button class="btn sm" data-act="download-logo">Télécharger le logo</button>
       ${photoUrl(p, "brand") ? "" : `<button class="btn ghost sm" data-regen-image="brand">Créer la photo de fond</button>`}
-    </div>
-
-    <h2 class="p-sec">Couleurs</h2>
+    </div>`,
+    couleurs: () => `
+${titled ? `<h2 class="p-sec">Couleurs</h2>` : ""}
     <div class="card"><p class="note" style="margin:0 0 10px">${esc(P.name)} · change-les, le logo et le packaging suivent.</p>
       <div class="swatches">${P.c.map(c => `<div class="sw"><i style="background:${c}"></i><small>${c}</small></div>`).join("")}</div>
-      <div class="styles" style="margin-top:14px">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[1]},${v.c[3]})"></button>`).join("")}</div></div>
-
-    <h2 class="p-sec">Pour aller plus loin</h2>
+      <div class="styles" style="margin-top:14px">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[1]},${v.c[3]})"></button>`).join("")}</div></div>`,
+    plus: () => `
+${titled ? `<h2 class="p-sec">Pour aller plus loin</h2>` : ""}
     ${fold("brand-pos", "Positionnement", strat ? `${cardHead("", "", ["brand-premium", "brand-access"])}
       <p style="font-size:14.5px;margin-top:0">${esc(strat.positionnement)}</p>
       <div class="kv"><span>Cible</span><b style="max-width:60%;text-align:right">${esc(strat.cible)}</b></div>
@@ -54,7 +57,11 @@ export function PanelBrand(p: Project): string {
     ${strat ? fold("brand-perso", "Personnalité et valeurs", `<div class="chips">${strat.personnalite.map((v: string) => `<span class="chip">${esc(v)}</span>`).join("")}</div>
       ${strat.valeurs.map((v: string) => `<div class="kv"><span>${esc(v)}</span></div>`).join("")}`) : ""}
     ${visual ? fold("brand-typo", "Polices et style", `${visual.typo.map((t: string) => `<div class="kv"><span>${esc(t)}</span></div>`).join("")}
-      <p style="font-size:14.5px;margin:12px 0 0">${esc(visual.direction)}</p>`) : ""}`;
+      <p style="font-size:14.5px;margin:12px 0 0">${esc(visual.direction)}</p>`) : ""}`,
+  };
+  if (part === "nom") return pieces.nom!() + fold("brand-why", "Pourquoi ces choix ?", pieces.plus!().replace(/<details class="fold"/g, '<details class="fold fold-in"'));
+  if (part && pieces[part]) return pieces[part]!();
+  if (z === "identite" || z === "visuel") return ["nom", "slogan", "logo", "couleurs", "plus"].map((k) => pieces[k]!()).join("");
 
   if (z === "produits") {
     const avg = products && products.length ? Math.round(products.reduce((s: number, x: any) => s + x.price, 0) / products.length) : 0;

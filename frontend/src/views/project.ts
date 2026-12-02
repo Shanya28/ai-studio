@@ -11,6 +11,7 @@ import { PanelMoney } from "../panels/money";
 import { Dashboard, COVER_KEYS } from "./dashboard";
 import { Board } from "./board";
 import { LockedPanel } from "./locked";
+import { stepsOf, guideIndex } from "../lib/guide";
 
 function panelOf(p: ProjectType): string {
   if (p.access && !p.access.unlocked) return LockedPanel(p);
@@ -112,6 +113,9 @@ function nextStepPanel(p: ProjectType): string {
 export function Project(): string {
   const p = cur(); if (!p) return Dashboard();
   const S = studioOf(p), Z = zonesOf(p);
+  // Parcours guidé (lib/guide.ts) : l'étape en cours décide de l'onglet affiché.
+  const steps = stepsOf(p), gi = state.tab === "board" ? null : guideIndex(p), step = gi === null ? null : steps[gi]!;
+  if (step) state.tab = step.tab;
   // « board » (Récapitulatif) s'ouvre depuis le menu Plus, hors des onglets.
   if (state.tab !== "board" && !Z.some(z => z[0] === state.tab)) state.tab = Z[0]![0]!;
   const meta = p.studio === "money"
@@ -142,7 +146,7 @@ export function Project(): string {
   const { desc } = heroSummary(p);
   // La description et les vignettes ne s'affichent que sur le premier onglet : répétées sur
   // chaque onglet, elles prenaient la moitié de l'écran avant le contenu (retour de test).
-  const firstTab = state.tab === Z[0]![0];
+  const firstTab = step ? gi === 0 : state.tab === Z[0]![0];
   return `<div class="shell">${Side("projects")}<main class="main">
     <div class="p-head">
       <div>
@@ -159,6 +163,7 @@ export function Project(): string {
              <details class="p-more">
                <summary class="btn ghost sm">Plus</summary>
                <div class="p-more-menu">
+                 ${step ? `<button data-act="guide-all">Voir tous les onglets</button>` : `<button data-act="guide-resume">Suivre les étapes</button>`}
                  <button data-tab="board">Récapitulatif</button>
                  <button data-act="export-pdf">Télécharger la fiche PDF</button>
                  <button data-act="open-quote-modal">Faire un devis ou un reçu</button>
@@ -181,10 +186,33 @@ export function Project(): string {
 
     ${lockPanel(p)}
 
+    ${step ? guideView(p, gi!, steps.length, step) : `
     ${p.access && !p.access.unlocked ? "" : `<div class="tabs project-tabs-bar">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>`}
 
     ${p.access && !p.access.unlocked ? "" : nextStepPanel(p)}
 
-    ${panelOf(p)}
+    ${panelOf(p)}`}
   </main></div>`;
+}
+
+/** Une étape du parcours guidé : où elle en est, ce qu'on attend d'elle et pourquoi, le
+    contenu de l'étape, puis Retour / Suivant. Seul indicateur d'avancement pendant le
+    parcours (pas de « X sur Y prêtes » en plus). */
+function guideView(p: ProjectType, i: number, n: number, step: { tab: string; part?: string; title: string; why: string }): string {
+  const body = p.studio === "brand" && step.part ? PanelBrand(p, step.part) : panelOf(p);
+  const last = i === n - 1;
+  return `<section class="guide">
+      <div class="guide-top">
+        <span>Étape ${i + 1} sur ${n}</span>
+        <button class="guide-all" data-act="guide-all">Tout voir</button>
+      </div>
+      <div class="guide-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${i + 1}"><i style="width:${Math.round(((i + 1) / n) * 100)}%"></i></div>
+      <h2 class="guide-title">${esc(step.title)}</h2>
+      ${step.why ? `<p class="guide-why">${esc(step.why)}</p>` : ""}
+    </section>
+    <div class="guide-body">${body}</div>
+    <div class="guide-nav">
+      ${i > 0 ? `<button class="btn ghost" data-act="guide-prev">Retour</button>` : ""}
+      <button class="btn guide-next" data-act="guide-next">${last ? "Terminer" : "Suivant"}</button>
+    </div>`;
 }

@@ -2092,3 +2092,20 @@ html.theme-dark .proj-empty svg{background:rgba(185,131,122,.16);color:var(--ros
 .logo-grid .logo-card div{font-size:12px!important;padding-top:6px!important}
 /* Onglets d'un projet : 4 ou 5 tiennent sur un téléphone sans être coupés. */
 @media(max-width:560px){.project-tabs-bar{gap:2px}.project-tabs-bar button{padding:7px 10px;font-size:13px}}
+
+/* Parcours guidé d'un projet (views/project.ts, guideView ; lib/guide.ts). */
+.guide{margin:18px 0 14px}
+.guide-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--gris)}
+.guide-all{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--gris);text-decoration:underline;cursor:pointer}
+.guide-bar{height:6px;border-radius:3px;background:var(--trait);overflow:hidden;margin:8px 0 16px}
+.guide-bar i{display:block;height:100%;border-radius:3px;background:var(--bois);transition:width .4s ease}
+.guide-title{font-size:clamp(24px,6vw,30px);margin:0 0 6px}
+.guide-why{margin:0;font-size:14.5px;color:var(--gris);line-height:1.5;max-width:60ch}
+.guide-body{margin-bottom:90px}
+.guide-nav{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));display:flex;gap:10px;padding:12px 0;background:linear-gradient(180deg,transparent,var(--fond) 30%);z-index:5}
+.guide-nav .btn{flex:1;justify-content:center;padding:14px;border-radius:24px;font-size:15px}
+.guide-nav .guide-next{flex:2}
+@media(min-width:760px){.guide-nav{bottom:0}}
+.fold-in{border:0;border-top:1px solid var(--trait);border-radius:0;margin:0;background:none}
+.fold-in>summary{padding:14px 0}
+.fold-in .fold-body{padding:0 0 14px}
