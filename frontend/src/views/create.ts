@@ -303,7 +303,7 @@ export async function submitCreate(): Promise<void> {
     d.date = ($("#f-date") as HTMLInputElement | null)?.value || "";
     d.time = ($("#f-time") as HTMLInputElement | null)?.value || "18:00";
   }
-  if (d.text.trim().length < 8) return toast("Décris ton projet en une phrase au moins");
+  if (d.text.trim().length < 10) return toast("Écris une phrase un peu plus longue, par exemple « je lance ma marque de bijoux »");
   const overrides: Record<string, unknown> = {};
   if (d.studio) overrides.studio = d.studio;
   if (d.studio === "money" && d.budget) overrides.budget = d.budget;
@@ -344,7 +344,7 @@ export async function submitCreate(): Promise<void> {
 export async function submitIdea(): Promise<void> {
   const ta = $("#mir-input") as HTMLTextAreaElement | null;
   const text = (ta?.value || "").trim();
-  if (text.length < 8) return toast("Décris ton idée en une phrase au moins");
+  if (text.length < 10) return toast("Écris une phrase un peu plus longue, par exemple « je lance ma marque de bijoux »");
   state.draft = { ...state.draft, studio: null, type: null, text };
   if (!authToken()) {
     state.authNext = "create";
