@@ -2138,3 +2138,20 @@ html.theme-dark .proj-empty svg{background:rgba(185,131,122,.16);color:var(--ros
   .auth-form #au-submit{width:auto!important;min-width:220px;padding-left:40px!important;padding-right:40px!important}
 }
 #mir-submit{justify-content:center}
+/* « Mon avis » ne recouvre plus les boutons au bord droit du contenu (3 décembre 2026) :
+   sur ordinateur il descend en bas de la barre de gauche, hors du contenu ; sur téléphone il
+   passe à gauche, au-dessus de la barre du bas, côté texte plutôt que côté boutons. */
+@media(min-width:861px){
+  .fb-fab{left:16px;right:auto;bottom:20px;background:var(--fond-carte);color:var(--encre);border:1px solid var(--trait);box-shadow:none;font-size:13px;padding:9px 16px}
+  html.side-collapsed .fb-fab{left:8px;padding:6px 8px;font-size:11.5px}
+}
+@media(max-width:860px){.fb-fab{right:auto;left:12px}}
+/* Accueil connecté sur ordinateur (3 décembre 2026) : la salutation tient sur une ligne et
+   « Reprendre » occupe toute la largeur, photo à gauche, au lieu d'une demi-carte avec du vide. */
+@media(min-width:861px){
+  .dash-hero{padding-left:32px;padding-right:32px}
+  .dash-hero h1{max-width:none}
+  .dash-resume{max-width:none;flex-direction:row;align-items:stretch}
+  .dash-resume .dash-cover{width:clamp(220px,28%,300px);aspect-ratio:auto;height:170px;flex:0 0 auto}
+  .dash-resume .dash-txt{display:flex;flex-direction:column;justify-content:center;padding:20px 26px}
+}

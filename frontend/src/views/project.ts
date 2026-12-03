@@ -147,12 +147,13 @@ export function Project(): string {
   // La description et les vignettes ne s'affichent que sur le premier onglet : répétées sur
   // chaque onglet, elles prenaient la moitié de l'écran avant le contenu (retour de test).
   const firstTab = step ? gi === 0 : state.tab === Z[0]![0];
+  // L'Aperçu d'Événement montre déjà ce concept mot pour mot dans sa première carte.
   return `<div class="shell">${Side("projects")}<main class="main">
     <div class="p-head">
       <div>
         <a class="crumb" href="#/projects" data-go="projects"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>${S.name}</a>
         <h1 class="p-title">${esc(p.title)}</h1>
-        ${desc && firstTab ? `<p class="p-desc">${esc(desc)}</p>` : ""}
+        ${desc && firstTab && !(p.studio === "event" && state.tab === "apercu") ? `<p class="p-desc">${esc(desc)}</p>` : ""}
         <div class="p-meta">${meta.filter(Boolean).slice(0, 2).map(m => `<span>${esc(m)}</span>`).join("")}</div>
       </div>
       <div class="p-actions">
