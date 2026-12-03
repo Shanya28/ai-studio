@@ -146,3 +146,31 @@ test("vitrine : une vraie photo par produit, servie à son adresse, retirée ave
   assert.deepEqual(edited.body.productPhotos, {});
   assert.equal((await fetch(base() + (Object.values(afterRename.body.productPhotos)[0] as string))).status, 404);
 });
+
+test("aperçu admin : signaux d'intérêt (revenues, projets partagés, parrainées)", async (t) => {
+  await start(); t.after(stop);
+  // Le stockage en mémoire est partagé entre les tests : le compte admin peut déjà exister.
+  let admin = await signup({ email: "shanyaoniloude@gmail.com", password: "motdepasse1" });
+  if (admin.status !== 201) admin = await call("/auth/login", { method: "POST", body: JSON.stringify({ email: "shanyaoniloude@gmail.com", password: "motdepasse1" }) });
+  const base0 = (await call("/admin/apercu", { headers: bearer(admin.body.token) })).body;
+  const orga = await signup({ email: "signaux-orga@example.com", password: "motdepasse1" });
+  const code = (await call("/auth/referral", { headers: bearer(orga.body.token) })).body.code;
+  await signup({ email: "signaux-filleule@example.com", password: "motdepasse1", ref: code } as any);
+  // Inscrite par un lien, jamais confirmée : ne compte pas.
+  await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "signaux-pas-confirmee@example.com", password: "motdepasse1", ref: code }) });
+
+  const p = await call("/projects", { method: "POST", headers: bearer(orga.body.token), body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
+  await call("/projects", { method: "POST", headers: bearer(orga.body.token), body: JSON.stringify({ text: "une soirée entre amies pour 8 personnes" }) });
+  const res0 = await call("/admin/apercu", { headers: bearer(admin.body.token) });
+  assert.equal(res0.status, 200, JSON.stringify(res0.body));
+  const before = res0.body;
+  assert.equal(before.sharedProjects, base0.sharedProjects);
+  // Tout s'est passé le même jour : personne n'est encore « revenue ».
+  assert.equal(before.returnedUsers, base0.returnedUsers);
+  assert.equal(before.referredUsers, base0.referredUsers + 1);
+
+  // Une invitée répond par le lien : le projet compte comme partagé, une seule fois.
+  const slug = p.body.link.slice(2);
+  for (const name of ["Awa", "Bella"]) await call(`/public/i/${slug}/rsvp`, { method: "POST", body: JSON.stringify({ name, status: "Vient" }) });
+  assert.equal((await call("/admin/apercu", { headers: bearer(admin.body.token) })).body.sharedProjects, base0.sharedProjects + 1);
+});

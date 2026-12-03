@@ -170,7 +170,12 @@ export interface Store {
   /** Comptes qui ont tapé un code de mission (prefs.mission), pour l'avancement des tests. */
   listTesters(): Promise<{ email: string; prefs: Record<string, unknown> }[]>;
   /** Chiffres de la vue d'ensemble admin : comptes (dont confirmés), projets par studio. */
-  countOverview(): Promise<{ users: number; verifiedUsers: number; projects: number; byStudio: Record<string, number> }>;
+  /** Comptes et projets, plus trois signaux d'intérêt calculés sur ce qui est déjà enregistré
+      (aucune donnée collectée en plus) : returnedUsers, comptes actifs au moins deux jours UTC
+      distincts (création d'un projet ou appel modèle réussi, donc sous-estimé : cocher une case
+      ou changer un prix n'est daté nulle part) ; sharedProjects, projets ayant au moins une
+      réponse arrivée par le lien public ; referredUsers, comptes confirmés venus par parrainage. */
+  countOverview(): Promise<{ users: number; verifiedUsers: number; projects: number; byStudio: Record<string, number>; returnedUsers: number; sharedProjects: number; referredUsers: number }>;
   /** Coût Gemini depuis cette date, par studio : nombre de projets touchés, textes, photos.
       studio null : appels sans projet (lecture de la demande, photos fixes). */
   aiCostByStudio(sinceIso: string): Promise<{ studio: string | null; projects: number; textUsd: number; imageUsd: number; calls: number }[]>;

@@ -335,13 +335,25 @@ export function pgStore(connectionString: string): Store {
       await pool.query(`insert into settings (key, value) values ($1,$2) on conflict (key) do update set value=excluded.value, updated_at=now()`, [key, value]);
     },
     async countOverview() {
-      const [u, p] = await Promise.all([
-        pool.query(`select count(*)::int as users, count(*) filter (where email_verified)::int as verified from users`),
+      const [u, p, r, s] = await Promise.all([
+        pool.query(`select count(*)::int as users, count(*) filter (where email_verified)::int as verified,
+          count(*) filter (where referred_by is not null and email_verified)::int as referred from users`),
         pool.query(`select studio, count(*)::int as n from projects group by studio`),
+        pool.query(`select count(*)::int as n from (
+            select user_id from (
+              select user_id, (created_at at time zone 'UTC')::date as d from ai_calls where user_id is not null and not failed
+              union select user_id, (created_at at time zone 'UTC')::date from projects
+            ) a group by user_id having count(distinct d) >= 2
+          ) t`),
+        pool.query(`select count(*)::int as n from projects
+          where exists (select 1 from jsonb_array_elements(coalesce(data->'guestList', '[]'::jsonb)) g where g->>'via' = 'lien')`),
       ]);
       const byStudio: Record<string, number> = {};
       for (const r of p.rows) byStudio[r.studio] = r.n;
-      return { users: u.rows[0].users, verifiedUsers: u.rows[0].verified, projects: Object.values(byStudio).reduce((a, b) => a + b, 0), byStudio };
+      return {
+        users: u.rows[0].users, verifiedUsers: u.rows[0].verified, projects: Object.values(byStudio).reduce((a, b) => a + b, 0), byStudio,
+        returnedUsers: r.rows[0].n, sharedProjects: s.rows[0].n, referredUsers: u.rows[0].referred,
+      };
     },
     async listTesters() {
       const { rows } = await pool.query(`select email, prefs from users where prefs ? 'mission' order by email`);

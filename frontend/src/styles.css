@@ -2109,3 +2109,5 @@ html.theme-dark .proj-empty svg{background:rgba(185,131,122,.16);color:var(--ros
 .fold-in{border:0;border-top:1px solid var(--trait);border-radius:0;margin:0;background:none}
 .fold-in>summary{padding:14px 0}
 .fold-in .fold-body{padding:0 0 14px}
+
+.adm-sec{font-size:19px;margin:28px 0 4px}

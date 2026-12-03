@@ -228,7 +228,20 @@ export function memoryStore(): Store {
     async countOverview() {
       const byStudio: Record<string, number> = {};
       for (const p of projects.values()) byStudio[p.studio] = (byStudio[p.studio] ?? 0) + 1;
-      return { users: users.size, verifiedUsers: [...users.values()].filter((u) => u.emailVerified).length, projects: projects.size, byStudio };
+      const days = new Map<string, Set<string>>();
+      const seen = (uid: string | null | undefined, at: string | undefined) => {
+        if (!uid || !at) return;
+        if (!days.has(uid)) days.set(uid, new Set());
+        days.get(uid)!.add(at.slice(0, 10));
+      };
+      for (const p of projects.values()) seen(p.userId, p.createdAt);
+      for (const c of aiCalls) if (!c.failed) seen(c.userId, c.at);
+      return {
+        users: users.size, verifiedUsers: [...users.values()].filter((u) => u.emailVerified).length, projects: projects.size, byStudio,
+        returnedUsers: [...days.values()].filter((d) => d.size >= 2).length,
+        sharedProjects: [...projects.values()].filter((p) => (p.guestList ?? []).some((g) => g.via === "lien")).length,
+        referredUsers: [...users.values()].filter((u) => u.referredBy && u.emailVerified).length,
+      };
     },
     async listTesters() {
       return [...users.values()].filter((u) => u.prefs && "mission" in u.prefs).map((u) => ({ email: u.email, prefs: u.prefs }));

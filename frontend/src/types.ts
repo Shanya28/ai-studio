@@ -333,6 +333,7 @@ export interface FeedbackFormState {
 /** Réponse de GET /admin/apercu (backend/src/http/admin.routes.ts). */
 export interface AdminOverviewData {
   users: number; verifiedUsers: number; projects: number; byStudio: Record<string, number>;
+  returnedUsers: number; sharedProjects: number; referredUsers: number;
   spendTodayUsd: number; spendMonthUsd: number; dailyBudgetUsd: number; monthlyBudgetUsd: number;
   feedbackNew: number; feedbackTotal: number; paymentsPending: number;
 }
