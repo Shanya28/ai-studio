@@ -26,6 +26,7 @@ import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConf
 import { playSuccess, playTimerEnd } from "./lib/sound";
 import { haptic } from "./lib/haptics";
 import { stepsOf, guideIndex, setGuide } from "./lib/guide";
+import { playlistText } from "./lib/playlist";
 import { openKkiapayPayment } from "./lib/kkiapay";
 import { resetFeedback, submitFeedback, SCREENSHOT_MAX, setMissionCode, clearMissionCode, toggleMissionStep } from "./views/feedback";
 import { exportFeedbackCsv } from "./lib/feedbackCsv";
@@ -1120,7 +1121,7 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
     if (a === "export") return toast("Export prêt : PDF et PNG dans la version complète");
     if (a === "copy-playlist") {
       const pl = p?.modules?.playlist;
-      if (pl) navigator.clipboard?.writeText(pl.blocks.map((x: any) => `${x.moment} : ${x.mood}`).join("\n"));
+      if (pl) navigator.clipboard?.writeText(playlistText(pl.blocks));
       return toast("Playlist copiée");
     }
     if (a === "toggle-period") { state.checkout.period = n.dataset.period as any; return renderFn(); }

@@ -501,6 +501,14 @@ const OVERRIDES: Record<string, (user: string, schema: z.ZodTypeAny) => any> = {
     const lines = BUDGET_SPLITS[t] ?? BUDGET_SPLITS.other!;
     return { lines: lines.map(([cat, share, why]) => ({ cat, share, why })) };
   },
+  playlist: () => ({
+    blocks: [
+      { moment: "Accueil", mood: "Doux et chaleureux, on se salue et on discute", artists: ["Angélique Kidjo", "Zeynab", "Asa"] },
+      { moment: "Repas", mood: "En fond, pour parler sans crier", artists: ["Kassav'", "Fally Ipupa", "Sessimè"] },
+      { moment: "Gâteau et discours", mood: "Un moment qui monte doucement", artists: ["Sinach", "Dena Mwana"] },
+      { moment: "Danse", mood: "Énergie haute, tout le monde sur la piste", artists: ["Burna Boy", "DJ Arafat", "Fanicko", "Wizkid"] },
+    ],
+  }),
   schedule: () => ({
     steps: [
       { offsetMin: 0, label: "Arrivée des invitées, cocktail" },

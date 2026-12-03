@@ -6,6 +6,7 @@ import { invitationView } from "../lib/invitation";
 import { state, esc, progress, headsComing } from "../state";
 import { cardHead } from "../fx";
 import { fold } from "../lib/fold";
+import { playlistBlock } from "../lib/playlist";
 import { CeremonyPanel } from "./ceremony";
 
 function chk(p: Project, k: string, l: string): string {
@@ -138,7 +139,7 @@ export function Panel(p: Project): string {
     ${fold("ev-acts", "Activités", `${cardHead("", "", ["acts-new"])}
       ${activities ? `<div class="grid2">${activities.items.map((a: string) => `<div class="kv"><span>${esc(a)}</span></div>`).join("")}</div>` : `<p class="note">Indisponible.</p>`}`, { sub: activities ? `${activities.items.length} idées` : "" })}
     ${fold("ev-music", "Playlist", `${cardHead("", "", ["play-again"])}
-      ${playlist ? playlist.blocks.map((x: any) => `<div class="kv"><b>${esc(x.moment)}</b><span style="text-align:right;max-width:55%">${esc(x.mood)}</span></div>`).join("") : `<p class="note">Indisponible.</p>`}
+      ${playlist ? playlist.blocks.map(playlistBlock).join("") : `<p class="note">Indisponible.</p>`}
       <button class="btn ghost sm" style="margin-top:14px" data-act="copy-playlist">Copier la playlist</button>`, { sub: esc(p.vibe) })}`;
   }
   return "";

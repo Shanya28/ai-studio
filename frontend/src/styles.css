@@ -2111,3 +2111,11 @@ html.theme-dark .proj-empty svg{background:rgba(185,131,122,.16);color:var(--ros
 .fold-in .fold-body{padding:0 0 14px}
 
 .adm-sec{font-size:19px;margin:28px 0 4px}
+
+/* Playlist : l'ambiance d'un moment, puis de vrais artistes à écouter (lib/playlist.ts). */
+.pl-block{padding:12px 0;border-bottom:1px solid var(--trait)}
+.pl-block:last-of-type{border-bottom:0}
+.pl-head{display:flex;flex-direction:column;gap:2px}
+.pl-head span{font-size:13.5px;color:var(--gris)}
+.pl-artists{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pl-artist{display:inline-flex;align-items:center;gap:5px;text-decoration:none}

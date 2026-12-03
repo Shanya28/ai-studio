@@ -1,4 +1,5 @@
 import type { Project } from "../types";
+import { playlistBlock } from "../lib/playlist";
 import { fcfa, priceFcfa } from "../lib/palettes";
 import { photo, photoUrl } from "../lib/photo";
 import { esc, state } from "../state";
@@ -42,7 +43,7 @@ function tempsZone(p: Project): string {
       ${plan.map(t => `<div class="kv"><span>${esc(t.label)}</span><b class="money">${fcfa(t.envelope)}</b></div>`).join("")}</div>` : ""}
     ${H("Musique", "")}
     <div class="card">${cardHead("Ambiance musicale", esc(p.vibe), ["play-again"])}
-      ${playlist ? playlist.blocks.map((x: any) => `<div class="kv"><b>${esc(x.moment)}</b><span style="text-align:right;max-width:55%">${esc(x.mood)}</span></div>`).join("") : unavailable}
+      ${playlist ? playlist.blocks.map(playlistBlock).join("") : unavailable}
       <button class="btn ghost sm" style="margin-top:14px" data-act="copy-playlist">Copier la playlist</button></div>`;
 }
 

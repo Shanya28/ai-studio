@@ -66,8 +66,15 @@ export const ShoppingSchema = z.object({
 export const FoodSchema = z.object({
   sections: z.array(z.object({ name: z.string().max(30), items: z.array(z.string().max(80)).min(2).max(8) })).min(3).max(5),
 });
+/** artists (3 décembre 2026, « ça doit proposer de vrais trucs ») : de vrais artistes par
+    moment, jamais de titres de chansons, que le modèle invente volontiers. L'appli en fait des
+    liens de recherche YouTube (panels/event.ts), qu'une chanson inventée aurait rendus vides. */
 export const PlaylistSchema = z.object({
-  blocks: z.array(z.object({ moment: z.string().max(40), mood: z.string().max(120) })).min(4).max(8),
+  blocks: z.array(z.object({
+    moment: z.string().max(40),
+    mood: z.string().max(120),
+    artists: z.array(z.string().min(2).max(40)).min(2).max(4),
+  })).min(4).max(8),
 });
 export const ActivitiesSchema = z.object({ items: z.array(z.string().max(80)).min(3).max(6) });
 /** Offsets en minutes depuis l'heure de début : les horaires réels sont calculés en code. */
