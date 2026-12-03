@@ -20,11 +20,11 @@ function authVisual(): string {
   return `<div class="auth-visual" aria-hidden="true">
     <p class="auth-tagline">Une idée en tête ?<br><em>Rends-la réelle.</em></p>
     <div class="av-grid">
-      ${tile("av-brand", UI_PHOTO.brand, "Brand")}
-      ${tile("av-event", UI_PHOTO.event, "Fêtes et cérémonies")}
+      ${tile("av-brand", UI_PHOTO.brand, "Marque")}
+      ${tile("av-event", UI_PHOTO.event, "Événement")}
       ${tile("av-beauty", UI_PHOTO.beauty, "Beauté")}
       ${tile("av-tech", UI_PHOTO.tech, "Carrière")}
-      ${tile("av-money", UI_PHOTO.money, "Budget")}
+      ${tile("av-money", UI_PHOTO.money, "Finances")}
     </div>
   </div>`;
 }
