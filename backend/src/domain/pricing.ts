@@ -43,7 +43,7 @@ export function planByCode(code: PlanCode): PlanDef {
 }
 
 /** Date d'activation des paiements réels MTN MoMo. D'ici là, accès 100% gratuit et illimité pour tester et promouvoir l'application. */
-export const LAUNCH_FREE_UNTIL = "2027-01-01T00:00:00.000Z";
+export const LAUNCH_FREE_UNTIL = "2027-03-01T00:00:00.000Z";
 
 export const isLaunchFreeActive = (now: Date = new Date()): boolean => {
   if (process.env.NODE_ENV === "test" && process.env.LAUNCH_FREE !== "true") return false;
