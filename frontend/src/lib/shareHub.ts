@@ -193,7 +193,7 @@ export function ShareModal(p: Project): string {
         <p class="note" style="margin-bottom:16px">Envoie ta boutique sur WhatsApp ou en story Instagram.</p>
 
         <div style="display:flex;flex-direction:column;gap:12px">
-          <button class="btn" data-act="native-share" style="padding:13px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--prune);color:#fff;border-radius:14px;box-shadow:0 4px 14px rgba(43,31,34,0.18)">
+          <button class="btn" data-act="native-share" style="padding:13px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:8px">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
             Partager via mon téléphone (WhatsApp, Insta, SMS...)
           </button>

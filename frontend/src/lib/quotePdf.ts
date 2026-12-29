@@ -237,7 +237,7 @@ export function QuoteModal(p: Project, initialCfg?: QuoteConfig): string {
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             </div>
             <div>
-              <h2 style="font-size:19px;margin:0;color:var(--bois-fonce);font-family:Fraunces,serif">Devis & Reçu Professionnel</h2>
+              <h2 style="font-size:19px;margin:0;color:var(--bois-fonce)">Devis & Reçu Professionnel</h2>
               <p style="margin:2px 0 0;font-size:12px;color:var(--gris)">Génère un document PDF et un message WhatsApp prêt à envoyer</p>
             </div>
           </div>

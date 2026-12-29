@@ -27,7 +27,7 @@ function verifyPanel(): string {
     <div style="width:56px;height:56px;background:rgba(185,131,122,0.12);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:var(--rose)">
       <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
     </div>
-    <h2 style="font-size:20px;margin:0 0 6px;color:var(--encre);font-family:Fraunces,serif">Vérifie ta boîte mail</h2>
+    <h2 style="font-size:20px;margin:0 0 6px;color:var(--encre)">Vérifie ta boîte mail</h2>
     <p class="sub" style="margin:0 0 18px;font-size:14px;color:var(--gris);line-height:1.5">
       Un email est parti à <strong style="color:var(--encre)">${esc(a.email)}</strong>.<br>Touche son bouton, ou tape ici le code reçu.
     </p>

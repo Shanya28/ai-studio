@@ -8,8 +8,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FCF8F6",
-  "theme_color": "#B9837A",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "categories": ["lifestyle", "productivity", "design"],
   "icons": [
     { "src": "/icon.svg?v=5", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" },

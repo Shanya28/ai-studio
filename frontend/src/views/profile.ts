@@ -2,6 +2,8 @@ import { PALETTES } from "../lib/palettes";
 import { getThemeDef } from "../lib/theme";
 import { isStandalone } from "../lib/pwa";
 import { state, esc, loadBillingState } from "../state";
+import { photoUrl } from "../lib/photo";
+import { COVER_KEYS } from "./dashboard";
 import { Side } from "./side";
 
 export interface AvatarOption {
@@ -51,6 +53,13 @@ export function Profile(): string {
   const curAvatar = AVATAR_OPTIONS.find(a => a.id === curAvatarId) || AVATAR_OPTIONS[0]!;
 
   const curTheme = getThemeDef();
+  // Trois chiffres vrais, comptés sur ses projets : jamais d'abonnés ni de « j'aime » inventés.
+  const sum = (f: (p: (typeof state.projects)[number]) => number) => state.projects.reduce((t, p) => t + f(p), 0);
+  const stats: [number, string, string][] = [
+    [state.projects.length, "marque", "marques"],
+    [sum((p) => p.modules.products?.products?.length ?? 0), "produit", "produits"],
+    [sum((p) => COVER_KEYS.filter((k) => photoUrl(p, k)).length), "photo", "photos"],
+  ];
 
   if (!state.billing && !state.billingLoading) loadBillingState();
   const isCreatorPlan = state.billing?.plan === "creator";
@@ -74,7 +83,7 @@ export function Profile(): string {
               ? `<img src="${d.avatarPhoto || (state.user?.prefs as any)?.avatarPhoto}" alt="Photo de profil" style="position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%;margin:0;padding:0;border:none">`
               : curAvatar.renderSvg(c[0])}
           </div>
-          <label for="pf-avatar-input" style="position:absolute;bottom:-2px;right:-2px;width:24px;height:24px;border-radius:50%;background:var(--bois-fonce);color:#ffffff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.25);border:2px solid #ffffff;z-index:2;transition:transform .15s" title="Changer ma photo de profil">
+          <label for="pf-avatar-input" style="position:absolute;bottom:-2px;right:-2px;width:24px;height:24px;border-radius:50%;background:var(--or);color:#121212;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.25);border:2px solid var(--fond);z-index:2;transition:transform .15s" title="Changer ma photo de profil">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             <input type="file" id="pf-avatar-input" accept="image/*" style="display:none">
           </label>
@@ -85,6 +94,7 @@ export function Profile(): string {
           <p>${esc(state.user?.email || "")}</p>
           <p class="pf-plan">${isCreatorPlan ? "Créatrice" : "Découverte"}${hasPhoto ? ` · <button class="pf-link" data-act="delete-avatar-photo">Retirer la photo</button>` : ""}</p>
         </div>
+        ${state.projectsLoaded ? `<div class="pf-stats">${stats.map(([n, one, many]) => `<div><b>${n}</b><span>${n > 1 ? many : one}</span></div>`).join("")}</div>` : ""}
     </section>
 
     <div class="pf-list">

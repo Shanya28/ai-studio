@@ -34,7 +34,7 @@ const VIBES = ["Élégant", "Doux", "Coloré", "Naturel", "Luxe", "Fun"];
 
 /** Couleurs de fond de la page Créer, pour la palette choisie ou celles de Wura. */
 export function camColors(key: PaletteKey | null | undefined): [string, string] {
-  return key ? [PALETTES[key].c[2]!, PALETTES[key].c[4]!] : ["#7A4A50", "#2B1F22"];
+  return key ? [PALETTES[key].c[2]!, "#000000"] : ["#3A3A3A", "#000000"];
 }
 
 const ic = (body: string) => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;

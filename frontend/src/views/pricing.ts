@@ -11,7 +11,7 @@ function longDate(iso: string): string {
 
 function launchBanner(until: string | undefined): string {
   return `<div class="card" style="margin:20px auto 0;max-width:900px;background:linear-gradient(135deg,rgba(255,243,224,0.85),rgba(252,228,236,0.85));border:1.5px solid var(--prune);text-align:center;padding:22px 20px;border-radius:18px;box-sizing:border-box">
-    <h3 style="font-size:22px;margin:0 0 6px;color:var(--bois-fonce);font-family:Fraunces,serif">Offert pendant le lancement</h3>
+    <h3 style="font-size:22px;margin:0 0 6px;color:var(--bois-fonce)">Offert pendant le lancement</h3>
     <p style="font-size:14px;color:var(--gris);margin:0 auto;max-width:56ch;line-height:1.5">
       Toutes tes marques sont complètes, sans rien payer${until ? `, jusqu'au ${longDate(until)}` : ""}.
     </p>

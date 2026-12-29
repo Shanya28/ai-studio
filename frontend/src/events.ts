@@ -492,6 +492,7 @@ document.addEventListener("click", async e => {
       window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, "_blank");
       return;
     }
+    if (a === "tt-down") return document.getElementById("tt-suite")?.scrollIntoView({ behavior: "smooth" });
     if (a === "cam-ok") return (document.activeElement as HTMLElement | null)?.blur();
     if (a === "voice-input") {
       const targetId = n.dataset.target || "mir-input";

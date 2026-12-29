@@ -15,16 +15,14 @@ function panelOf(p: ProjectType): string {
   return state.tab === "board" ? Board(p) : PanelBrand(p);
 }
 
-/** Haut d'un projet (2 décembre 2026, « logo par ci, palette par là, c'est mélangé ») : une seule
-    grande photo, la première générée du projet (mêmes clés que la vignette de Mes projets), au
-    lieu d'une mosaïque logo + packaging + palette + noms qui répétait les onglets juste dessous.
-    Sans photo générée, rien : la case « Photo non générée » avec Régénérer reste dans l'onglet
-    qui porte la photo. */
+/** Haut d'une marque : sa première photo générée en plein écran, comme une vidéo TikTok (29 décembre
+    2026). Sans photo, le fond prend sa couleur ; la case « Photo non générée » avec Régénérer
+    reste dans l'onglet qui porte la photo. */
 export function Cover(p: ProjectType): string {
   if (p.access && !p.access.unlocked) return "";
   const key = COVER_KEYS.find(k => photoUrl(p, k));
   if (!key) return "";
-  return `<div class="p-cover">${photo(p, key, `Photo de ${p.title}`, { regen: false })}</div>`;
+  return `<div class="tt-photo">${photo(p, key, `Photo de ${p.title}`, { regen: false })}</div>`;
 }
 
 /** Projet verrouillé (sans paiement ni offre Créatrice) : le serveur
@@ -54,6 +52,30 @@ function nextStepPanel(p: ProjectType): string {
     <button class="btn ghost sm" data-next-create="${next[0]}">Créer ${esc(next[1])}</button></div>`;
 }
 
+const ic = (body: string) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+/** Les boutons d'une marque : empilés à droite de la photo, ou en ligne dans la barre fine. */
+function actions(guided: boolean): string {
+  return `<div class="tt-rail">
+    <button class="tt-act" data-act="open-share-hub">${ic(`<path d="m14 5 7 7-7 7v-4C8 15 5 17 3 20c0-7 4-11 11-11V5Z"/>`)}<span>Partager</span></button>
+    <button class="tt-act" data-act="toggle-ask">${ic(`<path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/>`)}<span>Ajuster</span></button>
+    <button class="tt-act" data-go="public">${ic(`<path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>`)}<span>Boutique</span></button>
+    <details class="p-more">
+      <summary class="tt-act">${ic(`<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>`)}<span>Plus</span></summary>
+      <div class="p-more-menu">
+        ${guided ? `<button data-act="guide-all">Voir tous les onglets</button>` : `<button data-act="guide-resume">Suivre les étapes</button>`}
+        <button data-tab="board">Récapitulatif</button>
+        <button data-act="export-pdf">Télécharger la fiche PDF</button>
+        <button data-act="open-quote-modal">Faire un devis ou un reçu</button>
+        <button data-act="export-story-916">Image pour mon statut</button>
+        <button data-act="board-create">Créer depuis cet univers</button>
+        <button data-act="duplicate-project">Dupliquer le projet</button>
+        <button data-act="delete-current-project" class="danger">Supprimer le projet</button>
+      </div>
+    </details>
+  </div>`;
+}
+
 export function Project(): string {
   const p = cur(); if (!p) return Dashboard();
   // Parcours guidé (lib/guide.ts) : l'étape en cours décide de l'onglet affiché.
@@ -62,7 +84,7 @@ export function Project(): string {
   // « board » (Récapitulatif) s'ouvre depuis le menu Plus, hors des onglets.
   if (state.tab !== "board" && !ZONES.some(z => z[0] === state.tab)) state.tab = ZONES[0]![0];
   const pieces = p.modules.products?.products?.length || p.teaser?.products.length || 0;
-  const meta = [typeLabel(p.type), `${pieces} pièce${pieces > 1 ? "s" : ""}`, PALETTES[p.palette].name];
+  const meta = [typeLabel(p.type), `${pieces} pièce${pieces > 1 ? "s" : ""}`];
   const sugg = ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"];
   // Le slogan : une phrase courte, écrite pour être lue. Le positionnement (stratégie, plusieurs
   // lignes) reste dans l'onglet Marque.
@@ -70,47 +92,34 @@ export function Project(): string {
   // La description et les vignettes ne s'affichent que sur le premier onglet : répétées sur
   // chaque onglet, elles prenaient la moitié de l'écran avant le contenu (retour de test).
   const firstTab = step ? gi === 0 : state.tab === ZONES[0]![0];
+  const locked = !!p.access && !p.access.unlocked, hero = firstTab && !locked;
+  const back = `<button class="tt-back" data-go="projects" aria-label="Mes projets">${ic(`<path d="m15 18-6-6 6-6"/>`)}</button>`;
   return `<div class="shell">${Side("projects")}<main class="main">
-    <div class="p-head">
-      <div>
-        <a class="crumb" href="#/projects" data-go="projects"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Mes projets</a>
-        <h1 class="p-title">${esc(p.title)}</h1>
-        ${desc && firstTab ? `<p class="p-desc">${esc(desc)}</p>` : ""}
-        <div class="p-meta">${meta.slice(0, 2).map(m => `<span>${esc(m)}</span>`).join("")}</div>
+    ${hero ? `<section class="tt" style="--tt-a:${PALETTES[p.palette].c[2]}">
+      ${Cover(p)}
+      ${back}
+      <div class="tt-say">
+        <h1>${esc(p.title)}</h1>
+        ${desc ? `<p>${esc(desc)}</p>` : ""}
+        <p class="tt-meta">${meta.map(esc).join(" · ")}</p>
+        <button class="btn tt-down" data-act="tt-down">${step ? "Voir mon nom" : "Voir ma marque"}</button>
       </div>
-      <div class="p-actions">
-        ${p.access && !p.access.unlocked
-          ? `<button class="btn sm p-main" data-act="unlock-project">Débloquer le projet</button>`
-          : `<button class="btn sm p-main" data-act="open-share-hub">Partager</button>
-             <button class="btn ghost sm ${state.askOpen ? "on" : ""}" data-act="toggle-ask" title="Demander un changement">Ajuster</button>
-             <details class="p-more">
-               <summary class="btn ghost sm">Plus</summary>
-               <div class="p-more-menu">
-                 ${step ? `<button data-act="guide-all">Voir tous les onglets</button>` : `<button data-act="guide-resume">Suivre les étapes</button>`}
-                 <button data-tab="board">Récapitulatif</button>
-                 <button data-act="export-pdf">Télécharger la fiche PDF</button>
-                 <button data-act="open-quote-modal">Faire un devis ou un reçu</button>
-                 <button data-act="export-story-916">Image pour mon statut</button>
-                 <button data-act="board-create">Créer depuis cet univers</button>
-                 <button data-act="duplicate-project">Dupliquer le projet</button>
-                 <button data-act="delete-current-project" class="danger">Supprimer le projet</button>
-               </div>
-             </details>`}
-      </div>
-    </div>
+      ${actions(!!step)}
+    </section>` : `<div class="tt-bar">
+      ${back}<h1>${esc(p.title)}</h1>
+      ${locked ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>` : actions(!!step)}
+    </div>`}
 
-    ${firstTab ? Cover(p) : ""}
-
-    ${state.askOpen ? `<div class="ask"><span style="font-size:13px;font-weight:600;color:var(--bois-fonce)">Ajuster :</span>
-      <input id="ai-in" placeholder="Ex : des prix plus bas, passe la palette en bordeaux...">
-      <button class="mic-btn" data-act="voice-input" data-target="ai-in" title="Parler au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+    ${state.askOpen && !locked ? `<div class="tt-sheet"><div class="tt-sheet-top"><span>Qu'est-ce que je change ?</span><button data-act="toggle-ask" aria-label="Fermer">${ic(`<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`)}</button></div>
+      <div class="ask"><input id="ai-in" placeholder="Ex : des prix plus bas" aria-label="Ce que tu veux changer">
+      <button class="mic-btn" data-act="voice-input" data-target="ai-in" title="Parler au micro" aria-label="Micro">${ic(`<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>`)}</button>
       <button class="btn sm" data-act="ai-send">Appliquer</button></div>
-      <div class="chips" style="margin:-8px 0 18px">${sugg.map(c => `<button class="chip" data-ai="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
+      <div class="chips">${sugg.map(c => `<button class="chip" data-ai="${esc(c)}">${esc(c)}</button>`).join("")}</div></div>` : ""}
 
     ${lockPanel(p)}
 
     ${step ? guideView(p, gi!) : `
-    ${p.access && !p.access.unlocked ? "" : `<div class="tabs project-tabs-bar">${ZONES.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>`}
+    ${p.access && !p.access.unlocked ? "" : `<div class="tabs project-tabs-bar" id="tt-suite">${ZONES.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>`}
 
     ${p.access && !p.access.unlocked ? "" : nextStepPanel(p)}
 
@@ -132,7 +141,7 @@ function guideView(p: ProjectType, i: number): string {
         const count = state === "now" && pt.count > 1 ? ` <small>${i - pt.first + 1}/${pt.count}</small>` : "";
         return `<li><button class="${state}" data-act="guide-go" data-i="${pt.first}"${state === "now" ? ' aria-current="step"' : ""}>${esc(pt.name)}${count}</button></li>`;
       }).join("")}</ol>`;
-  return `<section class="guide">
+  return `<section class="guide" id="tt-suite">
       <div class="guide-top">
         ${where}
         <button class="guide-all" data-act="guide-all">Tout voir</button>

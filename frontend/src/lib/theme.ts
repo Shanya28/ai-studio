@@ -1,6 +1,7 @@
-/* Deux affichages seulement, un clair et un sombre, tous deux dans la charte Wura : retour de
-   test du 25 octobre 2026 (« trop de thèmes, choisis une identité fixe »). Sauge, Café et
-   Minuit ont été retirés ; un choix enregistré avant retombe sur le clair ou le sombre. */
+/* Noir par défaut, à la manière de TikTok (demande de l'opératrice, 29 décembre 2026) ; un seul
+   autre affichage, blanc, avec le même doré. Le choix d'avant (crème ou sombre) n'est pas repris :
+   il portait sur une autre identité, d'où la nouvelle clé. */
+const KEY = "wura_look";
 export type ThemeId = "rose" | "velours";
 
 export interface ThemeDef {
@@ -12,23 +13,17 @@ export interface ThemeDef {
 }
 
 export const THEMES: ThemeDef[] = [
-  { id: "rose", name: "Clair", kind: "light", bg: "#FCF8F6" },
-  { id: "velours", name: "Sombre", kind: "dark", bg: "#140E11" },
+  { id: "rose", name: "Clair", kind: "light", bg: "#FFFFFF" },
+  { id: "velours", name: "Sombre", kind: "dark", bg: "#000000" },
 ];
-
-const OLD_DARK = new Set(["dark", "minuit"]);
 
 export function getTheme(): ThemeId {
   const t = document?.documentElement?.getAttribute?.("data-theme") as ThemeId;
   if (t && THEMES.some(x => x.id === t)) return t;
   try {
-    const saved = localStorage.getItem("ai_studio_theme");
-    if (saved === "rose" || saved === "velours") return saved;
-    if (saved && OLD_DARK.has(saved)) return "velours";
-    if (saved) return "rose";
+    if (localStorage.getItem(KEY) === "rose") return "rose";
   } catch {}
-  if (window?.matchMedia?.("(prefers-color-scheme: dark)")?.matches) return "velours";
-  return "rose";
+  return "velours";
 }
 
 export function getThemeDef(id?: ThemeId): ThemeDef {
@@ -47,7 +42,7 @@ export function setTheme(themeId: ThemeId): void {
   root.setAttribute("data-theme", theme.id);
   root.classList.add(`theme-${theme.id}`);
   if (theme.kind === "dark") root.classList.add("theme-dark");
-  try { localStorage.setItem("ai_studio_theme", theme.id); } catch {}
+  try { localStorage.setItem(KEY, theme.id); } catch {}
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", theme.bg));
 }
 

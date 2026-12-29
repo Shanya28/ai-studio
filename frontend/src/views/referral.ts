@@ -26,10 +26,10 @@ export function Referral(): string {
       <!-- CARTE PARRAINAGE -->
       <div class="card" style="padding:26px;border-radius:18px;background:var(--fond-carte);border:1.5px solid var(--rose)">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="pill" style="font-size:11px;background:var(--rose);color:#fff">Offre Parrainage 5 Amies</span>
+          <span class="pill" style="font-size:11px;background:var(--or);color:#121212">Offre Parrainage 5 Amies</span>
           <span class="pill" style="font-size:11px;background:var(--fond-carte-subtil);color:var(--bois-fonce);border:1px solid var(--trait)">1 Mois Offert</span>
         </div>
-        <h2 style="font-size:24px;margin:12px 0 8px;font-family:Fraunces,serif;color:var(--bois-fonce)">1 mois de l'option payante Créatrice offert</h2>
+        <h2 style="font-size:24px;margin:12px 0 8px;color:var(--bois-fonce)">1 mois de l'option payante Créatrice offert</h2>
         <p style="font-size:14.5px;color:var(--gris);line-height:1.5;margin-bottom:18px">
           Partage ton lien personnel. Quand <strong>${targetCount} amies</strong> inscrites par ton lien ont confirmé leur email et créé un projet, tu reçois <strong>1 mois de l'offre Créatrice</strong>, une seule fois. Il s'ajoute après ton abonnement en cours, ou après la période de lancement où tout est déjà gratuit.
           ${r?.rewardGrantedAt ? `<br><strong style="color:#2E7D32">C'est fait : ton mois offert court jusqu'au ${until}.</strong>` : ""}

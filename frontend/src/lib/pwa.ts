@@ -66,7 +66,7 @@ export function PwaIosModal(): string {
   return `
     <div class="modal-overlay" id="pwa-ios-modal">
       <div class="modal-card" style="max-width:420px;text-align:center">
-        <h3 style="font-size:20px;margin:0 0 10px;font-family:Fraunces,serif">Installer sur ton iPhone</h3>
+        <h3 style="font-size:20px;margin:0 0 10px">Installer sur ton iPhone</h3>
         <p style="font-size:14px;color:var(--gris);line-height:1.5;margin-bottom:16px">
           Pour avoir Wura sur ton écran d'accueil comme une vraie application :
         </p>
