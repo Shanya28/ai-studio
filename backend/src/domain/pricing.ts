@@ -21,7 +21,7 @@ export type PlanDef = {
 export const PLANS: PlanDef[] = [
   {
     code: "free", label: "Gratuit", priceMonthlyFcfa: 0, priceYearlyFcfa: 0,
-    features: ["Le positionnement de ta marque", "Trois noms et trois slogans", "Projets sauvegardés"],
+    features: ["Trois noms et trois slogans", "Projets sauvegardés"],
   },
   {
     code: "creator", label: "Créatrice", priceMonthlyFcfa: 4900, priceYearlyFcfa: 49000,

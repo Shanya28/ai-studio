@@ -10,13 +10,13 @@ import { submitAuth, submitForgotPassword, submitVerifyEmail, resendVerification
 import { camColors } from "./views/dashboard";
 import { submitIdea } from "./views/create";
 import { submitResetPassword } from "./views/reset-password";
-import type { PaymentMethod, BoardNote } from "./types";
+import type { PaymentMethod } from "./types";
 import { PALETTES } from "./lib/palettes";
 import { ZONES } from "./lib/zones";
 import { copyWhatsAppText, openWhatsAppDirect, exportStoryImage, buildWhatsAppMessage } from "./lib/shareHub";
 import { promptPwaInstall } from "./lib/pwa";
 import { toggleVoiceInput } from "./lib/voiceInput";
-import { toggleTheme, isDarkTheme } from "./lib/theme";
+import { toggleTheme } from "./lib/theme";
 import { exportProjectPdf } from "./lib/pdfExport";
 import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConfig } from "./lib/quotePdf";
 import { playSuccess } from "./lib/sound";
@@ -25,12 +25,6 @@ import { STEPS, guideIndex, setGuide } from "./lib/guide";
 import { openKkiapayPayment } from "./lib/kkiapay";
 import { resetFeedback, submitFeedback, SCREENSHOT_MAX, setMissionCode, clearMissionCode, toggleMissionStep } from "./views/feedback";
 import { exportFeedbackCsv } from "./lib/feedbackCsv";
-
-// Doit rester cohérent avec .board-note (styles.css) : la note a une taille fixe en px alors
-// que sa position (left/top) est un %, donc borner le % qu'on peut lui donner dépend de la
-// largeur/hauteur réelle du conteneur, pas d'une constante à l'aveugle (voir board-add-note
-// et le drag plus bas).
-const NOTE_W = 170, NOTE_H = 130;
 
 export async function sendAI(): Promise<void> {
   const inp = $("#ai-in") as HTMLInputElement | null; if (!inp) return;
@@ -320,13 +314,6 @@ document.addEventListener("click", async e => {
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
-  if ((n = el("[data-note-del]"))) {
-    if (!p) return;
-    const notes = p.notes.filter(x => x.id !== n!.dataset.noteDel);
-    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes } })); }
-    catch (err: any) { toast(err.message); }
-    return renderFn();
-  }
   if ((n = el("[data-admin-confirm]"))) {
     try {
       await api(`/admin/paiements/${n.dataset.adminConfirm}/confirmer`, { method: "POST", body: { outcome: n.dataset.outcome } });
@@ -374,6 +361,12 @@ document.addEventListener("click", async e => {
     if (a === "pick-name") {
       if (!p) return;
       try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setTitle", value: n.dataset.name }] } })); toast("Marque renommée : " + n.dataset.name); }
+      catch (err: any) { toast(err.message); }
+      return renderFn();
+    }
+    if (a === "pick-tagline") {
+      if (!p) return;
+      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { tagline: n.dataset.tagline } })); toast("Slogan choisi"); }
       catch (err: any) { toast(err.message); }
       return renderFn();
     }
@@ -637,27 +630,6 @@ document.addEventListener("click", async e => {
       } catch (err: any) { toast(err.message); }
       return renderFn();
     }
-    if (a === "duplicate-project") {
-      if (!p) return;
-      toast("Duplication de ton projet en cours…");
-      try {
-        const cloneTitle = `${p.title} (Copie)`;
-        const clone = await api<Project>("/projects", {
-          method: "POST",
-          body: {
-            text: `Duplication du projet : ${p.title}`,
-            overrides: { title: cloneTitle, type: p.type, palette: p.palette, vibe: p.vibe, styleDNA: p.styleDNA, place: p.place, contactPhone: p.contactPhone },
-          },
-        });
-        state.projects.unshift(clone);
-        state.current = clone.id;
-        go("project", ZONES[0]![0]);
-        toast("Projet dupliqué avec succès");
-      } catch (err: any) {
-        toast(err.message || "Impossible de dupliquer le projet");
-      }
-      return;
-    }
     if (a === "copy-link") {
       const url = publicLink(p!);
       if (!url) return toast("Le lien de ta page n'est pas encore prêt. Rouvre le projet dans un instant.");
@@ -789,37 +761,6 @@ document.addEventListener("click", async e => {
     }
     if (a === "retry-checkout") { return go("checkout"); }
     if (a === "change-method") { state.checkout.method = null; return go("checkout"); }
-    if (a === "board-add-note") {
-      if (!p) return;
-      const c = PALETTES[p.palette].c;
-      const boardRect = document.getElementById("board-notes")?.getBoundingClientRect();
-      // x/y sont un % du conteneur, mais .board-note a une largeur fixe (170px, voir styles.css) :
-      // sur un conteneur étroit (téléphone), un % de gauche trop grand pousse la note hors du
-      // conteneur, donc hors de la page (débordement horizontal). On plafonne au % qui laisse
-      // toujours la note entière dans le conteneur, quelle que soit sa largeur réelle.
-      const maxX = boardRect ? Math.max(0, 100 - (NOTE_W / boardRect.width) * 100) : 68;
-      const maxY = boardRect ? Math.max(0, 100 - (NOTE_H / boardRect.height) * 100) : 58;
-      const note: BoardNote = {
-        id: Math.random().toString(36).slice(2, 10), text: "",
-        x: Math.min(maxX, 8 + Math.random() * 60), y: Math.min(maxY, 8 + Math.random() * 50),
-        color: [c[0], c[1], isDarkTheme() ? "#241A1E" : "#FAF5F2"][p.notes.length % 3]!,
-      };
-      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes: [...p.notes, note] } })); }
-      catch (err: any) { toast(err.message); }
-      return renderFn();
-    }
-    if (a === "board-create") {
-      if (!p) return;
-      try {
-        const out = await api<{ reply: string; focus: string | null; project: Project }>(`/projects/${p.id}/ask`, {
-          method: "POST", body: { message: "Propose de nouvelles créations qui prolongent ce qui existe déjà sur ce projet, cohérentes avec le reste." },
-        });
-        replaceProject(out.project);
-        if (out.focus && ZONES.some(z => z[0] === out.focus)) state.tab = out.focus;
-        toast(out.reply);
-      } catch (err: any) { toast(err.message); }
-      return renderFn();
-    }
   }
 });
 
@@ -893,14 +834,6 @@ document.addEventListener("change", async e => {
     catch (err: any) { toast(err.message); renderFn(); }
     return;
   }
-  const note = target.closest("[data-note-text]") as HTMLTextAreaElement | null;
-  if (note && p) {
-    const id = note.dataset.noteText!;
-    const notes = p.notes.map(x => x.id === id ? { ...x, text: note.value } : x);
-    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes } })); }
-    catch (err: any) { toast(err.message); }
-    return;
-  }
   const pf = target.closest("[data-prod-field]") as HTMLInputElement | null;
   if (pf && p) {
     const ix = Number(pf.dataset.prodIdx);
@@ -966,36 +899,6 @@ document.addEventListener("input", e => {
     return;
   }
   if ((target as HTMLElement).id === "f-title") state.draft.title = (target as HTMLInputElement).value;
-});
-
-/* ---------- CREATIVE BOARD : notes déplaçables ---------- */
-let dragNote: { id: string; el: HTMLElement; board: HTMLElement } | null = null;
-document.addEventListener("pointerdown", e => {
-  const handle = (e.target as HTMLElement).closest("[data-note-drag]") as HTMLElement | null;
-  if (!handle) return;
-  const card = handle.closest(".board-note") as HTMLElement | null;
-  const board = document.getElementById("board-notes");
-  if (!card || !board) return;
-  handle.setPointerCapture(e.pointerId);
-  dragNote = { id: handle.dataset.noteDrag!, el: card, board };
-  card.classList.add("dragging");
-});
-document.addEventListener("pointermove", e => {
-  if (!dragNote) return;
-  const r = dragNote.board.getBoundingClientRect();
-  const maxX = Math.max(0, 100 - (NOTE_W / r.width) * 100), maxY = Math.max(0, 100 - (NOTE_H / r.height) * 100);
-  const x = Math.min(maxX, Math.max(0, ((e.clientX - r.left) / r.width) * 100 - 6));
-  const y = Math.min(maxY, Math.max(0, ((e.clientY - r.top) / r.height) * 100 - 4));
-  dragNote.el.style.left = `${x}%`; dragNote.el.style.top = `${y}%`;
-});
-document.addEventListener("pointerup", async () => {
-  if (!dragNote) return;
-  const { id, el } = dragNote; dragNote = null; el.classList.remove("dragging");
-  const p = cur(); if (!p) return;
-  const x = parseFloat(el.style.left), y = parseFloat(el.style.top);
-  const notes = p.notes.map(n => n.id === id ? { ...n, x, y } : n);
-  try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { notes } })); }
-  catch (err: any) { toast(err.message); renderFn(); }
 });
 
 document.addEventListener("keydown", e => {

@@ -60,6 +60,18 @@ test("parcours complet : compte, marque, boutique publique, édition, assistant"
   assert.equal(patched.body.contactPhone, "97000000");
   assert.ok(patched.body.progress > 30);
 
+  // slogan choisi parmi les propositions : il passe en premier, la boutique le montre, et
+  // « Autres noms » (même module) ne le remplace pas
+  const lines: string[] = created.body.modules.names.taglines;
+  const chosen = await call(path, { method: "PATCH", headers: auth, body: JSON.stringify({ tagline: lines[2] }) });
+  assert.deepEqual(chosen.body.modules.names.taglines, [lines[2], lines[0], lines[1]]);
+  assert.equal((await call(`/public/${created.body.link}`)).body.tagline, lines[2]);
+  assert.equal((await call(path, { method: "PATCH", headers: auth, body: JSON.stringify({ tagline: "Un slogan jamais proposé" }) })).status, 400);
+  const renamed = await call(`${path}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "names" }) });
+  assert.equal(renamed.body.modules.names.taglines[0], lines[2]);
+  assert.equal(renamed.body.modules.names.taglines.length, 3);
+  const before = renamed.body.history.length;
+
   // assistant
   const asked = await call(`${path}/ask`, { method: "POST", headers: auth, body: JSON.stringify({ message: "je préfère du bordeaux" }) });
   assert.equal(asked.status, 200);
@@ -71,7 +83,7 @@ test("parcours complet : compte, marque, boutique publique, édition, assistant"
   assert.equal((await call(`${path}/ops`, { method: "POST", headers: auth, body: JSON.stringify({ ops: [{ op: "supprimeTout" }] }) })).status, 400);
 
   // historique et restauration : annuler une régénération ou une opération
-  assert.equal(ops.body.history.length, 2, "l'assistant, puis la palette");
+  assert.equal(ops.body.history.length, before + 2, "l'assistant, puis la palette");
   assert.equal(ops.body.history[0].snapshot.palette, "bordeaux", "l'instantané garde la palette d'avant le changement");
   const regen = await call(`${path}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "strategy" }) });
   assert.equal(regen.status, 200);
@@ -81,7 +93,7 @@ test("parcours complet : compte, marque, boutique publique, édition, assistant"
   const restored = await call(`${path}/restore`, { method: "POST", headers: auth, body: JSON.stringify({ versionId: ops.body.history[0].id }) });
   assert.equal(restored.status, 200);
   assert.equal(restored.body.palette, "bordeaux", "restaurer remet la palette d'avant l'opération");
-  assert.equal(restored.body.history.length, 3, "restaurer une version n'en crée pas une nouvelle");
+  assert.equal(restored.body.history.length, before + 3, "restaurer une version n'en crée pas une nouvelle");
   assert.equal((await call(`${path}/restore`, { method: "POST", headers: auth, body: JSON.stringify({ versionId: "inconnu" }) })).status, 404);
 
   // Les coûts de toutes les utilisatrices sont réservés à l'opératrice.

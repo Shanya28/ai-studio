@@ -24,7 +24,7 @@ export interface GuideStep {
 
 export const STEPS: GuideStep[] = [
   { tab: "identite", part: "nom", group: "Ton identité", title: "Ton nom", why: "C'est ce que tes clientes vont retenir. Choisis celui qui te ressemble, tu pourras en demander d'autres." },
-  { tab: "identite", part: "slogan", group: "Ton identité", title: "Ton slogan", why: "Une phrase courte qui dit ce que tu offres. Elle s'affiche en haut de ta boutique." },
+  { tab: "identite", part: "slogan", group: "Ton identité", title: "Ton slogan", why: "Une phrase courte qui dit ce que tu offres. Celui que tu choisis s'affiche en haut de ta boutique." },
   { tab: "identite", part: "logo", group: "Ton identité", title: "Ton logo", why: "Choisis la version qui ira sur tes étiquettes, ton packaging et ta photo de profil." },
   { tab: "identite", part: "couleurs", group: "Ton identité", title: "Tes couleurs", why: "Garde-les partout, sur tes photos comme sur ton packaging : c'est comme ça qu'on te reconnaît." },
   { tab: "produits", group: "Vendre", title: "Tes produits et tes prix", why: "Vérifie chaque prix et ajoute la vraie photo de tes pièces." },

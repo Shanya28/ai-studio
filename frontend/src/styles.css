@@ -553,7 +553,6 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 @media(max-width:860px){.grid2{grid-template-columns:1fr}}
 .swatches{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .sw{width:64px} .sw i{display:block;height:64px;border-radius:12px;border:1px solid rgba(0,0,0,.06)}
-.sw small{font-size:11px;color:var(--gris);display:block;margin-top:5px}
 .pf-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .pf-sw{display:flex;border-radius:10px;overflow:hidden;border:2px solid transparent;width:52px;height:32px}
 .pf-sw i{flex:1;height:100%}
@@ -630,25 +629,9 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 .photo-missing span{letter-spacing:.04em;text-transform:uppercase;font-size:11px}
 
 /* CREATIVE BOARD */
-.board-sec{margin:30px 0}
-.board-sec h2{font-size:19px;margin-bottom:4px}
-.board-mood{grid-auto-rows:150px;margin-top:14px}
 .tile.txt{background:var(--fond-carte);border:1px solid var(--trait);padding:14px;display:flex;flex-direction:column;overflow:hidden}
 .tile.txt .tile-lab{position:static;color:var(--bois-fonce);font-size:12px;text-transform:uppercase;letter-spacing:.04em;text-shadow:none;font-weight:500;margin-bottom:6px;display:block}
 .tile.txt p{margin:0;font-size:13px;color:var(--gris);line-height:1.5;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.board-notes-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:0}
-.board-notes{position:relative;min-height:300px;border:1px dashed var(--trait);border-radius:var(--r);background:var(--fond-carte-subtil);margin-top:14px;padding:10px}
-.board-notes-empty{color:var(--gris);font-size:13.5px;text-align:center;padding-top:120px;margin:0}
-.board-note{position:absolute;width:170px;min-height:130px;border-radius:12px;padding:10px;box-shadow:0 14px 30px -20px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:4px}
-.board-note.dragging{box-shadow:0 22px 40px -18px rgba(0,0,0,.55);z-index:5}
-.board-note-top{display:flex;justify-content:space-between;align-items:center}
-.board-note-drag{cursor:grab;font-style:normal;color:rgba(43,31,34,.35);letter-spacing:-2px;font-size:13px;touch-action:none;user-select:none}
-.board-note-del{font-size:15px;color:rgba(43,31,34,.4);line-height:1;padding:2px 4px}
-.board-note-del:hover{color:var(--prune)}
-.board-note textarea{flex:1;border:0;background:transparent;resize:none;font-size:13px;line-height:1.4;padding:0;min-height:80px;font-family:inherit;color:var(--encre)}
-.board-note textarea:focus{outline:none}
-.board-cta{margin-top:30px;padding:20px;border-radius:var(--r);background:var(--fond-gradient-cta, linear-gradient(150deg,#FBEFEA,#F1DED7));border:1px solid var(--trait);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-.board-cta .note{margin:0;max-width:52ch;color:var(--bois-fonce)}
 .history-list{display:grid;gap:8px;margin-top:14px}
 .history-row{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;background:var(--fond-carte);border:1px solid var(--trait);border-radius:12px;padding:10px 14px;font-size:13.5px}
 .history-date{color:var(--gris);font-size:12px;white-space:nowrap}
@@ -937,9 +920,6 @@ html.theme-dark .tag {
 }
 html.theme-dark .pv-tile.logo {
   background: var(--fond-carte) !important;
-}
-html.theme-dark .board-note {
-  border: 1px solid var(--trait);
 }
 
 /* Profil & Préférences Enrichi */

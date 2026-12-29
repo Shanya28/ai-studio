@@ -25,19 +25,23 @@ export function LockedPanel(p: Project): string {
   const t = p.teaser;
   if (!t) return "";
   const c = PALETTES[p.palette].c;
+  const names = p.modules.names;
   return `<div class="locked-panel">
+    ${names ? `${H("Noms et slogans", "gratuits")}
+    <div class="card">${[...names.names.map((n: any) => n.name), ...names.taglines].map((x: string) => `<div class="kv"><b>${esc(x)}</b></div>`).join("")}</div>` : ""}
+
     ${H("Univers visuel", "photo d'ambiance, logo, packaging")}
     <div class="card"><div class="mood">${lockedTile("Ambiance de marque", c)}${lockedTile("Packaging", c)}${lockedTile("Photo produit", c)}${lockedTile("Visuel Instagram", c)}</div></div>
 
     ${H("Première collection", `${t.products.length} pièces avec prix conseillés`)}
     <div class="card">${t.products.map(n => `<div class="kv"><span>${esc(n)}</span><b>${blur(70)}</b></div>`).join("")}</div>
 
-    ${H("Packaging", `${t.packagingItems} éléments et le déroulé de l'unboxing`)}
+    ${H("Packaging", `${t.packagingItems} éléments`)}
     <div class="card">${Array.from({ length: t.packagingItems }, () => `<div class="kv"><span>${blur(90)}</span><b>${blur(150)}</b></div>`).join("")}</div>
 
-    ${H("Instagram", `bio, ${t.captionsCount} légendes, calendrier de ${t.socialDays.length} publications`)}
+    ${H("Instagram", `bio et ${t.captionsCount} légendes`)}
     <div class="card"><div class="kv"><span>Bio</span><b>${blur(180)}</b></div>
-      ${t.socialDays.map(d => `<div class="kv"><b>${esc(d)}</b><span>${blur(160)}</span></div>`).join("")}</div>
+      ${Array.from({ length: t.captionsCount }, () => `<div class="kv"><span>Légende</span><b>${blur(160)}</b></div>`).join("")}</div>
 
     ${H("Plan de lancement", `${t.launchPhases.length} phases`)}
     <div class="card">${t.launchPhases.map(g => `<div class="kv"><span>${esc(g)}</span><b>${blur(60)}</b></div>`).join("")}</div>

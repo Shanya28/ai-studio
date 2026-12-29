@@ -101,7 +101,11 @@ async function runSpecs(p: Project, specs: ModuleSpec[], onEach?: (name: string)
 }
 
 async function runModules(p: Project, names?: string[]) {
+  // « Autres noms » refait aussi les slogans (même module) : le sien reste, en premier.
+  const slogan: string | undefined = names?.includes("names") ? p.modules.names?.taglines?.[0] : undefined;
   await runSpecs(p, SPECS.filter((s) => !names || names.includes(s.name)));
+  if (slogan && p.modules.names?.taglines)
+    p.modules.names.taglines = [slogan, ...p.modules.names.taglines.filter((t: string) => t !== slogan)].slice(0, 3);
   if (names) forgetImages(p, names.flatMap((n) => IMAGE_KEYS_BY_MODULE[n] ?? []));
   await attachImages(p);
   p.updatedAt = new Date().toISOString();

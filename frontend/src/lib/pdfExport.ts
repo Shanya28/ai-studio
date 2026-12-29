@@ -13,12 +13,12 @@ export function exportProjectPdf(p: Project): void {
   const palette = PALETTES[p.palette] || PALETTES["rose-argent"];
   const colors = palette.c;
 
-  const s = p.modules.strategy, prods = p.modules.products?.products || [];
+  const slogan = p.modules.names?.taglines?.[0] || "", prods = p.modules.products?.products || [];
   const bodyContent = `
       <div style="display:flex;justify-content:space-between;border-bottom:2px solid ${colors[0]};padding-bottom:14px;margin-bottom:20px">
         <div>
           <h1 style="font-size:28px;margin:0;color:#2B1F22;font-family:Georgia,serif">Fiche de marque : ${esc(p.title)}</h1>
-          <p style="font-size:15px;color:#718096;margin:4px 0 0">Identité visuelle, positionnement et fiches produits</p>
+          <p style="font-size:15px;color:#718096;margin:4px 0 0">Slogan, couleurs et produits</p>
         </div>
         <div style="text-align:right">
           <span style="font-size:12px;color:#718096">Wura - Maison de Création</span><br>
@@ -26,10 +26,10 @@ export function exportProjectPdf(p: Project): void {
         </div>
       </div>
 
-      <div style="padding:16px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;margin-bottom:24px">
-        <h3 style="font-size:15px;margin:0 0 6px;color:#2B1F22">Positionnement de la marque</h3>
-        <p style="font-size:14px;line-height:1.5;margin:0;color:#475569">« ${esc(s?.positionnement || "Marque structurée")} »</p>
-      </div>
+      ${slogan ? `<div style="padding:16px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;margin-bottom:24px">
+        <h3 style="font-size:15px;margin:0 0 6px;color:#2B1F22">Slogan</h3>
+        <p style="font-size:14px;line-height:1.5;margin:0;color:#475569">${esc(slogan)}</p>
+      </div>` : ""}
 
       <div style="margin-bottom:24px">
         <h3 style="font-size:15px;border-bottom:1px solid #E2E8F0;padding-bottom:6px">Palette de Couleurs Officielle</h3>

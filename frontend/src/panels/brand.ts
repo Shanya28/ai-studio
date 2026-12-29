@@ -1,7 +1,7 @@
 import type { Project } from "../types";
 import { productPhotoOf } from "../lib/productPhotos";
 import { assetUrl } from "../lib/api";
-import { PALETTES, fcfa } from "../lib/palettes";
+import { PALETTES } from "../lib/palettes";
 import { logoCard } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { BrandLinkInBio, storefrontOf } from "../views/brandLinkBio";
@@ -17,11 +17,13 @@ function chk(p: Project, k: string, l: string): string {
 
 export function PanelBrand(p: Project, part?: string): string {
   const z = state.tab, P = PALETTES[p.palette];
-  const strat = p.modules.strategy, names = p.modules.names, visual = p.modules.visual,
+  const names = p.modules.names, visual = p.modules.visual,
     products = p.modules.products?.products, packaging = p.modules.packaging, social = p.modules.social, launch = p.modules.launch;
 
-  /* Onglet Marque (identite + ancien visuel, 2 décembre 2026) : ce qu'elle montre au monde
-     d'abord (nom, slogan, logo, couleurs), la réflexion derrière repliée en dessous. Chaque
+  /* Onglet Marque : ce qu'elle montre au monde, nom, slogan, logo, couleurs, et rien d'autre.
+     Positionnement, cible, personnalité, valeurs, polices, codes couleur, ordre du déballage et
+     calendrier Instagram ne s'affichent plus (29 décembre 2026, « des infos inutiles pour créer sa
+     marque ») : aucune action derrière. Ils restent dans p.modules, rien n'est effacé. Chaque
      morceau sert aussi seul d'étape du parcours guidé (part, lib/guide.ts). */
   const titled = !part;
   const pieces: Record<string, () => string> = {
@@ -32,8 +34,8 @@ export function PanelBrand(p: Project, part?: string): string {
         ${p.title === n.name ? `<em class="pill" style="white-space:nowrap;font-style:normal">Nom actuel</em>` : `<button class="btn ghost sm" data-act="pick-name" data-name="${esc(n.name)}">Choisir</button>`}</div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>`,
     slogan: () => `
     ${names?.taglines?.length ? `<div class="card" style="margin-top:12px">${titled ? "<h3>Slogan</h3>" : ""}
-      <p style="font-size:16px;margin:6px 0 0">${esc(names.taglines[0])}</p>
-      ${names.taglines.length > 1 ? `<p class="note" style="margin-top:10px">Autres idées : ${names.taglines.slice(1).map((t: string) => esc(t)).join(" · ")}</p>` : ""}</div>` : ""}`,
+      ${names.taglines.map((t: string, ix: number) => `<div class="kv name-row"><span><b>${esc(t)}</b></span>
+        ${ix === 0 ? `<em class="pill" style="white-space:nowrap;font-style:normal">Slogan actuel</em>` : `<button class="btn ghost sm" data-act="pick-tagline" data-tagline="${esc(t)}">Choisir</button>`}</div>`).join("")}</div>` : ""}`,
     logo: () => `
 ${titled ? `<h2 class="p-sec">Logo</h2>` : ""}
     <div class="logo-grid">${["wordmark", "monogramme", "embleme"].map(k => `
@@ -46,29 +48,16 @@ ${titled ? `<h2 class="p-sec">Logo</h2>` : ""}
     couleurs: () => `
 ${titled ? `<h2 class="p-sec">Couleurs</h2>` : ""}
     <div class="card"><p class="note" style="margin:0 0 10px">${esc(P.name)} · change-les, le logo et le packaging suivent.</p>
-      <div class="swatches">${P.c.map(c => `<div class="sw"><i style="background:${c}"></i><small>${c}</small></div>`).join("")}</div>
+      <div class="swatches">${P.c.map(c => `<div class="sw"><i style="background:${c}"></i></div>`).join("")}</div>
       <div class="styles" style="margin-top:14px">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[1]},${v.c[3]})"></button>`).join("")}</div></div>`,
-    plus: () => `
-${titled ? `<h2 class="p-sec">Pour aller plus loin</h2>` : ""}
-    ${fold("brand-pos", "Positionnement", strat ? `${cardHead("", "", ["brand-premium", "brand-access"])}
-      <p style="font-size:14.5px;margin-top:0">${esc(strat.positionnement)}</p>
-      <div class="kv"><span>Cible</span><b style="max-width:60%;text-align:right">${esc(strat.cible)}</b></div>
-      <div class="kv"><span>Promesse</span><b style="max-width:60%;text-align:right">${esc(strat.promesse)}</b></div>
-      <div class="kv"><span>Différence</span><b style="max-width:60%;text-align:right">${esc(strat.differenciation)}</b></div>` : `<p class="note">Indisponible pour le moment.</p>`)}
-    ${strat ? fold("brand-perso", "Personnalité et valeurs", `<div class="chips">${strat.personnalite.map((v: string) => `<span class="chip">${esc(v)}</span>`).join("")}</div>
-      ${strat.valeurs.map((v: string) => `<div class="kv"><span>${esc(v)}</span></div>`).join("")}`) : ""}
-    ${visual ? fold("brand-typo", "Polices et style", `${visual.typo.map((t: string) => `<div class="kv"><span>${esc(t)}</span></div>`).join("")}
-      <p style="font-size:14.5px;margin:12px 0 0">${esc(visual.direction)}</p>`) : ""}`,
   };
-  if (part === "nom") return pieces.nom!() + fold("brand-why", "Pourquoi ces choix ?", pieces.plus!().replace(/<details class="fold"/g, '<details class="fold fold-in"'));
   if (part && pieces[part]) return pieces[part]!();
-  if (z === "identite") return ["nom", "slogan", "logo", "couleurs", "plus"].map((k) => pieces[k]!()).join("");
+  if (z === "identite") return ["nom", "slogan", "logo", "couleurs"].map((k) => pieces[k]!()).join("");
 
   if (z === "produits") {
-    const avg = products && products.length ? Math.round(products.reduce((s: number, x: any) => s + x.price, 0) / products.length) : 0;
     return `
     ${products?.[0] ? `<div class="tile" style="height:220px;margin-bottom:14px">${photo(p, "product", `Photo produit : ${products[0].name}`)}<b>${esc(products[0].name)}</b></div>` : ""}
-    <div class="card">${cardHead("Ta collection", products ? `${products.length} pièces · panier moyen ${fcfa(avg)}` : "", ["brand-premium", "brand-access"])}
+    <div class="card">${cardHead("Ta collection", products ? `${products.length} pièce${products.length > 1 ? "s" : ""}` : "", ["brand-premium", "brand-access"])}
       ${products ? `<div class="prod-list">
       ${products.map((x: any, ix: number) => { const ph = productPhotoOf(p, x.name); return `<div class="prod-row">
         <div class="prod-photo-cell">${ph
@@ -92,8 +81,7 @@ ${titled ? `<h2 class="p-sec">Pour aller plus loin</h2>` : ""}
       <p class="note" style="margin:14px 0 0">Ajoute la vraie photo de chaque pièce : elle s'affiche dans ta boutique.</p>` : `<p class="note">Indisponible pour le moment.</p>`}</div>
     <h2 class="p-sec">Packaging</h2>
     ${packaging ? `<div class="tile" style="height:260px;margin-bottom:4px">${photo(p, "packaging", `Packaging de ${p.title}`)}<b>Packaging</b></div>
-    ${fold("brand-pack", "Ce qu'il contient", packaging.items.map((it: any) => `<div class="kv"><span>${esc(it.name)}</span><b style="max-width:62%;text-align:right">${esc(it.detail)}</b></div>`).join(""))}
-    ${fold("brand-unbox", "L'ordre du déballage", `<div class="timeline">${packaging.unboxing.map((u: string, ix: number) => `<div class="tl"><b>${ix + 1}</b><span>${esc(u)}</span></div>`).join("")}</div>`)}` : `<p class="note">Indisponible.</p>`}`;
+    ${fold("brand-pack", "Ce qu'il contient", packaging.items.map((it: any) => `<div class="kv"><span>${esc(it.name)}</span><b style="max-width:62%;text-align:right">${esc(it.detail)}</b></div>`).join(""))}` : `<p class="note">Indisponible.</p>`}`;
   }
 
   if (z === "vitrine") {
@@ -124,8 +112,8 @@ ${titled ? `<h2 class="p-sec">Pour aller plus loin</h2>` : ""}
     `;
   }
 
-  /* Onglet Lancement : les étapes à cocher d'abord, puis Instagram (bio visible, calendrier et
-     légendes repliés). */
+  /* Onglet Lancement : les étapes à cocher d'abord, puis Instagram (bio visible, première
+     publication et légendes repliées). */
   return `
     <div class="card">${cardHead("Plan de lancement", launch ? (n => `${n} tâche${n > 1 ? "s" : ""} faite${n > 1 ? "s" : ""}`)(Object.values(p.checked).filter(Boolean).length) : "", ["brand-launch"])}
       ${launch ? launch.groups.map((g: any) => `<div class="list-group"><h4>${esc(g.group)}</h4>
@@ -137,7 +125,6 @@ ${titled ? `<h2 class="p-sec">Pour aller plus loin</h2>` : ""}
         <button class="btn ghost sm" data-copy="bio">Copier</button>
       </div></div>
     ${fold("brand-post1", "Première publication", `<div class="tile" style="height:220px">${photo(p, "social", `Visuel de publication : ${social.calendar[0]?.idea || ""}`)}<b>${esc(social.calendar[0]?.idea || "")}</b></div>`)}
-    ${fold("brand-cal", "Calendrier des publications", `${cardHead("", "", ["brand-captions"])}${social.calendar.map((c: any) => `<div class="kv"><b>${esc(c.day)}</b><span style="text-align:right;max-width:60%">${esc(c.idea)}</span></div>`).join("")}`, { sub: `${social.calendar.length} idées` })}
-    ${fold("brand-caps", "Légendes prêtes à copier", social.captions.map((c: string, ix: number) => `<div class="msg" id="cap${ix}" style="margin-top:${ix ? 12 : 0}px">${esc(c)}</div>
+    ${fold("brand-caps", "Légendes prêtes à copier", cardHead("", "", ["brand-captions"]) + social.captions.map((c: string, ix: number) => `<div class="msg" id="cap${ix}" style="margin-top:${ix ? 12 : 0}px">${esc(c)}</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost sm" data-copy="cap${ix}">Copier</button><button class="btn ghost sm" data-share-msg="cap${ix}">WhatsApp</button></div>`).join(""), { sub: `${social.captions.length}` })}` : ""}`;
 }

@@ -21,7 +21,7 @@ function launchBanner(until: string | undefined): string {
 /** Ce qui est gratuit et ce qui se paie : une seule chose se vend, la marque complète. */
 function projectCard(price: number): string {
   return `<div class="card" style="margin:26px auto 0;max-width:620px">
-    <div class="kv"><span>Le positionnement, trois noms et trois slogans</span><b>Gratuit</b></div>
+    <div class="kv"><span>Trois noms et trois slogans</span><b>Gratuit</b></div>
     <div class="kv"><span>La marque complète : logo, couleurs, prix, packaging, photos, Instagram, boutique et plan de lancement</span><b class="money" style="white-space:nowrap;flex:none">${priceFcfa(price)}</b></div>
     <p class="note" style="margin:14px 0 0">Tu paies une seule fois par marque. Elle reste à toi : textes et photos se refont quand tu veux.</p>
   </div>`;

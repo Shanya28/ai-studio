@@ -117,6 +117,9 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     checked: z.record(z.string().max(80), z.boolean()).optional(),
     title: z.string().min(2).max(60).optional(),
     place: z.string().max(120).optional(),
+    /** Le slogan qu'elle garde, parmi ceux déjà proposés : il passe en premier, c'est lui que
+        lisent la boutique, le message WhatsApp et l'image de statut (taglines[0]). */
+    tagline: z.string().max(60).optional(),
     /** Notes du Creative Board : jamais générées par le modèle, l'utilisatrice écrit et
         déplace elle-même, le client renvoie le tableau complet. */
     notes: z.array(z.object({
@@ -157,6 +160,11 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     p.title = body.title;
     // Le logo porte le nom écrit dans l'image : changé, il est à refaire.
     if (p.modules.images?.logo !== undefined) delete p.modules.images.logo;
+  }
+  if (body.tagline !== undefined) {
+    const lines: string[] = p.modules.names?.taglines ?? [];
+    if (!lines.includes(body.tagline)) return res.status(400).json({ error: "Ce slogan n'est plus dans tes propositions", pourUtilisatrice: true });
+    p.modules.names.taglines = [body.tagline, ...lines.filter((t) => t !== body.tagline)];
   }
   if (body.place !== undefined) p.place = body.place || null;
   if (body.notes) p.notes = body.notes;

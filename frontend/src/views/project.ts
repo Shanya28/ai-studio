@@ -6,13 +6,13 @@ import { state, esc, cur } from "../state";
 import { Side } from "./side";
 import { PanelBrand } from "../panels/brand";
 import { Dashboard, COVER_KEYS } from "./dashboard";
-import { Board } from "./board";
+import { History } from "./history";
 import { LockedPanel } from "./locked";
 import { STEPS, guideIndex, partsOf } from "../lib/guide";
 
 function panelOf(p: ProjectType): string {
   if (p.access && !p.access.unlocked) return LockedPanel(p);
-  return state.tab === "board" ? Board(p) : PanelBrand(p);
+  return state.tab === "historique" ? History(p) : PanelBrand(p);
 }
 
 /** Haut d'une marque : sa première photo générée en plein écran, comme une vidéo TikTok (29 décembre
@@ -32,7 +32,7 @@ function lockPanel(p: ProjectType): string {
   const a = p.access;
   if (!a || a.unlocked) return "";
   return `<div class="credit-gate">
-    <p><b>Ce projet est à débloquer.</b> Le positionnement et les noms sont à toi. Tout le reste est déjà généré et t'attend ci-dessous.</p>
+    <p><b>Ce projet est à débloquer.</b> Les noms et les slogans sont à toi. Tout le reste est déjà généré et t'attend ci-dessous.</p>
     <div class="credit-gate-actions">
       <button class="btn" data-act="unlock-project">Débloquer ce projet, ${priceFcfa(a.priceFcfa ?? 0)}</button>
       <button class="btn ghost" data-go="pricing">Passer à Créatrice</button>
@@ -40,10 +40,10 @@ function lockPanel(p: ProjectType): string {
 }
 
 /** Avancement en une ligne : « 4 sur 6 prêtes » et la prochaine partie à créer, calculés depuis
-    les vrais modules (MODULES) comparés à p.modules. Les photos sont exclues : elles
-    suivent les modules texte. Rien du tout quand tout est prêt (retour du 2 décembre 2026 : trop chargé). */
+    les vrais modules (MODULES) comparés à p.modules. Exclus : les photos, qui
+    suivent les textes, et le positionnement, qui ne s'affiche plus. Rien du tout quand tout est prêt (retour du 2 décembre 2026 : trop chargé). */
 function nextStepPanel(p: ProjectType): string {
-  const modules = MODULES.filter(([k]) => k !== "images");
+  const modules = MODULES.filter(([k]) => k !== "images" && k !== "strategy");
   const isDone = (k: string) => p.modules[k] != null && !p.failed.includes(k);
   const done = modules.filter(([k]) => isDone(k)).length;
   const next = modules.find(([k]) => !isDone(k));
@@ -64,12 +64,10 @@ function actions(guided: boolean): string {
       <summary class="tt-act">${ic(`<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>`)}<span>Plus</span></summary>
       <div class="p-more-menu">
         ${guided ? `<button data-act="guide-all">Voir tous les onglets</button>` : `<button data-act="guide-resume">Suivre les étapes</button>`}
-        <button data-tab="board">Récapitulatif</button>
         <button data-act="export-pdf">Télécharger la fiche PDF</button>
         <button data-act="open-quote-modal">Faire un devis ou un reçu</button>
         <button data-act="export-story-916">Image pour mon statut</button>
-        <button data-act="board-create">Créer depuis cet univers</button>
-        <button data-act="duplicate-project">Dupliquer le projet</button>
+        <button data-tab="historique">Revenir en arrière</button>
         <button data-act="delete-current-project" class="danger">Supprimer le projet</button>
       </div>
     </details>
@@ -79,16 +77,16 @@ function actions(guided: boolean): string {
 export function Project(): string {
   const p = cur(); if (!p) return Dashboard();
   // Parcours guidé (lib/guide.ts) : l'étape en cours décide de l'onglet affiché.
-  const gi = state.tab === "board" ? null : guideIndex(p), step = gi === null ? null : STEPS[gi]!;
+  const gi = state.tab === "historique" ? null : guideIndex(p), step = gi === null ? null : STEPS[gi]!;
   if (step) state.tab = step.tab;
-  // « board » (Récapitulatif) s'ouvre depuis le menu Plus, hors des onglets.
-  if (state.tab !== "board" && !ZONES.some(z => z[0] === state.tab)) state.tab = ZONES[0]![0];
+  // « historique » (Revenir en arrière) s'ouvre depuis le menu Plus, hors des onglets.
+  if (state.tab !== "historique" && !ZONES.some(z => z[0] === state.tab)) state.tab = ZONES[0]![0];
   const pieces = p.modules.products?.products?.length || p.teaser?.products.length || 0;
   const meta = [typeLabel(p.type), `${pieces} pièce${pieces > 1 ? "s" : ""}`];
   const sugg = ["Rends la marque plus premium", "Passe la palette en lavande", "Renomme la marque"];
   // Le slogan : une phrase courte, écrite pour être lue. Le positionnement (stratégie, plusieurs
   // lignes) reste dans l'onglet Marque.
-  const desc = p.modules.names?.taglines?.[0] || p.modules.strategy?.positionnement || "";
+  const desc = p.modules.names?.taglines?.[0] || "";
   // La description et les vignettes ne s'affichent que sur le premier onglet : répétées sur
   // chaque onglet, elles prenaient la moitié de l'écran avant le contenu (retour de test).
   const firstTab = step ? gi === 0 : state.tab === ZONES[0]![0];
