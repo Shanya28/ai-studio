@@ -11,7 +11,7 @@ import { PanelMoney } from "../panels/money";
 import { Dashboard, COVER_KEYS } from "./dashboard";
 import { Board } from "./board";
 import { LockedPanel } from "./locked";
-import { stepsOf, guideIndex } from "../lib/guide";
+import { stepsOf, guideIndex, partsOf, type GuideStep } from "../lib/guide";
 
 function panelOf(p: ProjectType): string {
   if (p.access && !p.access.unlocked) return LockedPanel(p);
@@ -187,7 +187,7 @@ export function Project(): string {
 
     ${lockPanel(p)}
 
-    ${step ? guideView(p, gi!, steps.length, step) : `
+    ${step ? guideView(p, gi!, steps) : `
     ${p.access && !p.access.unlocked ? "" : `<div class="tabs project-tabs-bar">${Z.map(([k, l]) => `<button class="${state.tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>`}
 
     ${p.access && !p.access.unlocked ? "" : nextStepPanel(p)}
@@ -198,13 +198,24 @@ export function Project(): string {
 
 /** Une étape du parcours guidé : où elle en est, ce qu'on attend d'elle et pourquoi, le
     contenu de l'étape, puis Retour / Suivant. Seul indicateur d'avancement pendant le
-    parcours (pas de « X sur Y prêtes » en plus). */
-function guideView(p: ProjectType, i: number, n: number, step: { tab: string; part?: string; title: string; why: string }): string {
+    parcours (pas de « X sur Y prêtes » en plus). Un parcours long est découpé en parties
+    (partsOf) : leurs noms remplacent « Étape 2 sur 7 », la partie en cours dit où on en est
+    dans elle, et toucher une partie y mène. */
+function guideView(p: ProjectType, i: number, steps: GuideStep[]): string {
+  const n = steps.length, step = steps[i]!;
   const body = p.studio === "brand" && step.part ? PanelBrand(p, step.part) : panelOf(p);
   const last = i === n - 1;
+  const parts = partsOf(steps);
+  const where = parts.length
+    ? `<ol class="guide-parts">${parts.map((pt) => {
+        const state = i >= pt.first + pt.count ? "done" : i >= pt.first ? "now" : "";
+        const count = state === "now" && pt.count > 1 ? ` <small>${i - pt.first + 1}/${pt.count}</small>` : "";
+        return `<li><button class="${state}" data-act="guide-go" data-i="${pt.first}"${state === "now" ? ' aria-current="step"' : ""}>${esc(pt.name)}${count}</button></li>`;
+      }).join("")}</ol>`
+    : `<span>Étape ${i + 1} sur ${n}</span>`;
   return `<section class="guide">
       <div class="guide-top">
-        <span>Étape ${i + 1} sur ${n}</span>
+        ${where}
         <button class="guide-all" data-act="guide-all">Tout voir</button>
       </div>
       <div class="guide-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${i + 1}"><i style="width:${Math.round(((i + 1) / n) * 100)}%"></i></div>

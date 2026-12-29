@@ -6,6 +6,7 @@ import { asyncRoute, auth, rateLimit, requireAdmin, type AuthedRequest } from ".
 import { createProject, createProjectStreaming, regenerate, ask, applyOps, derive, restoreVersion, ensureLink } from "../ai/orchestrator.js";
 import { PatchOpSchema } from "../ai/schemas.js";
 import { checkPhoto } from "../domain/imageInput.js";
+import { mergeGuests } from "../domain/guests.js";
 import { parseTemps, parsePagneOverrides, parseCotisations, parseAssignees } from "../domain/ceremony.js";
 import { getUsage, onUsage, AiError, tagUsage } from "../ai/client.js";
 import { accessFor, presentProject, serveProject, requireUnlocked } from "../billing/index.js";
@@ -136,6 +137,10 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       // Gardé quand l'organisatrice modifie la liste : sinon « on vient à 3 » redevenait 1.
       count: z.number().int().min(1).max(10).optional(),
     })).max(1000).optional(),
+    /** Les noms que l'écran de l'organisatrice connaissait en préparant guestList. Une réponse
+        arrivée par le lien entre-temps n'y figure pas : elle est gardée, pas effacée. Absent
+        (anciens clients) : la liste envoyée remplace tout, comme avant. */
+    guestListSeen: z.array(z.string().max(40)).max(1000).optional(),
     /** Rappel par email programmé : une date ISO future, ou null pour annuler. Reprogrammer
         (même déjà envoyé) relance un envoi à la nouvelle date, voir plus bas. */
     reminderScheduledAt: z.string().datetime().nullable().optional(),
@@ -216,7 +221,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
   if (body.time) p.time = body.time;
   if (body.place !== undefined) p.place = body.place || null;
   if (body.invitation) p.modules.invitation = { ...(p.modules.invitation ?? {}), ...body.invitation };
-  if (body.guestList) p.guestList = body.guestList;
+  if (body.guestList) p.guestList = mergeGuests(p.guestList, body.guestList, body.guestListSeen);
   if (body.reminderScheduledAt !== undefined) {
     p.reminderScheduledAt = body.reminderScheduledAt; p.reminderSentAt = null;
     p.reminderDelivered = []; p.reminderAttempts = 0;

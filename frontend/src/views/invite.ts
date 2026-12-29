@@ -3,7 +3,7 @@ import type { GuestStatus } from "../types";
 import { invitationCard } from "../lib/cards";
 import { invitationView } from "../lib/invitation";
 import { BrandLinkInBio } from "./brandLinkBio";
-import { state, esc, referralLink } from "../state";
+import { state, esc, referralLink, appLink } from "../state";
 
 /* ---------- INVITATION PUBLIQUE (#/i/:slug), sans compte ----------
    Distinct de Public() (views/public.ts) : celle-ci sert l'aperçu de la propriétaire
@@ -33,7 +33,7 @@ export function Invite(): string {
       ${pv.promo ? `<div class="rsvp" style="text-align:center">
         <h3 style="font-family:Fraunces,serif">Toi aussi, tu as une fête à organiser ?</h3>
         <p style="margin:6px 0 14px">Anniversaire, baptême, mariage : invitation, budget et liste de courses prêts en quelques minutes. Le premier est gratuit.</p>
-        <a class="btn" href="${esc(pv.ref ? referralLink(pv.ref) : `${location.origin}${location.pathname}#/landing`)}" style="display:inline-block;text-decoration:none">Organiser la mienne</a></div>` : ""}`
+        <a class="btn" href="${esc(pv.ref ? referralLink(pv.ref) : appLink("#/landing"))}" style="display:inline-block;text-decoration:none">Organiser la mienne</a></div>` : ""}`
       : `<div class="rsvp"><h3>Tu viens ?</h3><p>Réponds en deux secondes, sans créer de compte.</p>
       <input id="pub-rsvp-name" placeholder="Ton prénom">
       ${COUNT_SELECT("pub-rsvp-count")}
@@ -41,7 +41,7 @@ export function Invite(): string {
       <div class="rsvp-btns"><button class="y" data-pub-rsvp="Vient">Je viens</button>
         <button data-pub-rsvp="Peut-être">Peut-être</button>
         <button data-pub-rsvp="Ne vient pas">Je ne peux pas</button></div></div>`}
-    ${pv.branding ? `<a class="pub-foot" href="${location.origin}${location.pathname}#/landing" style="display:block;text-decoration:none;color:inherit">Créé avec <b>Wura</b> <span style="font-family:Fraunces,serif;font-style:italic">Maison de Création</span> · Organise le tien</a>` : ""}
+    ${pv.branding ? `<a class="pub-foot" href="${appLink("#/landing")}" style="display:block;text-decoration:none;color:inherit">Créé avec <b>Wura</b> <span style="font-family:Fraunces,serif;font-style:italic">Maison de Création</span> · Organise le tien</a>` : ""}
   </div></div>`;
 }
 

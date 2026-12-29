@@ -2105,7 +2105,14 @@ html.theme-dark .proj-empty svg{background:rgba(185,131,122,.16);color:var(--ros
 /* Parcours guidé d'un projet (views/project.ts, guideView ; lib/guide.ts). */
 .guide{margin:18px 0 14px}
 .guide-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--gris)}
-.guide-all{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--gris);text-decoration:underline;cursor:pointer}
+.guide-parts{display:flex;gap:6px;list-style:none;margin:0;padding:0;overflow-x:auto;scrollbar-width:none}
+.guide-parts::-webkit-scrollbar{display:none}
+.guide-parts button{background:none;border:1px solid var(--trait);border-radius:16px;padding:5px 11px;font:inherit;font-size:12.5px;color:var(--gris);white-space:nowrap;cursor:pointer}
+.guide-parts button.done{color:var(--bois);border-color:transparent;background:var(--trait)}
+.guide-parts button.now{color:var(--fond);background:var(--encre);border-color:transparent;font-weight:600}
+.guide-parts small{font-size:11.5px;font-weight:400;opacity:.8}
+.guide-top{gap:10px}
+.guide-all{flex-shrink:0;background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--gris);text-decoration:underline;cursor:pointer}
 .guide-bar{height:6px;border-radius:3px;background:var(--trait);overflow:hidden;margin:8px 0 16px}
 .guide-bar i{display:block;height:100%;border-radius:3px;background:var(--bois);transition:width .4s ease}
 .guide-title{font-size:clamp(24px,6vw,30px);margin:0 0 6px}

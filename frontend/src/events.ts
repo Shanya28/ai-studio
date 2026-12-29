@@ -5,7 +5,7 @@ import { invitationCard, logoCard } from "./lib/cards";
 import { photoUrl, inlinePhoto, type PhotoField } from "./lib/photo";
 import { readPhotoFile, readAvatarFile } from "./lib/photoInput";
 import { invitationView } from "./lib/invitation";
-import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, loadAdminAccounts, loadAdminService, resetDraft, referralLink } from "./state";
+import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, loadAdminAccounts, loadAdminService, resetDraft, referralLink, publicLink } from "./state";
 import { runFx } from "./fx";
 import { submitAuth, submitForgotPassword, submitVerifyEmail, resendVerificationCode } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
@@ -469,9 +469,13 @@ document.addEventListener("click", async e => {
   if ((n = el("[data-rsvp]"))) {
     if (!p) return;
     const ix = Number(n.dataset.rsvp), order: GuestStatus[] = ["Vient", "Peut-être", "Ne vient pas"];
-    const guestList = p.guestList.map((g, i) => i === ix ? { ...g, status: order[(order.indexOf(g.status) + 1) % 3]! } : g);
-    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { guestList } })); }
-    catch (err: any) { toast(err.message); }
+    await patchGuests(p, p.guestList.map((g, i) => i === ix ? { ...g, status: order[(order.indexOf(g.status) + 1) % 3]! } : g));
+    return renderFn();
+  }
+  if ((n = el("[data-guest-del]"))) {
+    if (!p) return;
+    const ix = Number(n.dataset.guestDel);
+    await patchGuests(p, p.guestList.filter((_, i) => i !== ix));
     return renderFn();
   }
   if ((n = el("[data-rsvp-answer]"))) {
@@ -611,16 +615,20 @@ document.addEventListener("click", async e => {
       return renderFn();
     }
     // Parcours guidé d'un projet (lib/guide.ts).
-    if (a === "guide-next" || a === "guide-prev" || a === "guide-all" || a === "guide-resume") {
+    if (a === "guide-next" || a === "guide-prev" || a === "guide-all" || a === "guide-resume" || a === "guide-go") {
       if (!p) return;
-      const n = stepsOf(p).length, i = guideIndex(p) ?? 0;
+      const total = stepsOf(p).length, i = guideIndex(p) ?? 0;
       if (a === "guide-resume") { state.tab = ""; return setGuide(p, 0); }
       if (a === "guide-all") { state.tab = zonesOf(p)[0]![0]!; return setGuide(p, -1); }
       if (a === "guide-prev") return setGuide(p, Math.max(0, i - 1));
-      if (i + 1 >= n) {
+      if (a === "guide-go") {
+        const to = Number(n.dataset.i);
+        return Number.isInteger(to) && to >= 0 && to < total ? setGuide(p, to) : undefined;
+      }
+      if (i + 1 >= total) {
         state.tab = zonesOf(p)[0]![0]!;
         toast("C'est fait. Tout ton projet t'attend dans les onglets.");
-        return setGuide(p, n);
+        return setGuide(p, total);
       }
       haptic(10);
       return setGuide(p, i + 1);
@@ -628,8 +636,8 @@ document.addEventListener("click", async e => {
     if (a === "preview") { state.rsvpDone = false; return go("public"); }
     if (a === "share-whatsapp" || a === "share-link") {
       if (!p) return;
-      const slug = (p.link || "").replace(/^i\//, "");
-      const url = `${location.origin}${location.pathname}#/i/${slug}`;
+      const url = publicLink(p);
+      if (!url) return toast("Le lien de ta page n'est pas encore prêt. Rouvre le projet dans un instant.");
       const text = `Coucou ! Tu es invitée à : ${p.title}\nDécouvre ton invitation et confirme ta présence ici : ${url}`;
       if (a === "share-link" && (navigator as any).share) {
         (navigator as any).share({ title: p.title, text: `Tu es invitée à : ${p.title}`, url }).catch(() => {});
@@ -655,8 +663,7 @@ document.addEventListener("click", async e => {
       const pr = state.shareModalProject || p;
       if (pr) {
         const text = buildWhatsAppMessage(pr);
-        const slug = (pr.link || "").replace(/^i\//, "");
-        const url = slug ? `${location.origin}${location.pathname}#/i/${slug}` : `${location.origin}${location.pathname}#/project/${pr.id}/apercu`;
+        const url = publicLink(pr) || undefined;
         if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
           navigator.share({ title: pr.title, text, url }).catch(() => {});
         } else {
@@ -898,6 +905,7 @@ document.addEventListener("click", async e => {
     }
     if (a === "copy-link-in-bio") {
       const url = n.dataset.url || "";
+      if (!url) return toast("Le lien de ta boutique n'est pas encore prêt. Rouvre le projet dans un instant.");
       if (navigator.clipboard) await navigator.clipboard.writeText(url);
       return toast("Lien de ta boutique copié ! Colle-le dans ta bio.");
     }
@@ -944,12 +952,13 @@ document.addEventListener("click", async e => {
       return;
     }
     if (a === "copy-link") {
-      const slug = (p!.link || "").replace(/^i\//, "");
-      navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/i/${slug}`);
+      const url = publicLink(p!);
+      if (!url) return toast("Le lien de ta page n'est pas encore prêt. Rouvre le projet dans un instant.");
+      navigator.clipboard?.writeText(url);
       return toast("Lien copié dans le presse-papier");
     }
     if (a === "simulate") {
-      if (!p) return;
+      if (!p || !import.meta.env.DEV) return;
       const names = ["Awa", "Grâce", "Ines", "Mariam", "Laure"].filter(x => !p.guestList.some(g => g.name === x)).slice(0, 3);
       try {
         for (let i = 0; i < names.length; i++) await submitPublicRsvp(p, names[i]!, i === 2 ? "Peut-être" : "Vient");
@@ -961,9 +970,7 @@ document.addEventListener("click", async e => {
       if (!p) return;
       const v = ($("#g-name") as HTMLInputElement).value.trim(); if (!v) return;
       const email = ($("#g-email") as HTMLInputElement | null)?.value.trim() || null;
-      const guestList = [...p.guestList, { name: v, status: "Peut-être" as GuestStatus, via: "manuel" as const, email }];
-      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { guestList } })); }
-      catch (err: any) { toast(err.message); }
+      await patchGuests(p, [...p.guestList, { name: v, status: "Peut-être" as GuestStatus, via: "manuel" as const, email }]);
       return renderFn();
     }
     if (a === "schedule-reminder") {
@@ -1419,9 +1426,8 @@ document.addEventListener("change", async e => {
   const ge = target.closest("[data-guest-email]") as HTMLInputElement | null;
   if (ge && p) {
     const ix = Number(ge.dataset.guestEmail);
-    const guestList = p.guestList.map((g, i) => i === ix ? { ...g, email: ge.value.trim() || null } : g);
-    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { guestList } })); renderFn(); }
-    catch (err: any) { toast(err.message); renderFn(); }
+    await patchGuests(p, p.guestList.map((g, i) => i === ix ? { ...g, email: ge.value.trim() || null } : g));
+    renderFn();
   }
   const pf = target.closest("[data-prod-field]") as HTMLInputElement | null;
   if (pf && p && p.studio === "brand") {
@@ -1623,3 +1629,12 @@ window.addEventListener("scroll", () => {
   document.body.classList.toggle("fb-down", y > lastScrollY && y > 80);
   lastScrollY = y;
 }, { passive: true });
+
+/** Enregistre la liste des invitées. `guestListSeen` dit au serveur quels noms cet écran
+    connaissait : une réponse arrivée par le lien pendant ce temps n'y est pas, le serveur la
+    garde au lieu de l'effacer avec une liste périmée. */
+async function patchGuests(p: Project, guestList: Project["guestList"]): Promise<void> {
+  const guestListSeen = p.guestList.map((g) => g.name);
+  try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { guestList, guestListSeen } })); }
+  catch (err: any) { toast(err.message); }
+}

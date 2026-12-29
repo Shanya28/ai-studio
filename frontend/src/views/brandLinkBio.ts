@@ -5,7 +5,7 @@ import { logoCard, initials } from "../lib/cards";
 import { photoUrl } from "../lib/photo";
 import { waTo, waNumber } from "../lib/whatsapp";
 import { productPhotoOf } from "../lib/productPhotos";
-import { esc } from "../state";
+import { esc, appLink } from "../state";
 
 /* ---------- VITRINE D'UNE MARQUE (#/i/:slug d'un projet Brand) ----------
    La page que la créatrice met dans sa bio Instagram ou sur son statut WhatsApp. Tout part de
@@ -117,7 +117,7 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
 
     <footer class="bb-foot">
       ${pv.branding
-        ? `<a href="${location.origin}${location.pathname}#/landing">Boutique créée avec <b>Wura</b> · Crée la tienne</a>`
+        ? `<a href="${appLink("#/landing")}">Boutique créée avec <b>Wura</b> · Crée la tienne</a>`
         : `<span>© ${new Date().getFullYear()} ${esc(pv.title)}</span>`}
     </footer>
   </div>`;

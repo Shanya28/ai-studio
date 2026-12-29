@@ -337,8 +337,21 @@ export async function loadReferral(): Promise<void> {
   catch (err: any) { toast(err.message); }
 }
 
+/** Adresse de l'appli dans tout lien partagé (parrainage, invitation, boutique). VITE_PUBLIC_URL
+    (https://wurastudio.app) si posée au build, sinon l'adresse où tourne l'appli : en aperçu local,
+    localhost, ce qui est juste puisque le projet et le code n'existent que dans ce serveur-là. */
+export const appBase = (): string =>
+  (import.meta.env?.VITE_PUBLIC_URL || `${location.origin}${location.pathname}`).replace(/\/*$/, "/");
+/** Lien vers un écran de l'appli (`#/landing`, `#/i/abc`). */
+export const appLink = (hash: string): string => `${appBase()}${hash}`;
+/** Page publique d'un projet (invitation, boutique) ; "" tant qu'il n'a pas de lien, jamais `#/i/`. */
+export const publicLink = (p: { link?: string | null }): string => {
+  const slug = (p.link || "").replace(/^i\//, "");
+  return slug ? appLink(`#/i/${slug}`) : "";
+};
+
 /** Lien de parrainage d'un code : vers l'accueil, que main.ts lit (?ref=) pour l'inscription. */
-export const referralLink = (code: string): string => `${location.origin}${location.pathname}?ref=${encodeURIComponent(code)}#/landing`;
+export const referralLink = (code: string): string => `${appBase()}?ref=${encodeURIComponent(code)}#/landing`;
 
 export async function loadProjects(): Promise<void> {
   if (!authToken()) return;

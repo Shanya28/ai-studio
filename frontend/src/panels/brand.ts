@@ -5,7 +5,7 @@ import { PALETTES, fcfa } from "../lib/palettes";
 import { logoCard } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { BrandLinkInBio, storefrontOf } from "../views/brandLinkBio";
-import { state, esc } from "../state";
+import { state, esc, publicLink } from "../state";
 import { cardHead } from "../fx";
 import { fold } from "../lib/fold";
 
@@ -96,8 +96,7 @@ ${titled ? `<h2 class="p-sec">Pour aller plus loin</h2>` : ""}
   }
 
   if (z === "vitrine") {
-    const slug = (p.link || "").replace(/^i\//, "");
-    const bioUrl = `${location.origin}${location.pathname}#/i/${slug}`;
+    const bioUrl = publicLink(p);
     const waShareMsg = `Découvre ma boutique officielle ${p.title} en ligne : ${bioUrl}`;
 
     return `

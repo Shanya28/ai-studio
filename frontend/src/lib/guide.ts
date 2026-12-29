@@ -18,16 +18,19 @@ export interface GuideStep {
   part?: string;
   title: string;
   why: string;
+  /** Grande partie du parcours (« Ton identité », « Vendre »...), absente quand le parcours
+      est trop court pour être découpé. */
+  group?: string;
 }
 
 const BRAND: GuideStep[] = [
-  { tab: "identite", part: "nom", title: "Ton nom", why: "C'est ce que tes clientes vont retenir. Choisis celui qui te ressemble, tu pourras en demander d'autres." },
-  { tab: "identite", part: "slogan", title: "Ton slogan", why: "Une phrase courte qui dit ce que tu offres. Elle s'affiche en haut de ta boutique." },
-  { tab: "identite", part: "logo", title: "Ton logo", why: "Choisis la version qui ira sur tes étiquettes, ton packaging et ta photo de profil." },
-  { tab: "identite", part: "couleurs", title: "Tes couleurs", why: "Garde-les partout, sur tes photos comme sur ton packaging : c'est comme ça qu'on te reconnaît." },
-  { tab: "produits", title: "Tes produits et tes prix", why: "Vérifie chaque prix et ajoute la vraie photo de tes pièces." },
-  { tab: "vitrine", title: "Ta boutique", why: "Ajoute ton numéro WhatsApp : c'est là que tes clientes commandent. Puis partage ton lien." },
-  { tab: "lancement", title: "Ton lancement", why: "Ton plan sur quatre semaines. Coche les tâches au fur et à mesure." },
+  { tab: "identite", part: "nom", group: "Ton identité", title: "Ton nom", why: "C'est ce que tes clientes vont retenir. Choisis celui qui te ressemble, tu pourras en demander d'autres." },
+  { tab: "identite", part: "slogan", group: "Ton identité", title: "Ton slogan", why: "Une phrase courte qui dit ce que tu offres. Elle s'affiche en haut de ta boutique." },
+  { tab: "identite", part: "logo", group: "Ton identité", title: "Ton logo", why: "Choisis la version qui ira sur tes étiquettes, ton packaging et ta photo de profil." },
+  { tab: "identite", part: "couleurs", group: "Ton identité", title: "Tes couleurs", why: "Garde-les partout, sur tes photos comme sur ton packaging : c'est comme ça qu'on te reconnaît." },
+  { tab: "produits", group: "Vendre", title: "Tes produits et tes prix", why: "Vérifie chaque prix et ajoute la vraie photo de tes pièces." },
+  { tab: "vitrine", group: "Vendre", title: "Ta boutique", why: "Ajoute ton numéro WhatsApp : c'est là que tes clientes commandent. Puis partage ton lien." },
+  { tab: "lancement", group: "Lancer", title: "Ton lancement", why: "Ton plan sur quatre semaines. Coche les tâches au fur et à mesure." },
 ];
 
 /** Titre et phrase de chaque onglet devenu étape, par studio (les clés d'onglet se répètent
@@ -72,17 +75,73 @@ const WHY: Record<string, [string, string]> = {
   "tech:linkedin": ["LinkedIn", "Un post pour le montrer."],
 };
 
+/** Grandes parties des parcours longs (retour du 7 décembre 2026 : « trop d'étapes à plat »),
+    dans l'ordre où on les traverse : les onglets sont rangés par partie. Les parcours de trois
+    ou quatre étapes (Événement, Finances, Candidature, Étude de cas) restent d'un seul tenant :
+    les découper ne ferait qu'ajouter des mots. */
+const GROUPS: Record<string, [string, string[]][]> = {
+  ceremony: [
+    ["Le programme", ["vision", "temps"]],
+    ["Le budget", ["logistique", "pagne", "cotisations"]],
+    ["Tes proches", ["roles", "invitees"]],
+  ],
+  beauty: [
+    ["Tes soins", ["profil", "routines", "cheveux", "levres", "dents", "corps"]],
+    ["Ton style", ["looks", "shopping"]],
+    ["Ton planning", ["planning"]],
+  ],
+  entretien: [
+    ["Le poste", ["evaluation"]],
+    ["T'entraîner", ["questions", "exercices", "planning"]],
+    ["Le jour J", ["jourj"]],
+  ],
+};
+
+function groupsOf(p: Project): [string, string[]][] | null {
+  if (p.studio === "event" && p.ceremony) return GROUPS.ceremony!;
+  if (p.studio === "beauty") return GROUPS.beauty!;
+  if (p.studio === "tech" && p.type !== "candidature" && p.type !== "etude-de-cas") return GROUPS.entretien!;
+  return null;
+}
+
 export function stepsOf(p: Project): GuideStep[] {
   if (p.studio === "brand") return BRAND;
   let tabs = zonesOf(p).map(([k]) => k);
   // Événement : l'Aperçu est un tableau de bord, pas une étape. Beauté : le planning
-  // rassemble tout le reste, il vient en dernier.
+  // rassemble tout le reste, il vient en dernier (sa propre partie, GROUPS.beauty).
   if (p.studio === "event") tabs = tabs.filter((k) => k !== "apercu");
-  if (p.studio === "beauty") tabs = [...tabs.filter((k) => k !== "planning"), ...(tabs.includes("planning") ? ["planning"] : [])];
+  const groups = groupsOf(p);
+  const groupOf = (tab: string) => groups?.find(([, t]) => t.includes(tab));
+  if (groups) {
+    // Rangés partie par partie, dans l'ordre de la table ; un onglet absent de la table
+    // (ajouté plus tard) reste à la fin plutôt que de disparaître.
+    const order = (tab: string) => {
+      const g = groupOf(tab);
+      return g ? groups.indexOf(g) * 100 + g[1].indexOf(tab) : 10_000;
+    };
+    tabs = [...tabs].sort((a, b) => order(a) - order(b));
+  }
   return tabs.map((tab) => {
     const [title, why] = WHY[`${p.studio}:${tab}`] ?? [zonesOf(p).find(([k]) => k === tab)?.[1] ?? tab, ""];
-    return { tab, title, why };
+    const group = groupOf(tab)?.[0];
+    return group ? { tab, title, why, group } : { tab, title, why };
   });
+}
+
+export interface GuidePart { name: string; first: number; count: number }
+
+/** Les parties du parcours, dans l'ordre, avec l'index de leur première étape. Vide quand le
+    parcours n'est pas découpé ou ne tombe que dans une seule partie (Beauté avec un seul
+    focus) : l'en-tête garde alors « Étape 2 sur 4 ». */
+export function partsOf(steps: GuideStep[]): GuidePart[] {
+  const parts: GuidePart[] = [];
+  steps.forEach((s, i) => {
+    if (!s.group) return;
+    const last = parts[parts.length - 1];
+    if (last && last.name === s.group) last.count++;
+    else parts.push({ name: s.group, first: i, count: 1 });
+  });
+  return parts.length > 1 ? parts : [];
 }
 
 /** Les projets créés avant le parcours s'ouvrent sur leurs onglets, comme avant ; le parcours

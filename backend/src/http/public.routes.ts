@@ -37,8 +37,10 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
     /** Carte d'invitation complète (texte écrit dans l'image), si l'organisatrice l'a générée. */
     card: imageLink(p, "carte"),
     theme: p.modules.theme ? { name: p.modules.theme.name, dress: p.modules.theme.dress } : null,
-    strategy: p.modules.strategy ?? null,
-    visual: p.modules.visual ?? null,
+    /** De la stratégie, seuls la promesse et les valeurs s'affichent sur la vitrine : la cible et
+        la différenciation sont des notes de travail de la créatrice, pas des textes pour ses clientes. */
+    strategy: p.modules.strategy ? { promesse: p.modules.strategy.promesse, valeurs: p.modules.strategy.valeurs } : null,
+    visual: p.modules.visual ? { logo: p.modules.visual.logo } : null,
     products: (p.modules.products?.products ?? []).map((prod: { name: string }) => ({ ...prod, photo: imageLink(p, productLinkKey(prod.name)) })),
     /** Vitrine d'une marque : les textes écrits pour ses clientes (slogan, bio Instagram), jamais
         la stratégie interne, et ses photos générées, chacune à son adresse (http/imageLinks.ts). */

@@ -84,6 +84,7 @@ export const emailMode = env.resendApiKey ? "resend" : "mock";
 export type ConfigCheck = {
   nodeEnv: string; jwtSecret: string; emailMode: string; paymentMode: string;
   kkiapayPublicKey: string; kkiapayPrivateKey: string; kkiapaySecret: string;
+  frontendUrl?: string; publicBaseUrl?: string;
 };
 
 /** blocking : le serveur refuse de démarrer (une faille ouverte). warnings : une fonction reste
@@ -100,6 +101,11 @@ export function configProblems(c: ConfigCheck): { blocking: string[]; warnings: 
     warnings.push("RESEND_API_KEY manquant : aucun code de confirmation ne part, personne ne peut finir son inscription.");
   if (c.paymentMode === "sandbox")
     warnings.push("Aucun moyen de paiement (MOMO_MANUAL_NUMBER ou clés KKiaPay) : aucun paiement ne peut aboutir.");
+  const local = /\/\/(localhost|127\.0\.0\.1)/;
+  if (c.frontendUrl !== undefined && local.test(c.frontendUrl))
+    warnings.push("FRONTEND_URL absent : les liens de confirmation et de mot de passe envoyés par email pointent vers localhost.");
+  if (c.publicBaseUrl !== undefined && local.test(c.publicBaseUrl))
+    warnings.push("PUBLIC_BASE_URL absent : le retour après paiement pointe vers localhost.");
   return { blocking, warnings };
 }
 

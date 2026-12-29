@@ -204,11 +204,11 @@ export function exportQuotePdf(p: Project, cfg: QuoteConfig): void {
       <!-- SIGNATURE & SCEAU -->
       <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;padding-top:14px;border-top:1px solid #E2E8F0">
         <div style="font-size:11.5px;color:#94A3B8">
-          Document officiel généré via <b>Wura</b> · ${p.title}
+          Document préparé avec <b>Wura</b> · ${esc(p.title)}
         </div>
         <div style="text-align:right">
           <p style="font-size:12.5px;color:#64748B;margin:0 0 30px">Pour valoir ce que de droit,<br><b>L'Atelier ${esc(p.title)}</b></p>
-          <span style="font-style:italic;font-family:Georgia,serif;font-size:15px;color:${accentColor}">Signature certifiée</span>
+          <span style="font-style:italic;font-family:Georgia,serif;font-size:15px;color:${accentColor}">Signature</span>
         </div>
       </div>
 
@@ -238,7 +238,7 @@ export function QuoteModal(p: Project, initialCfg?: QuoteConfig): string {
             </div>
             <div>
               <h2 style="font-size:19px;margin:0;color:var(--bois-fonce);font-family:Fraunces,serif">Devis & Reçu Professionnel</h2>
-              <p style="margin:2px 0 0;font-size:12px;color:var(--gris)">Génère un document PDF certifié et un message WhatsApp prêt à envoyer</p>
+              <p style="margin:2px 0 0;font-size:12px;color:var(--gris)">Génère un document PDF et un message WhatsApp prêt à envoyer</p>
             </div>
           </div>
           <button class="btn-close" data-act="close-quote-modal" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--gris);padding:4px;line-height:1" aria-label="Fermer">×</button>

@@ -158,5 +158,9 @@ test("production : refus sans secret JWT, simple avertissement sans Resend ou sa
   const sansResend = configProblems({ ...ok, emailMode: "mock", paymentMode: "sandbox" });
   assert.equal(sansResend.blocking.length, 0);
   assert.equal(sansResend.warnings.length, 2);
+  const liensLocaux = configProblems({ ...ok, frontendUrl: "http://localhost:5173", publicBaseUrl: "http://localhost:3000" });
+  assert.equal(liensLocaux.blocking.length, 0);
+  assert.equal(liensLocaux.warnings.length, 2);
+  assert.equal(configProblems({ ...ok, frontendUrl: "https://wurastudio.app", publicBaseUrl: "https://api.wurastudio.app" }).warnings.length, 0);
   assert.deepEqual(configProblems({ ...ok, nodeEnv: "development", jwtSecret: "" }), { blocking: [], warnings: [] });
 });

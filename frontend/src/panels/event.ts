@@ -3,7 +3,7 @@ import { PALETTES, fcfa } from "../lib/palettes";
 import { invitationCard, INV_TEMPLATES } from "../lib/cards";
 import { photo, photoUrl } from "../lib/photo";
 import { invitationView } from "../lib/invitation";
-import { state, esc, progress, headsComing } from "../state";
+import { state, esc, progress, headsComing, publicLink } from "../state";
 import { cardHead } from "../fx";
 import { fold } from "../lib/fold";
 import { playlistBlock } from "../lib/playlist";
@@ -65,7 +65,7 @@ export function Panel(p: Project): string {
   if (z === "invitees") {
     const iv = invitationView(p);
     const rows = p.guestList.map((g, ix) => `<tr><td>${esc(g.name)}${(g.count ?? 1) > 1 ? ` <b>· ${g.count} personnes</b>` : ""} ${g.via === "lien" ? '<span class="tag">via le lien</span>' : ""}</td>
-      <td style="text-align:right"><button class="chip" data-rsvp="${ix}">${g.status}</button></td></tr>`).join("");
+      <td style="text-align:right;white-space:nowrap"><button class="chip" data-rsvp="${ix}">${g.status}</button> <button class="chip" data-guest-del="${ix}" title="Retirer de la liste" aria-label="Retirer ${esc(g.name)}">Retirer</button></td></tr>`).join("");
     const msgs = p.modules.messages;
     return `
       <div class="card">${cardHead("Ta carte", `Gabarit ${iv.template}`, ["inv-template", "inv-regen"])}
@@ -88,12 +88,12 @@ export function Panel(p: Project): string {
           <label>Couleurs</label><div class="styles">${Object.entries(PALETTES).map(([k, v]) => `<button class="style-dot ${p.palette === k ? "on" : ""}" data-pal="${k}" title="${v.name}" style="background:linear-gradient(135deg,${v.c[0]},${v.c[3]})"></button>`).join("")}</div>`)}
           </div></div></div>
       ${fold("ev-link", "Ta page d'invitation", `
-        <div class="linkbox"><code>${location.origin}${location.pathname}#/i/${(p.link || "").replace(/^i\//, "")}</code>
+        <div class="linkbox"><code>${esc(publicLink(p) || "Lien en préparation")}</code>
           <button class="btn sm" data-act="share-whatsapp" style="margin-left:auto;flex:none">WhatsApp</button>
           <button class="btn ghost sm" data-act="copy-link" style="flex:none">Copier</button></div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost sm" data-act="preview">Voir la page</button>
-          <button class="btn ghost sm" data-act="simulate">Simuler 3 réponses</button></div>`)}
+          ${import.meta.env.DEV ? `<button class="btn ghost sm" data-act="simulate">Simuler 3 réponses</button>` : ""}</div>`)}
       ${fold("ev-guests", "Réponses", `<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
         <input class="inp" id="g-name" placeholder="Prénom de l'invitée" style="flex:1;min-width:160px">
         <button class="btn sm" data-act="add-guest">Ajouter</button></div>

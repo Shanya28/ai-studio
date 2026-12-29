@@ -1,11 +1,11 @@
 import type { Project } from "../types";
 import { PALETTES, fcfa } from "./palettes";
-import { toast, esc } from "../state";
+import { toast, esc, publicLink } from "../state";
 
-/** Construit un texte de groupe WhatsApp riche, poli et avec des émojis pour chaque studio. */
+/** Construit un texte de groupe WhatsApp poli, sans emoji, pour chaque studio. */
 export function buildWhatsAppMessage(p: Project): string {
-  const origin = window.location.origin;
-  const link = p.link ? `${origin}#/i/${p.link.replace(/^i\//, "")}` : `${origin}#/projects`;
+  // Jamais `#/projects` : ce lien privé n'ouvre rien chez la personne qui le reçoit.
+  const link = publicLink(p);
 
   if (p.studio === "event") {
     if (p.ceremony) {
@@ -13,11 +13,11 @@ export function buildWhatsAppMessage(p: Project): string {
       const pagneTxt = pagne ? `\n*Pagne officiel :* ${pagne.nom} (${fcfa(pagne.prixParPersonneFcfa)} par personne)` : "";
       const momo = p.ceremony?.tresorierMomo;
       const momoTxt = momo ? `\n*Cotisations & MoMo :* ${p.ceremony?.tresorierNom || "Trésorerie"} au ${momo}` : "";
-      return `*${p.title}*\n\nLa famille se réunit pour un grand moment ! Tout a été préparé sur notre studio en ligne :${pagneTxt}${momoTxt}\n\nRetrouve tous les détails, le déroulé et les rôles ici :\n${link}\n\n_Organisé avec Wura_`;
+      return `*${p.title}*\n\nLa famille se réunit pour un grand moment ! Tout a été préparé sur notre studio en ligne :${pagneTxt}${momoTxt}\n\n${link ? `Retrouve tous les détails, le déroulé et les rôles ici :\n${link}\n\n` : ""}_Organisé avec Wura_`;
     }
     const dateTxt = p.date ? `\n*Date :* ${new Date(p.date).toLocaleDateString("fr-FR")}` : "";
     const placeTxt = p.place ? `\n*Lieu :* ${p.place}` : "";
-    return `Coucou ! J'ai le plaisir de vous inviter à : *${p.title}* !${dateTxt}${placeTxt}\n\nClique ici pour voir ton invitation et confirmer ta présence :\n${link}\n\n_Wura - Maison de Création_`;
+    return `Coucou ! J'ai le plaisir de vous inviter à : *${p.title}* !${dateTxt}${placeTxt}\n\n${link ? `Clique ici pour voir ton invitation et confirmer ta présence :\n${link}\n\n` : ""}_Wura - Maison de Création_`;
   }
 
   if (p.studio === "money") {
@@ -48,7 +48,7 @@ export function buildWhatsAppMessage(p: Project): string {
     return `*Projet Carrière : ${p.title}*\n\nPoste ciblé : ${p.techPoste || p.title}\nPréparation complète : pitch, CV, lettre et simulation d'entretien.\n\n_Wura - Maison de Création_`;
   }
 
-  return `Découvre mon projet *${p.title}* sur Wura :\n${link}`;
+  return `Découvre mon projet *${p.title}* sur Wura${link ? ` :\n${link}` : ""}`;
 }
 
 /** Copie le message dans le presse-papier. */
