@@ -1,18 +1,15 @@
 import { authToken } from "../lib/api";
-import { UI_PHOTO } from "../lib/cards";
+import { BRAND_PHOTO } from "../lib/cards";
 
-/** Page d'accueil (2 décembre 2026, « tellement publicitaire ») : plus de studio vedette, plus
-    d'exemple de boutique ni de « Gratuit pendant le lancement ». Une question, les cinq studios en
-    photos carrées avec un seul mot dessous, « Connexion » en haut à droite (seul accès à la
-    connexion). Toucher une photo ouvre le
-    panneau du studio (lib/studioInfo.ts) : ce qu'elle obtient, puis Commencer, qui seul mène à
-    l'inscription. */
-const CHOICES: [id: keyof typeof UI_PHOTO, label: string, aria: string][] = [
-  ["brand", "Marque", "Créer ma marque"],
-  ["event", "Événement", "Organiser un événement ou une cérémonie"],
-  ["beauty", "Beauté", "Ma routine beauté"],
-  ["money", "Finances", "Mes finances : budget, épargne"],
-  ["tech", "Carrière", "Ma carrière : CV, entretien"],
+/** Page d'accueil. Depuis le 29 décembre 2026 Wura ne fait plus qu'une chose, créer une marque :
+    une phrase, ce qu'on obtient vraiment (rien que le code ne produise), un bouton. Pas de
+    slogan publicitaire, pas d'exemple de résultat ni de témoignage (retour du 2 décembre 2026,
+    « tellement publicitaire »). */
+const POINTS = [
+  "Un nom, un slogan, un logo et tes couleurs",
+  "Les prix conseillés de ta collection, en FCFA",
+  "Des photos de ton packaging et de tes produits",
+  "Une boutique à partager sur WhatsApp",
 ];
 
 export function Landing(): string {
@@ -37,12 +34,14 @@ export function Landing(): string {
   </header>
 
   <main class="app-landing-main ld-simple">
-    <h1>Qu'est-ce qu'on prépare ?</h1>
-    <div class="ld-tiles">
-      ${CHOICES.map(([id, label, aria]) => `<button class="ld-tile" data-act="open-studio-info" data-studio="${id}" aria-label="${aria}">
-        <img src="${UI_PHOTO[id]}" alt="" loading="lazy">
-        <span>${label}</span>
-      </button>`).join("")}
+    <div class="ld-brand">
+      <img class="ld-photo" src="${BRAND_PHOTO}" alt="">
+      <div class="ld-say">
+        <h1>Crée ta marque</h1>
+        <p class="ld-lead">Décris ce que tu veux vendre, avec tes mots. Wura te prépare :</p>
+        <ul class="ld-points">${POINTS.map((p) => `<li>${p}</li>`).join("")}</ul>
+        <button class="btn ld-go" data-act="start-brand">Commencer</button>
+      </div>
     </div>
 
     <footer class="ld-foot">

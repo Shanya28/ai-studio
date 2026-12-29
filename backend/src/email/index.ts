@@ -13,8 +13,7 @@ const RESEND_URL = "https://api.resend.com/emails";
 export const emailStats = { sent: 0, failed: 0, lastError: null as string | null, lastErrorAt: null as string | null };
 const failedEmail = (why: string) => { emailStats.failed++; emailStats.lastError = why.slice(0, 200); emailStats.lastErrorAt = new Date().toISOString(); };
 
-/** Vrai si l'email est parti (ou, en maquette, journalisé) : les rappels s'en servent pour ne
-    marquer reçues que les invitées réellement servies. */
+/** Vrai si l'email est parti (ou, en maquette, journalisé). */
 async function sendEmail(to: string, subject: string, html: string, mockLabel: string): Promise<boolean> {
   if (emailMode === "mock") {
     console.log(`[email maquette] ${mockLabel} pour ${to} : ${subject}`);
@@ -73,12 +72,5 @@ export async function sendVerificationEmail(to: string, name: string, code: stri
     </div>
   `;
   await sendEmail(to, `${code} est ton code de confirmation · Wura`, html, "Confirmation d'inscription");
-}
-
-export async function sendGuestReminderEmail(to: string, eventTitle: string, message: string): Promise<boolean> {
-  return sendEmail(to, `Rappel : ${eventTitle}`,
-    `<p style="white-space:pre-wrap">${message.replace(/</g, "&lt;")}</p>
-     <p style="color:#8A7A7C;font-size:12px;margin-top:24px">Envoyé automatiquement à la date prévue par l'organisatrice de l'événement via Wura.</p>`,
-    "Rappel d'événement");
 }
 

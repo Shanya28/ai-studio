@@ -1,5 +1,5 @@
 /**
- * Lecture d'une photo choisie par l'utilisatrice (sa main, pour le nail art) et réduction
+ * Lecture d'une photo choisie par l'utilisatrice (la vraie photo d'une pièce) et réduction
  * dans le navigateur avant l'envoi.
  *
  * Réduire ici n'est pas du confort : une photo de téléphone fait 3 000 px et plusieurs méga,

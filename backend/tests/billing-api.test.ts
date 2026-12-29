@@ -15,85 +15,41 @@ const call = async (path: string, init: RequestInit = {}) => {
 };
 const signup = signupWith(call);
 
-test("la config de prix est publique : offres, prix par projet et projets gratuits", async (t) => {
+test("la config de prix est publique : offres et prix par projet", async (t) => {
   await start(); t.after(stop);
   const res = await call("/billing/config");
   assert.equal(res.status, 200);
   const creator = res.body.plans.find((p: any) => p.code === "creator");
   assert.equal(creator.priceMonthlyFcfa, 4900);
   assert.equal(creator.yearlySavingsFcfa, 9800);
-  assert.deepEqual(res.body.projectPrices, { event: 1500, brand: 3000, beauty: null, tech: null, money: null });
-  assert.deepEqual(res.body.freeFullProjects, { event: 1, brand: 0 });
+  assert.equal(res.body.projectPriceFcfa, 3000);
 });
 
-const EVENT = "mon anniversaire des 20 ans, 15 personnes, rose et argent, budget 150 000 FCFA";
 const BRAND = "je veux créer une marque de bijoux inspirée des fleurs, couleurs sauge";
 
-test("le premier projet Event est complet et gratuit avec mention, le deuxième arrive verrouillé et expurgé", async (t) => {
-  await start(); t.after(stop);
-  const reg = await signup({ email: "event2@example.com", password: "motdepasse1" });
-  const auth = { Authorization: `Bearer ${reg.body.token}` };
-
-  const first = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: EVENT }) });
-  assert.equal(first.status, 201);
-  assert.equal(first.body.access.reason, "free_allowance");
-  assert.equal(first.body.access.branding, true);
-  assert.ok(first.body.modules.budget, "projet complet");
-
-  const second = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: EVENT }) });
-  assert.equal(second.body.access.unlocked, false);
-  assert.equal(second.body.access.priceFcfa, 1500);
-  assert.ok(second.body.modules.theme, "le thème reste visible, de quoi donner envie");
-  assert.equal(second.body.modules.budget, undefined, "le budget ne part jamais sur le réseau tant que ce n'est pas payé");
-  assert.equal(second.body.modules.invitation, undefined);
-  assert.deepEqual(Object.keys(second.body.modules.images), ["mood0"], "une seule photo d'aperçu");
-  // L'aperçu décrit la structure de ce qui attend derrière le verrou, jamais une valeur.
-  const teaser = second.body.teaser;
-  assert.ok(teaser.budgetCategories.length >= 4, "les catégories du budget, sans montants");
-  assert.ok(teaser.shoppingGroups.every((g: any) => typeof g.group === "string" && g.count > 0));
-  assert.equal(teaser.messages.length, 4);
-  assert.ok(teaser.checklistCount > 0 && teaser.scheduleSteps > 0 && teaser.playlistMoments.length > 0);
-  assert.equal(JSON.stringify(second.body).includes("whatsapp"), false, "aucun texte de message ne fuit");
-  assert.equal(first.body.teaser, undefined, "un projet ouvert n'a pas d'aperçu : il a tout");
-
-  // Relire ou lister le projet donne la même version expurgée.
-  const fetched = await call(`/projects/${second.body.id}`, { headers: auth });
-  assert.equal(fetched.body.modules.budget, undefined);
-
-  // Aucune action sur un projet verrouillé : régénération, opérations, édition.
-  const regen = await call(`/projects/${second.body.id}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "theme" }) });
-  assert.equal(regen.status, 402);
-  assert.equal(regen.body.code, "PROJECT_LOCKED");
-  assert.equal(regen.body.priceFcfa, 1500);
-  const ops = await call(`/projects/${second.body.id}/ops`, { method: "POST", headers: auth, body: JSON.stringify({ ops: [{ op: "setBudget", value: 90000 }] }) });
-  assert.equal(ops.status, 402);
-  const patch = await call(`/projects/${second.body.id}`, { method: "PATCH", headers: auth, body: JSON.stringify({ title: "Nouveau titre" }) });
-  assert.equal(patch.status, 402);
-
-  // Sa page publique n'existe pas tant qu'il n'est pas débloqué ; celle du premier porte la mention.
-  const publicLocked = await call(`/public/${second.body.link}`);
-  assert.equal(publicLocked.status, 404);
-  const publicFree = await call(`/public/${first.body.link}`);
-  assert.equal(publicFree.status, 200);
-  assert.equal(publicFree.body.branding, true);
-
-  // Le premier projet, lui, se retravaille librement, sans compteur.
-  const regenFree = await call(`/projects/${first.body.id}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "theme" }) });
-  assert.equal(regenFree.status, 200);
-});
-
-test("débloquer un projet à l'unité : montant serveur, rien avant résolution, projet complet et sans mention après", async (t) => {
+test("débloquer un projet à l'unité : montant serveur, rien avant résolution, projet complet après", async (t) => {
   await start(); t.after(stop);
   const reg = await signup({ email: "brand@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
 
   const brand = await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: BRAND }) });
-  assert.equal(brand.body.studio, "brand");
   assert.equal(brand.body.access.unlocked, false, "Brand se paie dès le premier projet");
   assert.ok(brand.body.modules.names, "l'aperçu (positionnement, noms) est visible");
   assert.equal(brand.body.modules.products, undefined);
   assert.ok(brand.body.teaser.products.length >= 3, "les noms des pièces, sans prix");
   assert.ok(brand.body.teaser.launchPhases.length >= 3);
+  assert.equal(JSON.stringify(brand.body.teaser).includes("FCFA"), false);
+  assert.equal(brand.body.modules.images, undefined, "aucune photo dans l'aperçu");
+
+  // Aucune action sur une marque verrouillée, ni page publique.
+  const path = `/projects/${brand.body.id}`;
+  const regen = await call(`${path}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "names" }) });
+  assert.equal(regen.status, 402);
+  assert.equal(regen.body.code, "PROJECT_LOCKED");
+  assert.equal(regen.body.priceFcfa, 3000);
+  assert.equal((await call(`${path}/ops`, { method: "POST", headers: auth, body: JSON.stringify({ ops: [{ op: "scalePrices", factor: 0.9 }] }) })).status, 402);
+  assert.equal((await call(path, { method: "PATCH", headers: auth, body: JSON.stringify({ title: "Nouveau titre" }) })).status, 402);
+  assert.equal((await call(`/public/${brand.body.link}`)).status, 404);
 
   const checkout = await call("/billing/checkout", {
     method: "POST", headers: auth,
@@ -112,7 +68,6 @@ test("débloquer un projet à l'unité : montant serveur, rien avant résolution
 
   const unlocked = await call(`/projects/${brand.body.id}`, { headers: auth });
   assert.equal(unlocked.body.access.reason, "paid");
-  assert.equal(unlocked.body.access.branding, false);
   assert.ok(unlocked.body.modules.products, "les textes générés à la création reviennent tels quels, sans regénération");
 
   // résoudre une deuxième fois ne fait rien de plus, et un projet déjà ouvert ne se rachète pas
@@ -126,7 +81,7 @@ test("débloquer un projet à l'unité : montant serveur, rien avant résolution
   assert.equal(history.body[0].projectId, brand.body.id);
 });
 
-test("un abonnement Créatrice payé active le plan et ouvre tous les projets, sans mention", async (t) => {
+test("un abonnement Créatrice payé active le plan et ouvre toutes les marques", async (t) => {
   await start(); t.after(stop);
   const reg = await signup({ email: "creator@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
@@ -146,7 +101,6 @@ test("un abonnement Créatrice payé active le plan et ouvre tous les projets, s
   assert.ok(me.body.expiresAt);
   const opened = await call(`/projects/${brand.body.id}`, { headers: auth });
   assert.equal(opened.body.access.reason, "premium");
-  assert.equal(opened.body.access.branding, false);
   assert.ok(opened.body.modules.packaging);
 });
 

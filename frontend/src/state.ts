@@ -1,24 +1,15 @@
 import type { AppState, Project, User, PricingConfig, BillingState, PaymentSummary, PublicInvite, AdminPendingPayment, AdminFeedback, AdminTester, AdminOverviewData, AdminAccount, AdminCostRow, AdminHealth, AdminSettings, ReferralState } from "./types";
 import { api, authToken, setAuthToken, userFriendlyMessage } from "./lib/api";
-import { STUDIOS, BRAND_TYPES, CEREMONY_TYPES, MONEY_TYPES, fcfa } from "./lib/palettes";
-import { ZONES, ZONES_CEREMONY, ZONES_BRAND, ZONES_BEAUTY, ZONES_TECH_ENTRETIEN, ZONES_TECH_CAS, ZONES_TECH_CANDIDATURE, ZONES_MONEY_BUDGET, ZONES_MONEY_BUSINESS, ZONES_MONEY_SAVINGS } from "./lib/zones";
+import { PALETTES, typeLabel } from "./lib/palettes";
 
 const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin", "admin-paiements", "admin-retours", "admin-missions", "admin-comptes", "admin-service", "referral"]);
 
 export const state: AppState = {
-  view: "landing", tab: "apercu", hero: "event", heroLock: false, heroTimer: null, studioInfoModal: null, askOpen: false, flash: null, fxBusy: null,
-  projects: [], projectsLoaded: false, projectsLoading: false, current: null, rsvpDone: false, user: null, authNext: null, authTab: null,
+  view: "landing", tab: "identite", askOpen: false, flash: null, fxBusy: null,
+  projects: [], projectsLoaded: false, projectsLoading: false, current: null, user: null, authNext: null, authTab: null,
   auth: { mode: "login", email: "", password: "", name: "", verificationCode: "", verificationSent: false, legalAccepted: false, forgotSent: false, error: null, busy: false },
   genStatus: {}, briefReceived: false,
-  draft: {
-    studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: 15, budget: 150000,
-    palette: "rose-or", vibe: "Élégant", host: "", styleDNA: null,
-    peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
-    onglesForme: null, onglesEnvie: "", onglesPhoto: null,
-    beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],
-    techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, ceremonyTemps: [],
-    ceremonyTresorierNom: "", ceremonyTresorierMomo: "", eventFormatLieu: null,
-  },
+  draft: { text: "", title: "", palette: "rose-or", vibe: "Élégant", host: "", styleDNA: null },
   pricingConfig: null, pricingLoading: false,
   billing: null, billingLoading: false,
   payments: [], paymentsLoaded: false,
@@ -26,17 +17,16 @@ export const state: AppState = {
   feedback: { open: false, kind: null, message: "", step: null, screenshot: null, busy: false, error: null, sent: false, code: "", codeError: null },
   adminFeedback: [], adminTesters: [], adminOverview: null, adminAccounts: [], adminDelete: null, adminCosts: null, adminHealth: null, adminSettings: null, adminFeedbackLoading: false, adminFeedbackFilter: "nouveau",
   checkout: {
-    kind: null, planCode: null, period: "monthly", projectId: null, projectTitle: null, projectStudio: null, method: null,
+    kind: null, planCode: null, period: "monthly", projectId: null, projectTitle: null, method: null,
     paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, status: null, busy: false, error: null,
   },
-  publicInvite: null, publicInviteSlug: null, publicInviteError: null, publicRsvpDone: false, referral: null,
+  publicInvite: null, publicInviteSlug: null, publicInviteError: null, referral: null,
   resetPassword: { token: null, password: "", busy: false, error: null, done: false },
   accountDelete: { password: "", confirming: false, busy: false, error: null },
   canInstallPwa: false,
   pwaInstalled: false,
   pwaIosModalOpen: false,
   shareModalProject: null,
-  inspirationsFilter: "all",
   quoteModalOpen: false,
   quoteModalProject: null,
   profileTab: "identite",
@@ -55,22 +45,23 @@ export const root = (): HTMLElement => document.getElementById("root")!;
 export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 export const cur = (): Project | undefined => state.projects.find(x => x.id === state.current);
 
+/** Les préférences d'un compte peuvent garder des réglages d'anciens studios : seuls les champs
+    ci-dessous sont lus, le reste est ignoré. */
 export function resetDraft(): void {
   const prefs = (state.user?.prefs ?? {}) as Record<string, any>;
   state.draft = {
-    studio: null, type: null, text: "", title: "", date: "", time: "18:00", place: "", guests: prefs.guests ?? 15, budget: prefs.budget ?? 150000,
-    palette: prefs.palette ?? "rose-or", vibe: prefs.vibe ?? "Élégant", host: prefs.host ?? state.user?.name ?? "", styleDNA: prefs.styleDNA ?? null,
-    brandName: prefs.brandName ?? "", contactPhone: prefs.contactPhone ?? null, city: prefs.city ?? "Cotonou", currency: prefs.currency ?? "FCFA",
-    aiTone: prefs.aiTone ?? "chaleureux", beautySkin: prefs.beautySkin ?? "Normale", beautyHair: prefs.beautyHair ?? "Crépus 4C",
-    favoriteStudio: prefs.favoriteStudio ?? null, momoProvider: prefs.momoProvider ?? "mtn", momoNumber: prefs.momoNumber ?? "",
-    avatarIcon: prefs.avatarIcon ?? "sparkle",
-    avatarPhoto: prefs.avatarPhoto ?? null,
-    peauChoisie: null, cheveuxType: null, objectifsChoisis: null, tempsMatin: null, tempsSoir: null, tempsCheveux: null,
-    onglesForme: null, onglesEnvie: "", onglesPhoto: null,
-    beautyDelegated: [], beautyStep: 0, beautyFocus: ["peau"],
-    techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, ceremonyTemps: [],
-    ceremonyTresorierNom: "", ceremonyTresorierMomo: "", eventFormatLieu: null,
+    text: "", title: "",
+    palette: prefs.palette in PALETTES ? prefs.palette : "rose-or", vibe: prefs.vibe ?? "Élégant",
+    host: prefs.host ?? state.user?.name ?? "", styleDNA: prefs.styleDNA ?? null, contactPhone: prefs.contactPhone ?? null,
+    avatarIcon: prefs.avatarIcon ?? "sparkle", avatarPhoto: prefs.avatarPhoto ?? null,
   };
+}
+
+/** Après une connexion : relit les préférences du compte sans effacer l'idée déjà tapée. */
+export function applyPrefs(): void {
+  const { text, title } = state.draft;
+  resetDraft();
+  state.draft.text = text; state.draft.title = title;
 }
 
 /** "il y a 2h", "hier", ou une date : jamais une horloge qui tourne, un texte recalculé
@@ -112,7 +103,7 @@ export let renderFn: () => void = () => {};
 export function setRenderFn(fn: () => void): void { renderFn = fn; }
 
 /** Ancre de l'URL correspondant à une vue, pour que le bouton "précédent" du navigateur
-    fonctionne (voir go()/popstate ci-dessous) et qu'un lien d'invitation (#/i/:slug) soit
+    fonctionne (voir go()/popstate ci-dessous) et qu'un lien de boutique (#/i/:slug) soit
     une vraie adresse partageable. Reste du hash-routing plutôt qu'un vrai chemin : aucune
     réécriture serveur à prévoir chez qui héberge le build statique. */
 function hashFor(v: string, tab: string): string {
@@ -163,8 +154,8 @@ export function restoreFromHash(): boolean {
   // #/reset-password et #/i/:slug gérés ici et pas seulement dans main.ts : sinon cliquer sur
   // l'un de ces liens pendant que l'appli tourne déjà dans cet onglet ne change que le hash
   // (navigation dans le document, pas un vrai rechargement) et popstate ne le reconnaît pas
-  // (constaté en testant : le lien d'invitation copié depuis "Voir la page" ouvrait la
-  // landing page au lieu de l'invitation quand l'appli était déjà chargée dans l'onglet cible).
+  // (constaté en testant : le lien copié depuis "Voir la page" ouvrait la page
+  // d'accueil au lieu de la page partagée quand l'appli était déjà chargée dans l'onglet cible).
   let m = h.match(/^#\/reset-password\?token=([^&]+)$/);
   if (m) { openResetPassword(m[1]!); return true; }
   let vm = h.match(/^#\/verify-email\?(.*)$/);
@@ -211,7 +202,7 @@ export function restoreFromHash(): boolean {
 export async function loadPublicInvite(slug: string): Promise<void> {
   state.view = "invite"; state.publicInviteSlug = slug; renderFn();
   try { state.publicInvite = await api<PublicInvite>(`/public/i/${slug}`); }
-  catch { state.publicInviteError = "Invitation introuvable, le lien a peut-être expiré."; }
+  catch { state.publicInviteError = "Cette boutique n'existe pas ou n'est plus en ligne."; }
   renderFn();
 }
 
@@ -236,8 +227,8 @@ export async function handleEmailTokenVerification(email: string, token: string)
     });
     setAuthToken(res.token);
     state.user = res.user;
-    state.draft.host = res.user.name;
-    try { const me = await api<User>("/auth/me"); if (me.prefs) state.draft = { ...state.draft, ...(me.prefs as any) }; } catch {}
+    try { state.user = { ...state.user, ...(await api<User>("/auth/me")) }; } catch {}
+    applyPrefs();
     state.auth.busy = false;
     toast("Adresse email confirmée ! Bienvenue chez Wura !");
     go("dashboard");
@@ -249,62 +240,10 @@ export async function handleEmailTokenVerification(email: string, token: string)
 }
 
 export const progress = (p: Project): number => p.progress;
-export const studioOf = (p: Project) => STUDIOS.find(s => s.id === (p.studio || "event"))!;
-/** Zone → module correspondant, pour Beauty uniquement. null = toujours affichée (pas liée
-    à un focus). Une utilisatrice qui n'a choisi qu'une catégorie ne doit pas voir dix
-    onglets dont sept vides : on affiche seulement les zones dont le module existe vraiment,
-    plus celles qui ne dépendent d'aucun focus (profil, planning, board). */
-const BEAUTY_ZONE_MODULE: Record<string, string | null> = {
-  profil: null, planning: null, routines: "routine", cheveux: "hairCare", levres: "lipsCare",
-  dents: "oralCare", corps: "bodyCare", looks: "looks", shopping: "shopping", board: null,
-};
-
-export const zonesOf = (p: Project) => {
-  if (p.studio === "money") return p.type === "business" ? ZONES_MONEY_BUSINESS : p.type === "savings" ? ZONES_MONEY_SAVINGS : ZONES_MONEY_BUDGET;
-  if (p.studio === "brand") return ZONES_BRAND;
-  if (p.studio === "tech") return p.type === "candidature" ? ZONES_TECH_CANDIDATURE : p.type === "etude-de-cas" ? ZONES_TECH_CAS : ZONES_TECH_ENTRETIEN;
-  if (p.studio !== "beauty") return p.ceremony ? ZONES_CEREMONY : ZONES;
-  return ZONES_BEAUTY.filter(([id]) => {
-    const mod = BEAUTY_ZONE_MODULE[id];
-    return !mod || Boolean((p.modules as any)[mod]);
-  });
-};
-
+/** « Bijoux · 6 pièces · slogan », sous le nom d'une marque. */
 export function subtitleOf(p: Project): string {
-  if (!p) return "";
-  const mods = p.modules || {};
-  if (p.studio === "money") {
-    if (p.type === "business") {
-      const m = mods.businessPlan;
-      return m ? `${m.activite} · Marge ${m.tauxMargePourcent}% · Seuil ${m.pointMortUnitesParMois} ventes` : "Rentabilité Business";
-    }
-    if (p.type === "savings") {
-      const m = mods.savingsPlan;
-      return m ? `${m.objectif} · Cible ${fcfa(m.montantCible)}` : "Objectif d'Épargne";
-    }
-    const m = mods.budgetPlan;
-    return m ? `Revenu ${fcfa(m.revenuEstime)} · 50% Besoins · 20% Épargne` : "Budget Mensuel";
-  }
-  if (p.studio === "brand") {
-    const label = (BRAND_TYPES.find(t => t.id === p.type) || { label: "Marque" }).label;
-    const n = mods.products?.products?.length || 0, tag = mods.names?.taglines?.[0];
-    return `${label} · ${n} pièces${tag ? ` · ${tag}` : ""}`;
-  }
-  if (p.studio === "tech") {
-    if (p.type === "etude-de-cas") return mods.story?.accroche || "Étude de cas";
-    if (p.type === "candidature") return `Candidature${p.techPoste ? ` · ${p.techPoste}` : ""}${p.techEntreprise ? ` · ${p.techEntreprise}` : ""}`;
-    const when = p.date ? ` · le ${new Date(p.date).toLocaleDateString("fr-FR")}` : "";
-    return `Entretien${p.techPoste ? ` · ${p.techPoste}` : ""}${when}`;
-  }
-  if (p.studio === "beauty") {
-    const pf = mods.profile;
-    if (!pf) return "Génération en cours";
-    return (p.beautyFocus || []).includes("peau") ? `${pf.style} · peau ${(pf.peau || "").toLowerCase()}` : pf.style;
-  }
-  const guestList = Array.isArray(p.guestList) ? p.guestList : [];
-  const yes = headsComing(guestList);
-  if (p.ceremony) return `${CEREMONY_TYPES.find(t => t.id === p.ceremony!.kind)?.label ?? "Cérémonie"} · ${yes}/${p.guests ?? "?"} confirmés · ${fcfa(p.budget)}`;
-  return `${mods.theme?.name ? mods.theme.name : p.title} · ${yes}/${p.guests ?? "?"} confirmées · ${fcfa(p.budget)}`;
+  const n = p.modules?.products?.products?.length ?? 0, tag = p.modules?.names?.taglines?.[0];
+  return `${typeLabel(p.type)} · ${n} pièce${n > 1 ? "s" : ""}${tag ? ` · ${tag}` : ""}`;
 }
 
 export function replaceProject(project: Project): Project {
@@ -337,14 +276,14 @@ export async function loadReferral(): Promise<void> {
   catch (err: any) { toast(err.message); }
 }
 
-/** Adresse de l'appli dans tout lien partagé (parrainage, invitation, boutique). VITE_PUBLIC_URL
+/** Adresse de l'appli dans tout lien partagé (parrainage, boutique). VITE_PUBLIC_URL
     (https://wurastudio.app) si posée au build, sinon l'adresse où tourne l'appli : en aperçu local,
     localhost, ce qui est juste puisque le projet et le code n'existent que dans ce serveur-là. */
 export const appBase = (): string =>
   (import.meta.env?.VITE_PUBLIC_URL || `${location.origin}${location.pathname}`).replace(/\/*$/, "/");
 /** Lien vers un écran de l'appli (`#/landing`, `#/i/abc`). */
 export const appLink = (hash: string): string => `${appBase()}${hash}`;
-/** Page publique d'un projet (invitation, boutique) ; "" tant qu'il n'a pas de lien, jamais `#/i/`. */
+/** Boutique publique d'un projet ; "" tant qu'il n'a pas de lien, jamais `#/i/`. */
 export const publicLink = (p: { link?: string | null }): string => {
   const slug = (p.link || "").replace(/^i\//, "");
   return slug ? appLink(`#/i/${slug}`) : "";
@@ -365,7 +304,7 @@ export async function loadProjects(): Promise<void> {
 }
 
 /** Public : la section Tarifs doit s'afficher même déconnectée. Chargé une seule fois. */
-/** Appelé pendant le rendu (liste des studios, prix des cérémonies) : après un échec, on attend
+/** Peut être appelé pendant le rendu : après un échec, on attend
     30 secondes avant de réessayer, sinon chaque rendu relancerait la requête et le message. */
 let pricingFailedAt = 0;
 export async function loadPricingConfig(): Promise<void> {
@@ -436,7 +375,3 @@ export async function loadAdminFeedback(): Promise<void> {
   catch (err: any) { toast(err.message); }
   state.adminFeedbackLoading = false; renderFn();
 }
-
-/** Personnes qui viennent : une réponse « on vient à 3 » en compte trois. */
-export const headsComing = (list: { status: string; count?: number }[] | undefined): number =>
-  (list ?? []).filter((g) => g?.status === "Vient").reduce((n, g) => n + (g.count ?? 1), 0);

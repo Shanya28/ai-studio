@@ -12,8 +12,7 @@ create table if not exists users (
 alter table users add column if not exists email_verified boolean not null default false;
 -- Toute session ouverte avant cette date est refusée (voir auth(), http/middleware.ts).
 alter table users add column if not exists password_changed_at timestamptz;
--- Le projet Event qui a pris la gratuité, jamais libéré (voir billing/access.ts). Pas de clé
--- étrangère : le projet peut être supprimé, la gratuité reste consommée.
+-- Historique : le premier projet Événement offert, du temps des cinq studios. Plus lu.
 alter table users add column if not exists free_event_project_id text;
 -- Parrainage (billing/referral.ts) : code unique à partager, marraine (le compte reste si elle
 -- supprime le sien), mois offert accordé une seule fois.
@@ -120,7 +119,9 @@ alter table payments add constraint payments_kind_check check (kind in ('subscri
 alter table payments drop column if exists pack_id;
 drop table if exists credit_ledger;
 
--- Tech Studio (entretien, étude de cas) : la contrainte d'origine ne connaissait que trois studios.
+-- Wura ne crée plus que des marques (store/live.ts), mais la base peut encore contenir des projets
+-- des anciens studios : ne pas resserrer cette contrainte avant scripts/purge-old-studios.ts, le
+-- serveur ne démarrerait plus.
 alter table projects drop constraint if exists projects_studio_check;
 alter table projects add constraint projects_studio_check check (studio in ('event','brand','beauty','tech','money'));
 

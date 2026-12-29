@@ -22,7 +22,7 @@ export const FEEDBACK_KINDS: { id: FeedbackKind; label: string }[] = [
     reste lisible en 1 200 px. */
 export const SCREENSHOT_MAX = { side: 1200, bytes: 170_000 };
 
-/** Écrans où le bouton n'a rien à faire : avant connexion, et les pages vues par les invitées. */
+/** Écrans où le bouton n'a rien à faire : avant connexion, et les boutiques vues par les clientes. */
 const HIDDEN_ON = new Set(["landing", "auth", "public", "invite", "reset-password", "admin-retours"]);
 
 /** Sa mission et ses étapes cochées, gardées dans ses préférences de compte : elle les

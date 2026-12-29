@@ -7,9 +7,6 @@ export type User = { id: string; email: string; passwordHash: string; name: stri
   /** Posé à chaque changement de mot de passe : toute session ouverte avant cette date est
       refusée par auth() (middleware.ts), pour qu'un jeton volé ne survive pas à un changement. */
   passwordChangedAt?: string | null;
-  /** Le projet Event qui a pris la gratuité du compte (billing/access.ts). Posé une fois, jamais
-      libéré : supprimer ce projet ne rend pas le suivant gratuit. */
-  freeEventProjectId?: string | null;
   /** Parrainage (billing/referral.ts) : son code à partager, qui l'a parrainée, et quand son
       mois Créatrice offert lui a été accordé (une seule fois). */
   referralCode?: string | null;
@@ -94,10 +91,6 @@ export interface Store {
   findUserById(id: string): Promise<User | null>;
   updatePrefs(id: string, prefs: Record<string, unknown>): Promise<void>;
   updatePassword(id: string, passwordHash: string): Promise<void>;
-  /** Pose freeEventProjectId s'il est encore vide, en une opération (deux créations simultanées
-      ne prennent pas chacune la gratuité). Renvoie la valeur finale : ce projet, ou celui qui
-      l'avait déjà. */
-  claimFreeEvent(userId: string, projectId: string): Promise<string | null>;
   /** Pose le code de parrainage s'il manque (sinon garde l'existant) et le renvoie. */
   ensureReferralCode(userId: string, code: string): Promise<string>;
   findUserByReferralCode(code: string): Promise<User | null>;
@@ -124,15 +117,12 @@ export interface Store {
   consumeEmailVerificationCode(email: string, code: string): Promise<{ userId: string } | null>;
   setEmailVerified(userId: string): Promise<void>;
 
+  /** Toutes les lectures de projets ignorent les anciens studios (store/live.ts). */
   saveProject(p: Project): Promise<Project>;
   listProjects(userId: string): Promise<Project[]>;
   getProject(id: string, userId?: string): Promise<Project | null>;
   getProjectByLink(link: string): Promise<Project | null>;
   deleteProject(id: string, userId: string): Promise<boolean>;
-  /** Rappels email programmés dont l'heure est passée et jamais encore envoyés (voir
-      email/reminders.ts et le minuteur dans index.ts). Traverse tous les projets, pas
-      seulement ceux d'une utilisatrice : le minuteur tourne pour tout le monde à la fois. */
-  listDueReminders(nowIso: string): Promise<Project[]>;
   /** Journal des appels modèle (table ai_calls). Sert au suivi de coût, pas au chemin critique :
       un échec d'écriture ne doit jamais faire échouer la génération elle-même. */
   recordAiCall(row: AiCallRow): Promise<void>;
@@ -169,13 +159,11 @@ export interface Store {
   setFeedbackStatus(id: string, status: FeedbackStatus): Promise<boolean>;
   /** Comptes qui ont tapé un code de mission (prefs.mission), pour l'avancement des tests. */
   listTesters(): Promise<{ email: string; prefs: Record<string, unknown> }[]>;
-  /** Chiffres de la vue d'ensemble admin : comptes (dont confirmés), projets par studio. */
-  /** Comptes et projets, plus trois signaux d'intérêt calculés sur ce qui est déjà enregistré
+  /** Comptes et projets, plus deux signaux d'intérêt calculés sur ce qui est déjà enregistré
       (aucune donnée collectée en plus) : returnedUsers, comptes actifs au moins deux jours UTC
       distincts (création d'un projet ou appel modèle réussi, donc sous-estimé : cocher une case
-      ou changer un prix n'est daté nulle part) ; sharedProjects, projets ayant au moins une
-      réponse arrivée par le lien public ; referredUsers, comptes confirmés venus par parrainage. */
-  countOverview(): Promise<{ users: number; verifiedUsers: number; projects: number; byStudio: Record<string, number>; returnedUsers: number; sharedProjects: number; referredUsers: number }>;
+      ou changer un prix n'est daté nulle part) ; referredUsers, comptes confirmés venus par parrainage. */
+  countOverview(): Promise<{ users: number; verifiedUsers: number; projects: number; returnedUsers: number; referredUsers: number }>;
   /** Coût Gemini depuis cette date, par studio : nombre de projets touchés, textes, photos.
       studio null : appels sans projet (lecture de la demande, photos fixes). */
   aiCostByStudio(sinceIso: string): Promise<{ studio: string | null; projects: number; textUsd: number; imageUsd: number; calls: number }[]>;

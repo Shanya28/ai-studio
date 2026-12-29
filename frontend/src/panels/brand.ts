@@ -27,6 +27,7 @@ export function PanelBrand(p: Project, part?: string): string {
   const pieces: Record<string, () => string> = {
     nom: () => `
     <div class="card">${cardHead(titled ? "Ton nom" : "", "", ["brand-names"])}
+      ${names && !names.names.some((n: any) => n.name === p.title) ? `<div class="kv name-row"><span><b>${esc(p.title)}</b></span><em class="pill" style="white-space:nowrap;font-style:normal">Nom actuel</em></div>` : ""}
       ${names ? names.names.map((n: any) => `<div class="kv name-row"><span><b>${esc(n.name)}</b><small class="note" style="display:block;margin:2px 0 0">${esc(n.why)}</small></span>
         ${p.title === n.name ? `<em class="pill" style="white-space:nowrap;font-style:normal">Nom actuel</em>` : `<button class="btn ghost sm" data-act="pick-name" data-name="${esc(n.name)}">Choisir</button>`}</div>`).join("") : `<p class="note">Indisponible pour le moment.</p>`}</div>`,
     slogan: () => `
@@ -61,7 +62,7 @@ ${titled ? `<h2 class="p-sec">Pour aller plus loin</h2>` : ""}
   };
   if (part === "nom") return pieces.nom!() + fold("brand-why", "Pourquoi ces choix ?", pieces.plus!().replace(/<details class="fold"/g, '<details class="fold fold-in"'));
   if (part && pieces[part]) return pieces[part]!();
-  if (z === "identite" || z === "visuel") return ["nom", "slogan", "logo", "couleurs", "plus"].map((k) => pieces[k]!()).join("");
+  if (z === "identite") return ["nom", "slogan", "logo", "couleurs", "plus"].map((k) => pieces[k]!()).join("");
 
   if (z === "produits") {
     const avg = products && products.length ? Math.round(products.reduce((s: number, x: any) => s + x.price, 0) / products.length) : 0;

@@ -1,10 +1,8 @@
-import { PALETTES, DNA_STYLES, fcfa } from "../lib/palettes";
-import { paletteUiPhoto, uiPhoto } from "../lib/cards";
+import { PALETTES } from "../lib/palettes";
 import { getThemeDef } from "../lib/theme";
 import { isStandalone } from "../lib/pwa";
 import { state, esc, loadBillingState } from "../state";
 import { Side } from "./side";
-import type { ProfileTab, StudioId } from "../types";
 
 export interface AvatarOption {
   id: string;
@@ -44,40 +42,6 @@ export const AVATAR_OPTIONS: AvatarOption[] = [
     renderSvg: (col) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
   },
 ];
-
-export const AI_TONES = [
-  { id: "chaleureux", name: "Chaleureux & Bienveillant", desc: "Comme une grande sœur attentive, encourageante et complice.", badge: "Par défaut" },
-  { id: "luxe", name: "Luxe & Haute Couture", desc: "Vocabulaire prestigieux, chic et raffiné pour une clientèle haut de gamme.", badge: "Prestige" },
-  { id: "business", name: "Direct & Commercial", desc: "Orienté conversion, offres percutantes, prix nets et clarté des propositions.", badge: "Business" },
-  { id: "festif", name: "Festif & Célébration", desc: "Plein d'énergie, rassembleur, esprit de fête et traditions africaines.", badge: "Tradition" },
-];
-
-export const BEAUTY_SKIN_OPTIONS = ["Normale", "Sèche", "Mixte", "Grasse", "Sensible"];
-export const BEAUTY_HAIR_OPTIONS = ["Crépus 4C", "Frisés/Bouclés 3C-4A", "Défrisés/Lissés", "Locks & Tresses", "Ondulés"];
-
-export const STUDIO_OPTIONS: { id: StudioId; name: string }[] = [
-  { id: "event", name: "Événements & Cérémonies" },
-  { id: "beauty", name: "Beauté & Soins" },
-  { id: "brand", name: "Brand Studio & Vente" },
-  { id: "money", name: "Money & Business" },
-  { id: "tech", name: "Tech & Carrière" },
-];
-
-export const MOMO_PROVIDERS = [
-  { id: "mtn", name: "MTN Mobile Money", color: "#FFCC00" },
-  { id: "moov", name: "Moov Money", color: "#005DAA" },
-  { id: "orange", name: "Orange Money", color: "#FF7900" },
-  { id: "wave", name: "Wave", color: "#1BA8F0" },
-];
-
-export const CURRENCIES = [
-  { id: "FCFA", label: "FCFA (XOF/XAF)" },
-  { id: "EUR", label: "EUR (€)" },
-  { id: "USD", label: "USD ($)" },
-  { id: "GHS", label: "Cedi ghanéen (GH₵)" },
-];
-
-const VIBES = ["Élégant", "Festif", "Cosy et intime", "Bohème"];
 
 export function Profile(): string {
   const d = state.draft;
@@ -127,7 +91,7 @@ export function Profile(): string {
       <details class="pf-fold">
         <summary class="pf-row"><span>Mes coordonnées</span>${chevron}</summary>
         <div class="pf-body">
-          <p class="note">Elles préremplissent tes invitations, devis et boutique.</p>
+          <p class="note">Elles préremplissent tes devis et ta boutique.</p>
           <label for="pf-name">Prénom</label>
           <input class="inp" id="pf-name" value="${esc(state.user?.name || "")}" placeholder="ex : Nadia">
           <label for="pf-phone">Numéro WhatsApp</label>

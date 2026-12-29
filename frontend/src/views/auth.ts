@@ -1,11 +1,9 @@
 import { api, setAuthToken, userFriendlyMessage } from "../lib/api";
 import { googleClientId } from "../lib/googleSignIn";
 import type { User } from "../types";
-import { state, esc, $, go, renderFn } from "../state";
-import { UI_PHOTO } from "../lib/cards";
+import { state, esc, $, go, renderFn, applyPrefs } from "../state";
+import { BRAND_PHOTO } from "../lib/cards";
 
-/** Panneau visuel de la connexion (ordinateur seulement) : une mosaïque des photos fixes de
-    l'interface, une par studio, qui remplit toute la moitié droite de l'écran. */
 /** Bouton occupé : une roue qui tourne et ce qui se passe, au lieu de « … » qui donnait l'air
     figé. Si l'attente dure (serveur qui se réveille, réseau lent), une phrase apparaît dessous
     au bout de 6 secondes, par une animation CSS (.au-slow), sans minuteur. */
@@ -14,18 +12,11 @@ export function busyLabel(text: string): string {
 }
 const SLOW_NOTE = `<p class="au-slow" role="status">Ça prend un peu plus de temps que d'habitude, ne ferme pas la page.</p>`;
 
+/** Panneau visuel de la connexion (ordinateur seulement) : la photo fixe de l'appli. */
 function authVisual(): string {
-  const tile = (cls: string, src: string, label: string) =>
-    `<figure class="av-tile ${cls}"><img src="${src}" alt="" loading="lazy"><figcaption>${label}</figcaption></figure>`;
   return `<div class="auth-visual" aria-hidden="true">
-    <p class="auth-tagline">Une idée en tête ?<br><em>Rends-la réelle.</em></p>
-    <div class="av-grid">
-      ${tile("av-brand", UI_PHOTO.brand, "Marque")}
-      ${tile("av-event", UI_PHOTO.event, "Événement")}
-      ${tile("av-beauty", UI_PHOTO.beauty, "Beauté")}
-      ${tile("av-tech", UI_PHOTO.tech, "Carrière")}
-      ${tile("av-money", UI_PHOTO.money, "Finances")}
-    </div>
+    <p class="auth-tagline">Une idée en tête ?<br><em>Fais-en ta marque.</em></p>
+    <img class="av-photo" src="${BRAND_PHOTO}" alt="" loading="lazy">
   </div>`;
 }
 
@@ -92,7 +83,7 @@ export function Auth(): string {
   return `<div class="auth-wrap"><main class="auth-form">
     <div class="logo" style="margin-bottom:22px"><img class="logo-mark logo-mark-lg" src="/icons/logo-mark.png" alt="Wura" width="44" height="44"><div class="logo-text"><b>Wura</b></div></div>
     <h1 class="hi">${a.mode === "login" ? "Content de te revoir" : "Créer ton compte"}</h1>
-    <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes studios et projets." : "Ta marque, un événement, ta routine beauté, tes finances ou ton CV : décris ton idée, Wura prépare le projet."}</p>
+    <p class="sub">${a.mode === "login" ? "Connecte-toi pour retrouver tes projets." : "Décris ce que tu veux vendre : Wura te prépare le nom, les prix, le packaging et une boutique à partager."}</p>
 
     ${googleClientId() ? `<div id="au-google" class="auth-google-box"></div>
     ${a.mode === "register" ? `<p class="auth-google-legal">En continuant avec Google, tu acceptes les <a href="#/cgu" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="#/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p>` : ""}
@@ -167,8 +158,8 @@ export async function submitAuth(): Promise<void> {
       return renderFn();
     }
 
-    setAuthToken(res.token); state.user = res.user; state.draft.host = res.user.name;
-    try { const me = await api<User>("/auth/me"); if (me.prefs) state.draft = { ...state.draft, ...(me.prefs as any) }; } catch {}
+    setAuthToken(res.token); state.user = res.user; try { state.user = { ...state.user, ...(await api<User>("/auth/me")) }; } catch {}
+    applyPrefs();
     a.busy = false; a.error = null;
     const next = state.authNext || "dashboard", tab = state.authTab ?? undefined;
     state.authNext = null; state.authTab = null;
@@ -189,8 +180,8 @@ export async function submitGoogle(credential: string): Promise<void> {
   try {
     const res = await api<{ token: string; user: User }>("/auth/google", { method: "POST", body: { credential, ref } });
     try { localStorage.removeItem("wura_ref"); } catch {}
-    setAuthToken(res.token); state.user = res.user; state.draft.host = res.user.name;
-    try { const me = await api<User>("/auth/me"); if (me.prefs) state.draft = { ...state.draft, ...(me.prefs as any) }; } catch {}
+    setAuthToken(res.token); state.user = res.user; try { state.user = { ...state.user, ...(await api<User>("/auth/me")) }; } catch {}
+    applyPrefs();
     a.busy = false; a.error = null;
     const next = state.authNext || "dashboard", tab = state.authTab ?? undefined;
     state.authNext = null; state.authTab = null;
@@ -218,8 +209,8 @@ export async function submitVerifyEmail(): Promise<void> {
     });
     setAuthToken(res.token);
     state.user = res.user;
-    state.draft.host = res.user.name;
-    try { const me = await api<User>("/auth/me"); if (me.prefs) state.draft = { ...state.draft, ...(me.prefs as any) }; } catch {}
+    try { state.user = { ...state.user, ...(await api<User>("/auth/me")) }; } catch {}
+    applyPrefs();
     a.busy = false; a.error = null;
     const next = state.authNext || "dashboard", tab = state.authTab ?? undefined;
     state.authNext = null; state.authTab = null;

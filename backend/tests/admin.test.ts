@@ -22,7 +22,7 @@ test("gestion : coûts par studio, santé, comptes, réglages, réservés à l'a
   const cliente = await signup({ email: "cliente@example.com", password: "motdepasse1" });
   const A = bearer(admin.body.token), C = bearer(cliente.body.token);
 
-  const created = await call("/projects", { method: "POST", headers: C, body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
+  const created = await call("/projects", { method: "POST", headers: C, body: JSON.stringify({ text: "je lance ma marque de bougies parfumées à Cotonou" }) });
   assert.equal(created.status, 201);
 
   for (const path of ["/admin/couts", "/admin/sante", "/admin/comptes", "/admin/reglages"])
@@ -32,9 +32,9 @@ test("gestion : coûts par studio, santé, comptes, réglages, réservés à l'a
   // demande, faite avant que le projet existe, reste sans studio.
   const costs = await call("/admin/couts?jours=7", { headers: A });
   assert.equal(costs.status, 200);
-  const event = costs.body.rows.find((r: any) => r.studio === "event");
-  assert.equal(event.projects, 1);
-  assert.ok(event.calls > 1);
+  const brand = costs.body.rows.find((r: any) => r.studio === "brand");
+  assert.equal(brand.projects, 1);
+  assert.ok(brand.calls > 1);
   assert.ok(costs.body.rows.some((r: any) => r.studio === null && r.calls >= 1));
 
   const health = await call("/admin/sante", { headers: A });

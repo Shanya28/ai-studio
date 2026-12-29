@@ -5,9 +5,9 @@ import { logoCard, initials } from "../lib/cards";
 import { photoUrl } from "../lib/photo";
 import { waTo, waNumber } from "../lib/whatsapp";
 import { productPhotoOf } from "../lib/productPhotos";
-import { esc, appLink } from "../state";
+import { esc } from "../state";
 
-/* ---------- VITRINE D'UNE MARQUE (#/i/:slug d'un projet Brand) ----------
+/* ---------- VITRINE D'UNE MARQUE (#/i/:slug) ----------
    La page que la créatrice met dans sa bio Instagram ou sur son statut WhatsApp. Tout part de
    sa palette (une palette, cinq teintes : c[0] la plus claire, c[4] l'encre), de sa photo
    d'ambiance et de ses textes écrits pour ses clientes (slogan, bio) ; jamais de la stratégie
@@ -26,9 +26,7 @@ const badgeLogo = (logo: string | undefined) => (!logo || logo === "wordmark" ? 
     publique (backend public.routes.ts), lus dans le projet. */
 export function storefrontOf(p: Project): PublicInvite {
   return {
-    title: p.title, studio: p.studio, type: p.type, date: p.date, time: p.time, place: p.place,
-    palette: p.palette, invitation: null, photo: photoUrl(p, "brand") || photoUrl(p, "product"),
-    branding: !!p.access?.branding, theme: null, host: null, responded: 0, vibe: p.vibe,
+    title: p.title, type: p.type, palette: p.palette,
     strategy: p.modules.strategy ?? null, visual: p.modules.visual ?? null,
     products: (p.modules.products?.products ?? []).map((prod: { name: string }) => ({ ...prod, photo: productPhotoOf(p, prod.name) })), contactPhone: p.contactPhone ?? null,
     tagline: p.modules.names?.taglines?.[0] ?? null, bio: p.modules.social?.bio ?? null,
@@ -42,8 +40,8 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
   const P = PALETTES[pv.palette] || PALETTES["rose-or"];
   const [c0, c1, c2, c3, c4] = P.c;
   const vars = `--bb-bg:${c0};--bb-soft:${c1};--bb-accent:${c2};--bb-alt:${c3};--bb-ink:${c4}`;
-  const photos = pv.photos ?? { brand: pv.photo, product: null, packaging: null, social: null };
-  const hero = assetUrl(photos.brand ?? pv.photo);
+  const photos = pv.photos ?? { brand: null, product: null, packaging: null, social: null };
+  const hero = assetUrl(photos.brand ?? photos.product);
   const products = pv.products ?? [];
   // La photo produit ouvre la collection ; sans produits, elle rejoint la galerie.
   const feature = products.length ? assetUrl(photos.product) : null;
@@ -55,8 +53,6 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
   // Sans numéro, wa.me ouvre WhatsApp sans destinataire : la cliente enverrait sa commande à
   // n'importe qui. Pas de bouton Commander tant que la créatrice n'a pas donné son numéro.
   const canOrder = !!waNumber(pv.contactPhone);
-  // La boutique d'exemple de l'accueil montre les boutons sans lien : c'est une démonstration.
-  const demo = mode === "embed" && !isOwner;
   const shareUrl = mode === "page" && !isOwner ? location.href : "";
 
   return `<div class="bb ${mode === "embed" ? "bb-embed" : ""}" style="${vars}">
@@ -66,8 +62,7 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
     <header class="bb-hero ${hero ? "has-photo" : ""}">
       ${hero ? `<img class="bb-hero-img" src="${esc(hero)}" alt="L'univers de ${esc(pv.title)}">` : ""}
       <div class="bb-hero-text">
-        ${pv.logoUrl ? `<img class="bb-emblem" src="${esc(pv.logoUrl)}" alt="">`
-          : hero
+        ${hero
           // Sur la photo : un monogramme fin plutôt que la carte du logo, qui faisait une tuile
           // blanche plantée au milieu de l'image.
           ? `<div class="bb-mono" aria-hidden="true">${esc(initials(pv.title))}</div>`
@@ -82,7 +77,6 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
 
       <div class="bb-actions">
         ${canOrder ? `<a class="bb-btn bb-btn-main" href="${esc(order(`Bonjour ${pv.title}, je viens de voir votre boutique et j'aimerais passer commande.`))}" target="_blank" rel="noopener">${WA_ICON}<span>Commander sur WhatsApp</span></a>`
-          : demo ? `<span class="bb-btn bb-btn-main">${WA_ICON}<span>Commander sur WhatsApp</span></span>`
           : isOwner ? `<p class="bb-warn">Ajoute ton numéro WhatsApp (onglet Boutique) : sans lui, le bouton « Commander » n'apparaît pas et tes clientes ne peuvent pas te joindre.</p>` : ""}
         ${shareUrl ? `<button class="bb-btn bb-btn-ghost" data-act="share-storefront" data-title="${esc(pv.title)}" data-url="${esc(shareUrl)}" aria-label="Partager la boutique" title="Partager la boutique">${SHARE_ICON}</button>` : ""}
       </div>
@@ -97,7 +91,7 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
             ${prod.note ? `<p>${esc(prod.note)}</p>` : ""}
             <div class="bb-card-foot">
               <b>${fcfa(prod.price)}</b>
-              ${canOrder ? `<a href="${esc(order(`Bonjour ${pv.title}, je souhaite commander « ${prod.name} » (${fcfa(prod.price)}) vu sur votre boutique.`))}" target="_blank" rel="noopener" aria-label="Commander ${esc(prod.name)} sur WhatsApp">Commander</a>` : demo ? `<span class="bb-demo-btn">Commander</span>` : ""}
+              ${canOrder ? `<a href="${esc(order(`Bonjour ${pv.title}, je souhaite commander « ${prod.name} » (${fcfa(prod.price)}) vu sur votre boutique.`))}" target="_blank" rel="noopener" aria-label="Commander ${esc(prod.name)} sur WhatsApp">Commander</a>` : ""}
             </div>
           </article>`).join("")}
         </div>
@@ -116,9 +110,7 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
     </main>
 
     <footer class="bb-foot">
-      ${pv.branding
-        ? `<a href="${appLink("#/landing")}">Boutique créée avec <b>Wura</b> · Crée la tienne</a>`
-        : `<span>© ${new Date().getFullYear()} ${esc(pv.title)}</span>`}
+      <span>© ${new Date().getFullYear()} ${esc(pv.title)}</span>
     </footer>
   </div>`;
 }

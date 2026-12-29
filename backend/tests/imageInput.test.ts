@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkPhoto, parsePhoto, photoBytes, MAX_PHOTO_BYTES, MAX_PHOTO_SIDE } from "../src/domain/imageInput.js";
+import { checkPhoto, MAX_PHOTO_BYTES, MAX_PHOTO_SIDE } from "../src/domain/imageInput.js";
 
 /* Fixtures construites octet par octet : le validateur lit les vraies dimensions dans l'en-tête,
    un test qui s'appuierait sur un fichier d'exemple ne dirait pas s'il les lit vraiment. */
@@ -55,7 +55,6 @@ test("la borne exacte passe, un pixel de plus est refusé avec ses vraies dimens
   assert.equal(trop.ok, false);
   assert.match(trop.ok === false ? trop.reason : "", new RegExp(`${MAX_PHOTO_SIDE + 1}×200`));
   assert.equal(checkPhoto(uri("image/png", png(200, MAX_PHOTO_SIDE + 1))).ok, false);
-  // Borne héritée de Cloudflare (strictement plus petit que 512×512) et gardée : 512 est refusé.
   assert.equal(checkPhoto(uri("image/png", png(512, 512))).ok, false);
 });
 
@@ -95,7 +94,7 @@ test("ce qui n'est pas une photo exploitable est refusé, chaque cas avec sa rai
     [42, /absente/],
     ["data:image/gif;base64,R0lGODlh", /Format non accepté/],
     ["data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=", /Format non accepté/],
-    ["https://exemple.com/main.jpg", /Format non accepté/],
+    ["https://exemple.com/sac.jpg", /Format non accepté/],
     ["data:image/png;base64,", /Format non accepté/],
     [uri("image/png", Buffer.alloc(0)), /Format non accepté/],
     [uri("image/png", Buffer.from("pas une image du tout, juste du texte")), /illisible/],
@@ -113,21 +112,4 @@ test("les espaces autour du data URI ne font pas échouer la lecture", () => {
   const p = checkPhoto(`\n  ${uri("image/png", png(100, 100))}  `);
   assert.ok(p.ok);
   assert.equal(p.info.width, 100);
-});
-
-test("parsePhoto garde la photo valide et rend null sans bruit sur le reste", () => {
-  const bonne = uri("image/png", png(100, 100));
-  assert.equal(parsePhoto(` ${bonne} `), bonne);
-  assert.equal(parsePhoto(uri("image/png", png(900, 900))), null);
-  assert.equal(parsePhoto("bonjour"), null);
-  assert.equal(parsePhoto(undefined), null);
-});
-
-test("photoBytes rend les octets d'origine, prêts pour le multipart", () => {
-  const source = png(64, 64, 20);
-  const out = photoBytes(uri("image/png", source));
-  assert.ok(out);
-  assert.equal(out.mime, "image/png");
-  assert.ok(out.bytes.equals(source));
-  assert.equal(photoBytes("pas un data uri"), null);
 });

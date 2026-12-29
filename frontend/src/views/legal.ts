@@ -5,7 +5,7 @@
    décrivent fidèlement ce que le code fait réellement, mais n'ont pas été relus par une juriste. */
 import { whatsappLink } from "../lib/whatsapp";
 
-const LAST_UPDATED = "28 septembre 2026";
+const LAST_UPDATED = "29 décembre 2026";
 
 const PAGES: { id: string; label: string }[] = [
   { id: "cgu", label: "Conditions d'utilisation" },

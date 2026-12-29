@@ -4,6 +4,7 @@ import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId, FeedbackRow } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
+import { LIVE_STUDIO } from "./live.js";
 import { MAX_VERIFICATION_ATTEMPTS, MAX_PENDING_VERIFICATIONS } from "../domain/emailVerification.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -32,7 +33,7 @@ export async function migrate(connectionString: string): Promise<void> {
 
 export function pgStore(connectionString: string): Store {
   const pool = new pg.Pool({ connectionString, max: 10 });
-  const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, emailVerified: r.email_verified ?? false, passwordChangedAt: r.password_changed_at ? r.password_changed_at.toISOString() : null, freeEventProjectId: r.free_event_project_id ?? null,
+  const toUser = (r: any): User => ({ id: r.id, email: r.email, passwordHash: r.password_hash, name: r.name, prefs: r.prefs, emailVerified: r.email_verified ?? false, passwordChangedAt: r.password_changed_at ? r.password_changed_at.toISOString() : null,
     referralCode: r.referral_code ?? null, referredBy: r.referred_by ?? null, referralRewardAt: r.referral_reward_at ? r.referral_reward_at.toISOString() : null, createdAt: r.created_at.toISOString() });
   const toFeedback = (r: any): FeedbackRow => ({
     id: r.id, userId: r.user_id, kind: r.kind, message: r.message, mission: r.mission ?? null, step: r.step, view: r.view,
@@ -83,13 +84,6 @@ export function pgStore(connectionString: string): Store {
       const { rowCount } = await pool.query(
         `update users set referral_reward_at=now() where id=$1 and referral_reward_at is null`, [id]);
       return (rowCount ?? 0) > 0;
-    },
-    async claimFreeEvent(id, projectId) {
-      const { rows } = await pool.query(
-        `update users set free_event_project_id = coalesce(free_event_project_id, $2) where id=$1 returning free_event_project_id`,
-        [id, projectId]
-      );
-      return rows[0]?.free_event_project_id ?? null;
     },
     async updatePassword(id, passwordHash) {
       await pool.query(`update users set password_hash=$2, password_changed_at=now() where id=$1`, [id, passwordHash]);
@@ -174,35 +168,23 @@ export function pgStore(connectionString: string): Store {
       return p;
     },
     async listProjects(userId) {
-      const { rows } = await pool.query(`select data from projects where user_id=$1 order by updated_at desc limit 100`, [userId]);
+      const { rows } = await pool.query(`select data from projects where user_id=$1 and studio=$2 order by updated_at desc limit 100`, [userId, LIVE_STUDIO]);
       return rows.map((r) => r.data as Project);
     },
     async getProject(id, userId) {
       const { rows } = await pool.query(
-        userId ? `select data from projects where id=$1 and user_id=$2` : `select data from projects where id=$1`,
-        userId ? [id, userId] : [id]
+        `select data from projects where id=$1 and studio=$2${userId ? " and user_id=$3" : ""}`,
+        userId ? [id, LIVE_STUDIO, userId] : [id, LIVE_STUDIO]
       );
       return rows[0]?.data ?? null;
     },
     async getProjectByLink(link) {
-      const { rows } = await pool.query(`select data from projects where link=$1`, [link]);
+      const { rows } = await pool.query(`select data from projects where link=$1 and studio=$2`, [link, LIVE_STUDIO]);
       return rows[0]?.data ?? null;
     },
     async deleteProject(id, userId) {
       const { rowCount } = await pool.query(`delete from projects where id=$1 and user_id=$2`, [id, userId]);
       return (rowCount ?? 0) > 0;
-    },
-    async listDueReminders(nowIso) {
-      // ->> lit une clé JSONB comme texte : les dates ISO se comparent correctement en tant
-      // que chaînes (format à largeur fixe), pas besoin de caster en timestamp ici.
-      const { rows } = await pool.query(
-        `select data from projects
-         where data->>'reminderScheduledAt' is not null
-           and data->>'reminderSentAt' is null
-           and data->>'reminderScheduledAt' <= $1`,
-        [nowIso]
-      );
-      return rows.map((r) => r.data as Project);
     },
     async aiSpendSince(iso) {
       const { rows } = await pool.query(`select coalesce(sum(cost_usd), 0) as usd from ai_calls where created_at >= $1`, [iso]);
@@ -322,8 +304,8 @@ export function pgStore(connectionString: string): Store {
     async listAccounts() {
       const { rows } = await pool.query(
         `select u.id, u.email, u.name, u.created_at, u.email_verified, u.prefs->>'mission' as mission,
-                (select count(*)::int from projects p where p.user_id = u.id) as projects
-         from users u order by u.created_at desc`);
+                (select count(*)::int from projects p where p.user_id = u.id and p.studio = $1) as projects
+         from users u order by u.created_at desc`, [LIVE_STUDIO]);
       return rows.map((r) => ({ id: r.id, email: r.email, name: r.name, createdAt: new Date(r.created_at).toISOString(),
         emailVerified: !!r.email_verified, projects: r.projects, mission: r.mission ?? null }));
     },
@@ -335,24 +317,20 @@ export function pgStore(connectionString: string): Store {
       await pool.query(`insert into settings (key, value) values ($1,$2) on conflict (key) do update set value=excluded.value, updated_at=now()`, [key, value]);
     },
     async countOverview() {
-      const [u, p, r, s] = await Promise.all([
+      const [u, p, r] = await Promise.all([
         pool.query(`select count(*)::int as users, count(*) filter (where email_verified)::int as verified,
           count(*) filter (where referred_by is not null and email_verified)::int as referred from users`),
-        pool.query(`select studio, count(*)::int as n from projects group by studio`),
+        pool.query(`select count(*)::int as n from projects where studio=$1`, [LIVE_STUDIO]),
         pool.query(`select count(*)::int as n from (
             select user_id from (
               select user_id, (created_at at time zone 'UTC')::date as d from ai_calls where user_id is not null and not failed
               union select user_id, (created_at at time zone 'UTC')::date from projects
             ) a group by user_id having count(distinct d) >= 2
           ) t`),
-        pool.query(`select count(*)::int as n from projects
-          where exists (select 1 from jsonb_array_elements(coalesce(data->'guestList', '[]'::jsonb)) g where g->>'via' = 'lien')`),
       ]);
-      const byStudio: Record<string, number> = {};
-      for (const r of p.rows) byStudio[r.studio] = r.n;
       return {
-        users: u.rows[0].users, verifiedUsers: u.rows[0].verified, projects: Object.values(byStudio).reduce((a, b) => a + b, 0), byStudio,
-        returnedUsers: r.rows[0].n, sharedProjects: s.rows[0].n, referredUsers: u.rows[0].referred,
+        users: u.rows[0].users, verifiedUsers: u.rows[0].verified, projects: p.rows[0].n,
+        returnedUsers: r.rows[0].n, referredUsers: u.rows[0].referred,
       };
     },
     async listTesters() {

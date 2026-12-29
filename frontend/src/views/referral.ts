@@ -18,7 +18,7 @@ export function Referral(): string {
     <div class="topline">
       <div>
         <h1 class="hi">Parrainage</h1>
-        <p class="sub">Invite tes amies à créer sur Wura.</p>
+        <p class="sub">Invite tes amies à créer leur marque.</p>
       </div>
     </div>
 
@@ -58,7 +58,7 @@ export function Referral(): string {
         </div>
 
         <div style="background:var(--fond-carte-subtil);border:1px dashed var(--rose);padding:14px;border-radius:12px;margin-bottom:18px">
-          <span class="note" style="display:block;margin-bottom:6px">Ton lien d'invitation personnel :</span>
+          <span class="note" style="display:block;margin-bottom:6px">Ton lien personnel :</span>
           <div style="display:flex;gap:8px;align-items:center">
             <input type="text" readonly value="${esc(refLink || "Chargement…")}" id="ref-link-input" style="flex:1;min-width:0;font-size:13px;padding:8px 10px;border:1px solid var(--trait);border-radius:8px;background:var(--fond-carte)">
             <button class="btn sm" data-act="copy-ref-link">Copier</button>

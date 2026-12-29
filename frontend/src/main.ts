@@ -2,7 +2,7 @@ import "./fonts.css";
 import "./styles.css";
 import { api, authToken, setAuthToken, apiMisconfigured, API_BASE } from "./lib/api";
 import type { User, Project } from "./types";
-import { state, restoreFromHash, syncInitialHash, renderFn, replaceProject } from "./state";
+import { state, restoreFromHash, syncInitialHash, renderFn, replaceProject, resetDraft } from "./state";
 import { render } from "./render";
 import { initPwa } from "./lib/pwa";
 import { initTheme } from "./lib/theme";
@@ -60,10 +60,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
         const timer = setTimeout(() => controller.abort(), 2500);
         try {
           state.user = await api<User>("/auth/me", { signal: controller.signal });
-          if (state.user) {
-            state.draft.host = state.user.name;
-            if (state.user.prefs) state.draft = { ...state.draft, ...(state.user.prefs as any) };
-          }
+          resetDraft();
         } finally {
           clearTimeout(timer);
         }

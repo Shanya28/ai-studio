@@ -1,32 +1,26 @@
 import { api, ApiError, setAuthToken, authToken, forgetDeviceData, userFriendlyMessage } from "./lib/api";
 import { toggleSide } from "./views/side";
-import type { GuestStatus, PaletteKey, Project, ProfileTab, StudioId } from "./types";
-import { invitationCard, logoCard } from "./lib/cards";
-import { photoUrl, inlinePhoto, type PhotoField } from "./lib/photo";
+import type { PaletteKey, Project } from "./types";
+import { logoCard } from "./lib/cards";
+import { photoUrl, inlinePhoto } from "./lib/photo";
 import { readPhotoFile, readAvatarFile } from "./lib/photoInput";
-import { invitationView } from "./lib/invitation";
-import { state, $, cur, go, esc, toast, zonesOf, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, loadAdminAccounts, loadAdminService, resetDraft, referralLink, publicLink } from "./state";
+import { state, $, cur, go, toast, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, loadAdminAccounts, loadAdminService, resetDraft, referralLink, publicLink } from "./state";
 import { runFx } from "./fx";
 import { submitAuth, submitForgotPassword, submitVerifyEmail, resendVerificationCode } from "./views/auth";
 import { submitCreate, submitIdea } from "./views/create";
-import { submitCreateBeauty, stepsFor } from "./views/createBeautyWizard";
-import { submitPublicRsvp } from "./views/public";
-import { submitInviteRsvp } from "./views/invite";
 import { submitResetPassword } from "./views/reset-password";
 import type { PaymentMethod, BoardNote } from "./types";
-import { PALETTES, DEFAULT_CEREMONY_TEMPS, fcfa } from "./lib/palettes";
-import { exportToWord } from "./lib/wordExport";
-import { cvContact, saveCvContact, type CvContact } from "./panels/tech";
+import { PALETTES } from "./lib/palettes";
+import { ZONES } from "./lib/zones";
 import { copyWhatsAppText, openWhatsAppDirect, exportStoryImage, buildWhatsAppMessage } from "./lib/shareHub";
 import { promptPwaInstall } from "./lib/pwa";
 import { toggleVoiceInput } from "./lib/voiceInput";
 import { toggleTheme, isDarkTheme } from "./lib/theme";
 import { exportProjectPdf } from "./lib/pdfExport";
 import { exportQuotePdf, formatQuoteWhatsApp, defaultQuoteConfig, type QuoteConfig } from "./lib/quotePdf";
-import { playSuccess, playTimerEnd } from "./lib/sound";
+import { playSuccess } from "./lib/sound";
 import { haptic } from "./lib/haptics";
-import { stepsOf, guideIndex, setGuide } from "./lib/guide";
-import { playlistText } from "./lib/playlist";
+import { STEPS, guideIndex, setGuide } from "./lib/guide";
 import { openKkiapayPayment } from "./lib/kkiapay";
 import { resetFeedback, submitFeedback, SCREENSHOT_MAX, setMissionCode, clearMissionCode, toggleMissionStep } from "./views/feedback";
 import { exportFeedbackCsv } from "./lib/feedbackCsv";
@@ -37,16 +31,6 @@ import { exportFeedbackCsv } from "./lib/feedbackCsv";
 // et le drag plus bas).
 const NOTE_W = 170, NOTE_H = 130;
 
-let pitchTimerInterval: any = null;
-let pitchSecondsLeft = 120;
-let pitchTimerRunning = false;
-
-function formatPitchTime(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
 export async function sendAI(): Promise<void> {
   const inp = $("#ai-in") as HTMLInputElement | null; if (!inp) return;
   const txt = inp.value.trim(); if (!txt) return;
@@ -55,7 +39,7 @@ export async function sendAI(): Promise<void> {
   try {
     const out = await api<{ reply: string; focus: string | null; project: Project }>(`/projects/${p.id}/ask`, { method: "POST", body: { message: txt } });
     replaceProject(out.project);
-    if (out.focus && zonesOf(out.project).some(z => z[0] === out.focus)) state.tab = out.focus;
+    if (out.focus && ZONES.some(z => z[0] === out.focus)) state.tab = out.focus;
     renderFn(); toast(out.reply);
   } catch (err: any) { toast(err.message); renderFn(); }
 }
@@ -117,50 +101,16 @@ document.addEventListener("click", async e => {
     state.quoteModalProject = null;
     return renderFn();
   }
-  if (target.id === "studio-info-overlay" || target.classList?.contains("studio-info-backdrop")) {
-    haptic(10);
-    state.studioInfoModal = null;
-    return renderFn();
-  }
   if (target.id === "share-modal-overlay") {
     state.shareModalProject = null;
     return renderFn();
   }
   let n: HTMLElement | null;
 
-  if ((n = el("[data-act='open-studio-info']"))) {
-    haptic(15);
-    const sId = n.dataset.studio as StudioId;
-    if (sId) {
-      state.studioInfoModal = sId;
-      return renderFn();
-    }
-  }
-  if ((n = el("[data-act='close-studio-info']"))) {
-    haptic(10);
-    state.studioInfoModal = null;
-    return renderFn();
-  }
-  if ((n = el("[data-act='start-studio']"))) {
+  if (el("[data-act='start-brand']")) {
     haptic([20, 40, 20]);
-    const studio = n.dataset.studio as any;
-    const example = n.dataset.example;
-    state.studioInfoModal = null;
-    if (!authToken()) {
-      state.authNext = "create";
-      state.auth.mode = "register";
-      state.auth.error = null;
-      state.draft.studio = studio;
-      if (example) state.draft.text = example;
-      return go("auth");
-    }
-    state.draft = {
-      ...state.draft, studio, type: null, text: example || "", title: "",
-      beautyStep: 0, beautyFocus: ["peau"], peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
-      tempsMatin: null, tempsSoir: null, tempsCheveux: null, onglesForme: null, onglesEnvie: "", onglesPhoto: null, beautyDelegated: [],
-      techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, ceremonyTemps: [], date: "",
-      budget: studio === "beauty" ? 25000 : state.draft.budget,
-    };
+    resetDraft();
+    if (!authToken()) { state.auth.mode = "register"; state.auth.error = null; }
     return go("create");
   }
   if ((n = el("[data-act='delete-avatar-photo']"))) {
@@ -191,35 +141,9 @@ document.addEventListener("click", async e => {
   if ((n = el("[data-open]"))) {
     haptic(10);
     state.current = n.dataset.open!;
-    return go("project", n.dataset.tab || "apercu");
+    return go("project", n.dataset.tab || ZONES[0]![0]);
   }
-  if ((n = el("[data-studio]"))) {
-    const studio = n.dataset.studio as any;
-    state.draft = {
-      ...state.draft, studio, type: null, text: "", title: "",
-      beautyStep: 0, beautyFocus: ["peau"], peauChoisie: null, cheveuxType: null, objectifsChoisis: null,
-      tempsMatin: null, tempsSoir: null, tempsCheveux: null, onglesForme: null, onglesEnvie: "", onglesPhoto: null, beautyDelegated: [],
-      techPoste: "", techEntreprise: "", techTemps: null, techCapture: null, ceremonyTemps: [], date: "",
-      budget: studio === "beauty" ? 25000 : state.draft.budget,
-    };
-    return go("create");
-  }
-  if ((n = el("[data-hero]"))) { state.hero = n.dataset.hero as any; state.heroLock = true; return renderFn(); }
   if ((n = el("[data-pm]"))) { state.checkout.method = n.dataset.pm as PaymentMethod; return renderFn(); }
-  if ((n = el("[data-type]"))) { state.draft.type = n.dataset.type!; state.draft.ceremonyTemps = []; return renderFn(); }
-  if ((n = el("[data-ctemps]"))) {
-    // Première touche : on part des temps par défaut de la cérémonie, déjà cochés à l'écran.
-    const d = state.draft, id = n.dataset.ctemps!;
-    const cur = d.ceremonyTemps.length ? d.ceremonyTemps : DEFAULT_CEREMONY_TEMPS[d.type ?? ""] ?? [];
-    const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
-    if (!next.length) return toast("Garde au moins un temps");
-    d.ceremonyTemps = next; return renderFn();
-  }
-  if ((n = el("[data-format-lieu]"))) {
-    const id = n.dataset.formatLieu!;
-    state.draft.eventFormatLieu = state.draft.eventFormatLieu === id ? null : id;
-    return renderFn();
-  }
   if ((n = el("[data-share-msg]"))) {
     const id = n.dataset.shareMsg!;
     const text = document.getElementById(id)?.innerText || "";
@@ -228,67 +152,16 @@ document.addEventListener("click", async e => {
     }
     return;
   }
-  if ((n = el("[data-insp-filter]"))) {
-    state.inspirationsFilter = n.dataset.inspFilter!;
-    return renderFn();
-  }
   if ((n = el("[data-use-template]"))) {
-    // Ouvre le studio de l'idée avec son texte déjà écrit. Rien n'est créé avant « Créer mon
-    // projet » : avant, le texte partait vers la liste des studios, qui l'effaçait au choix.
-    const studio = n.dataset.templateStudio as StudioId;
+    // Ouvre l'écran Créer avec le texte de l'idée déjà écrit. Rien n'est créé avant « Créer ma marque ».
     resetDraft();
-    state.draft.studio = studio;
     state.draft.text = n.dataset.useTemplate!;
-    if (studio === "beauty") state.draft.budget = 25000;
     go("create");
-    toast("Idée reprise : ajuste le texte, puis crée ton projet");
+    toast("Idée reprise : ajuste le texte, puis crée ta marque");
     return;
   }
-  if ((n = el("[data-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.dna ? null : n.dataset.dna!; return renderFn(); }
-  if ((n = el("[data-wiz]"))) {
-    const field = n.dataset.wiz! as keyof typeof state.draft, val = n.dataset.wizValue!;
-    const delegatedFields = new Set(state.draft.beautyDelegated);
-    if (field === "budget") {
-      (state.draft as any).budget = Number(val);
-    } else if (val === "tu-decides") {
-      (state.draft as any)[field] = null;
-      delegatedFields.add(field as string);
-    } else {
-      (state.draft as any)[field] = val === "je-ne-sais-pas" ? null : val;
-      delegatedFields.delete(field as string);
-    }
-    state.draft.beautyDelegated = [...delegatedFields];
-    return renderFn();
-  }
-  if ((n = el("[data-wiz-multi-field]"))) {
-    const field = n.dataset.wizMultiField! as "objectifsChoisis" | "beautyFocus", v = n.dataset.wizMultiValue!;
-    const cur = (state.draft[field] ?? []) as string[];
-    const next = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v];
-    // beautyFocus ne doit jamais rester vide, sinon aucun module ne serait généré : si tout
-    // est décoché, on retombe sur "peau" plutôt que de bloquer le clic (moins déroutant
-    // qu'une case qui refuse de se décocher).
-    (state.draft as any)[field] = field === "beautyFocus" && next.length === 0 ? ["peau"] : next;
-    if (field === "objectifsChoisis") state.draft.beautyDelegated = state.draft.beautyDelegated.filter(f => f !== "objectifsChoisis");
-    return renderFn();
-  }
-  if ((n = el("[data-draft-palette]"))) { state.draft.palette = n.dataset.draftPalette as PaletteKey; return renderFn(); }
-  if ((n = el("[data-draft-vibe]"))) { state.draft.vibe = n.dataset.draftVibe!; return renderFn(); }
-  if ((n = el("[data-draft-dna]"))) { state.draft.styleDNA = state.draft.styleDNA === n.dataset.draftDna ? null : n.dataset.draftDna!; return renderFn(); }
-  if ((n = el("[data-add]"))) {
-    const ta = $("#brief") as HTMLTextAreaElement; ta.value = (ta.value.trim() + " " + n.dataset.add).trim(); state.draft.text = ta.value; ta.focus(); return;
-  }
-  if (el("#go-generate")) return state.draft.studio === "beauty" ? submitCreateBeauty() : submitCreate();
+  if (el("#go-generate")) return submitCreate();
   if (el("#mir-submit")) return submitIdea();
-  if ((n = el("[data-mir-fill]"))) {
-    const ta = $("#mir-input") as HTMLTextAreaElement | null;
-    if (ta) {
-      ta.value = n.dataset.mirFill!;
-      ta.style.height = "auto";
-      ta.style.height = Math.max(82, ta.scrollHeight) + "px";
-      ta.focus();
-    }
-    return;
-  }
   if (el("#au-submit")) return submitAuth();
   if (el("#au-verify-submit")) return submitVerifyEmail();
   if (el("#au-resend-code")) return resendVerificationCode();
@@ -304,37 +177,6 @@ document.addEventListener("click", async e => {
     inp.type = inp.type === "password" ? "text" : "password";
     return;
   }
-  // Onglets & Préférences Profil
-  if ((n = el("[data-profile-tab]"))) {
-    state.profileTab = n.dataset.profileTab as ProfileTab;
-    return renderFn();
-  }
-  if ((n = el("[data-set-avatar]"))) {
-    state.draft.avatarIcon = n.dataset.setAvatar!;
-    return renderFn();
-  }
-  if ((n = el("[data-set-ai-tone]"))) {
-    state.draft.aiTone = n.dataset.setAiTone!;
-    return renderFn();
-  }
-  if ((n = el("[data-set-fav-studio]"))) {
-    const sId = n.dataset.setFavStudio as StudioId;
-    state.draft.favoriteStudio = state.draft.favoriteStudio === sId ? null : sId;
-    return renderFn();
-  }
-  if ((n = el("[data-set-beauty-skin]"))) {
-    state.draft.beautySkin = n.dataset.setBeautySkin!;
-    return renderFn();
-  }
-  if ((n = el("[data-set-beauty-hair]"))) {
-    state.draft.beautyHair = n.dataset.setBeautyHair!;
-    return renderFn();
-  }
-  if ((n = el("[data-set-momo-provider]"))) {
-    state.draft.momoProvider = n.dataset.setMomoProvider!;
-    return renderFn();
-  }
-
   // Sauvegarde Identité & Contact
   if (el("#pf-save-identite") || el("#pf-save")) {
     const name = ($("#pf-name") as HTMLInputElement)?.value.trim() || state.draft.host || state.user?.name || "";
@@ -353,8 +195,6 @@ document.addEventListener("click", async e => {
         palette: state.draft.palette,
         vibe: state.draft.vibe,
         styleDNA: state.draft.styleDNA,
-        budget: state.draft.budget,
-        guests: state.draft.guests,
       };
       await api("/auth/me/prefs", { method: "PUT", body: merged });
       if (state.user) {
@@ -365,28 +205,6 @@ document.addEventListener("click", async e => {
     } catch (err: any) { toast(err.message); }
     return renderFn();
   }
-
-  // Sauvegarde ADN Créatif & IA
-  if (el("#pf-save-dna")) {
-    try {
-      const current = (state.user?.prefs ?? {}) as Record<string, any>;
-      const merged = {
-        ...current,
-        palette: state.draft.palette,
-        vibe: state.draft.vibe,
-        styleDNA: state.draft.styleDNA,
-        aiTone: state.draft.aiTone || "chaleureux",
-        beautySkin: state.draft.beautySkin || "Normale",
-        beautyHair: state.draft.beautyHair || "Crépus 4C",
-        favoriteStudio: state.draft.favoriteStudio || null,
-      };
-      await api("/auth/me/prefs", { method: "PUT", body: merged });
-      if (state.user) state.user.prefs = merged;
-      toast("Signature créative enregistrée");
-    } catch (err: any) { toast(err.message); }
-    return renderFn();
-  }
-
 
   // Changement de mot de passe
   if (el("#pf-change-pwd-btn")) {
@@ -425,15 +243,6 @@ document.addEventListener("click", async e => {
 
 
   if ((n = el("[data-fx]"))) { return runFx(p, n.dataset.fx!); }
-  if ((n = el("[data-tech-temps]"))) { state.draft.techTemps = state.draft.techTemps === n.dataset.techTemps ? null : n.dataset.techTemps!; return renderFn(); }
-  if ((n = el("[data-photo-clear]"))) {
-    const field = (n.dataset.photoField || "onglesPhoto") as PhotoField;
-    if (n.dataset.photoClear === "draft") { state.draft[field] = null; return renderFn(); }
-    if (!p) return;
-    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { [field]: null } })); toast("Photo retirée"); }
-    catch (err: any) { toast(err.message); }
-    return renderFn();
-  }
   if ((n = el("[data-regen-image]"))) {
     // Une seule photo refaite, sans toucher aux textes (backend : regenerate "image:<clé>").
     if (!p || state.fxBusy) return;
@@ -460,64 +269,15 @@ document.addEventListener("click", async e => {
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
-  if ((n = el("[data-invtpl]"))) {
-    if (!p) return;
-    try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setInvitationTemplate", value: n.dataset.invtpl }] } })); }
-    catch (err: any) { toast(err.message); }
-    return renderFn();
-  }
-  if ((n = el("[data-rsvp]"))) {
-    if (!p) return;
-    const ix = Number(n.dataset.rsvp), order: GuestStatus[] = ["Vient", "Peut-être", "Ne vient pas"];
-    await patchGuests(p, p.guestList.map((g, i) => i === ix ? { ...g, status: order[(order.indexOf(g.status) + 1) % 3]! } : g));
-    return renderFn();
-  }
-  if ((n = el("[data-guest-del]"))) {
-    if (!p) return;
-    const ix = Number(n.dataset.guestDel);
-    await patchGuests(p, p.guestList.filter((_, i) => i !== ix));
-    return renderFn();
-  }
-  if ((n = el("[data-rsvp-answer]"))) {
-    if (!p) return;
-    const nm = ($("#rsvp-name") as HTMLInputElement).value.trim();
-    if (!nm) return toast("Écris ton prénom d'abord");
-    const email = ($("#rsvp-email") as HTMLInputElement | null)?.value.trim();
-    const website = ($("#rsvp-website") as HTMLInputElement | null)?.value.trim();
-    try { await submitPublicRsvp(p, nm, n.dataset.rsvpAnswer as GuestStatus, email, website); state.rsvpDone = true; }
-    catch (err: any) { toast(err.message); }
-    return renderFn();
-  }
-  if ((n = el("[data-pub-rsvp]"))) {
-    const slug = state.publicInviteSlug; if (!slug) return;
-    const nm = ($("#pub-rsvp-name") as HTMLInputElement).value.trim();
-    if (!nm) return toast("Écris ton prénom d'abord");
-    const email = ($("#pub-rsvp-email") as HTMLInputElement | null)?.value.trim();
-    const website = ($("#pub-rsvp-website") as HTMLInputElement | null)?.value.trim();
-    const count = Number(($("#pub-rsvp-count") as HTMLSelectElement | null)?.value) || 1;
-    try { await submitInviteRsvp(slug, nm, n.dataset.pubRsvp as GuestStatus, email, website, count); state.publicRsvpDone = true; }
-    catch (err: any) { toast(err.message); }
-    return renderFn();
-  }
   if ((n = el("[data-copy]"))) {
     // innerText garde les retours à la ligne entre paragraphes (lettre, étude de cas).
     const src = document.getElementById(n.dataset.copy!)!;
     navigator.clipboard?.writeText(src.innerText || src.textContent || "");
     return toast(n.dataset.copyToast || "Copié, colle-le dans WhatsApp");
   }
-  if ((n = el("[data-print]"))) { printDoc(n.dataset.print!); return; }
-  if ((n = el("[data-export-word]"))) {
-    exportToWord(n.dataset.exportWord!, n.dataset.wordFilename || "document");
-    return toast("Fichier Word (.doc) prêt et téléchargé !");
-  }
   if ((n = el("[data-ai]"))) { const f = $("#ai-in") as HTMLInputElement | null; if (f) f.value = n.dataset.ai!; return sendAI(); }
-  if ((n = el("[data-cotis-del]"))) {
-    if (!p?.ceremony) return;
-    const id = n.dataset.cotisDel;
-    return patchCeremony(p, { cotisations: p.ceremony.cotisations.filter(c => c.id !== id) }, "Ligne retirée");
-  }
   if ((n = el("[data-prod-del]"))) {
-    if (!p || p.studio !== "brand") return;
+    if (!p) return;
     const ix = Number(n.dataset.prodDel);
     const list = (p.modules.products?.products || []).filter((_: any, i: number) => i !== ix);
     if (!list.length) return toast("Garde au moins une pièce dans ta collection");
@@ -593,15 +353,6 @@ document.addEventListener("click", async e => {
     }
     if (a === "ai-send") return sendAI();
     if (a === "toggle-ask") { state.askOpen = !state.askOpen; renderFn(); if (state.askOpen) ($("#ai-in") as HTMLInputElement | null)?.focus(); return; }
-    if (a === "back-studio") { resetDraft(); return renderFn(); }
-    if (a === "open-beauty-wizard") { (state.draft as any).beautyWizardMode = true; return renderFn(); }
-    if (a === "close-beauty-wizard") { (state.draft as any).beautyWizardMode = false; return renderFn(); }
-    if (a === "beauty-wizard-next") { state.draft.beautyStep = Math.min(stepsFor(state.draft.beautyFocus).length - 1, state.draft.beautyStep + 1); return renderFn(); }
-    if (a === "beauty-wizard-back") {
-      if (state.draft.beautyStep === 0) { (state.draft as any).beautyWizardMode = false; return renderFn(); }
-      state.draft.beautyStep = Math.max(0, state.draft.beautyStep - 1);
-      return renderFn();
-    }
     if (a === "pick-name") {
       if (!p) return;
       try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setTitle", value: n.dataset.name }] } })); toast("Marque renommée : " + n.dataset.name); }
@@ -617,34 +368,21 @@ document.addEventListener("click", async e => {
     // Parcours guidé d'un projet (lib/guide.ts).
     if (a === "guide-next" || a === "guide-prev" || a === "guide-all" || a === "guide-resume" || a === "guide-go") {
       if (!p) return;
-      const total = stepsOf(p).length, i = guideIndex(p) ?? 0;
+      const total = STEPS.length, i = guideIndex(p) ?? 0;
       if (a === "guide-resume") { state.tab = ""; return setGuide(p, 0); }
-      if (a === "guide-all") { state.tab = zonesOf(p)[0]![0]!; return setGuide(p, -1); }
+      if (a === "guide-all") { state.tab = ZONES[0]![0]; return setGuide(p, -1); }
       if (a === "guide-prev") return setGuide(p, Math.max(0, i - 1));
       if (a === "guide-go") {
         const to = Number(n.dataset.i);
         return Number.isInteger(to) && to >= 0 && to < total ? setGuide(p, to) : undefined;
       }
       if (i + 1 >= total) {
-        state.tab = zonesOf(p)[0]![0]!;
+        state.tab = ZONES[0]![0];
         toast("C'est fait. Tout ton projet t'attend dans les onglets.");
         return setGuide(p, total);
       }
       haptic(10);
       return setGuide(p, i + 1);
-    }
-    if (a === "preview") { state.rsvpDone = false; return go("public"); }
-    if (a === "share-whatsapp" || a === "share-link") {
-      if (!p) return;
-      const url = publicLink(p);
-      if (!url) return toast("Le lien de ta page n'est pas encore prêt. Rouvre le projet dans un instant.");
-      const text = `Coucou ! Tu es invitée à : ${p.title}\nDécouvre ton invitation et confirme ta présence ici : ${url}`;
-      if (a === "share-link" && (navigator as any).share) {
-        (navigator as any).share({ title: p.title, text: `Tu es invitée à : ${p.title}`, url }).catch(() => {});
-        return;
-      }
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
-      return;
     }
     if (a === "open-share-hub") {
       haptic(15);
@@ -663,9 +401,8 @@ document.addEventListener("click", async e => {
       const pr = state.shareModalProject || p;
       if (pr) {
         const text = buildWhatsAppMessage(pr);
-        const url = publicLink(pr) || undefined;
         if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-          navigator.share({ title: pr.title, text, url }).catch(() => {});
+          navigator.share({ title: pr.title, text }).catch(() => {});
         } else {
           openWhatsAppDirect(pr);
         }
@@ -733,52 +470,13 @@ document.addEventListener("click", async e => {
     if (a === "share-ref-wa") {
       if (!state.referral) return toast("Ton lien se prépare, réessaie dans un instant.");
       const refLink = referralLink(state.referral.code);
-      const waMsg = `Coucou ! Je monte mes projets sur Wura (événements, marque, budget, beauté, carrière). C'est pratique et rapide, et ton premier projet est gratuit.\n\nInscris-toi avec mon lien : ${refLink}`;
+      const waMsg = `Coucou ! Je crée ma marque avec Wura : le nom, le logo, les prix, les photos et une boutique à partager sur WhatsApp.\n\nInscris-toi avec mon lien : ${refLink}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, "_blank");
       return;
     }
     if (a === "voice-input") {
       const targetId = n.dataset.target || "mir-input";
       toggleVoiceInput(targetId, n);
-      return;
-    }
-    if (a === "pitch-timer-toggle") {
-      const btn = document.getElementById("btn-pitch-start");
-      const display = document.getElementById("pitch-timer-display");
-      const bar = document.getElementById("pitch-timer-bar");
-      if (pitchTimerRunning) {
-        clearInterval(pitchTimerInterval);
-        pitchTimerRunning = false;
-        if (btn) btn.textContent = "Reprendre";
-      } else {
-        if (pitchSecondsLeft <= 0) pitchSecondsLeft = 120;
-        pitchTimerRunning = true;
-        if (btn) btn.textContent = "Pause";
-        pitchTimerInterval = setInterval(() => {
-          pitchSecondsLeft--;
-          if (display) display.textContent = formatPitchTime(pitchSecondsLeft);
-          if (bar) bar.style.width = `${(pitchSecondsLeft / 120) * 100}%`;
-          if (pitchSecondsLeft <= 0) {
-            clearInterval(pitchTimerInterval);
-            pitchTimerRunning = false;
-            if (btn) btn.textContent = "Démarrer l'oral";
-            playTimerEnd();
-            toast("Temps écoulé (2 minutes). Entraîne-toi à nouveau pour perfectionner ton débit.");
-          }
-        }, 1000);
-      }
-      return;
-    }
-    if (a === "pitch-timer-reset") {
-      clearInterval(pitchTimerInterval);
-      pitchTimerRunning = false;
-      pitchSecondsLeft = 120;
-      const btn = document.getElementById("btn-pitch-start");
-      const display = document.getElementById("pitch-timer-display");
-      const bar = document.getElementById("pitch-timer-bar");
-      if (btn) btn.textContent = "Démarrer l'oral";
-      if (display) display.textContent = "02:00";
-      if (bar) bar.style.width = "100%";
       return;
     }
     if (a === "feedback-open" || a === "feedback-again") { resetFeedback(true); return renderFn(); }
@@ -928,23 +626,12 @@ document.addEventListener("click", async e => {
           method: "POST",
           body: {
             text: `Duplication du projet : ${p.title}`,
-            overrides: {
-              title: cloneTitle,
-              studio: p.studio,
-              type: p.type,
-              palette: p.palette,
-              vibe: p.vibe,
-              budget: p.budget,
-              guests: p.guests,
-              date: p.date,
-              time: p.time,
-              place: p.place,
-            },
+            overrides: { title: cloneTitle, type: p.type, palette: p.palette, vibe: p.vibe, styleDNA: p.styleDNA, place: p.place, contactPhone: p.contactPhone },
           },
         });
         state.projects.unshift(clone);
         state.current = clone.id;
-        go("project", "apercu");
+        go("project", ZONES[0]![0]);
         toast("Projet dupliqué avec succès");
       } catch (err: any) {
         toast(err.message || "Impossible de dupliquer le projet");
@@ -957,42 +644,6 @@ document.addEventListener("click", async e => {
       navigator.clipboard?.writeText(url);
       return toast("Lien copié dans le presse-papier");
     }
-    if (a === "simulate") {
-      if (!p || !import.meta.env.DEV) return;
-      const names = ["Awa", "Grâce", "Ines", "Mariam", "Laure"].filter(x => !p.guestList.some(g => g.name === x)).slice(0, 3);
-      try {
-        for (let i = 0; i < names.length; i++) await submitPublicRsvp(p, names[i]!, i === 2 ? "Peut-être" : "Vient");
-        toast("3 réponses reçues via le lien");
-      } catch (err: any) { toast(err.message); }
-      return renderFn();
-    }
-    if (a === "add-guest") {
-      if (!p) return;
-      const v = ($("#g-name") as HTMLInputElement).value.trim(); if (!v) return;
-      const email = ($("#g-email") as HTMLInputElement | null)?.value.trim() || null;
-      await patchGuests(p, [...p.guestList, { name: v, status: "Peut-être" as GuestStatus, via: "manuel" as const, email }]);
-      return renderFn();
-    }
-    if (a === "schedule-reminder") {
-      if (!p) return;
-      const v = ($("#reminder-at") as HTMLInputElement).value; if (!v) return toast("Choisis une date d'abord");
-      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { reminderScheduledAt: new Date(v).toISOString() } })); toast("Rappel programmé"); }
-      catch (err: any) { toast(err.message); }
-      return renderFn();
-    }
-    if (a === "cancel-reminder") {
-      if (!p) return;
-      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { reminderScheduledAt: null } })); toast("Rappel annulé"); }
-      catch (err: any) { toast(err.message); }
-      return renderFn();
-    }
-    if (a === "download-inv") {
-      if (!p) return;
-      const b = new Blob([invitationCard({ invitation: invitationView(p) }, 700, undefined, await inlinePhoto(photoUrl(p, "invitation")))], { type: "image/svg+xml" });
-      const u = URL.createObjectURL(b), l = document.createElement("a");
-      l.href = u; l.download = `invitation-${(p.link || "projet").split("/").pop()}.svg`; l.click(); URL.revokeObjectURL(u);
-      return toast("Invitation téléchargée");
-    }
     if (a === "download-logo") {
       if (!p) return;
       const P = PALETTES[p.palette];
@@ -1003,37 +654,8 @@ document.addEventListener("click", async e => {
       l.href = u; l.download = `logo-${p.title.toLowerCase().replace(/[^a-z0-9]/g, "-")}.svg`; l.click(); URL.revokeObjectURL(u);
       return toast("Logo téléchargé (SVG)");
     }
-    if (a === "export-brandkit") {
-      if (!p) return;
-      const P = PALETTES[p.palette];
-      const strat = p.modules.strategy, visual = p.modules.visual;
-      const prods = p.modules.products?.products || [];
-      const text = `BRAND KIT : ${p.title}
-======================================
-Positionnement : ${strat?.positionnement || ""}
-Cible : ${strat?.cible || ""}
-Promesse : ${strat?.promesse || ""}
-Différence : ${strat?.differenciation || ""}
-Valeurs : ${(strat?.valeurs || []).join(", ")}
-Personnalité : ${(strat?.personnalite || []).join(", ")}
-
-CHARTE VISUELLE
----------------
-Palette : ${P.name}
-Codes couleurs : ${P.c.join("  |  ")}
-Gabarit logo : ${visual?.logo || "wordmark"}
-Typographies conseillées : ${(visual?.typo || []).join("  +  ")}
-Direction artistique : ${visual?.direction || ""}
-
-COLLECTION DE LANCEMENT
------------------------
-${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non définie"}
-`;
-      navigator.clipboard?.writeText(text);
-      return toast("Charte Brand Kit copiée dans le presse-papier");
-    }
     if (a === "add-product") {
-      if (!p || p.studio !== "brand") return;
+      if (!p) return;
       const nameInp = $("#new-prod-name") as HTMLInputElement | null;
       const priceInp = $("#new-prod-price") as HTMLInputElement | null;
       const name = nameInp?.value.trim();
@@ -1049,112 +671,21 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
       } catch (err: any) { toast(err.message); }
       return renderFn();
     }
-    if (a === "share-beauty-planning" || a === "copy-beauty-planning") {
-      if (!p) return;
-      const everyDay = p.modules.everyDay;
-      const thisWeek = p.modules.thisWeek as any[];
-      const selfCare = p.modules.selfCare;
-      const daysWithTasks = (thisWeek ?? []).filter((d: any) => d.tasks?.length > 0);
-
-      let text = `Mon planning beauté - ${p.title}\n\n`;
-      if (everyDay?.matin?.length) {
-        text += `CHAQUE MATIN :\n${everyDay.matin.map((t: any) => `- ${t.label} (${Math.round(t.minutes)} min)`).join("\n")}\n\n`;
-      }
-      if (everyDay?.soir?.length) {
-        text += `CHAQUE SOIR :\n${everyDay.soir.map((t: any) => `- ${t.label} (${Math.round(t.minutes)} min)`).join("\n")}\n\n`;
-      }
-      if (daysWithTasks.length) {
-        text += `CETTE SEMAINE :\n${daysWithTasks.map((d: any) => `${d.day} : ${d.tasks.map((t: any) => `${t.label} (${Math.round(t.minutes)} min)`).join(", ")}`).join("\n")}\n\n`;
-      }
-      if (selfCare?.rituals?.length) {
-        text += `RITUELS BIEN-ÊTRE :\n${selfCare.rituals.map((r: any, i: number) => `${i + 1}. ${r.step}`).join("\n")}\n`;
-      }
-
-      if (a === "copy-beauty-planning") {
-        navigator.clipboard?.writeText(text);
-        return toast("Planning copié dans le presse-papier");
-      }
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
-      return;
-    }
-    if (a === "share-beauty-shopping" || a === "copy-beauty-shopping") {
-      if (!p) return;
-      const shopping = p.modules.shopping;
-      if (!shopping) return toast("Liste shopping indisponible");
-
-      let text = `Ma liste shopping beauté - ${p.title}\nBudget estimé : ${fcfa(shopping.total)}\n\n`;
-      for (const g of (shopping.groups || [])) {
-        text += `${g.group.toUpperCase()} :\n`;
-        for (const item of (g.items || [])) {
-          const avg = Math.round((item.priceMinFcfa + item.priceMaxFcfa) / 2);
-          text += `- ${item.brand} : ${item.product} (~ ${fcfa(avg)})\n  Où trouver : ${item.whereToFind}\n`;
-        }
-        text += `\n`;
-      }
-
-      if (a === "copy-beauty-shopping") {
-        navigator.clipboard?.writeText(text);
-        return toast("Liste shopping copiée dans le presse-papier");
-      }
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
-      return;
-    }
-    if (a === "share-tech-planning" || a === "copy-tech-planning") {
-      if (!p) return;
-      const plan = p.modules.revisionPlan as any;
-      if (!plan?.days?.length) return toast("Planning indisponible");
-
-      const dayFmt = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" });
-      let text = `Mon planning de révision entretien - ${p.title}\nDurée : ${plan.days.length} jours · ${plan.minutesPerDay} min par jour\n\n`;
-      for (const d of plan.days) {
-        text += `${dayFmt(d.date)} :\n${d.tasks.map((t: any) => `- ${t.skill} (${t.minutes} min)`).join("\n")}\n\n`;
-      }
-
-      if (a === "copy-tech-planning") {
-        navigator.clipboard?.writeText(text);
-        return toast("Planning copié dans le presse-papier");
-      }
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
-      return;
-    }
-    if (a === "copy-tech-questions") {
-      if (!p) return;
-      const qs = (p.modules.questions?.questions ?? []) as any[];
-      if (!qs.length) return toast("Questions indisponibles");
-      const text = `Questions d'entretien - ${p.title}\n\n` + qs.map((q, i) => `${i + 1}. [${q.kind}] ${q.question}\n   Piste : ${q.piste}`).join("\n\n");
-      navigator.clipboard?.writeText(text);
-      return toast("Questions d'entretien copiées");
-    }
-    if (a === "export") return toast("Export prêt : PDF et PNG dans la version complète");
-    if (a === "copy-playlist") {
-      const pl = p?.modules?.playlist;
-      if (pl) navigator.clipboard?.writeText(playlistText(pl.blocks));
-      return toast("Playlist copiée");
-    }
     if (a === "toggle-period") { state.checkout.period = n.dataset.period as any; return renderFn(); }
     if (a === "choose-plan") {
       state.checkout = {
         kind: "subscription", planCode: "creator", period: (n.dataset.period as any) || state.checkout.period,
-        projectId: null, projectTitle: null, projectStudio: null,
+        projectId: null, projectTitle: null,
         method: null, paymentId: null, amountFcfa: null, redirectUrl: null, instructions: null, status: null,
         busy: false, error: null,
       };
       return go("checkout");
     }
-    if (a === "cotis-add") {
-      if (!p?.ceremony) return;
-      const name = ($("#cotis-name") as HTMLInputElement | null)?.value.trim() || "";
-      if (!name) return toast("Écris le nom de la personne");
-      const num = (id: string) => Math.max(0, Number(($(id) as HTMLInputElement | null)?.value) || 0);
-      const phone = ($("#cotis-phone") as HTMLInputElement | null)?.value.trim() || null;
-      const cotisations = [...p.ceremony.cotisations, { id: Math.random().toString(36).slice(2, 10), name, promised: num("#cotis-promised"), given: num("#cotis-given"), phone }];
-      return patchCeremony(p, { cotisations }, "Cotisation ajoutée");
-    }
     if (a === "unlock-project") {
       if (!p) return;
       state.checkout = {
         kind: "project", planCode: null, period: state.checkout.period,
-        projectId: p.id, projectTitle: p.title, projectStudio: p.studio,
+        projectId: p.id, projectTitle: p.title,
         method: null, paymentId: null, amountFcfa: p.access?.priceFcfa ?? null, redirectUrl: null, instructions: null, status: null,
         busy: false, error: null,
       };
@@ -1264,21 +795,13 @@ ${prods.map((x: any) => `· ${x.name} : ${fcfa(x.price)}`).join("\n") || "Non d�
           method: "POST", body: { message: "Propose de nouvelles créations qui prolongent ce qui existe déjà sur ce projet, cohérentes avec le reste." },
         });
         replaceProject(out.project);
-        if (out.focus && zonesOf(out.project).some(z => z[0] === out.focus)) state.tab = out.focus;
+        if (out.focus && ZONES.some(z => z[0] === out.focus)) state.tab = out.focus;
         toast(out.reply);
       } catch (err: any) { toast(err.message); }
       return renderFn();
     }
   }
 });
-
-/** Cérémonie : chaque clé envoyée remplace la précédente en entier, le serveur normalise et
-    recalcule (backend/src/domain/ceremony.ts). */
-async function patchCeremony(p: Project, ceremony: Record<string, unknown>, ok?: string): Promise<void> {
-  try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { ceremony } })); if (ok) toast(ok); }
-  catch (err: any) { toast(err.message); }
-  renderFn();
-}
 
 document.addEventListener("change", async e => {
   const p = cur();
@@ -1312,26 +835,6 @@ document.addEventListener("change", async e => {
     catch (err: any) { state.feedback.error = err.message || "Capture illisible"; }
     return renderFn();
   }
-  // Photo de main pour le nail art : réduite ici (lib/photoInput.ts) avant de partir, sinon
-  // une photo de téléphone dépasse les bornes du fournisseur d'images et serait refusée.
-  const ph = target.closest("[data-photo-input]") as HTMLInputElement | null;
-  if (ph) {
-    const file = ph.files?.[0];
-    ph.value = ""; // sinon rechoisir le même fichier ne déclenche aucun change
-    if (!file) return;
-    let uri: string;
-    try { uri = await readPhotoFile(file); }
-    catch (err: any) { return toast(err.message || "Photo illisible"); }
-    const field = (ph.dataset.photoField || "onglesPhoto") as PhotoField;
-    if (ph.dataset.photoInput === "draft") { state.draft[field] = uri; return renderFn(); }
-    if (!p) return;
-    try {
-      replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { [field]: uri } }));
-      toast(field === "techCapture" ? "Capture enregistrée, régénère la photo pour la voir sur un écran" : "Photo enregistrée, régénère un nail art pour le voir sur ta main");
-    } catch (err: any) { toast(err.message); }
-    return renderFn();
-  }
-
   // Upload photo de profil
   const avatarInput = target.closest("#pf-avatar-input") as HTMLInputElement | null;
   if (avatarInput) {
@@ -1364,25 +867,10 @@ document.addEventListener("change", async e => {
     catch (err: any) { toast(err.message); }
     return;
   }
-  const s = target.closest("[data-spend]") as HTMLInputElement | null;
-  if (s && p) {
-    try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { spent: { [s.dataset.spend!]: parseFloat(s.value) || 0 } } })); renderFn(); }
-    catch (err: any) { toast(err.message); }
-    return;
-  }
   const fld = target.closest("[data-field]") as HTMLInputElement | null;
   if (fld && p) {
     try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { [fld.dataset.field!]: fld.value } })); renderFn(); toast("Enregistré"); }
     catch (err: any) { toast(err.message); renderFn(); }
-    return;
-  }
-  const inv = target.closest("[data-inv]") as HTMLInputElement | null;
-  if (inv && p) {
-    const field = inv.dataset.inv!, val = inv.value;
-    try {
-      const body = field === "title" ? { title: val } : { invitation: { [field]: val } };
-      replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body })); renderFn();
-    } catch (err: any) { toast(err.message); }
     return;
   }
   const note = target.closest("[data-note-text]") as HTMLTextAreaElement | null;
@@ -1393,44 +881,8 @@ document.addEventListener("change", async e => {
     catch (err: any) { toast(err.message); }
     return;
   }
-  const cer = p?.ceremony;
-  const td = target.closest("[data-temps-date],[data-temps-time]") as HTMLInputElement | null;
-  if (td && p && cer) {
-    const kind = td.dataset.tempsDate ?? td.dataset.tempsTime!, field = td.dataset.tempsDate ? "date" : "time";
-    const temps = cer.temps.map(t => t.kind === kind ? { ...t, [field]: td.value || null } : t);
-    return patchCeremony(p, { temps }, "Enregistré");
-  }
-  const pg = target.closest("[data-pagne]") as HTMLInputElement | null;
-  if (pg && p && cer) {
-    const n = Math.round(Number(pg.value));
-    return patchCeremony(p, { pagne: { ...cer.pagne, [pg.dataset.pagne!]: pg.value.trim() && n > 0 ? n : null } });
-  }
-  const ct = target.closest("[data-cotis]") as HTMLInputElement | null;
-  if (ct && p && cer) {
-    const id = ct.dataset.cotis!, field = ct.dataset.cotisField as "promised" | "given" | "phone";
-    const value = field === "phone" ? (ct.value.trim() || null) : Math.max(0, Number(ct.value) || 0);
-    const cotisations = cer.cotisations.map(c => c.id === id ? { ...c, [field]: value } : c);
-    return patchCeremony(p, { cotisations });
-  }
-  const as = target.closest("[data-assign]") as HTMLInputElement | null;
-  if (as && p && cer) {
-    const assignees = { ...cer.assignees };
-    if (as.value.trim()) assignees[as.dataset.assign!] = as.value.trim(); else delete assignees[as.dataset.assign!];
-    return patchCeremony(p, { assignees }, as.value.trim() ? `Tâches attribuées à ${as.value.trim()}` : "Rôle libéré");
-  }
-  const cf = target.closest("[data-ceremony-field]") as HTMLInputElement | null;
-  if (cf && p && cer) {
-    const field = cf.dataset.ceremonyField as "tresorierNom" | "tresorierMomo";
-    return patchCeremony(p, { [field]: cf.value.trim() || null }, "Enregistré");
-  }
-  const ge = target.closest("[data-guest-email]") as HTMLInputElement | null;
-  if (ge && p) {
-    const ix = Number(ge.dataset.guestEmail);
-    await patchGuests(p, p.guestList.map((g, i) => i === ix ? { ...g, email: ge.value.trim() || null } : g));
-    renderFn();
-  }
   const pf = target.closest("[data-prod-field]") as HTMLInputElement | null;
-  if (pf && p && p.studio === "brand") {
+  if (pf && p) {
     const ix = Number(pf.dataset.prodIdx);
     const field = pf.dataset.prodField as "name" | "price";
     const list = [...(p.modules.products?.products || [])];
@@ -1464,34 +916,6 @@ document.addEventListener("input", e => {
     ta.style.height = Math.max(82, ta.scrollHeight) + "px";
     return;
   }
-  const inv = target.closest("[data-inv]") as HTMLInputElement | null;
-  if (inv) {
-    const stage = $("#inv-stage"); if (!stage) return;
-    const p = cur(); if (!p) return;
-    const iv = invitationView(p), field = inv.dataset.inv!, val = inv.value;
-    const overlay = field === "title" ? { ...iv, line2: val } : { ...iv, [field]: val };
-    stage.innerHTML = invitationCard({ invitation: overlay }, 340, undefined, photoUrl(p, "invitation"));
-    return;
-  }
-  const slider = target.closest("#sim-qty-slider") as HTMLInputElement | null;
-  if (slider) {
-    const qty = Number(slider.value);
-    const price = Number(slider.dataset.price || 0);
-    const unitMargin = Number(slider.dataset.unitMargin || 0);
-    const fixedCosts = Number(slider.dataset.fixedCosts || 0);
-    const ca = qty * price;
-    const net = (qty * unitMargin) - fixedCosts;
-    const qtyEl = document.getElementById("sim-qty-val");
-    const caEl = document.getElementById("sim-ca-val");
-    const netEl = document.getElementById("sim-net-val");
-    if (qtyEl) qtyEl.textContent = `${qty} ventes`;
-    if (caEl) caEl.textContent = fcfa(ca);
-    if (netEl) {
-      netEl.textContent = (net >= 0 ? "+" : "") + fcfa(net);
-      netEl.style.color = net >= 0 ? "var(--vert, #2e7d32)" : "#d32f2f";
-    }
-    return;
-  }
   if ((target as HTMLElement).id === "proj-search-input") {
     const val = (target as HTMLInputElement).value.toLowerCase().trim();
     const clearBtn = document.getElementById("proj-search-clear");
@@ -1520,44 +944,9 @@ document.addEventListener("input", e => {
     return;
   }
   if ((target as HTMLElement).id === "brief") state.draft.text = (target as HTMLTextAreaElement).value;
-  if ((target as HTMLElement).id === "f-budget-custom") state.draft.budget = Number((target as HTMLInputElement).value) || 0;
-  if ((target as HTMLElement).id === "f-ongles-envie") state.draft.onglesEnvie = (target as HTMLTextAreaElement).value;
-  // Champs du brouillon gardés à chaque frappe : un clic sur une puce redessine l'écran, ce
-  // qui est tapé ne doit pas disparaître avec.
-  // Coordonnées du CV : gardées dans ce navigateur et réécrites en place dans le CV et la
-  // lettre, sans redessiner l'écran (le champ garde le focus).
-  const cc = target.closest("[data-cv-contact]") as HTMLInputElement | null;
-  if (cc) {
-    const key = cc.dataset.cvContact as keyof CvContact;
-    saveCvContact({ ...cvContact(), [key]: cc.value });
-    document.querySelectorAll<HTMLElement>(`[data-cv-show="${key}"]`).forEach(s => {
-      s.textContent = cc.value || s.dataset.ph || "";
-      s.classList.toggle("is-ph", !cc.value);
-    });
-    return;
-  }
-  const df = target.closest("[data-draft]") as HTMLInputElement | null;
-  if (df && (df.dataset.draft === "techPoste" || df.dataset.draft === "techEntreprise" || df.dataset.draft === "date" || df.dataset.draft === "title")) state.draft[df.dataset.draft] = df.value;
+  // Gardé à chaque frappe : un nouveau rendu ne doit pas effacer ce qui est tapé.
+  if ((target as HTMLElement).id === "f-title") state.draft.title = (target as HTMLInputElement).value;
 });
-
-/** Un document (CV, lettre) seul sur la page imprimée : le navigateur propose ensuite
-    « Enregistrer en PDF », sur ordinateur comme sur Android. Copie posée hors de l'appli
-    pour que la feuille de style d'impression masque tout le reste. */
-function printDoc(id: string): void {
-  const src = document.getElementById(id);
-  if (!src) return;
-  // Un PDF qui porterait « Ton téléphone » partirait tel quel chez un recruteur.
-  const missing = [...new Set([...src.querySelectorAll<HTMLElement>(".is-ph")].map(s => (s.dataset.ph || "").replace(/^(Ton|Ta) /, "")))];
-  if (missing.length) { toast(`Il manque : ${missing.join(", ")}. Ajoute-le dans Tes coordonnées.`); return; }
-  const root = document.createElement("div");
-  root.id = "print-root";
-  root.innerHTML = src.outerHTML;
-  document.body.appendChild(root);
-  document.body.classList.add("printing");
-  const done = () => { root.remove(); document.body.classList.remove("printing"); };
-  window.addEventListener("afterprint", done, { once: true });
-  window.print();
-}
 
 /* ---------- CREATIVE BOARD : notes déplaçables ---------- */
 let dragNote: { id: string; el: HTMLElement; board: HTMLElement } | null = null;
@@ -1591,11 +980,10 @@ document.addEventListener("pointerup", async () => {
 
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && (e.target as HTMLElement).id === "fb-code") { e.preventDefault(); setMissionCode(); return; }
-  if (e.key === "Escape" && (state.quoteModalOpen || state.studioInfoModal || state.shareModalProject || state.feedback.open)) {
+  if (e.key === "Escape" && (state.quoteModalOpen || state.shareModalProject || state.feedback.open)) {
     state.feedback.open = false;
     state.quoteModalOpen = false;
     state.quoteModalProject = null;
-    state.studioInfoModal = null;
     state.shareModalProject = null;
     return renderFn();
   }
@@ -1606,9 +994,6 @@ document.addEventListener("keydown", e => {
     return;
   }
   if (e.key === "Enter" && target.id === "ai-in") { e.preventDefault(); sendAI(); }
-  if (e.key === "Enter" && target.id === "g-name") { e.preventDefault(); (document.querySelector('[data-act="add-guest"]') as HTMLElement | null)?.click(); }
-  if (e.key === "Enter" && target.id === "rsvp-name") { e.preventDefault(); (document.querySelector('[data-rsvp-answer="Vient"]') as HTMLElement | null)?.click(); }
-  if (e.key === "Enter" && target.id === "pub-rsvp-name") { e.preventDefault(); (document.querySelector('[data-pub-rsvp="Vient"]') as HTMLElement | null)?.click(); }
   if (e.key === "Enter" && ["au-email", "au-pass", "au-name"].includes(target.id)) {
     e.preventDefault();
     (document.getElementById("au-submit") ?? document.getElementById("au-forgot-submit") as HTMLElement | null)?.click();
@@ -1629,12 +1014,3 @@ window.addEventListener("scroll", () => {
   document.body.classList.toggle("fb-down", y > lastScrollY && y > 80);
   lastScrollY = y;
 }, { passive: true });
-
-/** Enregistre la liste des invitées. `guestListSeen` dit au serveur quels noms cet écran
-    connaissait : une réponse arrivée par le lien pendant ce temps n'y est pas, le serveur la
-    garde au lieu de l'effacer avec une liste périmée. */
-async function patchGuests(p: Project, guestList: Project["guestList"]): Promise<void> {
-  const guestListSeen = p.guestList.map((g) => g.name);
-  try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { guestList, guestListSeen } })); }
-  catch (err: any) { toast(err.message); }
-}

@@ -1,5 +1,4 @@
 import { state } from "../state";
-import { STUDIOS } from "../lib/palettes";
 import { MISSIONS } from "../lib/missions";
 import { AdminShell } from "./admin-shell";
 
@@ -17,14 +16,13 @@ export function AdminOverview(): string {
       ${tile("Missions commencées", `${started} / ${MISSIONS.length}`, "codes utilisés", "admin-missions")}
       ${tile("Paiements à confirmer", String(o.paymentsPending), "MoMo manuel", "admin-paiements")}
       ${tile("Comptes", String(o.users), `${o.verifiedUsers} confirmés`, "admin-comptes")}
-      ${tile("Projets", String(o.projects), STUDIOS.filter((s) => o.byStudio[s.id]).map((s) => `${s.name.replace(" Studio", "")} ${o.byStudio[s.id]}`).join(" · ") || "aucun pour l'instant")}
+      ${tile("Projets", String(o.projects), "marques créées")}
       ${tile("Dépense Gemini", usd(o.spendTodayUsd), `aujourd'hui${o.dailyBudgetUsd > 0 ? ` sur ${usd(o.dailyBudgetUsd)}` : ""} · ${usd(o.spendMonthUsd)} ce mois${o.monthlyBudgetUsd > 0 ? ` sur ${usd(o.monthlyBudgetUsd)}` : ""}`, "admin-service")}
     </div>
     <h2 class="adm-sec">Est-ce que ça prend ?</h2>
     <p class="note" style="margin:0 0 12px">Calculé sur ce que Wura enregistre déjà, rien de plus. « Revenues » compte la création d'un projet et ce qui appelle l'IA (Ajuster, Régénérer) : cocher une case ou changer un prix n'est pas daté, le chiffre réel est donc un peu plus haut.</p>
     <div class="adm-tiles">
       ${tile("Revenues", String(o.returnedUsers ?? 0), "actives deux jours différents ou plus")}
-      ${tile("Projets partagés", String(o.sharedProjects ?? 0), "au moins une réponse d'invitée arrivée par le lien")}
       ${tile("Venues par parrainage", String(o.referredUsers ?? 0), "comptes confirmés")}
     </div>`);
 }

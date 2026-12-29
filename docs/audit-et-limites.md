@@ -1,5 +1,7 @@
 # Audit Complet et Limites du Projet : Wura
 
+> Document d'époque : il décrit Wura quand l'appli avait cinq studios. Depuis le 29 décembre 2026 il ne reste que la marque ; tout ce qui concerne Event, Beauty, Carrière et Money ne s'applique plus.
+
 Ce document dresse l'état des lieux sans complaisance des limites, dettes techniques, verrous opérationnels, et axes d'amélioration de l'application **Wura**, couvrant à la fois l'architecture globale, le modèle économique, l'expérience utilisateur, l'identité visuelle et l'organisation logique de chacun des studios.
 
 ---

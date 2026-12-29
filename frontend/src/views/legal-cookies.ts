@@ -9,8 +9,8 @@ export function Cookies(): string {
   <p>Quand tu te connectes, un jeton (JWT) est gardé dans le <em>stockage local</em> de ton navigateur, sous la clé <code>wura_token</code>. Il sert uniquement à te garder connectée d'une page à l'autre, sans avoir à retaper ton mot de passe. Il n'est lu que par ce site, n'est jamais transmis à un tiers, et disparaît quand tu te déconnectes ou effaces les données du site dans ton navigateur.</p>
   <p>Ce stockage n'est pas un cookie au sens technique du terme (il n'est jamais envoyé automatiquement au serveur à chaque requête comme le serait un cookie), et il est strictement nécessaire au fonctionnement du service que tu utilises activement : c'est la même catégorie que la loi exempte de consentement pour les cookies eux-mêmes.</p>
 
-  <h2>Les coordonnées de ton CV</h2>
-  <p>Dans Carrière Studio, le nom, le téléphone, l'email et la ville que tu tapes au-dessus de ton CV sont gardés dans le <em>stockage local</em> de ton navigateur, sous la clé <code>cv-contact</code>, pour que tu n'aies pas à les retaper. Ils ne sont jamais envoyés à notre serveur ni au modèle d'IA : ils servent seulement à afficher ton CV, ta lettre et leur PDF sur cet appareil. Ils sont effacés quand tu te déconnectes, comme les projets et photos que l'appli garde pour s'ouvrir sans réseau.</p>
+  <h2>Les autres données gardées sur ton appareil</h2>
+  <p>L'appli garde tes projets et leurs photos pour pouvoir s'ouvrir sans réseau, et ton choix d'affichage (clair ou sombre). Les projets et les photos sont effacés quand tu te déconnectes.</p>
   <p>Si tu arrives par le lien de parrainage d'une amie, son code est gardé sous la clé <code>wura_ref</code> le temps de ton inscription, pour qu'elle soit comptée comme ta marraine, puis effacé.</p>
 
   <h2>Polices de caractères</h2>
@@ -26,6 +26,6 @@ export function Cookies(): string {
   <p>Si un jour un outil de mesure d'audience ou publicitaire est ajouté, cette page sera mise à jour et un bandeau de consentement sera ajouté avant son activation, pas après.</p>
 
   <h2>Vérifier par toi-même</h2>
-  <p>Dans les outils de développement de ton navigateur (F12), onglet « Application » ou « Stockage » : l'espace Cookies pour ce site est vide. Le stockage local ne contient que ton jeton de session <code>wura_token</code>, ton choix d'affichage (clair ou sombre) et les coordonnées de ton CV si tu en prépares un.</p>
+  <p>Dans les outils de développement de ton navigateur (F12), onglet « Application » ou « Stockage » : l'espace Cookies pour ce site est vide. Le stockage local ne contient que ton jeton de session <code>wura_token</code> et tes réglages d'affichage.</p>
   `);
 }

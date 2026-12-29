@@ -8,7 +8,6 @@ import { adminRoutes } from "./http/admin.routes.js";
 import { feedbackRoutes } from "./http/feedback.routes.js";
 import { imageRoutes } from "./http/images.routes.js";
 import { errorHandler } from "./http/middleware.js";
-import { checkAndSendDueReminders } from "./email/reminders.js";
 import { store } from "./store/index.js";
 import { seedDailySpend, seedMonthlySpend, seedUserSpend, userBudgetSinceIso, withUsageContext } from "./ai/client.js";
 import { applySettings } from "./settings.js";
@@ -68,7 +67,4 @@ if (isMain) {
   store.getSettings().then(applySettings).then(() => store.aiSpendByUserSince(userBudgetSinceIso()))
     .then((byUser) => seedUserSpend(byUser))
     .catch((err) => console.error("Lecture de la dépense IA par compte échouée :", err));
-  // Jamais dans createApp() : un minuteur créé à chaque appel (les tests appellent createApp()
-  // des dizaines de fois) fuirait d'une exécution à l'autre sans jamais être arrêté.
-  setInterval(() => { checkAndSendDueReminders().catch((err) => console.error("Envoi des rappels échoué :", err)); }, 60_000);
 }

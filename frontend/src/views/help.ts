@@ -28,7 +28,7 @@ export function Help(): string {
 
     <div class="card" style="padding:18px 20px;border-radius:18px;margin-top:14px;background:var(--fond-carte-subtil)">
       <b style="font-size:14px">Bon à savoir</b>
-      <p style="font-size:14px;margin:6px 0 0">Wura n'encaisse jamais d'argent pour toi. Les cotisations, les commandes et les acomptes passent directement entre toi et tes proches ou tes clientes.</p>
+      <p style="font-size:14px;margin:6px 0 0">Wura n'encaisse jamais d'argent pour toi. Les commandes et les acomptes passent directement entre toi et tes clientes.</p>
     </div>
 
     <div style="margin-top:26px;display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px">

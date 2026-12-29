@@ -1,5 +1,5 @@
 import { state, esc, relativeTime } from "../state";
-import { STUDIOS } from "../lib/palettes";
+import { studioLabel } from "../lib/palettes";
 import { FEEDBACK_KINDS } from "./feedback";
 import { MISSIONS, missionOf } from "../lib/missions";
 import { AdminShell } from "./admin-shell";
@@ -12,7 +12,7 @@ export function AdminFeedback(): string {
   const fresh = all.filter((f) => f.status === "nouveau").length;
   const rows = state.adminFeedbackFilter === "nouveau" ? all.filter((f) => f.status === "nouveau") : all;
   const kind = (k: string) => FEEDBACK_KINDS.find((x) => x.id === k)?.label ?? k;
-  const studio = (s: string | null) => (s ? STUDIOS.find((x) => x.id === s)?.name ?? s : "");
+  const studio = (s: string | null) => (s ? studioLabel(s) : "");
   return AdminShell("admin-retours", `
     <h1 class="hi">Retours de test</h1>
     <p class="sub">${fresh} à lire sur ${all.length} reçus. Coche « Traité » une fois corrigé ou répondu.</p>

@@ -83,23 +83,3 @@ export function playTap(): void {
     osc.stop(ac.currentTime + 0.05);
   } catch {}
 }
-
-/** Bip sonore harmonieux de fin de minuteur (pitch 2 min) */
-export function playTimerEnd(): void {
-  const ac = getAudioContext();
-  if (!ac) return;
-  [659.25, 880, 1046.5].forEach((freq, i) => {
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
-    osc.type = "sine";
-    const startTime = ac.currentTime + i * 0.14;
-    osc.frequency.setValueAtTime(freq, startTime);
-    gain.gain.setValueAtTime(0, startTime);
-    gain.gain.linearRampToValueAtTime(0.18, startTime + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.6);
-    osc.connect(gain);
-    gain.connect(ac.destination);
-    osc.start(startTime);
-    osc.stop(startTime + 0.65);
-  });
-}

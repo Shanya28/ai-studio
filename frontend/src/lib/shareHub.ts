@@ -1,54 +1,13 @@
 import type { Project } from "../types";
-import { PALETTES, fcfa } from "./palettes";
+import { PALETTES, fcfa, typeLabel } from "./palettes";
 import { toast, esc, publicLink } from "../state";
 
-/** Construit un texte de groupe WhatsApp poli, sans emoji, pour chaque studio. */
+/** Texte à envoyer aux clientes : le nom, le slogan et le lien de la boutique. Jamais le
+    positionnement ni la cible, qui sont une réflexion interne ; jamais `#/projects`, ce lien
+    privé n'ouvre rien chez la personne qui le reçoit. */
 export function buildWhatsAppMessage(p: Project): string {
-  // Jamais `#/projects` : ce lien privé n'ouvre rien chez la personne qui le reçoit.
-  const link = publicLink(p);
-
-  if (p.studio === "event") {
-    if (p.ceremony) {
-      const pagne = p.modules.pagne;
-      const pagneTxt = pagne ? `\n*Pagne officiel :* ${pagne.nom} (${fcfa(pagne.prixParPersonneFcfa)} par personne)` : "";
-      const momo = p.ceremony?.tresorierMomo;
-      const momoTxt = momo ? `\n*Cotisations & MoMo :* ${p.ceremony?.tresorierNom || "Trésorerie"} au ${momo}` : "";
-      return `*${p.title}*\n\nLa famille se réunit pour un grand moment ! Tout a été préparé sur notre studio en ligne :${pagneTxt}${momoTxt}\n\n${link ? `Retrouve tous les détails, le déroulé et les rôles ici :\n${link}\n\n` : ""}_Organisé avec Wura_`;
-    }
-    const dateTxt = p.date ? `\n*Date :* ${new Date(p.date).toLocaleDateString("fr-FR")}` : "";
-    const placeTxt = p.place ? `\n*Lieu :* ${p.place}` : "";
-    return `Coucou ! J'ai le plaisir de vous inviter à : *${p.title}* !${dateTxt}${placeTxt}\n\n${link ? `Clique ici pour voir ton invitation et confirmer ta présence :\n${link}\n\n` : ""}_Wura - Maison de Création_`;
-  }
-
-  if (p.studio === "money") {
-    if (p.type === "business") {
-      const m = p.modules.businessPlan;
-      return `*Plan de Rentabilité : ${p.title}*\n\nActivité : ${m?.activite || p.title}\nPrix conseillé : ${fcfa(m?.prixVenteConseille)}\nMarge nette : +${fcfa(m?.margeUnitaireFcfa)} (${m?.tauxMargePourcent}%)\nPoint mort : ${m?.pointMortUnitesParMois} ventes / mois\n\n_Calculé avec le Money Studio de Wura_`;
-    }
-    if (p.type === "savings") {
-      const m = p.modules.savingsPlan;
-      return `*Mon Challenge d'Épargne : ${p.title}*\n\nObjectif : ${fcfa(m?.montantCible)} en ${m?.dureeMois} mois\nEffort mensuel : ${fcfa(m?.effortMensuel)} / mois\nCoussin d'urgence conseillé : ${fcfa(m?.coussinSecuriteConseille)}\n\n_Wura - Maison de Création_`;
-    }
-    const m = p.modules.budgetPlan;
-    return `*Mon Budget 50/30/20 : ${p.title}*\n\nRevenu mensuel : ${fcfa(m?.revenuEstime)}\nBesoins (50%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partBesoins || 0.5)))}\nPlaisirs (30%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partEnvies || 0.3)))}\nÉpargne (20%) : ${fcfa(Math.round((m?.revenuEstime || 0) * (m?.partEpargne || 0.2)))}\n\n_Optimisé avec le Money Studio de Wura_`;
-  }
-
-  if (p.studio === "brand") {
-    const s = p.modules.strategy;
-    const pos = s?.positionnement ? `\n\n« ${s.positionnement} »` : "";
-    return `*Découvrez ${p.title}*${pos}\n\nUne nouvelle marque créée et pensée avec passion.\nUnivers visuel, packaging et collections sur mesure.\n\n_Conçu avec le Brand Studio de Wura_`;
-  }
-
-  if (p.studio === "beauty") {
-    const pr = p.modules.profile;
-    return `*Mon univers beauté : ${p.title}*\n\nStyle : ${pr?.style || p.vibe}\nObjectifs : ${(pr?.objectifs || []).join(", ") || "Éclat & Soin"}\n\n_Routine et conseils personnalisés sur Wura_`;
-  }
-
-  if (p.studio === "tech") {
-    return `*Projet Carrière : ${p.title}*\n\nPoste ciblé : ${p.techPoste || p.title}\nPréparation complète : pitch, CV, lettre et simulation d'entretien.\n\n_Wura - Maison de Création_`;
-  }
-
-  return `Découvre mon projet *${p.title}* sur Wura${link ? ` :\n${link}` : ""}`;
+  const link = publicLink(p), tag = p.modules.names?.taglines?.[0];
+  return `*${p.title}*${tag ? `\n${tag}` : ""}${link ? `\n\nDécouvre ma boutique et commande ici :\n${link}` : ""}`;
 }
 
 /** Copie le message dans le presse-papier. */
@@ -148,11 +107,10 @@ export async function exportStoryImage(p: Project): Promise<void> {
   ctx.roundRect(120, 340, 840, 1200, 32);
   ctx.stroke();
 
-  // 6. Contenu selon le studio
+  // 6. Contenu
   ctx.fillStyle = "#B9837A";
   ctx.font = "bold 22px 'Inter', sans-serif";
-  const studioLabel = p.studio.toUpperCase() + " STUDIO";
-  ctx.fillText(studioLabel, 540, 430);
+  ctx.fillText(typeLabel(p.type).toUpperCase(), 540, 430);
 
   // Titre principal
   ctx.fillStyle = "#2B1F22";
@@ -168,39 +126,11 @@ export async function exportStoryImage(p: Project): Promise<void> {
   ctx.lineTo(740, 570);
   ctx.stroke();
 
-  // Données clés
-  if (p.studio === "money") {
-    if (p.type === "business") {
-      const m = p.modules.businessPlan;
-      drawStatBox(ctx, 540, 720, "MARGE NETTE", `+${m ? fcfa(m.margeUnitaireFcfa) : ""}`, "#2e7d32");
-      drawStatBox(ctx, 540, 920, "PRIX CONSEILLÉ", m ? fcfa(m.prixVenteConseille) : "", "#2B1F22");
-      drawStatBox(ctx, 540, 1120, "POINT MORT", `${m?.pointMortUnitesParMois || 0} ventes / mois`, "#B9837A");
-    } else if (p.type === "savings") {
-      const m = p.modules.savingsPlan;
-      drawStatBox(ctx, 540, 720, "OBJECTIF ÉPARGNE", m ? fcfa(m.montantCible) : "", "#B9837A");
-      drawStatBox(ctx, 540, 920, "EFFORT MENSUEL", `${m ? fcfa(m.effortMensuel) : ""} / mois`, "#2B1F22");
-      drawStatBox(ctx, 540, 1120, "COUSSIN DE SÉCURITÉ", m ? fcfa(m.coussinSecuriteConseille) : "", "#5c6b54");
-    } else {
-      const m = p.modules.budgetPlan;
-      drawStatBox(ctx, 540, 720, "REVENU MENSUEL", m ? fcfa(m.revenuEstime) : "", "#2B1F22");
-      drawStatBox(ctx, 540, 920, "RÈGLE APPLIQUÉE", "50% Besoins · 30% Envies · 20% Épargne", "#B9837A");
-      drawStatBox(ctx, 540, 1120, "ÉPARGNE MENSUELLE", m ? fcfa(Math.round(m.revenuEstime * m.partEpargne)) : "", "#2e7d32");
-    }
-  } else if (p.studio === "event") {
-    const dateStr = p.date ? new Date(p.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "Date à confirmer";
-    drawStatBox(ctx, 540, 720, "INVITATION OFFICIELLE", dateStr, "#2B1F22");
-    drawStatBox(ctx, 540, 920, "AMBIANCE & THÈME", p.modules.theme?.name || p.vibe, "#B9837A");
-    drawStatBox(ctx, 540, 1120, "CONFIRMATION RSVP", "Lien disponible dans la description", "#2e7d32");
-  } else if (p.studio === "brand") {
-    const s = p.modules.strategy;
-    drawStatBox(ctx, 540, 720, "POSITIONNEMENT", s?.positionnement ? `« ${s.positionnement.slice(0, 40)}… »` : "Nouvelle Marque", "#2B1F22");
-    drawStatBox(ctx, 540, 920, "PALETTE DE COULEURS", palette.name, "#B9837A");
-    drawStatBox(ctx, 540, 1120, "CATÉGORIE", p.type.toUpperCase(), "#5c6b54");
-  } else {
-    drawStatBox(ctx, 540, 720, "UNIVERS CRÉATIF", p.vibe, "#2B1F22");
-    drawStatBox(ctx, 540, 920, "STYLE & ÉNERGIE", p.styleDNA || "Sur mesure", "#B9837A");
-    drawStatBox(ctx, 540, 1120, "PALETTE", palette.name, "#5c6b54");
-  }
+  // Ce que ses clientes doivent savoir, rien de la stratégie interne.
+  const products = p.modules.products?.products ?? [], prices = products.map((x: { price: number }) => x.price);
+  drawStatBox(ctx, 540, 720, "LA COLLECTION", `${products.length} pièce${products.length > 1 ? "s" : ""}`, "#2B1F22");
+  if (prices.length) drawStatBox(ctx, 540, 920, "À PARTIR DE", fcfa(Math.min(...prices)), "#B9837A");
+  if (p.contactPhone) drawStatBox(ctx, 540, 1120, "COMMANDER SUR WHATSAPP", p.contactPhone, "#5c6b54");
 
   // 7. Bas de page / Footer élégant
   ctx.fillStyle = "rgba(43, 31, 34, 0.75)";
@@ -223,7 +153,7 @@ export async function exportStoryImage(p: Project): Promise<void> {
     if (navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: "image/png" })] })) {
       navigator.share({
         title: p.title,
-        text: `Voici mon projet ${p.title} sur Wura.`,
+        text: `Découvre ${p.title}`,
         files: [new File([blob], filename, { type: "image/png" })],
       }).catch(() => {});
       return;
@@ -260,7 +190,7 @@ export function ShareModal(p: Project): string {
           <h2 style="font-size:22px;margin:0;color:var(--bois-fonce)">Partager sur WhatsApp</h2>
           <button class="btn-close" data-act="close-share-modal" style="background:none;border:none;font-size:24px;cursor:pointer">×</button>
         </div>
-        <p class="note" style="margin-bottom:16px">Fais voyager ton projet sur WhatsApp ou en story Instagram.</p>
+        <p class="note" style="margin-bottom:16px">Envoie ta boutique sur WhatsApp ou en story Instagram.</p>
 
         <div style="display:flex;flex-direction:column;gap:12px">
           <button class="btn" data-act="native-share" style="padding:13px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--prune);color:#fff;border-radius:14px;box-shadow:0 4px 14px rgba(43,31,34,0.18)">

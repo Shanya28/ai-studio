@@ -7,8 +7,8 @@ export function Terms(): string {
   Contact : <a href="mailto:shanyaoniloude@gmail.com">shanyaoniloude@gmail.com</a>. Le site est hébergé par Vercel Inc. (pages) et Render Services Inc. (serveur), sociétés américaines, et la base de données par Neon Inc., à Francfort.</p>
 
   <h2>2. Ce que fait le service</h2>
-  <p>Wura aide à transformer une idée écrite en langage courant en un projet concret, dans cinq studios : Event (événements et cérémonies), Brand (marques), Beauty (routines et looks beauté), Carrière (CV, lettre de motivation, préparation d'entretien et étude de cas, pour tous les métiers) et Money (budget personnel 50/30/20, rentabilité micro-business et challenge d'épargne). Carrière Studio aide à préparer une candidature à partir de ce que tu écris, sans rien inventer sur toi ; il ne garantit aucun résultat de recrutement. Le contenu créatif (textes, structure, visuels) est produit par des modèles d'intelligence artificielle tiers (Google Gemini, via l'API Gemini, pour le texte et les photos) à partir de ce que tu écris ; les calculs (budgets, quantités, plannings) sont eux toujours effectués par un code déterministe, jamais devinés par le modèle.</p>
-  <p><strong>Beauty Studio donne des conseils d'organisation et d'inspiration, pas un diagnostic médical ou dermatologique.</strong> Pour toute question de peau, de santé ou d'allergie, consulte une professionnelle de santé.</p>
+  <p>Wura aide à créer une marque à partir d'une idée écrite avec tes mots : un positionnement, des noms et des slogans, un logo et des couleurs, une première collection avec des prix conseillés, un packaging, du contenu Instagram, un plan de lancement et une boutique à partager. Le contenu créatif (textes, structure, visuels) est produit par des modèles d'intelligence artificielle tiers (Google Gemini, via l'API Gemini, pour le texte et les photos) à partir de ce que tu écris.</p>
+  <p>Wura ne vend rien à ta place et n'encaisse jamais d'argent pour toi : les commandes passées depuis ta boutique arrivent sur ton WhatsApp, et le paiement se règle directement entre toi et ta cliente.</p>
 
   <h2>3. Compte et âge minimum</h2>
   <ul>
@@ -18,14 +18,14 @@ export function Terms(): string {
   </ul>
 
   <h2>4. Contenu généré et son exactitude</h2>
-  <p>Les suggestions produites (idées de noms, textes d'invitation, conseils, répartitions de budget, plannings) sont des propositions, pas des garanties. Vérifie toujours les informations importantes (montants, horaires, allergies, engagements pris avec des prestataires) avant de t'en servir concrètement.</p>
+  <p>Les suggestions produites (noms, slogans, prix conseillés, textes, plan de lancement) sont des propositions, pas des garanties. Les prix sont des estimations : compare-les à tes vrais coûts avant de vendre. <strong>Wura ne vérifie pas si un nom de marque est déjà utilisé ou déposé</strong> : fais cette vérification toi-même avant de t'en servir.</p>
 
   <h2>5. Propriété du contenu</h2>
-  <p>Ce que tu écris (le texte de ton idée, ta liste d'invitées, tes notes) reste à toi. Wura ne revendique aucun droit de propriété sur le contenu de tes projets et ne le vend ni ne le partage à des fins commerciales avec des tiers, en dehors des fournisseurs strictement nécessaires au fonctionnement du service décrits dans la <a href="#/confidentialite" data-go="confidentialite">politique de confidentialité</a>.
+  <p>Ce que tu écris (le texte de ton idée, tes produits, tes notes) et les photos que tu ajoutes restent à toi. Wura ne revendique aucun droit de propriété sur le contenu de tes projets et ne le vend ni ne le partage à des fins commerciales avec des tiers, en dehors des fournisseurs strictement nécessaires au fonctionnement du service décrits dans la <a href="#/confidentialite" data-go="confidentialite">politique de confidentialité</a>.
   Selon les conditions actuellement en vigueur chez Google pour l'API Gemini en mode payant (distincte de ses produits grand public et de son palier gratuit), le contenu envoyé n'est pas utilisé pour améliorer ses produits ; ces conditions peuvent évoluer, et il revient à ce fournisseur de les tenir à jour.</p>
 
   <h2>6. Projets débloqués, offre Créatrice et paiement</h2>
-  <p>Pendant la phase de lancement, l'accès à l'ensemble des studios est offert et illimité. Lorsque la tarification normale sera active, Beauty Studio et le premier projet Event restent gratuits ; les autres projets Event et Brand se débloquent à l'unité au tarif affiché sur la page Tarifs, ou via l'offre Créatrice (abonnement mensuel ou annuel). Les transactions s'appuient sur notre passerelle de paiement intégrée (KKiaPay, Mobile Money MTN, Moov, Wave et cartes bancaires). Voir aussi la <a href="#/remboursement" data-go="remboursement">politique de remboursement</a>.</p>
+  <p>Pendant la phase de lancement, toutes les marques sont offertes. Lorsque la tarification normale sera active, le positionnement et les noms restent gratuits ; la marque complète se débloque à l'unité au tarif affiché sur la page Tarifs, ou via l'offre Créatrice (abonnement mensuel ou annuel). Les transactions s'appuient sur notre passerelle de paiement intégrée (KKiaPay, Mobile Money MTN, Moov, Wave et cartes bancaires). Voir aussi la <a href="#/remboursement" data-go="remboursement">politique de remboursement</a>.</p>
 
   <h2>7. Suspension et résiliation</h2>
   <p>Tu peux supprimer tes projets, et ton compte entier, à tout moment depuis l'application (Profil → Zone dangereuse). Wura se réserve le droit de suspendre un compte en cas d'usage frauduleux, abusif, ou de contenu manifestement illégal.</p>

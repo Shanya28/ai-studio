@@ -100,29 +100,30 @@ test("overrides : un client ne pose ni paidAt, ni userId, ni id, ni link, ni mod
   await start(); t.after(stop);
   const victim = await signup({ email: "victime@example.com", password: "motdepasse1" });
   const attacker = await signup({ email: "pirate@example.com", password: "motdepasse1" });
-  const vp = await post("/projects", { text: "Une marque de bijoux en perles pour femmes", overrides: { studio: "brand" } }, victim.body.token);
+  const vp = await post("/projects", { text: "Une marque de bijoux en perles pour femmes" }, victim.body.token);
 
   const ap = await post("/projects", {
     text: "Une marque de bijoux en perles pour femmes",
-    overrides: { studio: "brand", paidAt: "2026-01-01", id: vp.body.id, userId: victim.body.user.id, link: "i/vole", modules: { strategy: { faux: true } } },
+    overrides: { studio: "event", paidAt: "2026-01-01", id: vp.body.id, userId: victim.body.user.id, link: "i/vole", modules: { strategy: { faux: true } } },
   }, attacker.body.token);
   assert.equal(ap.status, 201);
-  assert.equal(ap.body.access.unlocked, false, "paidAt ignoré : le Brand reste à payer");
+  assert.equal(ap.body.access.unlocked, false, "paidAt ignoré : la marque reste à payer");
   assert.notEqual(ap.body.id, vp.body.id, "id ignoré");
   assert.notEqual(ap.body.link, "i/vole");
+  assert.equal(ap.body.studio, "brand", "un ancien studio ne se crée plus");
 
   const still = await call(`/projects/${vp.body.id}`, { headers: { Authorization: `Bearer ${victim.body.token}` } });
   assert.equal(still.status, 200, "le projet de la victime est intact");
   assert.equal((await call("/projects", { headers: { Authorization: `Bearer ${victim.body.token}` } })).body.length, 1, "rien n'a été créé chez la victime");
 
-  const o = pickOverrides({ studio: "inconnu", palette: "fluo", time: "25:00", budget: -5, title: "Mon titre" });
+  const o = pickOverrides({ studio: "inconnu", palette: "fluo", modules: {}, title: "Mon titre" });
   assert.deepEqual(o, { title: "Mon titre" });
 });
 
 test("webhook forgé : refusé, le projet reste verrouillé", async (t) => {
   await start(); t.after(stop);
   const reg = await signup({ email: "webhook@example.com", password: "motdepasse1" });
-  const p = await post("/projects", { text: "Une marque de bijoux en perles pour femmes", overrides: { studio: "brand" } }, reg.body.token);
+  const p = await post("/projects", { text: "Une marque de bijoux en perles pour femmes" }, reg.body.token);
   const co = await post("/billing/checkout", { kind: "project", projectId: p.body.id, method: "mtn_momo" }, reg.body.token);
   const res = await fetch(base() + "/billing/webhook", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -131,23 +132,6 @@ test("webhook forgé : refusé, le projet reste verrouillé", async (t) => {
   assert.equal(res.status, 401);
   const after = await call(`/projects/${p.body.id}`, { headers: { Authorization: `Bearer ${reg.body.token}` } });
   assert.equal(after.body.access.unlocked, false);
-});
-
-test("RSVP public : une réponse avec email ne se modifie pas sans cet email", async (t) => {
-  await start(); t.after(stop);
-  const reg = await signup({ email: "fete@example.com", password: "motdepasse1" });
-  const auth = { Authorization: `Bearer ${reg.body.token}` };
-  const p = await post("/projects", { text: "anniversaire 20 personnes budget 100 000 FCFA" }, reg.body.token);
-  const slug = p.body.link.slice(2);
-
-  assert.equal((await post(`/public/i/${slug}/rsvp`, { name: "Awa", status: "Vient", email: "awa@example.com" })).status, 201);
-  const usurpe = await post(`/public/i/${slug}/rsvp`, { name: "awa", status: "Ne vient pas", email: "pirate@example.com" });
-  assert.equal(usurpe.status, 409);
-  const elle = await post(`/public/i/${slug}/rsvp`, { name: "Awa", status: "Peut-être", email: "awa@example.com" });
-  assert.equal(elle.status, 201);
-
-  const now = await call(`/projects/${p.body.id}`, { headers: auth });
-  assert.deepEqual(now.body.guestList.map((g: any) => [g.name, g.status, g.email]), [["Awa", "Peut-être", "awa@example.com"]]);
 });
 
 test("production : refus sans secret JWT, simple avertissement sans Resend ou sans paiement", () => {

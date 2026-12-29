@@ -1,5 +1,5 @@
 import type { Project } from "../types";
-import { PALETTES, fcfa } from "./palettes";
+import { PALETTES, fcfa, typeLabel } from "./palettes";
 import { esc } from "../state";
 
 export interface QuoteItem {
@@ -130,7 +130,7 @@ export function exportQuotePdf(p: Project, cfg: QuoteConfig): void {
         <div>
           <small style="color:#64748B;text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:0.05em">Émetteur</small>
           <h3 style="font-size:16px;margin:4px 0 2px;color:#0F172A">${esc(p.title)}</h3>
-          <p style="font-size:13px;color:#475569;margin:0">Studio : ${esc(p.studio.toUpperCase())} · Wura</p>
+          <p style="font-size:13px;color:#475569;margin:0">${esc(typeLabel(p.type))}</p>
           <p style="font-size:13px;color:#475569;margin:0">${esc(p.place || "Cotonou, Bénin")}</p>
         </div>
         <div>

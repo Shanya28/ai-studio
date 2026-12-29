@@ -41,7 +41,7 @@ test("KKiaPay : seule une transaction réussie, relue chez KKiaPay, au bon monta
   const reg = await signup({ email: "kkia@example.com", password: "motdepasse1" });
   const tok = reg.body.token;
   const newLockedBrand = async () => {
-    const p = await post("/projects", { text: "Une marque de bijoux en perles pour femmes", overrides: { studio: "brand" } }, tok);
+    const p = await post("/projects", { text: "Une marque de bijoux en perles pour femmes" }, tok);
     const co = await post("/billing/checkout", { kind: "project", projectId: p.body.id, method: "mtn_momo" }, tok);
     return { projectId: p.body.id as string, paymentId: co.body.paymentId as string, amount: co.body.amountFcfa as number };
   };

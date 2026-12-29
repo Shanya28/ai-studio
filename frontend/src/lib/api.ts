@@ -37,11 +37,12 @@ export function setAuthToken(t: string | null): void {
 }
 
 /** À la déconnexion ou à la suppression du compte : rien de la personne ne reste sur le
-    téléphone (partagé, souvent). La session, les coordonnées du CV (panels/tech.ts) et les
+    téléphone (partagé, souvent). La session et les
     projets et photos gardés pour le hors ligne (public/sw.js). Thème et son restent : ce sont
     des réglages de l'appareil, pas des données du compte. */
 export function forgetDeviceData(): void {
   setAuthToken(null);
+  // Coordonnées tapées au temps du CV (studio retiré le 29 décembre 2026) : à ne pas laisser traîner.
   try { localStorage.removeItem("cv-contact"); } catch {}
   try {
     navigator.serviceWorker?.controller?.postMessage({ type: "clear-user-data" });

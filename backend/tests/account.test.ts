@@ -19,7 +19,7 @@ test("suppression de compte : mauvais mot de passe refusé, bon mot de passe sup
   await start(); t.after(stop);
   const reg = await signup({ email: "supprime-moi@example.com", password: "motdepasse1" });
   const auth = { Authorization: `Bearer ${reg.body.token}` };
-  await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
+  await call("/projects", { method: "POST", headers: auth, body: JSON.stringify({ text: "je lance ma marque de bougies parfumées à Cotonou" }) });
 
   const wrong = await call("/auth/me", { method: "DELETE", headers: auth, body: JSON.stringify({ password: "mauvais-mot-de-passe" }) });
   assert.equal(wrong.status, 401);

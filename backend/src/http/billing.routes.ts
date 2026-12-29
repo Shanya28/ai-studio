@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, rateLimit, type AuthedRequest } from "./middleware.js";
-import { getPricingConfig, planByCode, projectPrice } from "../domain/pricing.js";
+import { getPricingConfig, planByCode, PROJECT_PRICE_FCFA } from "../domain/pricing.js";
 import { priceForPlan, yearlySavingsFcfa, yearlySavingsPercent } from "../domain/billing.js";
 import { paymentService, paymentProvider, settlePayment, accessFor } from "../billing/index.js";
 import { getStatus as getSubscriptionStatus } from "../billing/subscription-service.js";
@@ -22,9 +22,7 @@ billingRoutes.get("/config", asyncRoute(async (_req, res) => {
   const cfg = getPricingConfig();
   res.json({
     plans: cfg.plans.map((p) => ({ ...p, yearlySavingsFcfa: yearlySavingsFcfa(p), yearlySavingsPercent: yearlySavingsPercent(p) })),
-    projectPrices: cfg.projectPrices,
-    ceremonyPrice: cfg.ceremonyPrice,
-    freeFullProjects: cfg.freeFullProjects,
+    projectPriceFcfa: cfg.projectPriceFcfa,
     launchFree: cfg.launchFree,
     launchFreeUntil: cfg.launchFreeUntil,
     paymentProvider,
@@ -78,14 +76,14 @@ billingRoutes.post("/checkout", writeLimit, asyncRoute(async (req: AuthedRequest
     period = body.period;
     description = `Offre Créatrice, ${body.period === "monthly" ? "mensuelle" : "annuelle"}`;
   } else {
-    // Déblocage d'un projet : le sien, encore verrouillé, et d'un studio qui se paie (Beauty non).
+    // Déblocage d'un projet : le sien, encore verrouillé.
     const project = await store.getProject(body.projectId, req.userId!);
     if (!project) return res.status(404).json({ error: "Projet introuvable" });
     const access = await accessFor(req.userId!, project);
     if (access.unlocked) return res.status(400).json({ error: "Ce projet est déjà débloqué", pourUtilisatrice: true });
-    amountFcfa = projectPrice(project.studio, !!project.ceremony);
+    amountFcfa = PROJECT_PRICE_FCFA;
     projectId = project.id;
-    description = `${project.ceremony ? "Cérémonie" : `Projet ${project.studio === "event" ? "Event" : "Brand"}`} « ${project.title} »`;
+    description = `Marque « ${project.title} »`;
   }
 
   const payment = await store.createPayment({

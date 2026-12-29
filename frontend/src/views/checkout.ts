@@ -16,10 +16,10 @@ const methodsFor = () => state.pricingConfig?.paymentProvider === "momo_manual" 
 function summary(): { title: string; sub: string; price: string } {
   const c = state.checkout, cfg = state.pricingConfig;
   if (c.kind === "project") {
-    const price = c.amountFcfa ?? (c.projectStudio && cfg ? cfg.projectPrices[c.projectStudio] : null);
+    const price = c.amountFcfa ?? cfg?.projectPriceFcfa ?? null;
     return {
       title: c.projectTitle ? `« ${c.projectTitle} »` : "Projet",
-      sub: c.projectStudio === "brand" ? "Débloquer ce projet Brand" : state.projects.find(x => x.id === c.projectId)?.ceremony ? "Débloquer cette cérémonie" : "Débloquer ce projet Event",
+      sub: "Débloquer cette marque",
       price: price != null ? priceFcfa(price) : "",
     };
   }
@@ -102,7 +102,7 @@ export function Checkout(): string {
       <div class="card" style="margin-top:14px;max-width:460px;background:rgba(46,125,50,0.06);border:1px solid rgba(46,125,50,0.22);padding:12px 14px;border-radius:12px">
         <div style="display:flex;align-items:center;gap:6px">
           <span class="pill" style="background:#2E7D32;color:#fff;font-size:10.5px;font-weight:600">Accès Lancement</span>
-          <b style="color:#2E7D32;font-size:12.5px">Studios 100% offerts</b>
+          <b style="color:#2E7D32;font-size:12.5px">Tout est offert</b>
         </div>
         <p style="font-size:12px;color:var(--gris);margin:4px 0 0">Pendant le lancement, tout est utilisable gratuitement. Tu peux aussi tester le paiement KKiaPay ci-dessous en direct.</p>
       </div>` : ""}

@@ -40,11 +40,11 @@ test("retour de test : envoyé par une testeuse, lu et traité par l'admin seule
   assert.equal(me.body.isAdmin, false);
   assert.equal((await call("/auth/me", { headers: bearer(admin.body.token) })).body.isAdmin, true);
 
-  const own = await call("/projects", { method: "POST", headers: bearer(testeuse.body.token), body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
-  const foreign = await call("/projects", { method: "POST", headers: bearer(autre.body.token), body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
+  const own = await call("/projects", { method: "POST", headers: bearer(testeuse.body.token), body: JSON.stringify({ text: "je lance ma marque de bougies parfumées à Cotonou" }) });
+  const foreign = await call("/projects", { method: "POST", headers: bearer(autre.body.token), body: JSON.stringify({ text: "je lance ma marque de bougies parfumées à Cotonou" }) });
 
   const sent = await call("/feedback", { method: "POST", headers: bearer(testeuse.body.token), body: JSON.stringify({
-    kind: "bloque", message: "Je ne trouve pas le bouton Partager", mission: "E1", step: 4, view: "project", projectId: own.body.id,
+    kind: "bloque", message: "Je ne trouve pas le bouton Partager", mission: "B1", step: 4, view: "project", projectId: own.body.id,
     device: "Android 13 · 412×915", screenshot: pngUri(540, 1200),
   }) });
   assert.equal(sent.status, 201);
@@ -69,9 +69,9 @@ test("retour de test : envoyé par une testeuse, lu et traité par l'admin seule
   assert.equal(idee.projectId, null);
   assert.equal(idee.studio, null);
   assert.equal(bloque.userEmail, "testeuse@example.com");
-  assert.equal(bloque.studio, "event");
+  assert.equal(bloque.studio, "brand");
   assert.equal(bloque.step, 4);
-  assert.equal(bloque.mission, "E1");
+  assert.equal(bloque.mission, "B1");
   assert.equal(idee.mission, null);
   assert.equal(bloque.status, "nouveau");
   assert.ok(bloque.screenshot.startsWith("data:image/png"));
@@ -82,16 +82,15 @@ test("retour de test : envoyé par une testeuse, lu et traité par l'admin seule
   assert.equal(after.body.find((f: any) => f.id === bloque.id).status, "traite");
 
   // Avancement : le code et les étapes cochées, rangés dans ses préférences.
-  await call("/auth/me/prefs", { method: "PUT", headers: bearer(testeuse.body.token), body: JSON.stringify({ mission: "E1", missionDone: [1, 2, "x"] }) });
+  await call("/auth/me/prefs", { method: "PUT", headers: bearer(testeuse.body.token), body: JSON.stringify({ mission: "B1", missionDone: [1, 2, "x"] }) });
   assert.equal((await call("/admin/testeuses", { headers: bearer(testeuse.body.token) })).status, 403);
   const testers = await call("/admin/testeuses", { headers: bearer(admin.body.token) });
-  assert.deepEqual(testers.body, [{ email: "testeuse@example.com", mission: "E1", done: [1, 2] }]);
+  assert.deepEqual(testers.body, [{ email: "testeuse@example.com", mission: "B1", done: [1, 2] }]);
 
   const overview = await call("/admin/apercu", { headers: bearer(admin.body.token) });
   assert.equal(overview.status, 200);
   assert.equal(overview.body.users, 3);
   assert.equal(overview.body.projects, 2);
-  assert.equal(overview.body.byStudio.event, 2);
   assert.equal(overview.body.feedbackNew, 1);
   assert.equal(overview.body.feedbackTotal, 2);
   assert.equal((await call("/admin/apercu", { headers: bearer(testeuse.body.token) })).status, 403);
@@ -101,26 +100,12 @@ test("retour de test : envoyé par une testeuse, lu et traité par l'admin seule
   assert.equal((await call("/admin/retours", { headers: bearer(admin.body.token) })).body.length, 0);
 });
 
-test("réponse à une invitation : « on vient à 3 » compte trois personnes, un refus une", async (t) => {
-  await start(); t.after(stop);
-  const orga = await signup({ email: "orga@example.com", password: "motdepasse1" });
-  const p = await call("/projects", { method: "POST", headers: bearer(orga.body.token), body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
-  const slug = p.body.link.slice(2);
-  const rsvp = (body: object) => call(`/public/i/${slug}/rsvp`, { method: "POST", body: JSON.stringify(body) });
-  assert.equal((await rsvp({ name: "Awa", status: "Vient", count: 3 })).status, 201);
-  assert.equal((await rsvp({ name: "Bola", status: "Ne vient pas", count: 4 })).status, 201);
-  assert.equal((await rsvp({ name: "Chantal", status: "Vient", count: 50 })).status, 400, "borné à 10");
-  const after = await call(`/projects/${p.body.id}`, { headers: bearer(orga.body.token) });
-  assert.deepEqual(after.body.guestList.map((g: any) => [g.name, g.count]), [["Awa", 3], ["Bola", 1]]);
-});
-
 test("vitrine : une vraie photo par produit, servie à son adresse, retirée avec le produit", async (t) => {
   process.env.LAUNCH_FREE = "true"; // une marque complète, comme pendant le lancement gratuit
   await start(); t.after(async () => { await stop(); delete process.env.LAUNCH_FREE; });
   const c = await signup({ email: "createrice@example.com", password: "motdepasse1" });
   const H = bearer(c.body.token);
-  await call("/projects", { method: "POST", headers: H, body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
-  const b = await call("/projects", { method: "POST", headers: H, body: JSON.stringify({ text: "je lance ma marque de bougies parfumées à Cotonou", overrides: { studio: "brand" } }) });
+  const b = await call("/projects", { method: "POST", headers: H, body: JSON.stringify({ text: "je lance ma marque de bougies parfumées à Cotonou" }) });
   const first = b.body.modules.products.products[0].name as string;
 
   assert.equal((await call(`/projects/${b.body.id}`, { method: "PATCH", headers: H, body: JSON.stringify({ productPhoto: { name: "Produit inventé", photo: pngUri(300, 300) } }) })).status, 400);
@@ -147,7 +132,7 @@ test("vitrine : une vraie photo par produit, servie à son adresse, retirée ave
   assert.equal((await fetch(base() + (Object.values(afterRename.body.productPhotos)[0] as string))).status, 404);
 });
 
-test("aperçu admin : signaux d'intérêt (revenues, projets partagés, parrainées)", async (t) => {
+test("aperçu admin : signaux d'intérêt (revenues, parrainées)", async (t) => {
   await start(); t.after(stop);
   // Le stockage en mémoire est partagé entre les tests : le compte admin peut déjà exister.
   let admin = await signup({ email: "shanyaoniloude@gmail.com", password: "motdepasse1" });
@@ -159,18 +144,11 @@ test("aperçu admin : signaux d'intérêt (revenues, projets partagés, parrain�
   // Inscrite par un lien, jamais confirmée : ne compte pas.
   await call("/auth/register", { method: "POST", body: JSON.stringify({ email: "signaux-pas-confirmee@example.com", password: "motdepasse1", ref: code }) });
 
-  const p = await call("/projects", { method: "POST", headers: bearer(orga.body.token), body: JSON.stringify({ text: "un anniversaire simple pour 10 personnes avec un petit budget" }) });
-  await call("/projects", { method: "POST", headers: bearer(orga.body.token), body: JSON.stringify({ text: "une soirée entre amies pour 8 personnes" }) });
+  await call("/projects", { method: "POST", headers: bearer(orga.body.token), body: JSON.stringify({ text: "je lance ma marque de bougies parfumées à Cotonou" }) });
   const res0 = await call("/admin/apercu", { headers: bearer(admin.body.token) });
   assert.equal(res0.status, 200, JSON.stringify(res0.body));
   const before = res0.body;
-  assert.equal(before.sharedProjects, base0.sharedProjects);
   // Tout s'est passé le même jour : personne n'est encore « revenue ».
   assert.equal(before.returnedUsers, base0.returnedUsers);
   assert.equal(before.referredUsers, base0.referredUsers + 1);
-
-  // Une invitée répond par le lien : le projet compte comme partagé, une seule fois.
-  const slug = p.body.link.slice(2);
-  for (const name of ["Awa", "Bella"]) await call(`/public/i/${slug}/rsvp`, { method: "POST", body: JSON.stringify({ name, status: "Vient" }) });
-  assert.equal((await call("/admin/apercu", { headers: bearer(admin.body.token) })).body.sharedProjects, base0.sharedProjects + 1);
 });

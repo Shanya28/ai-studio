@@ -1,4 +1,3 @@
-import { STUDIOS } from "./lib/palettes";
 import { state, root, setRenderFn, renderFn, toast, loadAdminOverview } from "./state";
 import { Landing } from "./views/landing";
 import { Auth, submitGoogle } from "./views/auth";
@@ -22,13 +21,12 @@ import { Referral } from "./views/referral";
 import { ShareModal } from "./lib/shareHub";
 import { PwaIosModal } from "./lib/pwa";
 import { QuoteModal } from "./lib/quotePdf";
-import { StudioInfoModal } from "./lib/studioInfo";
 import { cur } from "./state";
 import { NotFound } from "./views/not-found";
 import { FeedbackFab, FeedbackModal } from "./views/feedback";
 
 /* Pages rarement ouvertes (aide, pages légales, admin) : chargées à la demande plutôt que dans
-   le fichier principal que chaque visiteuse télécharge, invitées comprises. Le premier rendu
+   le fichier principal que chaque visiteuse télécharge, clientes des boutiques comprises. Le premier rendu
    affiche une attente, le module arrivé déclenche un nouveau rendu. */
 const lazyViews = new Map<string, () => string>();
 const lazyLoading = new Set<string>();
@@ -45,7 +43,7 @@ function lazyView(name: string, load: () => Promise<() => string>): string {
 
 /* Le compte admin a son propre espace (views/admin-shell.ts) : les écrans de l'appli des
    clientes le renvoient à l'aperçu de gestion. Pour une autre, les pages de gestion n'existent
-   pas (le serveur refuse de toute façon). Pages légales, aide et invitations restent ouvertes. */
+   pas (le serveur refuse de toute façon). Pages légales, aide et boutiques restent ouvertes. */
 const ADMIN_VIEWS = new Set(["admin", "admin-retours", "admin-missions", "admin-comptes", "admin-service", "admin-paiements"]);
 const CLIENT_VIEWS = new Set(["landing", "dashboard", "create", "generating", "projects", "assets", "inspirations", "referral", "profile", "project", "pricing", "checkout", "checkout-success", "checkout-failure", "subscription"]);
 
@@ -58,11 +56,10 @@ export function render(): void {
   }
   const v = state.view;
   const notAdmin = ADMIN_VIEWS.has(v) && !!state.user && !state.user.isAdmin;
-  if (state.heroTimer) clearInterval(state.heroTimer);
   const mainHtml = notAdmin ? NotFound() :
     v === "landing" ? Landing() : v === "auth" ? Auth() : v === "dashboard" ? Dashboard() : v === "create" ? Create() :
       v === "generating" ? Generating() : v === "projects" ? Projects() : v === "assets" ? Assets() :
-        v === "inspirations" ? Inspirations(state.inspirationsFilter) : v === "referral" ? Referral() :
+        v === "inspirations" ? Inspirations() : v === "referral" ? Referral() :
           v === "aide" ? lazyView("aide", () => import("./views/help").then((m) => m.Help)) :
             v === "profile" ? Profile() : v === "public" ? Public() : v === "invite" ? Invite() :
               v === "pricing" ? Pricing() : v === "checkout" ? Checkout() :
@@ -77,7 +74,7 @@ export function render(): void {
                         v === "admin" ? lazyView("admin", () => import("./views/admin-overview").then((m) => m.AdminOverview)) :
                         v === "project" ? Project() : NotFound();
 
-  const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}${StudioInfoModal(state.studioInfoModal)}${FeedbackFab()}${FeedbackModal()}`;
+  const overlays = `${state.shareModalProject ? ShareModal(state.shareModalProject) : ""}${PwaIosModal()}${state.quoteModalOpen && (state.quoteModalProject || cur()) ? QuoteModal(state.quoteModalProject || cur()!) : ""}${FeedbackFab()}${FeedbackModal()}`;
   const kept = v === lastView ? keepPlace() : null;
   root().innerHTML = `${mainHtml}${overlays}`;
   lastView = v;
@@ -95,7 +92,7 @@ export function render(): void {
 let lastView: string | null = null;
 
 /** Un élément se retrouve d'un rendu à l'autre par son id, ou ses attributs data-* (beaucoup de
-    champs n'ont pas d'id : data-field, data-inv, data-check...). */
+    champs n'ont pas d'id : data-field, data-check...). */
 function selectorOf(el: Element): string | null {
   if (el.id) return `#${CSS.escape(el.id)}`;
   const attrs = [...el.attributes].filter((a) => a.name.startsWith("data-"));

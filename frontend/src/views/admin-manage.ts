@@ -1,10 +1,10 @@
 import { state, esc, relativeTime } from "../state";
-import { STUDIOS } from "../lib/palettes";
+import { studioLabel } from "../lib/palettes";
 import { AdminShell } from "./admin-shell";
 
 /* ---------- COMPTES ET SERVICE (espace de gestion) ----------
    Comptes : qui s'est inscrite, confirmée ou non, combien de projets ; renvoyer un code,
-   supprimer un compte de test. Service : santé des dernières 24 h, coût réel par studio,
+   supprimer un compte de test. Service : santé des dernières 24 h, coût réel,
    interrupteurs. Jamais le contenu d'un projet : il reste privé, même pour la gestion. */
 
 const usd = (n: number) => `${n.toFixed(n < 1 ? 3 : 2).replace(".", ",")} $`;
@@ -40,8 +40,14 @@ export function AdminService(): string {
   if (!h || !c || !s) return AdminShell("admin-service", `<h1 class="hi">Service</h1><p class="note" style="margin-top:20px">Chargement…</p>`);
   const mode = (label: string, value: string, ok: boolean, note: string) =>
     `<div class="kv"><span>${label}</span><span>${ok ? esc(value) : `<b>${esc(value)}</b> · ${note}`}</span></div>`;
-  const studioName = (id: string | null) => (id ? STUDIOS.find((x) => x.id === id)?.name ?? id : "Sans projet (lecture de la demande, photos fixes)");
-  const rows = [...c.rows].sort((a, b) => (b.textUsd + b.imageUsd) - (a.textUsd + a.imageUsd));
+  const studioName = (id: string | null) => (id ? studioLabel(id) : "Sans projet (lecture de la demande, photos fixes)");
+  // Les anciens studios n'ont plus qu'une ligne : leurs dépenses passées restent dans le total.
+  const merged = new Map<string, typeof c.rows[number]>();
+  for (const r of c.rows) {
+    const key = studioName(r.studio), m = merged.get(key);
+    merged.set(key, m ? { ...m, projects: m.projects + r.projects, textUsd: m.textUsd + r.textUsd, imageUsd: m.imageUsd + r.imageUsd, calls: m.calls + r.calls } : r);
+  }
+  const rows = [...merged.values()].sort((a, b) => (b.textUsd + b.imageUsd) - (a.textUsd + a.imageUsd));
   const total = rows.reduce((t, r) => t + r.textUsd + r.imageUsd, 0);
   const l = h.last24h;
   return AdminShell("admin-service", `<h1 class="hi">Service</h1>
@@ -65,7 +71,7 @@ export function AdminService(): string {
       ${h.email.lastError ? `<p class="note" style="margin:8px 0 0">Dernière erreur d'email (${relativeTime(h.email.lastErrorAt!).toLowerCase()}) : ${esc(h.email.lastError)}</p>` : ""}
     </div>
 
-    <h2 class="adm-h2">Coût réel par studio</h2>
+    <h2 class="adm-h2">Coût réel</h2>
     <div style="display:flex;gap:8px;margin-bottom:10px">${[7, 30, 90].map((n) => `<button class="chip ${c.jours === n ? "on" : ""}" data-adm-days="${n}">${n} jours</button>`).join("")}</div>
     <div class="card adm-block">
       ${rows.length ? rows.map((r) => {

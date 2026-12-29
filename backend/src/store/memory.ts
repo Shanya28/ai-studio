@@ -1,11 +1,13 @@
 import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId, FeedbackRow } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
+import { LIVE_STUDIO } from "./live.js";
 import { MAX_VERIFICATION_ATTEMPTS, MAX_PENDING_VERIFICATIONS } from "../domain/emailVerification.js";
 
 /** Utilisé en développement et dans les tests. Même interface que Postgres. */
 export function memoryStore(): Store {
   const users = new Map<string, User>();
   const projects = new Map<string, Project>();
+  const live = () => [...projects.values()].filter((p) => p.studio === LIVE_STUDIO);
   const subscriptions = new Map<string, SubscriptionRow>();
   const payments = new Map<string, PaymentRow>();
   const processedWebhooks = new Set<string>();
@@ -45,12 +47,6 @@ export function memoryStore(): Store {
       if (!u || u.referralRewardAt) return false;
       u.referralRewardAt = new Date().toISOString();
       return true;
-    },
-    async claimFreeEvent(uid, projectId) {
-      const u = users.get(uid);
-      if (!u) return null;
-      u.freeEventProjectId ??= projectId;
-      return u.freeEventProjectId;
     },
     async updatePassword(uid, passwordHash) { const u = users.get(uid); if (u) { u.passwordHash = passwordHash; u.passwordChangedAt = new Date().toISOString(); } },
     async deleteUser(uid) {
@@ -119,26 +115,20 @@ export function memoryStore(): Store {
 
     async saveProject(p) { projects.set(p.id, p); return p; },
     async listProjects(userId) {
-      return [...projects.values()].filter((p) => p.userId === userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      return live().filter((p) => p.userId === userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
     async getProject(pid, userId) {
       const p = projects.get(pid);
-      if (!p || (userId && p.userId !== userId)) return null;
+      if (!p || p.studio !== LIVE_STUDIO || (userId && p.userId !== userId)) return null;
       return p;
     },
-    async getProjectByLink(link) { return [...projects.values()].find((p) => p.link === link) ?? null; },
+    async getProjectByLink(link) { return live().find((p) => p.link === link) ?? null; },
     async deleteProject(pid, userId) {
       const p = projects.get(pid);
       if (!p || p.userId !== userId) return false;
       projects.delete(pid);
       return true;
     },
-    async listDueReminders(nowIso) {
-      return [...projects.values()].filter((p) =>
-        p.reminderScheduledAt && !p.reminderSentAt && p.reminderScheduledAt <= nowIso);
-    },
-    // Rien à persister ici : en mode mémoire, ai/client.ts garde déjà les derniers appels
-    // pour GET /projects/_usage/recent, et il n'y a de toute façon rien entre les redémarrages.
     async recordAiCall(c) {
       aiCalls.push({ ...c, at: new Date().toISOString() });
       if (aiCalls.length > 5000) aiCalls.splice(0, aiCalls.length - 5000);
@@ -219,15 +209,13 @@ export function memoryStore(): Store {
     async listAccounts() {
       return [...users.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((u) => ({
         id: u.id, email: u.email, name: u.name, createdAt: u.createdAt, emailVerified: !!u.emailVerified,
-        projects: [...projects.values()].filter((p) => p.userId === u.id).length,
+        projects: live().filter((p) => p.userId === u.id).length,
         mission: typeof u.prefs?.mission === "string" ? u.prefs.mission : null,
       }));
     },
     async getSettings() { return Object.fromEntries(settings); },
     async setSetting(key, value) { settings.set(key, value); },
     async countOverview() {
-      const byStudio: Record<string, number> = {};
-      for (const p of projects.values()) byStudio[p.studio] = (byStudio[p.studio] ?? 0) + 1;
       const days = new Map<string, Set<string>>();
       const seen = (uid: string | null | undefined, at: string | undefined) => {
         if (!uid || !at) return;
@@ -237,9 +225,8 @@ export function memoryStore(): Store {
       for (const p of projects.values()) seen(p.userId, p.createdAt);
       for (const c of aiCalls) if (!c.failed) seen(c.userId, c.at);
       return {
-        users: users.size, verifiedUsers: [...users.values()].filter((u) => u.emailVerified).length, projects: projects.size, byStudio,
+        users: users.size, verifiedUsers: [...users.values()].filter((u) => u.emailVerified).length, projects: live().length,
         returnedUsers: [...days.values()].filter((d) => d.size >= 2).length,
-        sharedProjects: [...projects.values()].filter((p) => (p.guestList ?? []).some((g) => g.via === "lien")).length,
         referredUsers: [...users.values()].filter((u) => u.referredBy && u.emailVerified).length,
       };
     },
