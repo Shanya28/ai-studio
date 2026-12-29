@@ -9,7 +9,7 @@ export function CheckoutSuccess(): string {
       <h1 class="hi">Paiement confirmé</h1>
       <p class="sub">${project ? `Ton projet « ${esc(c.projectTitle || "")} » est débloqué : tout est là, à retravailler à volonté.` : "Ton offre Créatrice est active : toutes tes marques sont complètes."}</p>
       <div class="hero-actions" style="margin-top:20px">
-        ${project ? `<button class="btn" data-open="${esc(c.projectId || "")}">Ouvrir mon projet →</button>` : `<button class="btn" data-go="create">Commencer à créer →</button>`}
+        ${project ? `<button class="btn" data-open="${esc(c.projectId || "")}">Ouvrir mon projet →</button>` : `<button class="btn" data-go="dashboard">Commencer à créer →</button>`}
         <button class="btn ghost" data-go="subscription">Voir mes paiements</button>
       </div>
     </div>

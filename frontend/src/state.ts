@@ -2,7 +2,7 @@ import type { AppState, Project, User, PricingConfig, BillingState, PaymentSumma
 import { api, authToken, setAuthToken, userFriendlyMessage } from "./lib/api";
 import { PALETTES, typeLabel } from "./lib/palettes";
 
-const PROTECTED = new Set(["dashboard", "create", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin", "admin-paiements", "admin-retours", "admin-missions", "admin-comptes", "admin-service", "referral"]);
+const PROTECTED = new Set(["dashboard", "projects", "assets", "profile", "project", "generating", "checkout", "subscription", "admin", "admin-paiements", "admin-retours", "admin-missions", "admin-comptes", "admin-service", "referral"]);
 
 export const state: AppState = {
   view: "landing", tab: "identite", askOpen: false, flash: null, fxBusy: null,
@@ -125,7 +125,12 @@ export function syncInitialHash(): void {
   if (location.hash !== h) history.replaceState(null, "", h);
 }
 
-export function go(v: string, tab?: string): void {
+/** L'écran Créer a été réuni à l'Accueil le 29 décembre 2026 (les deux posaient la même
+    question) : son ancienne adresse, #/create, y mène encore. */
+const realView = (v: string): string => (v === "create" ? "dashboard" : v);
+
+export function go(to: string, tab?: string): void {
+  const v = realView(to);
   if (PROTECTED.has(v) && !authToken()) {
     state.authNext = v; state.authTab = tab ?? null; state.view = "auth";
     window.scrollTo(0, 0); return renderFn();
@@ -179,7 +184,7 @@ export function restoreFromHash(): boolean {
   }
   m = h.match(/^#\/([a-z-]+)$/);
   if (m) {
-    const v = m[1]!;
+    const v = realView(m[1]!);
     if (PROTECTED.has(v) && !authToken()) { state.authNext = v; state.view = "auth"; return true; }
     state.view = v;
     // Mêmes chargements que go() : sinon un chargement direct sur #/pricing (lien partagé,

@@ -54,7 +54,7 @@ Si tu ajoutes un module, respecte cette frontière : un schéma Zod pour la part
 - Des mots simples, qui disent ce que l'appli produit (« un nom et un slogan », « les prix de ta collection »), jamais de formules creuses (« logos d'orfèvre », « artisanat moderne ») ni de promesse que le code ne tient pas (pas de « logo vectoriel », pas de « cagnotte MoMo » : on suit les cotisations, on n'encaisse rien).
 - Écran d'un projet : une action principale (« Partager »), « Ajuster », et le reste dans le menu « Plus » (`.p-more`). Un seul indicateur d'avancement. La description et la grande photo (`Cover`) ne s'affichent que sur le premier onglet ; un titre de section (`H`) ne porte de sous-titre que s'il donne un chiffre ou une consigne utile (« surchargé, trop de textes »). Quatre onglets (`lib/zones.ts`) : Marque, Produits, Boutique, Lancement ; l'essentiel visible, le reste replié par `fold()` (`lib/fold.ts`).
 - **Parcours guidé** (`lib/guide.ts`, « quelqu'un qui veut créer sa marque n'y connaît rien, notre appli ne doit pas l'embrouiller ») : un projet s'ouvre sur une étape à la fois, sept en tout (`STEPS`), en trois parties affichées en pastilles (Ton identité, Vendre, Lancer). « Tout voir » rend les onglets, « Suivre les étapes » (menu Plus) relance. L'avancement est dans `prefs.guide` (par projet, -1 = onglets), jamais dans `p.checked`. Les étapes de mission (`lib/missions.ts`) citent les noms d'onglets.
-- « Des idées pour commencer » (`views/inspirations.ts`, ouvert depuis Créer) : idées écrites par nous et présentées comme telles, jamais « la communauté » ni des résultats obtenus.
+- « Des idées pour commencer » (`views/inspirations.ts`, ouvert depuis l'Accueil) : idées écrites par nous et présentées comme telles, jamais « la communauté » ni des résultats obtenus.
 - Page Aide (`views/help.ts`) : une personne à joindre sur WhatsApp et une seule phrase, « Wura n'encaisse jamais d'argent pour toi ». Ni FAQ, ni vidéo : un écran qui a besoin d'explication se corrige.
 - Un nom proposé n'est jamais dit « libre » ou « disponible » : Wura ne le vérifie pas (écrit dans les CGU).
 
@@ -114,7 +114,7 @@ evals/                       jeu d'évaluations de pertinence (npm run eval), di
 
 La facture est celle du compte Google Cloud, partagée par toutes les utilisatrices et par l'appli déployée si elle porte la même clé : `npm test` vide donc `GEMINI_API_KEY` et `npm run eval` coupe les photos (`IMAGE_GENERATION=off`). L'abonnement Google AI Pro de l'opératrice ne paie pas ces appels (usage personnel dans les interfaces Google) ; ses crédits Cloud mensuels, s'ils sont activés sur le projet de la clé, viennent seulement réduire la facture.
 
-Les photos fixes de l'interface (`ui/brand.jpg` pour l'accueil, la connexion et l'écran Créer, et un aperçu par palette) sont commitées dans `frontend/public/images` : produites avec le même modèle (`backend/scripts/generate-static-images.ts`), régénérables, pas des images de banque.
+Les photos fixes de l'interface (`ui/brand.jpg` pour l'accueil, et la connexion, et un aperçu par palette) sont commitées dans `frontend/public/images` : produites avec le même modèle (`backend/scripts/generate-static-images.ts`), régénérables, pas des images de banque.
 
 **Honnêteté des textes.** La boutique publique, le message WhatsApp et l'image de statut montrent le slogan, la bio, les pièces et les prix, jamais le positionnement ni la cible, qui sont une réflexion interne.
 
@@ -205,11 +205,14 @@ Domaine `wurastudio.app` (Hostinger, DNS chez Hostinger, posé le 23 octobre 202
 
 - Catch-all de `render.ts` : un hash bien formé mais inconnu affiche `NotFound()`
   (`frontend/src/views/not-found.ts`), pas le tableau de bord par défaut.
-- Navigation : 4 entrées seulement, Accueil, Créer, Mes projets, Profil (`views/side.ts`, ordinateur
+- Navigation : 3 entrées seulement, Accueil, Mes projets, Profil (`views/side.ts`, ordinateur
   et barre du bas). Abonnement, Parrainage, mode sombre, Aide, installation et déconnexion vivent
-  dans Profil. Accueil connecté (`views/dashboard.ts`) : le champ « Quelle marque veux-tu créer ? »
+  dans Profil. Accueil connecté (`views/dashboard.ts`) : le champ « Quelle marque veux-tu créer ? »,
+  un nom facultatif, « Des idées pour commencer »,
   puis les 4 derniers projets, rien d'autre. Page d'accueil publique (`views/landing.ts`) : une
   photo, ce que l'appli produit vraiment, un bouton ; jamais publicitaire.
+  Pas d'onglet ni d'écran Créer (retiré le 29 décembre 2026 : l'Accueil posait déjà la même
+  question) ; `#/create` mène encore à l'Accueil (`realView`, state.ts).
 - Contact WhatsApp (`frontend/src/lib/whatsapp.ts`) : lien wa.me vers l'opératrice dans la page
   Aide, le pied de page et l'écran de paiement (la peur de l'arnaque freine le paiement MoMo à
   distance). Numéro dans `VITE_WHATSAPP_NUMBER` (`frontend/.env.local`, jamais dans le code) ;

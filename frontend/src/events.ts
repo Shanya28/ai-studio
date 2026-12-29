@@ -7,7 +7,7 @@ import { readPhotoFile, readAvatarFile } from "./lib/photoInput";
 import { state, $, cur, go, toast, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, loadAdminAccounts, loadAdminService, resetDraft, referralLink, publicLink } from "./state";
 import { runFx } from "./fx";
 import { submitAuth, submitForgotPassword, submitVerifyEmail, resendVerificationCode } from "./views/auth";
-import { submitCreate, submitIdea } from "./views/create";
+import { submitIdea } from "./views/create";
 import { submitResetPassword } from "./views/reset-password";
 import type { PaymentMethod, BoardNote } from "./types";
 import { PALETTES } from "./lib/palettes";
@@ -111,7 +111,7 @@ document.addEventListener("click", async e => {
     haptic([20, 40, 20]);
     resetDraft();
     if (!authToken()) { state.auth.mode = "register"; state.auth.error = null; }
-    return go("create");
+    return go("dashboard");
   }
   if ((n = el("[data-act='delete-avatar-photo']"))) {
     state.draft.avatarPhoto = null;
@@ -135,7 +135,6 @@ document.addEventListener("click", async e => {
       state.auth.mode = n.dataset.authMode as any;
       state.auth.error = null;
     }
-    if (dest === "create") resetDraft();
     return go(dest, dest === "project" ? state.tab : undefined);
   }
   if ((n = el("[data-open]"))) {
@@ -153,14 +152,13 @@ document.addEventListener("click", async e => {
     return;
   }
   if ((n = el("[data-use-template]"))) {
-    // Ouvre l'écran Créer avec le texte de l'idée déjà écrit. Rien n'est créé avant « Créer ma marque ».
+    // Revient à l'Accueil avec le texte de l'idée déjà écrit. Rien n'est créé avant « Créer ».
     resetDraft();
     state.draft.text = n.dataset.useTemplate!;
-    go("create");
-    toast("Idée reprise : ajuste le texte, puis crée ta marque");
+    go("dashboard");
+    toast("Idée reprise : ajuste le texte, puis touche Créer");
     return;
   }
-  if (el("#go-generate")) return submitCreate();
   if (el("#mir-submit")) return submitIdea();
   if (el("#au-submit")) return submitAuth();
   if (el("#au-verify-submit")) return submitVerifyEmail();
@@ -912,6 +910,8 @@ document.addEventListener("input", e => {
   if (target.id === "adm-del-email" && state.adminDelete) { state.adminDelete.email = (target as HTMLInputElement).value; return; }
   if (target.id === "mir-input") {
     const ta = target as HTMLTextAreaElement;
+    // Gardé à chaque frappe : un nouveau rendu ne doit pas effacer ce qui est tapé.
+    state.draft.text = ta.value;
     ta.style.height = "auto";
     ta.style.height = Math.max(82, ta.scrollHeight) + "px";
     return;
@@ -943,8 +943,6 @@ document.addEventListener("input", e => {
     }
     return;
   }
-  if ((target as HTMLElement).id === "brief") state.draft.text = (target as HTMLTextAreaElement).value;
-  // Gardé à chaque frappe : un nouveau rendu ne doit pas effacer ce qui est tapé.
   if ((target as HTMLElement).id === "f-title") state.draft.title = (target as HTMLInputElement).value;
 });
 

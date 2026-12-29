@@ -28,7 +28,7 @@ Sans clé `GEMINI_API_KEY`, le backend tourne en mode maquette conforme aux sch�
 
 ## Architecture & Organisation
 
-- **Quatre écrans** : Accueil, Créer, Mes projets, Profil.
+- **Trois écrans** : Accueil (où l'on crée), Mes projets, Profil.
 - **Parcours guidé** : une marque s'ouvre une étape à la fois (identité, vendre, lancer), « Tout voir » rend les onglets.
 - **Photographies générées** : ambiance, packaging, produit et visuel Instagram par l'API Google Gemini, dans les couleurs de la marque.
 - **Paiements locaux** : intégration KKiaPay (widget officiel) et Mobile Money manuel (MTN, Moov, Wave) avec espace d'administration de confirmation.

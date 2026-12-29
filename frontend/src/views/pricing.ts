@@ -33,7 +33,7 @@ function planCard(plan: PlanDef, period: BillingPeriod): string {
   const saving = period === "yearly" && plan.yearlySavingsFcfa > 0
     ? `<p class="plan-save">Économise ${priceFcfa(plan.yearlySavingsFcfa)} par an (${plan.yearlySavingsPercent} %)</p>` : "";
   const cta = plan.code === "free"
-    ? `<button class="btn ghost tail" data-go="create">Commencer gratuitement</button>`
+    ? `<button class="btn ghost tail" data-go="dashboard">Commencer gratuitement</button>`
     : `<button class="btn tail" data-act="choose-plan" data-plan="creator" data-period="${period}">Passer à Créatrice →</button>`;
   return `<div class="plan-card ${plan.code === "creator" ? "on" : ""}">
     <span class="pill ${plan.code === "free" ? "soon" : ""}">${esc(plan.label)}</span>

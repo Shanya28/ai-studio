@@ -59,11 +59,13 @@ export function Dashboard(): string {
 
     <div class="mir-card mir-hero">
       <label class="mir-heading" for="mir-input">Quelle marque veux-tu créer ?</label>
-      <textarea id="mir-input" rows="2" placeholder="Ex : je lance ma marque de bijoux en perles"></textarea>
+      <textarea id="mir-input" rows="${state.draft.text.length > 70 ? 6 : 2}" placeholder="Ex : je lance ma marque de bijoux en perles">${esc(state.draft.text)}</textarea>
+      <input class="inp" id="f-title" value="${esc(state.draft.title)}" maxlength="60" placeholder="Son nom, si tu en as déjà un" aria-label="Nom de la marque, facultatif">
       <div class="mir-row">
         <button class="btn" id="mir-submit" style="flex:1">Créer</button>
         <button class="mic-btn" data-act="voice-input" data-target="mir-input" title="Dicter au micro" aria-label="Micro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
       </div>
+      <p class="mir-ideas"><a href="#/inspirations" data-go="inspirations">Des idées pour commencer</a></p>
     </div>
 
     ${latest ? `

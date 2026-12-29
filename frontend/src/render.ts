@@ -3,7 +3,6 @@ import { Landing } from "./views/landing";
 import { Auth, submitGoogle } from "./views/auth";
 import { loadGoogleConfig, mountGoogleButton, googleClientId } from "./lib/googleSignIn";
 import { Dashboard } from "./views/dashboard";
-import { Create } from "./views/create";
 import { Generating } from "./views/generating";
 import { Projects } from "./views/projects";
 import { Assets } from "./views/assets";
@@ -45,7 +44,7 @@ function lazyView(name: string, load: () => Promise<() => string>): string {
    clientes le renvoient à l'aperçu de gestion. Pour une autre, les pages de gestion n'existent
    pas (le serveur refuse de toute façon). Pages légales, aide et boutiques restent ouvertes. */
 const ADMIN_VIEWS = new Set(["admin", "admin-retours", "admin-missions", "admin-comptes", "admin-service", "admin-paiements"]);
-const CLIENT_VIEWS = new Set(["landing", "dashboard", "create", "generating", "projects", "assets", "inspirations", "referral", "profile", "project", "pricing", "checkout", "checkout-success", "checkout-failure", "subscription"]);
+const CLIENT_VIEWS = new Set(["landing", "dashboard", "generating", "projects", "assets", "inspirations", "referral", "profile", "project", "pricing", "checkout", "checkout-success", "checkout-failure", "subscription"]);
 
 /* ---------- RENDER ---------- */
 export function render(): void {
@@ -57,7 +56,7 @@ export function render(): void {
   const v = state.view;
   const notAdmin = ADMIN_VIEWS.has(v) && !!state.user && !state.user.isAdmin;
   const mainHtml = notAdmin ? NotFound() :
-    v === "landing" ? Landing() : v === "auth" ? Auth() : v === "dashboard" ? Dashboard() : v === "create" ? Create() :
+    v === "landing" ? Landing() : v === "auth" ? Auth() : v === "dashboard" ? Dashboard() :
       v === "generating" ? Generating() : v === "projects" ? Projects() : v === "assets" ? Assets() :
         v === "inspirations" ? Inspirations() : v === "referral" ? Referral() :
           v === "aide" ? lazyView("aide", () => import("./views/help").then((m) => m.Help)) :

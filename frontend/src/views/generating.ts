@@ -17,7 +17,7 @@ export function Generating(): string {
   const now = !state.briefReceived ? "Comprendre ton idée"
     : PHASES.find((ph) => !ph.keys.every((k) => state.genStatus[k]))?.label ?? "Dernières touches";
 
-  return `<div class="shell">${Side("create")}<main class="main"><div class="gen-wrap gen-simple">
+  return `<div class="shell">${Side("dashboard")}<main class="main"><div class="gen-wrap gen-simple">
     <img class="gen-mark" src="/icons/logo-mark.png" alt="" aria-hidden="true">
     <h2 class="gen-read">Ta marque prend vie</h2>
     <div class="gen-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${Math.max(4, Math.round((done / total) * 100))}%"></i></div>

@@ -437,6 +437,9 @@ input,select,textarea{max-width:100%}
 .mir-card textarea::placeholder{color:var(--gris);opacity:.85;font-size:13.5px}
 .mir-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
 .mir-hint{margin:0;color:var(--gris);font-size:12.5px;max-width:46ch}
+.mir-card #f-title{width:100%;box-sizing:border-box;margin-top:10px}
+.mir-ideas{margin:14px 0 0;text-align:center;font-size:13.5px}
+.mir-ideas a{color:var(--bois-fonce);font-weight:600}
 .mir-heading{font-size:24px;margin:0 0 4px;color:var(--prune)}
 .mir-sub{margin:0 0 14px;color:var(--gris);font-size:13.5px;line-height:1.45}
 .mir-suggest{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;max-width:100%;box-sizing:border-box}
@@ -1607,21 +1610,6 @@ html.theme-dark .proj-empty svg{background:rgba(185,131,122,.16);color:var(--ros
 .pf-out span{color:#A6555E}
 .pf-legal{text-align:center;font-size:12.5px;color:var(--gris);margin:18px 0 8px}
 .pf-legal a{color:var(--gris)}
-
-/* ---------- Studios : une photo, un nom, une ligne (2 décembre 2026) ---------- */
-.st-page{max-width:980px}
-.st-ideas{text-align:center;margin:20px 0 8px;font-size:13.5px}
-.st-ideas a{color:var(--bois-fonce);font-weight:600}
-/* Écran d'un studio : un retour, la photo du studio et son nom, puis le champ. */
-.st-one{max-width:680px}
-.st-banner{position:relative;height:clamp(110px,18vh,160px);border-radius:20px;overflow:hidden;margin-bottom:16px}
-.st-banner img{width:100%;height:100%;object-fit:cover;display:block}
-.st-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(43,31,34,0) 30%,rgba(43,31,34,.75))}
-.st-banner h1{position:absolute;left:20px;bottom:14px;z-index:1;margin:0;font-size:clamp(26px,6vw,34px);color:#FCF8F6}
-.st-form{padding:20px;border-radius:20px}
-.st-label{display:block;font-family:Fraunces,serif;font-size:18px;color:var(--encre);margin-bottom:4px}
-.st-hint{margin:0 0 12px;font-size:13px;color:var(--gris)}
-.st-go{width:100%;justify-content:center;margin-top:22px;padding:15px;font-size:15.5px;border-radius:24px}
 
 /* Bouton occupé (views/auth.ts, busyLabel) : roue qui tourne + phrase si l'attente dure. */
 .au-spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:au-spin .7s linear infinite}

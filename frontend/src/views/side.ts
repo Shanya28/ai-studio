@@ -25,7 +25,6 @@ export function Side(a: string): string {
 
   const icons: Record<string, string> = {
     dashboard: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20v-9.5Z"/><path d="M9 21v-7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v7"/></svg>`,
-    create: svg(`<circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8 12h8"/>`),
     projects: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4.5a2 2 0 0 1 1.4.6L12.5 6H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"/></svg>`,
     inspirations: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
     assets: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3" ry="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`,
@@ -56,13 +55,12 @@ export function Side(a: string): string {
       <div class="logo" data-go="dashboard"><img class="logo-mark" src="/icons/logo-mark.png" alt="Wura" width="34" height="34"><div class="logo-text side-label"><b>Wura</b></div></div>
       <button class="side-toggle" data-act="toggle-side" aria-expanded="${!collapsed}" aria-label="${toggleLabel}" title="${toggleLabel}">${svg(`<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>`)}</button>
     </div>
-    ${it("dashboard", "Accueil")}${it("create", "Créer")}${it("projects", "Mes projets")}${it("profile", "Profil")}
+    ${it("dashboard", "Accueil")}${it("projects", "Mes projets")}${it("profile", "Profil")}
   </aside>
 
-  <!-- BOTTOM BAR MOBILE (en bas sur smartphone, 4 onglets accessibles au pouce) -->
+  <!-- BOTTOM BAR MOBILE (en bas sur smartphone, 3 onglets accessibles au pouce) -->
   <nav class="mobile-bottom-bar" aria-label="Navigation mobile">
     ${mobTab("dashboard", "Accueil")}
-    ${mobTab("create", "Créer")}
     ${mobTab("projects", "Projets")}
     ${mobTab("profile", "Profil")}
   </nav>`;

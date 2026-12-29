@@ -7,7 +7,7 @@ import { Side } from "./side";
 const SEARCH_FROM = 7;
 
 /** Mes projets : une carte par projet (photo, titre, ce qu'elle vend, date). Seulement retrouver ses
-    projets : créer se fait depuis l'Accueil et Créer, pas d'ici. Partager et
+    projets : créer se fait depuis l'Accueil, pas d'ici. Partager et
     supprimer se font depuis le projet (bouton Partager, menu Plus), pas depuis la liste. */
 export function Projects(): string {
   const count = state.projects.length;
