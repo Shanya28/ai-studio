@@ -31,6 +31,15 @@ import { exportFeedbackCsv } from "./lib/feedbackCsv";
 // et le drag plus bas).
 const NOTE_W = 170, NOTE_H = 130;
 
+/** Curseur dans le champ, donc clavier ouvert. À appeler dans le geste même, sans rien attendre
+    avant : l'iPhone refuse d'ouvrir le clavier autrement. */
+function focusIdea(): void {
+  const ta = document.getElementById("mir-input") as HTMLTextAreaElement | null;
+  if (!ta) return;
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+
 export async function sendAI(): Promise<void> {
   const inp = $("#ai-in") as HTMLInputElement | null; if (!inp) return;
   const txt = inp.value.trim(); if (!txt) return;
@@ -135,7 +144,9 @@ document.addEventListener("click", async e => {
       state.auth.mode = n.dataset.authMode as any;
       state.auth.error = null;
     }
-    return go(dest, dest === "project" ? state.tab : undefined);
+    go(dest, dest === "project" ? state.tab : undefined);
+    if (dest === "dashboard") focusIdea();
+    return;
   }
   if ((n = el("[data-open]"))) {
     haptic(10);
@@ -152,11 +163,11 @@ document.addEventListener("click", async e => {
     return;
   }
   if ((n = el("[data-use-template]"))) {
-    // Revient à l'Accueil avec le texte de l'idée déjà écrit. Rien n'est créé avant « Créer ».
+    // Revient à l'Accueil avec le texte de l'idée déjà écrit. Rien n'est créé avant « Créer ma marque ».
     resetDraft();
     state.draft.text = n.dataset.useTemplate!;
     go("dashboard");
-    toast("Idée reprise : ajuste le texte, puis touche Créer");
+    toast("Idée reprise : ajuste le texte, puis touche Créer ma marque");
     return;
   }
   if (el("#mir-submit")) return submitIdea();
@@ -913,7 +924,7 @@ document.addEventListener("input", e => {
     // Gardé à chaque frappe : un nouveau rendu ne doit pas effacer ce qui est tapé.
     state.draft.text = ta.value;
     ta.style.height = "auto";
-    ta.style.height = Math.max(82, ta.scrollHeight) + "px";
+    ta.style.height = ta.scrollHeight + "px";
     return;
   }
   if ((target as HTMLElement).id === "proj-search-input") {

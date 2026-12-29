@@ -207,9 +207,11 @@ Domaine `wurastudio.app` (Hostinger, DNS chez Hostinger, posé le 23 octobre 202
   (`frontend/src/views/not-found.ts`), pas le tableau de bord par défaut.
 - Navigation : 3 entrées seulement, Créer, Mes projets, Profil (`views/side.ts` ; en bas du téléphone, Créer est au milieu, comme sur Instagram ; ordinateur
   et barre du bas). Abonnement, Parrainage, mode sombre, Aide, installation et déconnexion vivent
-  dans Profil. Accueil connecté (`views/dashboard.ts`) : le champ « Quelle marque veux-tu créer ? »,
-  un nom facultatif, « Des idées pour commencer »,
-  puis les 4 derniers projets, rien d'autre. Page d'accueil publique (`views/landing.ts`) : une
+  dans Profil. Page Créer (`views/dashboard.ts`, où l'on arrive
+  aussi en se connectant) : écrire, rien d'autre. « Quelle marque veux-tu créer ? », un grand champ
+  où le « + » pose le curseur et ouvre le clavier (`focusIdea`, events.ts, dans le geste même :
+  l'iPhone l'exige), un nom facultatif, le bouton, deux liens (idées, reprendre la dernière marque).
+  Pas de bandeau ni de salutation. Page d'accueil publique (`views/landing.ts`) : une
   photo, ce que l'appli produit vraiment, un bouton ; jamais publicitaire.
   « Créer » est le nom de l'onglet choisi par l'opératrice (29 décembre 2026) pour l'accueil connecté
   (vue `dashboard`) : une seule page, jamais un écran Créer à part, qui posait la même question ;

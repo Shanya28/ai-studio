@@ -305,7 +305,10 @@ export async function loadProjects(): Promise<void> {
     const full = await Promise.all(summaries.map(s => api<Project>(`/projects/${s.id}`)));
     state.projects = full; state.projectsLoaded = true;
   } catch (err: any) { toast(err.message); }
-  state.projectsLoading = false; renderFn();
+  state.projectsLoading = false;
+  // Elle est en train d'écrire son idée : redessiner la page fermerait le clavier de l'iPhone.
+  if (state.view === "dashboard" && document.activeElement?.id === "mir-input") return;
+  renderFn();
 }
 
 /** Public : la section Tarifs doit s'afficher même déconnectée. Chargé une seule fois. */
