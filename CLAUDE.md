@@ -205,14 +205,15 @@ Domaine `wurastudio.app` (Hostinger, DNS chez Hostinger, posé le 23 octobre 202
 
 - Catch-all de `render.ts` : un hash bien formé mais inconnu affiche `NotFound()`
   (`frontend/src/views/not-found.ts`), pas le tableau de bord par défaut.
-- Navigation : 3 entrées seulement, Accueil, Mes projets, Profil (`views/side.ts`, ordinateur
+- Navigation : 3 entrées seulement, Créer, Mes projets, Profil (`views/side.ts`, ordinateur
   et barre du bas). Abonnement, Parrainage, mode sombre, Aide, installation et déconnexion vivent
   dans Profil. Accueil connecté (`views/dashboard.ts`) : le champ « Quelle marque veux-tu créer ? »,
   un nom facultatif, « Des idées pour commencer »,
   puis les 4 derniers projets, rien d'autre. Page d'accueil publique (`views/landing.ts`) : une
   photo, ce que l'appli produit vraiment, un bouton ; jamais publicitaire.
-  Pas d'onglet ni d'écran Créer (retiré le 29 décembre 2026 : l'Accueil posait déjà la même
-  question) ; `#/create` mène encore à l'Accueil (`realView`, state.ts).
+  « Créer » est le nom de l'onglet choisi par l'opératrice (29 décembre 2026) pour l'accueil connecté
+  (vue `dashboard`) : une seule page, jamais un écran Créer à part, qui posait la même question ;
+  `#/create` y mène (`realView`, state.ts).
 - Contact WhatsApp (`frontend/src/lib/whatsapp.ts`) : lien wa.me vers l'opératrice dans la page
   Aide, le pied de page et l'écran de paiement (la peur de l'arnaque freine le paiement MoMo à
   distance). Numéro dans `VITE_WHATSAPP_NUMBER` (`frontend/.env.local`, jamais dans le code) ;

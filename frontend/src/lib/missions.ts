@@ -28,7 +28,7 @@ export const MISSIONS: Mission[] = [
     "title": "Marque, vendeuse active",
     "mission": "Crée dans Wura le projet de ta marque actuelle, comme si tu la relançais.",
     "steps": [
-      "Sur l'Accueil, décrire sa marque avec ses mots",
+      "Dans Créer, décrire sa marque avec ses mots",
       "Choisir une palette",
       "Lire l'onglet Marque : noms, slogan, logo",
       "Regarder les photos : packaging (Produits), publication Instagram (Lancement)",
