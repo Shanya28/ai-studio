@@ -7,6 +7,7 @@ import { readPhotoFile, readAvatarFile } from "./lib/photoInput";
 import { state, $, cur, go, toast, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, loadAdminAccounts, loadAdminService, resetDraft, referralLink, publicLink } from "./state";
 import { runFx } from "./fx";
 import { submitAuth, submitForgotPassword, submitVerifyEmail, resendVerificationCode } from "./views/auth";
+import { camColors } from "./views/dashboard";
 import { submitIdea } from "./views/create";
 import { submitResetPassword } from "./views/reset-password";
 import type { PaymentMethod, BoardNote } from "./types";
@@ -30,15 +31,6 @@ import { exportFeedbackCsv } from "./lib/feedbackCsv";
 // largeur/hauteur réelle du conteneur, pas d'une constante à l'aveugle (voir board-add-note
 // et le drag plus bas).
 const NOTE_W = 170, NOTE_H = 130;
-
-/** Curseur dans le champ, donc clavier ouvert. À appeler dans le geste même, sans rien attendre
-    avant : l'iPhone refuse d'ouvrir le clavier autrement. */
-function focusIdea(): void {
-  const ta = document.getElementById("mir-input") as HTMLTextAreaElement | null;
-  if (!ta) return;
-  ta.focus();
-  ta.setSelectionRange(ta.value.length, ta.value.length);
-}
 
 export async function sendAI(): Promise<void> {
   const inp = $("#ai-in") as HTMLInputElement | null; if (!inp) return;
@@ -144,9 +136,7 @@ document.addEventListener("click", async e => {
       state.auth.mode = n.dataset.authMode as any;
       state.auth.error = null;
     }
-    go(dest, dest === "project" ? state.tab : undefined);
-    if (dest === "dashboard") focusIdea();
-    return;
+    return go(dest, dest === "project" ? state.tab : undefined);
   }
   if ((n = el("[data-open]"))) {
     haptic(10);
@@ -163,12 +153,31 @@ document.addEventListener("click", async e => {
     return;
   }
   if ((n = el("[data-use-template]"))) {
-    // Revient à l'Accueil avec le texte de l'idée déjà écrit. Rien n'est créé avant « Créer ma marque ».
+    // Revient à l'Accueil avec le texte de l'idée déjà écrit. Rien n'est créé avant « Créer ».
     resetDraft();
     state.draft.text = n.dataset.useTemplate!;
     go("dashboard");
-    toast("Idée reprise : ajuste le texte, puis touche Créer ma marque");
+    toast("Idée reprise : ajuste le texte, puis touche Créer");
     return;
+  }
+  // Page Créer : couleurs et style changent sur place, sans redessiner la page (le fond glisse
+  // d'une couleur à l'autre et le texte en cours n'est pas touché).
+  if ((n = el("[data-cam-pal],[data-cam-vibe]"))) {
+    haptic(10);
+    if (n.dataset.camPal !== undefined) {
+      state.draft.pickPalette = (n.dataset.camPal || null) as PaletteKey | null;
+      const cam = document.querySelector<HTMLElement>(".cam"), [a, b] = camColors(state.draft.pickPalette);
+      cam?.style.setProperty("--cam-a", a); cam?.style.setProperty("--cam-b", b);
+    } else state.draft.pickVibe = n.dataset.camVibe || null;
+    n.parentElement?.querySelectorAll(".on").forEach((x) => x.classList.remove("on"));
+    n.classList.add("on");
+    n.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    return;
+  }
+  if ((n = el("[data-cam-tool]"))) {
+    haptic(10);
+    state.camTool = n.dataset.camTool as typeof state.camTool;
+    return renderFn();
   }
   if (el("#mir-submit")) return submitIdea();
   if (el("#au-submit")) return submitAuth();
@@ -483,6 +492,7 @@ document.addEventListener("click", async e => {
       window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, "_blank");
       return;
     }
+    if (a === "cam-ok") return (document.activeElement as HTMLElement | null)?.blur();
     if (a === "voice-input") {
       const targetId = n.dataset.target || "mir-input";
       toggleVoiceInput(targetId, n);

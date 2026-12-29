@@ -43,6 +43,8 @@ export async function submitIdea(): Promise<void> {
   if (!authToken()) return go("dashboard");
   const overrides: Record<string, unknown> = {};
   if (d.title) overrides.title = d.title;
+  if (d.pickPalette) overrides.palette = d.pickPalette;
+  if (d.pickVibe) overrides.vibe = d.pickVibe;
   if (d.styleDNA) overrides.styleDNA = d.styleDNA;
   return runGeneration(d.text, overrides);
 }

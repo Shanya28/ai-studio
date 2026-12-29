@@ -92,6 +92,9 @@ export interface DraftState {
   contactPhone?: string | null;
   avatarIcon?: string;
   avatarPhoto?: string | null;
+  /** Page Créer : couleurs et style qu'elle a choisis. Absents, Wura choisit d'après son idée. */
+  pickPalette?: PaletteKey | null;
+  pickVibe?: string | null;
 }
 
 export interface AuthFormState {
@@ -280,6 +283,8 @@ export interface AppState {
   authTab: string | undefined | null;
   auth: AuthFormState;
   draft: DraftState;
+  /** Page Créer : la rangée ouverte en bas, couleurs ou styles. */
+  camTool: "couleurs" | "style";
   /** État de l'écran de génération : quel module est arrivé, en échec, ou encore en attente. */
   genStatus: Record<string, "done" | "failed">;
   /** Vrai dès que le brief est lu par le modèle (événement {type:"project"} du flux),

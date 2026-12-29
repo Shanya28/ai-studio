@@ -208,10 +208,12 @@ Domaine `wurastudio.app` (Hostinger, DNS chez Hostinger, posé le 23 octobre 202
 - Navigation : 3 entrées seulement, Créer, Mes projets, Profil (`views/side.ts` ; en bas du téléphone, Créer est au milieu, comme sur Instagram ; ordinateur
   et barre du bas). Abonnement, Parrainage, mode sombre, Aide, installation et déconnexion vivent
   dans Profil. Page Créer (`views/dashboard.ts`, où l'on arrive
-  aussi en se connectant) : écrire, rien d'autre. « Quelle marque veux-tu créer ? », un grand champ
-  où le « + » pose le curseur et ouvre le clavier (`focusIdea`, events.ts, dans le geste même :
-  l'iPhone l'exige), un nom facultatif, le bouton, deux liens (idées, reprendre la dernière marque).
-  Pas de bandeau ni de salutation. Page d'accueil publique (`views/landing.ts`) : une
+  aussi en se connectant) : pensée comme la caméra de TikTok (idée de l'opératrice, 29 décembre
+  2026). Plein écran sans barre du bas, l'idée écrite en grand, les outils à droite (Voix, Couleurs,
+  Style), une rangée à faire glisser, un gros bouton rond doré, Idées et Reprendre de chaque côté.
+  Chaque bouton agit vraiment : `draft.pickPalette` et `draft.pickVibe` partent dans `overrides`
+  (create.ts), absents Wura choisit. Jamais de bouton décoratif (pas de « son » tant qu'il n'y a
+  pas de vidéo). Page d'accueil publique (`views/landing.ts`) : une
   photo, ce que l'appli produit vraiment, un bouton ; jamais publicitaire.
   « Créer » est le nom de l'onglet choisi par l'opératrice (29 décembre 2026) pour l'accueil connecté
   (vue `dashboard`) : une seule page, jamais un écran Créer à part, qui posait la même question ;

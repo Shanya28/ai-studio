@@ -9,6 +9,7 @@ export const state: AppState = {
   projects: [], projectsLoaded: false, projectsLoading: false, current: null, user: null, authNext: null, authTab: null,
   auth: { mode: "login", email: "", password: "", name: "", verificationCode: "", verificationSent: false, legalAccepted: false, forgotSent: false, error: null, busy: false },
   genStatus: {}, briefReceived: false,
+  camTool: "couleurs",
   draft: { text: "", title: "", palette: "rose-or", vibe: "Élégant", host: "", styleDNA: null },
   pricingConfig: null, pricingLoading: false,
   billing: null, billingLoading: false,
