@@ -205,7 +205,7 @@ Domaine `wurastudio.app` (Hostinger, DNS chez Hostinger, posé le 23 octobre 202
 
 - Catch-all de `render.ts` : un hash bien formé mais inconnu affiche `NotFound()`
   (`frontend/src/views/not-found.ts`), pas le tableau de bord par défaut.
-- Navigation : 3 entrées seulement, Créer, Mes projets, Profil (`views/side.ts`, ordinateur
+- Navigation : 3 entrées seulement, Créer, Mes projets, Profil (`views/side.ts` ; en bas du téléphone, Créer est au milieu, comme sur Instagram ; ordinateur
   et barre du bas). Abonnement, Parrainage, mode sombre, Aide, installation et déconnexion vivent
   dans Profil. Accueil connecté (`views/dashboard.ts`) : le champ « Quelle marque veux-tu créer ? »,
   un nom facultatif, « Des idées pour commencer »,

@@ -42,8 +42,8 @@ export function Side(a: string): string {
   const collapsed = readCollapsed();
   const toggleLabel = collapsed ? "Déplier le menu" : "Replier le menu";
 
-  const mobTab = (k: string, label: string) => `
-    <button class="mob-tab ${a === k ? "on" : ""}" data-go="${k}">
+  const mobTab = (k: string, label: string, cls = "") => `
+    <button class="mob-tab ${cls} ${a === k ? "on" : ""}" data-go="${k}">
       ${icons[k]}
       <span>${label}</span>
     </button>`;
@@ -58,10 +58,10 @@ export function Side(a: string): string {
     ${it("dashboard", "Créer")}${it("projects", "Mes projets")}${it("profile", "Profil")}
   </aside>
 
-  <!-- BOTTOM BAR MOBILE (en bas sur smartphone, 3 onglets accessibles au pouce) -->
+  <!-- BOTTOM BAR MOBILE (en bas sur smartphone, Créer au milieu, comme sur Instagram ou TikTok) -->
   <nav class="mobile-bottom-bar" aria-label="Navigation mobile">
-    ${mobTab("dashboard", "Créer")}
     ${mobTab("projects", "Projets")}
+    ${mobTab("dashboard", "Créer", "mob-create")}
     ${mobTab("profile", "Profil")}
   </nav>`;
 }

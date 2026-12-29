@@ -342,6 +342,11 @@ input,select,textarea{max-width:100%}
   .mob-tab:active{transform:scale(.92)}
   .mob-tab.on{color:var(--prune);font-weight:600}
   .mob-tab.on svg{stroke:var(--bois-fonce);stroke-width:2.2}
+  /* Créer, au milieu : un bouton plein, pour qu'on le voie en premier. */
+  .mob-tab.mob-create svg{box-sizing:content-box;width:24px;height:24px;padding:4px 15px;border-radius:12px;background:var(--bouton-creer,#3A2A2D);stroke:#FCF8F6;stroke-width:2.4}
+  .mob-tab.mob-create svg circle{display:none}
+  .mob-tab.mob-create svg path{transform:scale(1.7);transform-origin:12px 12px;stroke-width:1.5}
+  .mob-tab.mob-create.on::after{display:none}
   .mob-tab.on::after{
     content:"";
     width:4px;
@@ -983,6 +988,7 @@ html.theme-dark .side {
   border-color: var(--trait) !important;
 }
 html.theme-dark .mobile-topbar,
+html.theme-dark { --bouton-creer:#B9837A; }
 html.theme-dark .mobile-bottom-bar {
   background: var(--fond-bottombar) !important;
   border-color: var(--trait) !important;
