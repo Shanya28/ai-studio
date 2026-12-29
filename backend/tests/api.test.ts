@@ -53,6 +53,7 @@ test("parcours complet : compte, marque, boutique publique, édition, assistant"
   const page = await call(`/public/${created.body.link}`);
   assert.equal(page.status, 200);
   assert.equal(page.body.title, "Perle Noire");
+  assert.deepEqual(Object.keys(page.body.strategy), ["promesse"], "ni valeurs, ni cible, ni positionnement");
 
   // édition manuelle
   const patched = await call(path, { method: "PATCH", headers: auth, body: JSON.stringify({ checked: { "l:0": true }, title: "Perle d'Or", contactPhone: " 97000000 " }) });

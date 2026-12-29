@@ -47,7 +47,6 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
   const feature = products.length ? assetUrl(photos.product) : null;
   const gallery = [products.length ? null : photos.product, photos.packaging, photos.social]
     .map((u) => assetUrl(u)).filter((u): u is string => !!u);
-  const values = pv.strategy?.valeurs ?? [];
   const intro = pv.bio || pv.strategy?.promesse || "";
   const order = (text: string) => waTo(pv.contactPhone, text);
   // Sans numéro, wa.me ouvre WhatsApp sans destinataire : la cliente enverrait sa commande à
@@ -100,10 +99,6 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
       ${gallery.length ? `<section class="bb-section">
         <div class="bb-section-head"><h2>L'univers</h2></div>
         <div class="bb-gallery">${gallery.map((u) => `<img src="${esc(u)}" alt="L'univers de ${esc(pv.title)}" loading="lazy">`).join("")}</div>
-      </section>` : ""}
-
-      ${values.length ? `<section class="bb-section bb-values">
-        ${values.map((v) => `<span>${esc(v)}</span>`).join("")}
       </section>` : ""}
 
       ${pv.contactPhone ? `<p class="bb-contact">Une question ? Écris-nous au <b>${esc(pv.contactPhone)}</b>, sur WhatsApp.</p>` : ""}

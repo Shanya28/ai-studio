@@ -21,9 +21,9 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
     title: p.title,
     type: p.type,
     palette: p.palette,
-    /** De la stratégie, seuls la promesse et les valeurs s'affichent sur la boutique : la cible et
-        la différenciation sont des notes de travail de la créatrice, pas des textes pour ses clientes. */
-    strategy: p.modules.strategy ? { promesse: p.modules.strategy.promesse, valeurs: p.modules.strategy.valeurs } : null,
+    /** De la stratégie, seule la promesse sort, pour remplacer une bio manquante : le reste
+        (cible, valeurs...) ne sert à rien à une cliente venue voir les pièces et les prix. */
+    strategy: p.modules.strategy ? { promesse: p.modules.strategy.promesse } : null,
     visual: p.modules.visual ? { logo: p.modules.visual.logo } : null,
     products: (p.modules.products?.products ?? []).map((prod: { name: string }) => ({ ...prod, photo: imageLink(p, productLinkKey(prod.name)) })),
     /** Les textes écrits pour ses clientes (slogan, bio Instagram), et ses photos générées,

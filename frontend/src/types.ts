@@ -388,7 +388,7 @@ export interface PublicInvite {
   bio?: string | null;
   photos?: { brand: string | null; product: string | null; packaging: string | null; social: string | null; logo?: string | null } | null;
   /** Ce qui se lit sur la boutique, jamais le positionnement ni la cible (réflexion interne). */
-  strategy?: { promesse?: string; valeurs?: string[] } | null;
+  strategy?: { promesse?: string } | null;
   visual?: { logo?: string } | null;
   products?: {
     name: string;
