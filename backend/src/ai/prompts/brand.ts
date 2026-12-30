@@ -9,6 +9,6 @@ export const BRAND_PROMPTS = {
   products: base("Tu proposes la première gamme ou collection : trois à six produits ou formules phares adaptés à ce qui est vendu (ex: formats, saveurs ou portions pour la nourriture ; pièces pour la mode/déco), avec un prix en FCFA cohérent avec le marché local et le positionnement, et une note courte par élément."),
   packaging: base("Tu décris le packaging et l'expérience de déballage adaptés à la réalité du produit (emballage alimentaire hygiénique/kraft/sachet refermable pour la nourriture, boîte ou pochon pour les objets, etc.), jamais un emballage générique inadapté."),
   social: base("Tu écris la bio Instagram, trois légendes de lancement, et un calendrier éditorial de six publications avec le ton et l'esprit du style choisi."),
-  launch: base("Tu construis un plan de lancement sur quatre semaines, en tâches concrètes réalisables seule."),
+  launch: base("Tu construis un plan de lancement sur quatre semaines, en tâches concrètes réalisables seule. L'appli lui a déjà donné son nom, son slogan, son logo, ses couleurs, ses prix, sa bio, ses légendes et sa boutique en ligne : ne lui demande jamais de les choisir ou de les écrire. Demande-lui ce qu'elle seule peut faire : créer ses comptes, photographier ses pièces, acheter, fabriquer, publier, écrire à ses premières clientes."),
 } as const;
 

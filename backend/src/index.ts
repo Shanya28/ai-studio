@@ -2,7 +2,7 @@ import express from "express";
 import { env, aiMode, storeMode, imageMode, paymentMode, emailMode, productionConfigProblems } from "./env.js";
 import { authRoutes } from "./http/auth.routes.js";
 import { projectRoutes } from "./http/projects.routes.js";
-import { publicRoutes } from "./http/public.routes.js";
+import { publicRoutes, previewRoutes } from "./http/public.routes.js";
 import { billingRoutes, billingWebhookHandler } from "./http/billing.routes.js";
 import { adminRoutes } from "./http/admin.routes.js";
 import { feedbackRoutes } from "./http/feedback.routes.js";
@@ -35,6 +35,7 @@ export function createApp() {
   app.use("/auth", authRoutes);
   app.use("/projects", projectRoutes);
   app.use("/public", publicRoutes);
+  app.use("/b", previewRoutes);
   app.use("/billing", billingRoutes);
   app.use("/admin", adminRoutes);
   app.use("/feedback", feedbackRoutes);

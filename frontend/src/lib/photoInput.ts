@@ -3,8 +3,7 @@
  * dans le navigateur avant l'envoi.
  *
  * Réduire ici n'est pas du confort : une photo de téléphone fait 3 000 px et plusieurs méga,
- * le fournisseur d'images exige des images d'entrée plus petites que 512×512 et le serveur
- * refuse au-delà de 480 px / 150 ko (backend/src/domain/imageInput.ts, mêmes bornes reprises
+ * et le serveur refuse au-delà de 1 000 px / 170 ko (backend/src/domain/imageInput.ts, mêmes bornes reprises
  * ci-dessous). Sans cette étape, toute photo prise au téléphone serait refusée.
  *
  * Le serveur revérifie tout : ces bornes-ci servent à envoyer quelque chose d'acceptable,
@@ -13,8 +12,8 @@
  */
 
 /** Miroir de MAX_PHOTO_SIDE et MAX_PHOTO_BYTES côté serveur. */
-export const MAX_SIDE = 480;
-export const MAX_BYTES = 150_000;
+export const MAX_SIDE = 1000;
+export const MAX_BYTES = 170_000;
 /** Couverture de la boutique, vue en grand : miroir de COVER_LIMITS (backend/src/domain/shop.ts). */
 export const COVER_MAX = { side: 1200, bytes: 170_000 };
 
@@ -58,22 +57,23 @@ const readAsDataUrl = (file: Blob): Promise<string> =>
 
 /**
  * Fichier choisi → URI data JPEG prête à envoyer. Lève une Error au message affichable si le
- * fichier n'est pas une image exploitable ou si même la qualité la plus basse dépasse la
- * limite (photo immense et très détaillée) : mieux vaut le dire que de laisser partir une
- * requête que le serveur refusera.
+ * fichier n'est pas une image exploitable. Une photo trop détaillée pour la limite de poids est
+ * réduite davantage plutôt que refusée : elle n'a pas à savoir pourquoi « sa » photo ne passe pas.
  */
 export async function readPhotoFile(file: File, max: { side: number; bytes: number } = { side: MAX_SIDE, bytes: MAX_BYTES }): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("Choisis une image (JPEG ou PNG)");
   const img = await loadImage(await readAsDataUrl(file));
-  const size = fitPhoto(img.naturalWidth || img.width, img.naturalHeight || img.height, max.side);
   const canvas = document.createElement("canvas");
-  canvas.width = size.width; canvas.height = size.height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Ton navigateur ne peut pas préparer cette photo");
-  ctx.drawImage(img, 0, 0, size.width, size.height);
-  for (const q of QUALITIES) {
-    const uri = canvas.toDataURL("image/jpeg", q);
-    if (dataUriBytes(uri) <= max.bytes) return uri;
+  for (const scale of [1, 0.75, 0.5]) {
+    const size = fitPhoto(img.naturalWidth || img.width, img.naturalHeight || img.height, Math.round(max.side * scale));
+    canvas.width = size.width; canvas.height = size.height;
+    ctx.drawImage(img, 0, 0, size.width, size.height);
+    for (const q of QUALITIES) {
+      const uri = canvas.toDataURL("image/jpeg", q);
+      if (dataUriBytes(uri) <= max.bytes) return uri;
+    }
   }
   throw new Error("Photo trop lourde même réduite, essaie une photo plus simple");
 }
@@ -89,7 +89,7 @@ export function avatarCrop(w: number, h: number): { sx: number; sy: number; side
 
 /** Photo de profil : 144 px de côté (net sur un écran deux fois plus dense que le médaillon
     de 68 px) et 12 ko au plus. Elle vit dans les préférences du compte, que le serveur borne
-    (auth.routes.ts) : la réduction des photos de main (480 px, 150 ko) les dépassait, d'où la
+    (auth.routes.ts) : la réduction des autres photos les dépassait, d'où la
     « requête invalide » après l'affichage. */
 export const AVATAR_SIDE = 144;
 export const AVATAR_BYTES = 12_000;

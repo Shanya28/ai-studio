@@ -408,6 +408,8 @@ export interface PublicInvite {
     name: string;
     price: number;
     note?: string;
+    /** Marquée « Épuisé » : visible, mais on ne peut plus la commander. */
+    soldOut?: boolean;
     /** Sa vraie photo, si la créatrice en a envoyé une. */
     photo?: string | null;
   }[];

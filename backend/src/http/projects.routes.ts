@@ -118,9 +118,11 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     checked: z.record(z.string().max(80), z.boolean()).optional(),
     title: z.string().min(2).max(60).optional(),
     place: z.string().max(120).optional(),
-    /** Le slogan qu'elle garde, parmi ceux déjà proposés : il passe en premier, c'est lui que
+    /** Son slogan, proposé par Wura ou écrit par elle : il passe en premier, c'est lui que
         lisent la boutique, le message WhatsApp et l'image de statut (taglines[0]). */
     tagline: z.string().max(60).optional(),
+    /** Sa présentation, en haut de la boutique et dans sa bio Instagram. */
+    bio: z.string().max(300).optional(),
     /** Notes du Creative Board : jamais générées par le modèle, l'utilisatrice écrit et
         déplace elle-même, le client renvoie le tableau complet. */
     notes: z.array(z.object({
@@ -150,6 +152,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
       name: z.string().min(1).max(60),
       price: z.number().int().min(100).max(10_000_000),
       note: z.string().max(160).optional(),
+      soldOut: z.boolean().optional(),
     })).min(1).max(30).optional(),
   }).parse(req.body);
   if (body.productPhoto?.photo) {
@@ -188,9 +191,14 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     if (p.modules.images?.logo !== undefined) delete p.modules.images.logo;
   }
   if (body.tagline !== undefined) {
-    const lines: string[] = p.modules.names?.taglines ?? [];
-    if (!lines.includes(body.tagline)) return res.status(400).json({ error: "Ce slogan n'est plus dans tes propositions", pourUtilisatrice: true });
-    p.modules.names.taglines = [body.tagline, ...lines.filter((t) => t !== body.tagline)];
+    const line = body.tagline.trim(), lines: string[] = p.modules.names?.taglines ?? [];
+    if (!line) return res.status(400).json({ error: "Écris ton slogan", pourUtilisatrice: true });
+    if (!p.modules.names) return res.status(400).json({ error: "Crée d'abord tes propositions de noms", pourUtilisatrice: true });
+    p.modules.names.taglines = [line, ...lines.filter((t) => t !== line)].slice(0, 4);
+  }
+  if (body.bio !== undefined) {
+    if (!p.modules.social) return res.status(400).json({ error: "Crée d'abord ton contenu Instagram", pourUtilisatrice: true });
+    p.modules.social = { ...p.modules.social, bio: body.bio.trim(), bioOwn: true };
   }
   if (body.place !== undefined) p.place = body.place || null;
   if (body.notes) p.notes = body.notes;
@@ -211,6 +219,7 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
         name: b.name.trim(),
         price: Math.round(b.price / 100) * 100,
         note: b.note?.trim() || "",
+        ...(b.soldOut ? { soldOut: true } : {}),
       })),
     };
   }

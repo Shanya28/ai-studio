@@ -1,8 +1,8 @@
 /** Panier d'une boutique publique : la cliente choisit plusieurs pièces et envoie une seule
     commande sur WhatsApp. Il vit dans l'onglet, le temps de la visite : rien n'est envoyé à Wura,
     rien n'est encaissé. Les prix sont ceux de la boutique, le total une simple addition. */
-export interface CartProduct { name: string; price: number }
-export interface Cart { lines: (CartProduct & { qty: number })[]; count: number; total: number }
+export interface CartProduct { name: string; price: number; soldOut?: boolean }
+export interface Cart { lines: ({ name: string; price: number } & { qty: number })[]; count: number; total: number }
 
 export const MAX_QTY = 20;
 const carts = new Map<string, Map<string, number>>();
@@ -17,9 +17,9 @@ export function addTo(shop: string, name: string, delta: number): number {
   return qty;
 }
 
-/** Seules les pièces encore en vente comptent, au prix affiché. */
+/** Seules les pièces encore en vente, pas épuisées, comptent, au prix affiché. */
 export function cartOf(shop: string, products: CartProduct[]): Cart {
-  const lines = products.map((p) => ({ name: p.name, price: p.price, qty: qtyOf(shop, p.name) })).filter((l) => l.qty > 0);
+  const lines = products.filter((p) => !p.soldOut).map((p) => ({ name: p.name, price: p.price, qty: qtyOf(shop, p.name) })).filter((l) => l.qty > 0);
   return { lines, count: lines.reduce((n, l) => n + l.qty, 0), total: lines.reduce((n, l) => n + l.qty * l.price, 0) };
 }
 

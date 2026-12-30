@@ -23,13 +23,13 @@ export interface GuideStep {
 }
 
 export const STEPS: GuideStep[] = [
-  { tab: "identite", part: "nom", group: "Ton identité", title: "Ton nom", why: "C'est ce que tes clientes vont retenir. Choisis celui qui te ressemble, tu pourras en demander d'autres." },
-  { tab: "identite", part: "slogan", group: "Ton identité", title: "Ton slogan", why: "Une phrase courte qui dit ce que tu offres. Celui que tu choisis s'affiche en haut de ta boutique." },
-  { tab: "identite", part: "logo", group: "Ton identité", title: "Ton logo", why: "Choisis la version qui ira sur tes étiquettes, ton packaging et ta photo de profil." },
-  { tab: "identite", part: "couleurs", group: "Ton identité", title: "Tes couleurs", why: "Garde-les partout, sur tes photos comme sur ton packaging : c'est comme ça qu'on te reconnaît." },
-  { tab: "produits", group: "Vendre", title: "Tes produits et tes prix", why: "Vérifie chaque prix et ajoute la vraie photo de tes pièces." },
-  { tab: "vitrine", group: "Vendre", title: "Ta boutique", why: "Ajoute ton numéro WhatsApp : c'est là que tes clientes commandent. Choisis son allure, puis partage ton lien." },
-  { tab: "lancement", group: "Lancer", title: "Ton lancement", why: "Ton plan sur quatre semaines. Coche les tâches au fur et à mesure." },
+  { tab: "identite", part: "nom", group: "Ton identité", title: "Ton nom", why: "C'est ce que tes clientes vont retenir. Choisis-en un, demandes-en d'autres, ou écris le tien." },
+  { tab: "identite", part: "slogan", group: "Ton identité", title: "Ton slogan", why: "Une phrase courte qui dit ce que tu offres. Choisis-en un ou écris le tien : il s'affiche en haut de ta boutique." },
+  { tab: "identite", part: "logo", group: "Ton identité", title: "Ton logo", why: "Touche celui que tu préfères. Il ira sur tes étiquettes et ta photo de profil." },
+  { tab: "identite", part: "couleurs", group: "Ton identité", title: "Tes couleurs", why: "Touche l'ambiance qui te ressemble : le logo, les photos et la boutique suivent." },
+  { tab: "produits", group: "Vendre", title: "Tes produits et tes prix", why: "Corrige les noms et les prix, puis ajoute la vraie photo de chaque pièce : c'est ce qui fait vendre." },
+  { tab: "vitrine", group: "Vendre", title: "Ta boutique", why: "C'est la page que tu envoies à tes clientes. Commence par ton numéro WhatsApp." },
+  { tab: "lancement", group: "Lancer", title: "Ton lancement", why: "Ce qu'il te reste à faire, semaine par semaine. Coche au fur et à mesure." },
 ];
 
 export interface GuidePart { name: string; first: number; count: number }

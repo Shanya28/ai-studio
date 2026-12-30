@@ -237,9 +237,9 @@ const OVERRIDES: Record<string, (user: string) => unknown> = {
   },
   launch: () => ({
     groups: [
-      { group: "Semaine 1 : poser les bases", items: ["Choisir le nom définitif", "Réserver le compte Instagram", "Écrire la bio", "Définir les prix"] },
+      { group: "Semaine 1 : poser les bases", items: ["Créer le compte Instagram", "Coller la bio et le lien de la boutique", "Acheter de quoi fabriquer les premières pièces"] },
       { group: "Semaine 2 : produire", items: ["Finaliser les premières pièces", "Commander le packaging", "Préparer les cartes de remerciement"] },
-      { group: "Semaine 3 : contenu", items: ["Séance photo produit", "Écrire les légendes", "Programmer les publications"] },
+      { group: "Semaine 3 : contenu", items: ["Photographier chaque pièce à la lumière du jour", "Ajouter ces photos dans la boutique", "Publier la première légende"] },
       { group: "Semaine 4 : lancer", items: ["Publier le compte à rebours", "Ouvrir les commandes", "Relancer les personnes intéressées"] },
     ],
   }),

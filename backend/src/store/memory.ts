@@ -1,6 +1,6 @@
 import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId, FeedbackRow } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
-import { LIVE_STUDIO } from "./live.js";
+import { LIVE_STUDIO, linkTail } from "./live.js";
 import { MAX_VERIFICATION_ATTEMPTS, MAX_PENDING_VERIFICATIONS } from "../domain/emailVerification.js";
 
 /** Utilisé en développement et dans les tests. Même interface que Postgres. */
@@ -122,7 +122,10 @@ export function memoryStore(): Store {
       if (!p || p.studio !== LIVE_STUDIO || (userId && p.userId !== userId)) return null;
       return p;
     },
-    async getProjectByLink(link) { return live().find((p) => p.link === link) ?? null; },
+    async getProjectByLink(link) {
+      const tail = linkTail(link);
+      return live().find((p) => p.link === link) ?? (tail ? live().find((p) => p.id.startsWith(tail)) : undefined) ?? null;
+    },
     async deleteProject(pid, userId) {
       const p = projects.get(pid);
       if (!p || p.userId !== userId) return false;

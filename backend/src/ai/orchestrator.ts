@@ -106,9 +106,12 @@ async function runSpecs(p: Project, specs: ModuleSpec[], onEach?: (name: string)
 async function runModules(p: Project, names?: string[]) {
   // « Autres noms » refait aussi les slogans (même module) : le sien reste, en premier.
   const slogan: string | undefined = names?.includes("names") ? p.modules.names?.taglines?.[0] : undefined;
+  // « Autres légendes » refait aussi la bio : celle qu'elle a écrite elle-même reste.
+  const bio: string | undefined = names?.includes("social") && p.modules.social?.bioOwn ? p.modules.social.bio : undefined;
   await runSpecs(p, SPECS.filter((s) => !names || names.includes(s.name)));
   if (slogan && p.modules.names?.taglines)
     p.modules.names.taglines = [slogan, ...p.modules.names.taglines.filter((t: string) => t !== slogan)].slice(0, 3);
+  if (bio !== undefined && p.modules.social) Object.assign(p.modules.social, { bio, bioOwn: true });
   if (names) forgetImages(p, names.flatMap((n) => IMAGE_KEYS_BY_MODULE[n] ?? []));
   await attachImages(p);
   p.updatedAt = new Date().toISOString();
@@ -122,20 +125,23 @@ function forgetImages(p: Project, keys: string[]) {
   for (const k of keys) delete p.modules.images[k];
 }
 
-/** Lien public de la boutique. Posé une fois, il ne change plus (un lien déjà envoyé doit rester
-    bon). Vrai s'il vient d'être posé. 10 caractères hexadécimaux de suffixe (10^12
-    combinaisons) : le titre se devine, le suffixe non. */
+/** Lien public de la boutique. Il suit le nom de la marque (sinon une boutique renommée gardait
+    « ma-marque-... » dans son adresse) ; un lien déjà envoyé reste bon, parce que la lecture se
+    rabat sur le suffixe (linkTail, store/live.ts). Vrai s'il vient de changer. 10 caractères
+    hexadécimaux de suffixe (10^12 combinaisons) : le titre se devine, le suffixe non. Un lien
+    d'un ancien format, sans ce suffixe, n'est jamais touché. */
 export function ensureLink(p: Project): boolean {
-  if (p.link) return false;
-  p.link = `i/${slugify(p.title)}-${p.id.slice(0, 10)}`;
+  const tail = `-${p.id.slice(0, 10)}`, link = `i/${slugify(p.title)}${tail}`;
+  if (p.link === link || (p.link && !p.link.endsWith(tail))) return false;
+  p.link = link;
   return true;
 }
 
 /** Tout ce qui est chiffré ou compté est recalculé ici, jamais renvoyé par le modèle. */
 export function derive(p: Project) {
   const m = p.modules;
-  ensureLink(p);
   if (m.names?.names?.length && p.title === "Ma marque") p.title = m.names.names[0].name;
+  ensureLink(p);
   p.checkTotal = (m.launch?.groups ?? []).reduce((n: number, g: any) => n + g.items.length, 0);
   if (m.products?.products) m.productsTotal = m.products.products.reduce((s: number, x: any) => s + x.price, 0);
   p.progress = progress(p.checked, p.checkTotal);

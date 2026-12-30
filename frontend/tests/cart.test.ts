@@ -12,5 +12,6 @@ test("panier : quantités, total, et une boutique ne touche pas l'autre", () => 
   addTo("A", "Bague", -1); addTo("A", "Bague", -1);
   assert.equal(qtyOf("A", "Bague"), 0);
   assert.equal(addTo("A", "Collier", 100), MAX_QTY);
+  assert.equal(cartOf("A", [{ ...products[0]!, soldOut: true }]).count, 0, "une pièce épuisée ne se commande plus");
   assert.deepEqual(cartOf("A", [products[1]!]).lines, [], "une pièce retirée de la vente ne compte plus");
 });

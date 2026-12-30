@@ -8,7 +8,7 @@ import { productPhotoOf } from "../lib/productPhotos";
 import { cartOf, orderText, qtyOf } from "../lib/cart";
 import { esc } from "../state";
 
-/* ---------- VITRINE D'UNE MARQUE (#/i/:slug) ----------
+/* ---------- VITRINE D'UNE MARQUE (/b/:slug) ----------
    La page que la créatrice met dans sa bio Instagram ou sur son statut WhatsApp. Tout part de
    sa palette (une palette, cinq teintes : c[0] la plus claire, c[4] l'encre), de sa photo
    d'ambiance et de ses textes écrits pour ses clientes (slogan, bio) ; jamais de la stratégie
@@ -54,7 +54,8 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
   const products = pv.products ?? [];
   const gallery = [photos.product, photos.packaging, photos.social]
     .map((u) => assetUrl(u)).filter((u): u is string => !!u && u !== hero);
-  const intro = pv.bio || pv.strategy?.promesse || "";
+  // Une présentation vidée par elle reste vide : la promesse ne remplace qu'une bio jamais écrite.
+  const intro = pv.bio ?? pv.strategy?.promesse ?? "";
   // Sans numéro, wa.me ouvre WhatsApp sans destinataire : la cliente enverrait sa commande à
   // n'importe qui. Ni panier ni bouton tant que la créatrice n'a pas donné son numéro.
   const canOrder = !!waNumber(pv.contactPhone);
@@ -63,8 +64,8 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
   const social = (name: string, url: string) => `<a class="bb-social" href="${url}" target="_blank" rel="noopener">${name}</a>`;
   const infos = row("Livraison", shop.delivery) + row("Paiement", shop.payment);
 
-  const buy = (name: string) => {
-    if (!canOrder) return "";
+  const buy = (name: string, soldOut?: boolean) => {
+    if (!canOrder || soldOut) return "";
     const q = qtyOf(pv.title, name), n = esc(name);
     return `<div class="bb-buy ${q ? "on" : ""}">${q
       ? `<button data-bb-qty="-1" data-shop="${esc(pv.title)}" data-name="${n}" aria-label="Retirer un ${n}">−</button><b>${q}</b><button data-bb-qty="1" data-shop="${esc(pv.title)}" data-name="${n}" aria-label="Ajouter un ${n}">+</button>`
@@ -101,15 +102,15 @@ export function BrandLinkInBio(pv: PublicInvite, isOwner = false, mode: "page" |
       ${products.length ? `<section class="bb-section">
         <div class="bb-section-head"><h2>La collection</h2><span>${products.length} pièce${products.length > 1 ? "s" : ""}</span></div>
         <div class="bb-list" id="bb-list">
-          ${products.map((prod, i) => `<article class="bb-item">
+          ${products.map((prod, i) => `<article class="bb-item ${prod.soldOut ? "bb-sold" : ""}">
             <div class="bb-pic">${prod.photo
               ? `<img src="${esc(assetUrl(prod.photo) ?? "")}" alt="${esc(prod.name)}" loading="lazy">`
               // Pas de photo envoyée : un aplat de sa palette et l'initiale, jamais une image prise ailleurs.
-              : `<span class="bb-flat bb-flat-${i % 3}" aria-hidden="true">${esc(prod.name.trim().charAt(0).toUpperCase())}</span>`}</div>
+              : `<span class="bb-flat bb-flat-${i % 3}" aria-hidden="true">${esc(prod.name.trim().charAt(0).toUpperCase())}</span>`}${prod.soldOut ? `<em class="bb-sold-tag">Épuisé</em>` : ""}</div>
             <div class="bb-item-txt"><h3>${esc(prod.name)}</h3>
               ${prod.note ? `<p>${esc(prod.note)}</p>` : ""}
               <b>${priceFcfa(prod.price)}</b></div>
-            ${buy(prod.name)}
+            ${buy(prod.name, prod.soldOut)}
           </article>`).join("")}
         </div>
       </section>` : ""}

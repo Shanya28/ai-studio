@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import type { Store, User, PaymentRow, SubscriptionRow, PaymentStatus, PaymentProviderId, FeedbackRow } from "./index.js";
 import type { Project } from "../ai/orchestrator.js";
-import { LIVE_STUDIO } from "./live.js";
+import { LIVE_STUDIO, linkTail } from "./live.js";
 import { MAX_VERIFICATION_ATTEMPTS, MAX_PENDING_VERIFICATIONS } from "../domain/emailVerification.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -180,7 +180,10 @@ export function pgStore(connectionString: string): Store {
     },
     async getProjectByLink(link) {
       const { rows } = await pool.query(`select data from projects where link=$1 and studio=$2`, [link, LIVE_STUDIO]);
-      return rows[0]?.data ?? null;
+      const tail = linkTail(link);
+      if (rows[0] || !tail) return rows[0]?.data ?? null;
+      const old = await pool.query(`select data from projects where left(id, 10)=$1 and studio=$2 limit 1`, [tail, LIVE_STUDIO]);
+      return old.rows[0]?.data ?? null;
     },
     async deleteProject(id, userId) {
       const { rowCount } = await pool.query(`delete from projects where id=$1 and user_id=$2`, [id, userId]);

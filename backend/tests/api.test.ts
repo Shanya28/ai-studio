@@ -67,7 +67,7 @@ test("parcours complet : compte, marque, boutique publique, édition, assistant"
   const chosen = await call(path, { method: "PATCH", headers: auth, body: JSON.stringify({ tagline: lines[2] }) });
   assert.deepEqual(chosen.body.modules.names.taglines, [lines[2], lines[0], lines[1]]);
   assert.equal((await call(`/public/${created.body.link}`)).body.tagline, lines[2]);
-  assert.equal((await call(path, { method: "PATCH", headers: auth, body: JSON.stringify({ tagline: "Un slogan jamais proposé" }) })).status, 400);
+  assert.equal((await call(path, { method: "PATCH", headers: auth, body: JSON.stringify({ tagline: "   " }) })).status, 400);
   const renamed = await call(`${path}/regenerate`, { method: "POST", headers: auth, body: JSON.stringify({ module: "names" }) });
   assert.equal(renamed.body.modules.names.taglines[0], lines[2]);
   assert.equal(renamed.body.modules.names.taglines.length, 3);

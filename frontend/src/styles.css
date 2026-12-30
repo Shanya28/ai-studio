@@ -33,7 +33,8 @@ html.theme-rose {
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth}
+/* Pas de scroll-behavior:smooth ici : « Suivant » redessine la page pendant que la remontée est
+   encore en cours, et on arrivait au milieu de l'étape suivante. */
 #root{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;width:100%;max-width:100%;overflow-x:hidden}
 body{background:var(--fond);color:var(--encre);font-family:"Instrument Sans",system-ui,sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{font-family:var(--titre);font-weight:700;margin:0;letter-spacing:-.01em}
@@ -568,7 +569,8 @@ textarea:focus,.inp:focus{border-color:var(--bois);outline:none}
 .tile b{position:absolute;left:10px;bottom:9px;color:#fff;font-size:12.5px;font-weight:500;text-shadow:0 1px 10px rgba(0,0,0,.5)}
 .styles{display:flex;gap:8px;flex-wrap:wrap}
 .logo-card{text-align:center;border:1px solid var(--trait);transition:border-color .2s}
-.logo-card.on{border-color:var(--prune)}
+.logo-card.on{border-color:var(--or);box-shadow:0 0 0 1px var(--or)}
+.logo-card b{display:block;margin-top:2px;color:var(--bois-fonce)}
 .logo-card:hover{border-color:var(--bois)}
 .logo-card svg{border-radius:10px}
 .style-dot{width:34px;height:34px;border-radius:50%;border:2px solid transparent}
@@ -1760,9 +1762,8 @@ html:not(.theme-dark) :is(.shell .card,.fold,.pf-list){background:var(--fond-car
 .tt-bar .tt-back{position:static;flex:0 0 36px;width:36px;margin-left:-8px}
 .tt-bar h1{flex:1;min-width:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tt-bar .tt-rail{flex-direction:row;gap:0;padding:0;margin-right:-8px}
-.tt-bar .tt-act{width:44px;height:44px;justify-content:center}
-.tt-bar .tt-act svg{width:24px;height:24px}
-.tt-bar .tt-act span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tt-bar .tt-act{width:58px;min-height:44px;justify-content:center;gap:2px;font-size:10.5px}
+.tt-bar .tt-act svg{width:22px;height:22px}
 .tt-bar .p-more-menu{right:8px;top:calc(100% + 4px);bottom:auto}
 /* « Ajuster » s'ouvre en bas, comme les commentaires. */
 .tt-sheet{position:fixed;z-index:96;left:0;right:0;bottom:0;box-sizing:border-box;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;background:var(--fond-carte);color:var(--encre);box-shadow:0 -12px 40px rgba(0,0,0,.45)}
@@ -1803,3 +1804,55 @@ html.theme-dark :is(.danger,.pf-link-danger,.pf-out span){color:#FF7A7A}
 .cover-row label{cursor:pointer}
 .shop-fields label{display:block;margin:12px 0 5px;font-size:13px;color:var(--gris)}
 .shop-fields .inp{width:100%;box-sizing:border-box}
+
+/* ---------- SE REPÉRER SANS EXPLICATION (30 décembre 2026) ---------- */
+/* « clip » plutôt que « hidden » : hidden fait de chaque bloc une zone défilante et empêchait
+   « Suivant » (.guide-nav, sticky) de rester à l'écran. */
+@supports(overflow:clip){body,#root,.shell{overflow-x:clip}}
+/* Les messages en haut : en bas, ils cachaient le bouton à toucher. */
+.toast{width:max-content;box-sizing:border-box;bottom:auto;top:calc(14px + env(safe-area-inset-top,0px));z-index:120;transform:translateX(-50%) translateY(-10px)}
+.is-waiting{opacity:.55}
+/* « Mon avis » défile avec la page, en haut à droite, dans la marge : fixe, il se posait sur
+   « Ajouter ta photo » et sur « Retour ». */
+@media(max-width:860px){
+  .fb-fab,#root:has(.cam) .fb-fab,#root:has(.tt) .fb-fab{position:absolute;bottom:auto}
+  .fb-fab{top:calc(3px + env(safe-area-inset-top,0px));left:auto;right:12px;padding:3px 11px;font-size:12px}
+  #root:has(.cam) .fb-fab,#root:has(.tt) .fb-fab{right:auto;left:12px;padding:6px 12px}
+}
+/* Première étape, sous la photo : « Suivant » attend en bas de page, il recouvrait « Commencer ». */
+#root:has(.tt) .guide-nav{position:static}
+@media(max-width:860px){.guide-nav{bottom:calc(58px + env(safe-area-inset-bottom,0px))}}
+.own-row{display:flex;gap:8px;margin-top:16px}
+.own-row .inp{flex:1;min-width:0}
+.pal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px}
+.pal{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 4px;border-radius:12px;font-size:13px;line-height:1.25;color:var(--encre)}
+.pal i{width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 1px var(--trait)}
+.pal.on{font-weight:700}
+.pal.on i{box-shadow:0 0 0 3px var(--fond-carte),0 0 0 6px var(--or)}
+.prod-photo-cell{width:84px}
+.prod-photo-cell img,.prod-photo-add{width:84px;height:84px;max-width:none;box-sizing:border-box}
+.prod-photo-add{padding:6px;font-size:12.5px;font-weight:600}
+.prod-note{resize:none;font-size:13.5px;line-height:1.4;min-height:0}
+.prod-line{justify-content:flex-start}
+.chip.sold{border-color:var(--or);color:var(--bois-fonce)}
+.shop-link{margin-top:12px}
+.shop-link .note{margin:4px 0 12px}
+.shop-link>div{display:flex;gap:8px;flex-wrap:wrap}
+.shop-peek{position:relative;max-height:560px;overflow:hidden;border-radius:24px;border:1px solid var(--trait)}
+.shop-peek-all{width:100%;justify-content:center;margin-top:12px}
+.share-card{max-width:440px;text-align:left;display:flex;flex-direction:column;gap:10px}
+.share-card .btn{justify-content:center;padding:13px}
+.share-head{display:flex;justify-content:space-between;align-items:center}
+.share-head h2{margin:0;font-size:21px}
+.share-head .btn-close{width:44px;height:44px;margin-right:-10px;font-size:26px}
+.share-msg{margin:0 0 6px;padding:12px 14px;border-radius:12px;background:var(--fond-carte-subtil);font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.share-warn{margin:0;font-size:13.5px;line-height:1.45;color:var(--bois-fonce)}
+.bb-sold .bb-pic>:not(.bb-sold-tag){opacity:.45}
+.bb-pic{position:relative}
+.bb-sold-tag{position:absolute;left:10px;top:10px;padding:5px 11px;border-radius:999px;background:var(--bb-ink);color:var(--bb-bg);font-size:12px;font-style:normal;font-weight:700}
+/* La barre d'onglets reste en haut quand on défile : un fond, sinon le contenu passe au travers. */
+.shell .project-tabs-bar{background:var(--fond)}
+/* La description d'une pièce s'agrandit avec son texte, là où le navigateur sait le faire. */
+.prod-note{field-sizing:content}
+/* Affichage blanc : gris sur gris, ces boutons ne se voyaient plus dans une carte. */
+html:not(.theme-dark) .card :is(.btn.ghost,.fx){background:#fff}

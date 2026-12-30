@@ -27,6 +27,13 @@ import { resetFeedback, submitFeedback, SCREENSHOT_MAX, setMissionCode, clearMis
 import { addTo } from "./lib/cart";
 import { exportFeedbackCsv } from "./lib/feedbackCsv";
 
+/** Refaire les photos prend plusieurs secondes : le bouton touché le dit, au lieu de sembler mort. */
+function waiting(btn: HTMLElement, text: string): void {
+  (btn as HTMLButtonElement).disabled = true;
+  btn.classList.add("is-waiting");
+  toast(text);
+}
+
 /** Un réglage de boutique. En cas de refus, l'écran n'est pas redessiné : ce qu'elle a tapé reste. */
 async function saveShop(p: Project, body: Record<string, unknown>, done: string): Promise<void> {
   try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body })); }
@@ -288,17 +295,25 @@ document.addEventListener("click", async e => {
     } finally { state.fxBusy = null; renderFn(); }
     return;
   }
-  if ((n = el("[data-tab]"))) { state.tab = n.dataset.tab!; state.flash = null; return renderFn(); }
+  if ((n = el("[data-tab]"))) {
+    state.tab = n.dataset.tab!; state.flash = null;
+    // Chaque onglet s'ouvre sur son début, pas à la hauteur où l'on était dans le précédent.
+    window.scrollTo(0, 0);
+    renderFn();
+    if (document.querySelector(".tt")) document.getElementById("tt-suite")?.scrollIntoView();
+    return;
+  }
   if ((n = el("[data-pal]"))) {
-    if (!p) return;
-    try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setPalette", value: n.dataset.pal as PaletteKey }] } })); toast("Palette mise à jour partout"); }
+    if (!p || p.palette === n.dataset.pal) return;
+    waiting(n, "Je change tes couleurs, les photos suivent");
+    try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setPalette", value: n.dataset.pal as PaletteKey }] } })); toast("Couleurs changées partout"); }
     catch (err: any) { toast(err.message); }
     return renderFn();
   }
   if ((n = el("[data-copy]"))) {
     // innerText garde les retours à la ligne entre paragraphes (lettre, étude de cas).
     const src = document.getElementById(n.dataset.copy!)!;
-    navigator.clipboard?.writeText(src.innerText || src.textContent || "");
+    navigator.clipboard?.writeText(src instanceof HTMLTextAreaElement ? src.value : src.innerText || src.textContent || "");
     return toast(n.dataset.copyToast || "Copié, colle-le dans WhatsApp");
   }
   if ((n = el("[data-ai]"))) { const f = $("#ai-in") as HTMLInputElement | null; if (f) f.value = n.dataset.ai!; return sendAI(); }
@@ -312,6 +327,12 @@ document.addEventListener("click", async e => {
       toast("Pièce retirée");
     } catch (err: any) { toast(err.message); }
     return renderFn();
+  }
+  if ((n = el("[data-prod-sold]"))) {
+    if (!p) return;
+    const ix = Number(n.dataset.prodSold);
+    const list = (p.modules.products?.products || []).map((x: any, i: number) => (i === ix ? { ...x, soldOut: !x.soldOut } : x));
+    return saveShop(p, { brandProducts: list }, list[ix]?.soldOut ? "Marqué épuisé dans ta boutique" : "De nouveau en vente");
   }
   if ((n = el("[data-next-create]"))) {
     if (!p) return;
@@ -372,15 +393,20 @@ document.addEventListener("click", async e => {
     }
     if (a === "ai-send") return sendAI();
     if (a === "toggle-ask") { state.askOpen = !state.askOpen; renderFn(); if (state.askOpen) ($("#ai-in") as HTMLInputElement | null)?.focus(); return; }
-    if (a === "pick-name") {
+    if (a === "pick-name" || a === "own-name") {
       if (!p) return;
-      try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setTitle", value: n.dataset.name }] } })); toast("Marque renommée : " + n.dataset.name); }
+      const name = a === "own-name" ? ($("#own-name") as HTMLInputElement | null)?.value.trim() ?? "" : n.dataset.name!;
+      if (name.length < 2) return toast("Écris le nom de ta marque");
+      waiting(n, "Je change le nom, les photos suivent");
+      try { replaceProject(await api<Project>(`/projects/${p.id}/ops`, { method: "POST", body: { ops: [{ op: "setTitle", value: name }] } })); toast("Ta marque s'appelle " + name); }
       catch (err: any) { toast(err.message); }
       return renderFn();
     }
-    if (a === "pick-tagline") {
+    if (a === "pick-tagline" || a === "own-tagline") {
       if (!p) return;
-      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { tagline: n.dataset.tagline } })); toast("Slogan choisi"); }
+      const tagline = a === "own-tagline" ? ($("#own-tagline") as HTMLInputElement | null)?.value.trim() ?? "" : n.dataset.tagline!;
+      if (!tagline) return toast("Écris ton slogan");
+      try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { tagline } })); toast("Slogan choisi"); }
       catch (err: any) { toast(err.message); }
       return renderFn();
     }
@@ -403,7 +429,7 @@ document.addEventListener("click", async e => {
       }
       if (i + 1 >= total) {
         state.tab = ZONES[0]![0];
-        toast("C'est fait. Tout ton projet t'attend dans les onglets.");
+        toast("C'est fait ! Tu peux partager ta boutique.");
         return setGuide(p, total);
       }
       haptic(10);
@@ -779,11 +805,28 @@ document.addEventListener("click", async e => {
   }
 });
 
+/* Écrire une description puis toucher « Ajouter ta photo » : l'enregistrement du texte redessine
+   l'écran pendant que la galerie est ouverte. Le champ touché n'est alors plus dans la page, et la
+   photo choisie se perdait sans un mot. Son choix est rejoué depuis la page. */
+document.addEventListener("click", e => {
+  const f = e.target;
+  if (!(f instanceof HTMLInputElement) || f.type !== "file") return;
+  f.addEventListener("change", () => {
+    if (f.isConnected) return;
+    f.hidden = true;
+    document.body.append(f);
+    f.dispatchEvent(new Event("change", { bubbles: true }));
+    f.remove();
+  }, { once: true });
+});
+
 document.addEventListener("change", async e => {
   const p = cur();
   const target = e.target as HTMLElement;
   const shopField = target.closest("[data-shop-field]") as HTMLInputElement | null;
   if (shopField && p) return saveShop(p, { shop: { [shopField.dataset.shopField!]: shopField.value } }, "Enregistré");
+  const bio = target.closest("[data-bio]") as HTMLTextAreaElement | null;
+  if (bio && p) return saveShop(p, { bio: bio.value }, "Enregistré");
   if (target.id === "shop-cover" && p) {
     const input = target as HTMLInputElement, file = input.files?.[0];
     input.value = "";
@@ -800,7 +843,7 @@ document.addEventListener("change", async e => {
     try {
       const uri = await readPhotoFile(file);
       replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { productPhoto: { name: prodPhoto.dataset.prodPhoto, photo: uri } } }));
-      toast("Photo ajoutée à ta vitrine");
+      toast("Photo ajoutée à ta boutique");
     } catch (err: any) { toast(userFriendlyMessage(err)); }
     return renderFn();
   }
@@ -861,13 +904,15 @@ document.addEventListener("change", async e => {
   const pf = target.closest("[data-prod-field]") as HTMLInputElement | null;
   if (pf && p) {
     const ix = Number(pf.dataset.prodIdx);
-    const field = pf.dataset.prodField as "name" | "price";
+    const field = pf.dataset.prodField as "name" | "price" | "note";
     const list = [...(p.modules.products?.products || [])];
     if (list[ix]) {
       if (field === "name") {
         const val = pf.value.trim();
         if (!val) return toast("Le nom ne peut pas être vide");
         list[ix] = { ...list[ix], name: val };
+      } else if (field === "note") {
+        list[ix] = { ...list[ix], note: pf.value.trim() };
       } else {
         const val = Number(pf.value);
         if (!val || val < 100) return toast("Prix invalide en FCFA");

@@ -54,15 +54,20 @@ function nextStepPanel(p: ProjectType): string {
 
 const ic = (body: string) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
-/** Les boutons d'une marque : empilés à droite de la photo, ou en ligne dans la barre fine. */
-function actions(guided: boolean): string {
+/** Les boutons d'une marque : empilés à droite de la photo, ou en ligne dans la barre fine. Pendant
+    les étapes, la barre ne garde que « Plus » : quatre icônes en plus de l'étape, c'était quatre
+    raisons de se perdre (30 décembre 2026). Dans les onglets, Boutique a déjà le sien. */
+function actions(guided: boolean, bar = false): string {
+  const inMenu = guided && bar;
   return `<div class="tt-rail">
+    ${inMenu ? "" : `
     <button class="tt-act" data-act="open-share-hub">${ic(`<path d="m14 5 7 7-7 7v-4C8 15 5 17 3 20c0-7 4-11 11-11V5Z"/>`)}<span>Partager</span></button>
-    <button class="tt-act" data-act="toggle-ask">${ic(`<path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/>`)}<span>Ajuster</span></button>
-    <button class="tt-act" data-go="public">${ic(`<path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>`)}<span>Boutique</span></button>
+    <button class="tt-act" data-act="toggle-ask">${ic(`<path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/>`)}<span>Ajuster</span></button>`}
+    ${bar ? "" : `<button class="tt-act" data-go="public">${ic(`<path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>`)}<span>Boutique</span></button>`}
     <details class="p-more">
       <summary class="tt-act">${ic(`<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>`)}<span>Plus</span></summary>
       <div class="p-more-menu">
+        ${inMenu ? `<button data-act="open-share-hub">Partager</button><button data-act="toggle-ask">Ajuster</button><button data-go="public">Voir ma boutique</button>` : ""}
         ${guided ? `<button data-act="guide-all">Voir tous les onglets</button>` : `<button data-act="guide-resume">Suivre les étapes</button>`}
         <button data-act="export-pdf">Télécharger la fiche PDF</button>
         <button data-act="open-quote-modal">Faire un devis ou un reçu</button>
@@ -100,12 +105,12 @@ export function Project(): string {
         <h1>${esc(p.title)}</h1>
         ${desc ? `<p>${esc(desc)}</p>` : ""}
         <p class="tt-meta">${meta.map(esc).join(" · ")}</p>
-        <button class="btn tt-down" data-act="tt-down">${step ? "Voir mon nom" : "Voir ma marque"}</button>
+        <button class="btn tt-down" data-act="tt-down">${step ? "Commencer" : "Voir ma marque"}</button>
       </div>
       ${actions(!!step)}
     </section>` : `<div class="tt-bar">
       ${back}<h1>${esc(p.title)}</h1>
-      ${locked ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>` : actions(!!step)}
+      ${locked ? `<button class="btn sm" data-act="unlock-project">Débloquer</button>` : actions(!!step, true)}
     </div>`}
 
     ${state.askOpen && !locked ? `<div class="tt-sheet"><div class="tt-sheet-top"><span>Qu'est-ce que je change ?</span><button data-act="toggle-ask" aria-label="Fermer">${ic(`<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`)}</button></div>

@@ -105,16 +105,18 @@ export function setRenderFn(fn: () => void): void { renderFn = fn; }
 
 /** Ancre de l'URL correspondant à une vue, pour que le bouton "précédent" du navigateur
     fonctionne (voir go()/popstate ci-dessous) et qu'un lien de boutique (#/i/:slug) soit
-    une vraie adresse partageable. Reste du hash-routing plutôt qu'un vrai chemin : aucune
-    réécriture serveur à prévoir chez qui héberge le build statique. */
-function hashFor(v: string, tab: string): string {
-  if (v === "project" && state.current) return `#/project/${state.current}/${tab}`;
-  // Sans ce cas, syncInitialHash() (plus bas) réécrirait #/i/:slug en #/invite tout court dès
-  // le chargement : lien plus partageable, et un rechargement ensuite resterait bloqué sur
-  // "Chargement…" (le slug ayant disparu, rien ne redéclenche loadPublicInvite()).
-  if (v === "invite" && state.publicInviteSlug) return `#/i/${state.publicInviteSlug}`;
-  return `#/${v}`;
+    une vraie adresse partageable. Hash-routing partout, sauf la boutique publique, qui a un vrai
+    chemin (/b/:slug) : ce qui suit un # n'est jamais envoyé au serveur, et l'aperçu WhatsApp
+    montrait Wura au lieu de la marque (frontend/vercel.json, backend previewRoutes). */
+const SHOP_PATH = /^\/b\/([A-Za-z0-9-]{1,80})\/?$/;
+function urlFor(v: string, tab: string): string {
+  // Sans ce cas, syncInitialHash() (plus bas) perdrait le slug dès le chargement : un
+  // rechargement resterait bloqué sur "Chargement…", rien ne redéclenchant loadPublicInvite().
+  if (v === "invite" && state.publicInviteSlug) return `/b/${state.publicInviteSlug}`;
+  const base = SHOP_PATH.test(location.pathname) ? "/" : location.pathname + location.search;
+  return v === "project" && state.current ? `${base}#/project/${state.current}/${tab}` : `${base}#/${v}`;
 }
+const here = (): string => location.pathname + location.search + location.hash;
 
 /** À appeler une fois au chargement, après avoir fixé state.view (restoreFromHash() ou la
     valeur par défaut) : remplace l'entrée d'historique initiale par un hash qui correspond
@@ -122,8 +124,8 @@ function hashFor(v: string, tab: string): string {
     première entrée sans hash ; restoreFromHash() ne la reconnaît pas au popstate, donc "précédent"
     ne faisait rien sur cette entrée puis quittait carrément le site au clic suivant. */
 export function syncInitialHash(): void {
-  const h = hashFor(state.view, state.tab);
-  if (location.hash !== h) history.replaceState(null, "", h);
+  const u = urlFor(state.view, state.tab);
+  if (here() !== u) history.replaceState(null, "", u);
 }
 
 /** L'écran Créer a été réuni à l'Accueil le 29 décembre 2026 (les deux posaient la même
@@ -138,8 +140,8 @@ export function go(to: string, tab?: string): void {
   }
   state.view = v; if (tab) state.tab = tab;
   window.scrollTo(0, 0);
-  const h = hashFor(v, state.tab);
-  if (location.hash !== h) history.pushState(null, "", h);
+  const u = urlFor(v, state.tab);
+  if (here() !== u) history.pushState(null, "", u);
   renderFn();
   if (["dashboard", "projects", "assets"].includes(v)) loadProjects();
   if (v === "pricing") loadPricingConfig();
@@ -157,6 +159,8 @@ export function go(to: string, tab?: string): void {
     même hash, pour ne pas se re-déclencher en boucle. */
 export function restoreFromHash(): boolean {
   const h = location.hash;
+  const shop = h ? null : SHOP_PATH.exec(location.pathname);
+  if (shop) { loadPublicInvite(shop[1]!); return true; }
   // #/reset-password et #/i/:slug gérés ici et pas seulement dans main.ts : sinon cliquer sur
   // l'un de ces liens pendant que l'appli tourne déjà dans cet onglet ne change que le hash
   // (navigation dans le document, pas un vrai rechargement) et popstate ne le reconnaît pas
@@ -286,13 +290,14 @@ export async function loadReferral(): Promise<void> {
     (https://wurastudio.app) si posée au build, sinon l'adresse où tourne l'appli : en aperçu local,
     localhost, ce qui est juste puisque le projet et le code n'existent que dans ce serveur-là. */
 export const appBase = (): string =>
-  (import.meta.env?.VITE_PUBLIC_URL || `${location.origin}${location.pathname}`).replace(/\/*$/, "/");
-/** Lien vers un écran de l'appli (`#/landing`, `#/i/abc`). */
+  (import.meta.env?.VITE_PUBLIC_URL || `${location.origin}${SHOP_PATH.test(location.pathname) ? "/" : location.pathname}`).replace(/\/*$/, "/");
+/** Lien vers un écran de l'appli (`#/landing`). */
 export const appLink = (hash: string): string => `${appBase()}${hash}`;
-/** Boutique publique d'un projet ; "" tant qu'il n'a pas de lien, jamais `#/i/`. */
+/** Boutique publique d'un projet ; "" tant qu'il n'a pas de lien, jamais `/b/` tout
+    court. Les anciens liens (`#/i/...`) marchent toujours. */
 export const publicLink = (p: { link?: string | null }): string => {
   const slug = (p.link || "").replace(/^i\//, "");
-  return slug ? appLink(`#/i/${slug}`) : "";
+  return slug ? `${appBase()}b/${slug}` : "";
 };
 
 /** Lien de parrainage d'un code : vers l'accueil, que main.ts lit (?ref=) pour l'inscription. */

@@ -28,8 +28,8 @@ function opsFx(label: string, ops: unknown[] | ((p: Project) => unknown[]), text
 }
 
 export const FX: Record<string, FxDef> = {
-  "brand-premium": opsFx("Monter en gamme", [{ op: "scalePrices", factor: 1.3 }], "Prix remontés de 30 %."),
-  "brand-access": opsFx("Rendre accessible", [{ op: "scalePrices", factor: .75 }], "Prix baissés de 25 %."),
+  "brand-premium": opsFx("Prix plus hauts", [{ op: "scalePrices", factor: 1.3 }], "Prix remontés de 30 %."),
+  "brand-access": opsFx("Prix plus bas", [{ op: "scalePrices", factor: .75 }], "Prix baissés de 25 %."),
   "brand-names": regenFx("Autres noms", "names", "Nouvelles propositions de noms."),
   "brand-logo": opsFx("Autre concept", p => [{ op: "setLogo", value: cycle(["wordmark", "monogramme", "embleme"], (p.modules.visual || {}).logo || "wordmark") }], "Logo changé."),
   "brand-captions": regenFx("Autres légendes", "social", "Contenu Instagram renouvelé."),

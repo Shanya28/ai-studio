@@ -160,6 +160,38 @@ test("boutique : allure, infos et couverture réglées par la créatrice, vues p
   assert.equal((await fetch(base() + up.body.shop.cover)).status, 404);
 });
 
+test("boutique : ses propres textes, une pièce épuisée, un lien qui suit le nom et son aperçu WhatsApp", async (t) => {
+  process.env.LAUNCH_FREE = "true";
+  await start(); t.after(async () => { await stop(); delete process.env.LAUNCH_FREE; });
+  const c = await signup({ email: "apercu@example.com", password: "motdepasse1" });
+  const H = bearer(c.body.token);
+  const b = await call("/projects", { method: "POST", headers: H, body: JSON.stringify({ text: "je lance ma marque de bougies parfumées à Cotonou" }) });
+  const patch = (body: unknown) => call(`/projects/${b.body.id}`, { method: "PATCH", headers: H, body: JSON.stringify(body) });
+
+  const own = await patch({ tagline: "  Ma lumière à moi ", bio: "Livraison à Cotonou seulement" });
+  assert.equal(own.body.modules.names.taglines[0], "Ma lumière à moi");
+  const regen = await call(`/projects/${b.body.id}/regenerate`, { method: "POST", headers: H, body: JSON.stringify({ module: "social" }) });
+  assert.equal(regen.body.modules.social.bio, "Livraison à Cotonou seulement", "« Autres légendes » ne touche pas à sa bio");
+
+  const list = b.body.modules.products.products;
+  await patch({ brandProducts: list.map((x: any, i: number) => ({ name: x.name, price: x.price, note: i ? x.note : "Ma description", soldOut: i === 0 })) });
+  const renamed = await patch({ title: "Éclat <b>d'Awa</b>" });
+  assert.match(renamed.body.link, /^i\/eclat-b-d-awa-b-[0-9a-f]{10}$/);
+  const pub = await call(`/public/${b.body.link}`);
+  assert.equal(pub.status, 200, "le lien envoyé avant le changement de nom marche encore");
+  assert.deepEqual([pub.body.products[0].soldOut, pub.body.products[0].note, pub.body.products[1].soldOut], [true, "Ma description", undefined]);
+  assert.equal(pub.body.bio, "Livraison à Cotonou seulement");
+
+  await patch({ shopCover: pngUri(1000, 1000) });
+  const page = await fetch(`${base()}/b/${renamed.body.link.slice(2)}`), text = await page.text();
+  assert.equal(page.status, 200);
+  assert.match(text, /og:title" content="Éclat &#60;b&#62;d&#39;Awa/, "le nom est échappé");
+  assert.match(text, /og:description" content="Ma lumière à moi"/);
+  assert.match(text, /og:image" content="http[^"]+\/img\/[^"]+cover-/);
+  assert.equal(/wura/i.test(text.replace(/https?:[^"]+/g, "")), false, "sa marque, pas Wura");
+  assert.equal((await fetch(`${base()}/b/inconnue-0123456789`)).status, 404);
+});
+
 test("aperçu admin : signaux d'intérêt (revenues, parrainées)", async (t) => {
   await start(); t.after(stop);
   // Le stockage en mémoire est partagé entre les tests : le compte admin peut déjà exister.

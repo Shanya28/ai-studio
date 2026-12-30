@@ -55,6 +55,6 @@ test("buildWhatsAppMessage() : le slogan et le lien de la boutique, jamais le po
   const { buildWhatsAppMessage } = await import("../src/lib/shareHub.js");
   const msg = buildWhatsAppMessage(fakeProject({ link: "i/lunora-abc", modules: { names: { taglines: ["Brille à ta façon"] }, strategy: { positionnement: "Réflexion interne" } } }));
   assert.match(msg, /Lunora/);
-  assert.match(msg, /#\/i\/lunora-abc/);
+  assert.match(msg, /https:\/\/exemple\.test\/b\/lunora-abc$/);
   assert.doesNotMatch(msg, /Réflexion interne/);
 });

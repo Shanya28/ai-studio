@@ -1,5 +1,7 @@
 import type { Project } from "../types";
-import { PALETTES, fcfa, typeLabel } from "./palettes";
+import { PALETTES, priceFcfa } from "./palettes";
+import { assetUrl } from "./api";
+import { inlinePhoto, photoUrl } from "./photo";
 import { toast, esc, publicLink } from "../state";
 
 /** Texte à envoyer aux clientes : le nom, le slogan et le lien de la boutique. Jamais le
@@ -28,195 +30,90 @@ export function openWhatsAppDirect(p: Project): void {
   window.open(url, "_blank");
 }
 
-/** Génère un visuel Story / Statut (format 9:16 - 1080x1920) sur Canvas HTML5. */
-export async function exportStoryImage(p: Project): Promise<void> {
-  toast("Génération du visuel Story 9:16 en cours…");
+const loadImage = (src: string): Promise<HTMLImageElement | null> =>
+  new Promise((resolve) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = src; });
 
-  const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = 1920;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    toast("Erreur lors de la création du visuel");
-    return;
+/** Texte coupé en lignes qui tiennent dans `width`, avec la police en cours. */
+function linesOf(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > width) { lines.push(line); line = word; } else line = next;
   }
+  return line ? [...lines, line] : lines;
+}
 
-  const palette = PALETTES[p.palette] || PALETTES["rose-argent"];
-  const colors = palette.c;
+/** Image pour son statut WhatsApp ou sa story (1080x1920) : sa photo en plein écran, son nom, son
+    slogan, ses prix. Sa marque seulement : l'ancienne version portait « WURA » en titre. */
+export async function exportStoryImage(p: Project): Promise<void> {
+  toast("Je prépare ton image");
+  const W = 1080, H = 1920, canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return toast("Ton navigateur ne peut pas préparer cette image");
 
-  // 1. Fond dégradé haut de gamme
-  const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1920);
-  bgGrad.addColorStop(0, colors[0] || "#FCF8F6");
-  bgGrad.addColorStop(0.5, colors[1] || "#F3E9E5");
-  bgGrad.addColorStop(1, colors[2] || "#E8D8D3");
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, 1080, 1920);
+  const c = (PALETTES[p.palette] || PALETTES["rose-argent"]).c;
+  const uri = await inlinePhoto(assetUrl(p.shop?.cover ?? Object.values(p.productPhotos ?? {})[0]) ?? photoUrl(p, "brand") ?? photoUrl(p, "product"));
+  const img = uri ? await loadImage(uri) : null;
+  await Promise.all(["500 120px Fraunces", "italic 400 50px Fraunces", "700 44px 'Instrument Sans'"].map((f) => document.fonts?.load(f).catch(() => [])));
+  if (img) {
+    const k = Math.max(W / img.width, H / img.height), w = img.width * k, h = img.height * k;
+    ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    const shade = ctx.createLinearGradient(0, H * 0.35, 0, H);
+    shade.addColorStop(0, `${c[4]}00`); shade.addColorStop(0.55, `${c[4]}D9`); shade.addColorStop(1, c[4]);
+    ctx.fillStyle = shade;
+  } else {
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, c[0]); bg.addColorStop(1, c[1]);
+    ctx.fillStyle = bg;
+  }
+  ctx.fillRect(0, 0, W, H);
 
-  // 2. Cercles d'ambiance et halos lumineux
-  const halo1 = ctx.createRadialGradient(200, 300, 50, 200, 300, 600);
-  halo1.addColorStop(0, "rgba(255, 255, 255, 0.45)");
-  halo1.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = halo1;
-  ctx.beginPath();
-  ctx.arc(200, 300, 600, 0, Math.PI * 2);
-  ctx.fill();
+  // De bas en haut, au-dessus de la zone que WhatsApp et Instagram recouvrent.
+  const prices = (p.modules.products?.products ?? []).filter((x: { soldOut?: boolean }) => !x.soldOut).map((x: { price: number }) => x.price);
+  ctx.fillStyle = img ? c[0] : c[4];
+  let y = H - 260;
+  const write = (font: string, text: string, height: number, gap: number) => {
+    ctx.font = font;
+    for (const line of linesOf(ctx, text, W - 160).reverse()) { ctx.fillText(line, 80, y); y -= height; }
+    y -= gap;
+  };
+  if (p.contactPhone) write("700 44px 'Instrument Sans', sans-serif", `WhatsApp ${p.contactPhone}`, 56, 10);
+  if (prices.length) write("700 44px 'Instrument Sans', sans-serif", `À partir de ${priceFcfa(Math.min(...prices))}`, 56, 40);
+  const tag = p.modules.names?.taglines?.[0];
+  if (tag) write("italic 400 50px Fraunces, serif", tag, 64, 40);
+  write("500 120px Fraunces, serif", p.title, 126, 0);
 
-  const halo2 = ctx.createRadialGradient(880, 1600, 100, 880, 1600, 700);
-  halo2.addColorStop(0, "rgba(185, 131, 122, 0.25)");
-  halo2.addColorStop(1, "rgba(185, 131, 122, 0)");
-  ctx.fillStyle = halo2;
-  ctx.beginPath();
-  ctx.arc(880, 1600, 700, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 3. Cadre décoratif délicat
-  ctx.strokeStyle = "rgba(43, 31, 34, 0.12)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(60, 60, 960, 1800);
-
-  ctx.strokeStyle = "rgba(185, 131, 122, 0.4)";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(74, 74, 932, 1772);
-
-  // 4. Logo en haut
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#B9837A";
-  ctx.font = "600 28px 'Inter', sans-serif";
-  ctx.letterSpacing = "6px";
-  ctx.fillText("WURA", 540, 160);
-
-  ctx.fillStyle = "#2B1F22";
-  ctx.font = "italic 32px Georgia, serif";
-  ctx.fillText("Maison de Création", 540, 215);
-
-  // 5. Carte centrale surélevée
-  ctx.save();
-  ctx.shadowColor = "rgba(43, 31, 34, 0.10)";
-  ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 15;
-  ctx.fillStyle = "#FFFFFF";
-  ctx.beginPath();
-  ctx.roundRect(120, 340, 840, 1200, 32);
-  ctx.fill();
-  ctx.restore();
-
-  // Bordure dorée carte
-  ctx.strokeStyle = "rgba(224, 188, 180, 0.5)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(120, 340, 840, 1200, 32);
-  ctx.stroke();
-
-  // 6. Contenu
-  ctx.fillStyle = "#B9837A";
-  ctx.font = "bold 22px 'Inter', sans-serif";
-  ctx.fillText(typeLabel(p.type).toUpperCase(), 540, 430);
-
-  // Titre principal
-  ctx.fillStyle = "#2B1F22";
-  ctx.font = "bold 58px Georgia, serif";
-  const title = p.title.length > 24 ? p.title.slice(0, 22) + "…" : p.title;
-  ctx.fillText(title, 540, 520);
-
-  // Ligne de séparation
-  ctx.strokeStyle = "#E8D8D3";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(340, 570);
-  ctx.lineTo(740, 570);
-  ctx.stroke();
-
-  // Ce que ses clientes doivent savoir, rien de la stratégie interne.
-  const products = p.modules.products?.products ?? [], prices = products.map((x: { price: number }) => x.price);
-  drawStatBox(ctx, 540, 720, "LA COLLECTION", `${products.length} pièce${products.length > 1 ? "s" : ""}`, "#2B1F22");
-  if (prices.length) drawStatBox(ctx, 540, 920, "À PARTIR DE", fcfa(Math.min(...prices)), "#B9837A");
-  if (p.contactPhone) drawStatBox(ctx, 540, 1120, "COMMANDER SUR WHATSAPP", p.contactPhone, "#5c6b54");
-
-  // 7. Bas de page / Footer élégant
-  ctx.fillStyle = "rgba(43, 31, 34, 0.75)";
-  ctx.font = "500 24px 'Inter', sans-serif";
-  ctx.fillText("Partagé depuis mon espace Wura", 540, 1680);
-
-  ctx.fillStyle = "#B9837A";
-  ctx.font = "italic 26px Georgia, serif";
-  ctx.fillText(window.location.host || "Wura - Maison de Création", 540, 1730);
-
-  // Téléchargement automatique
   canvas.toBlob((blob) => {
-    if (!blob) {
-      toast("Erreur lors de l'export de l'image");
+    if (!blob) return toast("L'image n'a pas pu être préparée");
+    const file = new File([blob], `statut-${p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`, { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(() => {});
       return;
     }
-    const filename = `story-${p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
-
-    // Si support de l'API de partage avec fichiers (mobile)
-    if (navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: "image/png" })] })) {
-      navigator.share({
-        title: p.title,
-        text: `Découvre ${p.title}`,
-        files: [new File([blob], filename, { type: "image/png" })],
-      }).catch(() => {});
-      return;
-    }
-
-    // Téléchargement direct classique
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = filename;
+    a.download = file.name;
     a.click();
-    toast("Visuel Story 9:16 téléchargé avec succès.");
+    toast("Image téléchargée, mets-la en statut");
   }, "image/png");
 }
 
-function drawStatBox(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, val: string, color: string): void {
-  ctx.fillStyle = "rgba(185, 131, 122, 0.8)";
-  ctx.font = "bold 20px 'Inter', sans-serif";
-  ctx.letterSpacing = "2px";
-  ctx.fillText(label, x, y - 30);
-
-  ctx.fillStyle = color;
-  ctx.font = "bold 36px Georgia, serif";
-  const displayVal = val.length > 32 ? val.slice(0, 30) + "…" : val;
-  ctx.fillText(displayVal, x, y + 16);
-}
-
-/** Modal Partage & WhatsApp global. */
+/** « Partager » : WhatsApp d'abord, c'est là que sont ses clientes. */
 export function ShareModal(p: Project): string {
-  const msg = buildWhatsAppMessage(p);
+  const native = typeof navigator !== "undefined" && typeof navigator.share === "function";
   return `
     <div class="modal-overlay" id="share-modal-overlay">
-      <div class="modal-card" style="max-width:540px;text-align:left">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <h2 style="font-size:22px;margin:0;color:var(--bois-fonce)">Partager sur WhatsApp</h2>
-          <button class="btn-close" data-act="close-share-modal" style="background:none;border:none;font-size:24px;cursor:pointer">×</button>
-        </div>
-        <p class="note" style="margin-bottom:16px">Envoie ta boutique sur WhatsApp ou en story Instagram.</p>
-
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <button class="btn" data-act="native-share" style="padding:13px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:8px">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            Partager via mon téléphone (WhatsApp, Insta, SMS...)
-          </button>
-
-          <button class="btn" data-act="open-wa-direct" style="padding:12px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.23 8.23 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.19 8.19 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.75-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.12-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.12.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29"/></svg>
-            Envoyer directement sur WhatsApp
-          </button>
-
-          <button class="btn ghost" data-act="copy-wa-text" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;border-radius:14px">
-            Copier le texte préparé
-          </button>
-
-          <button class="btn ghost" data-act="export-story-916" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;border-radius:14px">
-            Générer le visuel Story (format 9:16)
-          </button>
-
-        </div>
-
-        <div style="margin-top:16px;background:var(--fond-carte, #FAF7F5);border:1px solid var(--trait);border-radius:12px;padding:12px">
-          <span class="note" style="display:block;margin-bottom:6px">Aperçu du texte préparé :</span>
-          <p style="font-size:12.5px;color:var(--gris);white-space:pre-wrap;margin:0;line-height:1.45">${esc(msg)}</p>
-        </div>
+      <div class="modal-card share-card" role="dialog" aria-modal="true" aria-labelledby="share-title">
+        <div class="share-head"><h2 id="share-title">Partager ma boutique</h2>
+          <button class="btn-close" data-act="close-share-modal" aria-label="Fermer">×</button></div>
+        ${p.contactPhone ? "" : `<p class="share-warn">Ajoute d'abord ton numéro WhatsApp dans l'onglet Boutique : sans lui, tes clientes ne peuvent pas commander.</p>`}
+        <p class="share-msg">${esc(buildWhatsAppMessage(p))}</p>
+        <button class="btn" data-act="open-wa-direct">Envoyer sur WhatsApp</button>
+        ${native ? `<button class="btn ghost" data-act="native-share">Une autre appli</button>` : ""}
+        <button class="btn ghost" data-act="copy-wa-text">Copier ce message</button>
+        <button class="btn ghost" data-act="export-story-916">Image pour mon statut</button>
       </div>
     </div>
   `;

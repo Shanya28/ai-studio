@@ -50,7 +50,7 @@ export function Inspirations(): string {
               <h3 style="font-size:19px;margin:0 0 4px;color:var(--bois-fonce)">${esc(it.title)}</h3>
               <p style="font-size:13.5px;color:var(--gris);line-height:1.45;margin:0">${esc(it.desc)}</p>
             </div>
-            <button class="btn sm" data-use-template="${esc(it.prompt)}" style="width:100%;text-align:center">Partir de cette idée</button>
+            <button class="btn sm" data-use-template="${esc(it.prompt)}" style="width:100%;justify-content:center">Partir de cette idée</button>
           </div>`;
       }).join("")}
     </div>

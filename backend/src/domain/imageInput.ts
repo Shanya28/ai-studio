@@ -9,12 +9,11 @@
  *   index.ts). Mieux vaut une règle testée qu'un octet de trop découvert en production.
  */
 
-/** 150 ko décodés, soit ~200 ko une fois en base64 : tient largement sous la limite de corps
-    HTTP, et suffit pour un JPEG 512×512 de bonne qualité. */
-export const MAX_PHOTO_BYTES = 150_000;
-/** Un produit se voit très bien en 480 px sur un téléphone, et la photo reste légère dans le
-    JSON du projet. */
-export const MAX_PHOTO_SIDE = 480;
+/** 170 ko décodés, soit ~227 ko une fois en base64 : tient sous la limite de corps HTTP (256 ko). */
+export const MAX_PHOTO_BYTES = 170_000;
+/** 1 000 px depuis le 30 décembre 2026 (480 avant) : l'allure « Grande photo » de la boutique
+    montre une pièce sur presque toute la largeur d'un téléphone, où 480 px étaient flous. */
+export const MAX_PHOTO_SIDE = 1000;
 
 export interface PhotoInfo { mime: "image/jpeg" | "image/png"; bytes: number; width: number; height: number }
 export type PhotoCheck = { ok: true; info: PhotoInfo } | { ok: false; reason: string };
