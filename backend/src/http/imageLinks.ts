@@ -20,8 +20,8 @@ export const fingerprint = (dataUri: string) => createHash("sha256").update(data
 export const sign = (projectId: string, key: string, hash: string) =>
   createHmac("sha256", env.jwtSecret).update(`${projectId}/${key}/${hash}`).digest("hex").slice(0, 32);
 
-/** Clés possibles : une photo générée (packaging, logo...), ou la photo d'un produit envoyée par
-    la créatrice (pp-...). Lettres, chiffres et tirets seulement. */
+/** Clés possibles : une photo générée (packaging, logo...), la photo d'un produit envoyée par
+    la créatrice (pp-...), ou la couverture de sa boutique (cover). Lettres, chiffres et tirets seulement. */
 export const KEY = /^[a-zA-Z0-9-]{1,40}$/;
 
 function linkFor(projectId: string, key: string, dataUri: string): string {
@@ -37,6 +37,7 @@ export function dataFor(p: Project, key: string): string | null {
     const hit = Object.entries(p.productPhotos ?? {}).find(([name]) => productLinkKey(name) === key);
     return hit && isDataUri(hit[1]) ? hit[1] : null;
   }
+  if (key === "cover") return isDataUri(p.shop?.cover) ? p.shop.cover : null;
   const legacy = key === "packagingImage" ? p.modules[key]?.url : undefined;
   const url = legacy ?? p.modules.images?.[key]?.url;
   return isDataUri(url) ? url : null;
@@ -54,6 +55,7 @@ export function withImageLinks<T extends Project>(p: T): T {
   return {
     ...p,
     modules,
+    shop: p.shop && { ...p.shop, cover: isDataUri(p.shop.cover) ? linkFor(p.id, "cover", p.shop.cover) : undefined },
     productPhotos: p.productPhotos && Object.fromEntries(Object.entries(p.productPhotos)
       .map(([name, uri]) => [name, isDataUri(uri) ? linkFor(p.id, productLinkKey(name), uri) : uri])),
     history: (p.history ?? []).map((h) => ({ ...h, snapshot: { ...h.snapshot, modules: { ...h.snapshot.modules, images: undefined } } })),

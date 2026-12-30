@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Response } from "express";
 import { productKey, keepPhotosOf, MAX_PRODUCT_PHOTOS } from "../domain/productPhotos.js";
+import { COVER_LIMITS, SHOP_LOOKS, patchShop } from "../domain/shop.js";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { asyncRoute, auth, rateLimit, requireAdmin, type AuthedRequest } from "./middleware.js";
@@ -134,6 +135,17 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
         borne seulement la longueur : le vrai contrôle est fait plus bas, à la main, parce qu'une
         erreur Zod sort en « Requête invalide » et qu'elle doit lire pourquoi sa photo est refusée. */
     productPhoto: z.object({ name: z.string().min(1).max(60), photo: z.string().max(400_000).nullable() }).optional(),
+    /** Réglages de sa boutique (domain/shop.ts) : seuls les champs envoyés changent. */
+    shop: z.object({
+      look: z.enum(SHOP_LOOKS).optional(),
+      notice: z.string().max(90).optional(),
+      delivery: z.string().max(200).optional(),
+      payment: z.string().max(200).optional(),
+      instagram: z.string().max(120).optional(),
+      tiktok: z.string().max(120).optional(),
+    }).optional(),
+    /** Sa photo de couverture, ou null pour la retirer. Contrôlée à la main, comme productPhoto. */
+    shopCover: z.string().max(400_000).nullable().optional(),
     brandProducts: z.array(z.object({
       name: z.string().min(1).max(60),
       price: z.number().int().min(100).max(10_000_000),
@@ -144,10 +156,24 @@ projectRoutes.patch("/:id", writeLimit, asyncRoute(async (req: AuthedRequest, re
     const photo = checkPhoto(body.productPhoto.photo);
     if (!photo.ok) return res.status(400).json({ error: photo.reason, pourUtilisatrice: true });
   }
+  if (body.shopCover) {
+    const cover = checkPhoto(body.shopCover, COVER_LIMITS);
+    if (!cover.ok) return res.status(400).json({ error: cover.reason, pourUtilisatrice: true });
+  }
   const p = await store.getProject(req.params.id!, req.userId!);
   if (!p) return res.status(404).json({ error: "Projet introuvable" });
   tagUsage(p.id, p.studio);
   const access = await requireUnlocked(req.userId!, p);
+  if (body.shop) {
+    // Avant toute écriture : en mémoire, p est l'objet stocké lui-même.
+    const out = patchShop(p.shop, body.shop);
+    if (!out.ok) return res.status(400).json({ error: out.reason, pourUtilisatrice: true });
+    p.shop = out.shop;
+  }
+  if (body.shopCover !== undefined) {
+    const { cover: _old, ...rest } = p.shop ?? {};
+    p.shop = body.shopCover ? { ...rest, cover: body.shopCover.trim() } : rest;
+  }
   if (body.checked) {
     // Une case décochée n'a rien à garder ; au-delà du plafond, le projet ne grossit plus.
     // Calculé à part avant d'écrire : en mémoire, p est l'objet stocké lui-même.

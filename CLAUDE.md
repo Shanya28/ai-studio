@@ -14,8 +14,8 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 
 | Partie | État |
 | --- | --- |
-| `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, boutique publique, liste des projets avec recherche. 15 tests unitaires. |
-| `backend/` | API réelle en TypeScript. Compile, 79 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
+| `frontend/` | Vrai projet Vite + TypeScript vanilla (pas de framework). Branché sur l'API : auth JWT, création de projet en flux, actions IA de module, assistant, éditions manuelles, boutique publique, liste des projets avec recherche. 16 tests unitaires. |
+| `backend/` | API réelle en TypeScript. Compile, 82 tests passent. Couche IA entièrement sur l'API Gemini de Google, une seule clé : Gemini 3.8 Flash (texte) et Gemini 3.1 Flash Image (photos), avec un fournisseur factice quand la clé manque. Chaque appel, texte ou photo, est écrit avec son coût dans `ai_calls` quand le stockage est Postgres. Un jeu d'évaluations (`npm run eval`) juge la pertinence des générations, pas seulement leur structure. |
 | Liaison des deux | Faite, diffusion en flux comprise : l'écran de génération suit les modules au fur et à mesure qu'ils arrivent, plus une attente chronométrée. |
 
 ## Commandes
@@ -23,7 +23,7 @@ Ce n'est pas un chatbot. L'IA est intégrée dans chaque module sous forme d'act
 ```bash
 cd backend && npm install
 npm run dev        # http://localhost:3000
-npm test           # 79 tests, aucune clé API requise (le script vide lui-même GEMINI_API_KEY :
+npm test           # 82 tests, aucune clé API requise (le script vide lui-même GEMINI_API_KEY :
                    #   sinon chaque exécution paierait des dizaines de projets et de photos réels)
 npm run eval        # jeu d'évaluations de pertinence, voir plus bas (texte seulement, IMAGE_GENERATION=off)
 npm run typecheck
@@ -32,7 +32,7 @@ cd ../frontend && npm install
 npm run dev         # http://localhost:5173, nécessite le backend sur :3000
 npm run build        # tsc -b && vite build
 npm run typecheck
-npm test            # 15 tests unitaires frontend
+npm test            # 16 tests unitaires frontend
 npm run apercu      # lance backend + frontend en mode sûr (maquette, mémoire, aucun email, quel que
                     #   soit backend/.env : rien de facturé, la prod jamais touchée) ; l'opératrice
                     #   ouvre localhost:5173/telephone dans le Simple Browser de VS Code, à côté du
@@ -152,6 +152,7 @@ Chantiers identifiés, non commencés :
 - **Parrainage** (`billing/referral.ts`, `GET /auth/referral`) : code aléatoire de 8 caractères par compte, posé à l'inscription par `?ref=` (frontend : `main.ts` le garde sous `wura_ref` le temps de l'inscription). Quand 5 filleules (`REFERRAL_TARGET`) ont confirmé leur email et créé un projet, la marraine reçoit un mois Créatrice une seule fois (`claimReferralReward`), ajouté après son abonnement en cours ou après le lancement gratuit (`referralRewardExpiry`, domain/billing.ts). Tout est compté par le serveur, jamais lu dans `prefs` (écrites par le client). La « co-organisation » annoncée sur l'ancienne page n'a jamais existé : retirée, à construire pour de vrai si elle revient (droits d'accès partagés entre comptes).
 - **Photos produits de la vitrine** : la créatrice envoie la vraie photo de chaque pièce (onglet Produits, `PATCH` clé `productPhoto`), gratuite, jamais générée. `Project.productPhotos` par nom normalisé (`domain/productPhotos.ts`), servie en `/img/.../pp-<empreinte du nom>`, suit le produit quand il est renommé (même place dans la liste) et part avec lui quand il est retiré. Sans numéro WhatsApp, la vitrine publique n'affiche aucun bouton Commander (wa.me sans destinataire) et l'aperçu prévient la créatrice.
 - Tout lien partagé passe par `appLink`/`publicLink` (state.ts), jamais `location.origin` à la main. L'adresse `#/i/` date des invitations, gardée parce que des boutiques déjà partagées s'en servent.
+- **Boutique réglée par la créatrice** (30 décembre 2026, « trop basique ») : `Project.shop` (`domain/shop.ts`, `PATCH` clés `shop` et `shopCover`, gratuit, jamais généré, aucune migration : le projet est un JSON). Trois allures, `classique` (par défaut), `photo`, `catalogue` : même contenu, seule la mise en page change (`.bb-<allure>`). Couverture envoyée par elle, servie en `/img/.../cover-<empreinte>`. Message du moment, livraison, paiement, Instagram et TikTok facultatifs ; un compte est ramené au nom seul (`socialHandle`), jamais une adresse libre dans un lien public. Une pièce sans photo montre un aplat de la palette et son initiale. Panier (`lib/cart.ts`) : dans l'onglet de la cliente seulement, une commande WhatsApp avec quantités et total, rien d'encaissé. Prix exacts (`priceFcfa`), `fcfa` arrondissait 1 200 à 1 000. Dans l'onglet Boutique, l'aperçu est `inert`.
 - **Vitrine d'une marque** (`views/brandLinkBio.ts`, styles `.bb-*` dans styles.css) : entièrement tirée de la palette (`c[0]` fond, `c[1]` doux, `c[2]` accent, `c[4]` encre ; l'ancienne page prenait `c[3]` pour l'encre, presque blanche en Sauge et Lavande). Photo d'ambiance en en-tête, slogan (`names.taglines[0]`) et bio Instagram (`social.bio`), jamais la stratégie interne ; collection en grille avec commande WhatsApp par pièce ; galerie produit, packaging et Instagram. `storefrontOf(p)` sert l'aperçu, `public.routes.ts` les mêmes champs aux clientes. Les marques n'avaient pas de lien public (`ensureLink`, posé aussi à la première ouverture des anciens projets) : « Copier le lien » donnait `#/i/`.
 - **Espace admin.** `requireAdmin` (backend/src/http/middleware.ts) : une liste d'emails (`ADMIN_EMAILS`), pas un rôle en base, cohérent avec un service à une seule opératrice pour l'instant.
 

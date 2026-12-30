@@ -15,6 +15,8 @@
 /** Miroir de MAX_PHOTO_SIDE et MAX_PHOTO_BYTES côté serveur. */
 export const MAX_SIDE = 480;
 export const MAX_BYTES = 150_000;
+/** Couverture de la boutique, vue en grand : miroir de COVER_LIMITS (backend/src/domain/shop.ts). */
+export const COVER_MAX = { side: 1200, bytes: 170_000 };
 
 /** Dimensions de sortie : le plus grand côté ramené à `max`, les proportions gardées, jamais
     d'agrandissement (une photo déjà petite reste telle quelle). Au moins 1 px de chaque côté,

@@ -16,7 +16,7 @@ export const MISSIONS: Mission[] = [
       "Créer une marque : textes et photos arrivent",
       "Suivre les étapes jusqu'au bout, choisir un nom, un logo et une palette",
       "Ajouter son numéro WhatsApp et la vraie photo d'une pièce",
-      "Copier le lien de la boutique, l'ouvrir dans un autre navigateur et toucher Commander",
+      "Copier le lien de la boutique, l'ouvrir dans un autre navigateur, ajouter deux pièces et toucher Commander",
       "Faire un devis et télécharger la fiche PDF",
       "Envoyer un retour « Mon avis » avec une capture, puis le voir dans l'espace de gestion",
       "Se déconnecter, faire « Mot de passe oublié » et se reconnecter avec le nouveau",

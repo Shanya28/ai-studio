@@ -32,6 +32,8 @@ export interface Project {
   notes: BoardNote[];
   /** Choisi par l'utilisatrice au démarrage, jamais déduit par le modèle. */
   styleDNA: string | null;
+  /** Réglages de sa boutique, voir ShopSettings. */
+  shop?: ShopSettings;
   /** Contact téléphonique / WhatsApp commercial pour les commandes directes */
   contactPhone?: string | null;
   /** 5 dernières versions, la plus récente en tête. Voir backend/src/ai/orchestrator.ts. */
@@ -377,6 +379,18 @@ export interface ReferralState {
   rewardExpiresAt: string | null;
 }
 
+/** Miroir de backend/src/domain/shop.ts : `cover` arrive en adresse, jamais en URI data. */
+export type ShopLook = "classique" | "photo" | "catalogue";
+export interface ShopSettings {
+  look?: ShopLook;
+  notice?: string;
+  delivery?: string;
+  payment?: string;
+  instagram?: string;
+  tiktok?: string;
+  cover?: string | null;
+}
+
 /** Réponse de GET /public/i/:slug (backend/src/http/public.routes.ts) : accessible sans
     compte, volontairement plus étroite qu'un Project complet. */
 export interface PublicInvite {
@@ -397,6 +411,7 @@ export interface PublicInvite {
     /** Sa vraie photo, si la créatrice en a envoyé une. */
     photo?: string | null;
   }[];
+  shop?: ShopSettings;
   contactPhone?: string | null;
 }
 

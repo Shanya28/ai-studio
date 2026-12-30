@@ -1,3 +1,4 @@
+import type { ShopSettings } from "../domain/shop.js";
 import { randomBytes } from "crypto";
 import { generate, AiError, tagUsage } from "./client.js";
 import * as S from "./schemas.js";
@@ -38,6 +39,8 @@ export type Project = {
   /** Boutique : la vraie photo de chaque produit, envoyée par la créatrice (jamais
       générée, donc gratuite), rangée par nom de produit normalisé (domain/productPhotos.ts). */
   productPhotos?: Record<string, string>;
+  /** Réglages de sa boutique publique (domain/shop.ts), jamais générés. */
+  shop?: ShopSettings;
   /** Numéro WhatsApp des commandes passées depuis la boutique. */
   contactPhone?: string | null;
   /** Historique court (5 versions max) : un instantané des champs créatifs juste avant

@@ -1,4 +1,4 @@
-import type { Project } from "../types";
+import type { Project, ShopLook } from "../types";
 import { productPhotoOf } from "../lib/productPhotos";
 import { assetUrl } from "../lib/api";
 import { PALETTES } from "../lib/palettes";
@@ -10,6 +10,20 @@ import { cardHead } from "../fx";
 import { fold } from "../lib/fold";
 
 const LOGO_LABEL: Record<string, string> = { wordmark: "Le nom écrit", monogramme: "Les initiales", embleme: "Un symbole" };
+
+/** Trois mises en page de la boutique (views/brandLinkBio.ts), chacune avec son petit plan. */
+const LOOKS: [ShopLook, string, string][] = [
+  ["classique", "Classique", `<rect width="54" height="34" rx="5" opacity=".5"/><rect y="39" width="25" height="19" rx="3"/><rect x="29" y="39" width="25" height="19" rx="3"/><rect y="61" width="25" height="19" rx="3"/><rect x="29" y="61" width="25" height="19" rx="3"/>`],
+  ["photo", "Grande photo", `<rect width="54" height="56" rx="5" opacity=".5"/><rect y="61" width="38" height="19" rx="3"/><rect x="42" y="61" width="12" height="19" rx="3"/>`],
+  ["catalogue", "Catalogue", `<circle cx="6" cy="6" r="6" opacity=".5"/><rect x="16" y="3" width="30" height="6" rx="3" opacity=".5"/><rect y="17" width="26" height="30"/><rect x="28" y="17" width="26" height="30"/><rect y="50" width="26" height="30"/><rect x="28" y="50" width="26" height="30"/>`],
+];
+const SHOP_FIELDS: ["notice" | "delivery" | "payment" | "instagram" | "tiktok", string, string, number][] = [
+  ["notice", "Message du moment, tout en haut", "ex : Livraison offerte à Cotonou ce week-end", 90],
+  ["delivery", "Livraison", "ex : Cotonou et Calavi, 1 000 FCFA, sous 48 h", 200],
+  ["payment", "Paiement", "ex : Mobile Money ou espèces à la livraison", 200],
+  ["instagram", "Ton Instagram", "ex : perles.awa", 120],
+  ["tiktok", "Ton TikTok", "ex : perles.awa", 120],
+];
 
 function chk(p: Project, k: string, l: string): string {
   return `<label class="check ${p.checked[k] ? "done" : ""}"><input type="checkbox" data-check="${esc(k)}" ${p.checked[k] ? "checked" : ""}><span>${esc(l)}</span></label>`;
@@ -85,7 +99,7 @@ ${titled ? `<h2 class="p-sec">Couleurs</h2>` : ""}
   }
 
   if (z === "vitrine") {
-    const bioUrl = publicLink(p);
+    const bioUrl = publicLink(p), shop = p.shop ?? {};
     const waShareMsg = `Découvre ma boutique officielle ${p.title} en ligne : ${bioUrl}`;
 
     return `
@@ -99,11 +113,27 @@ ${titled ? `<h2 class="p-sec">Couleurs</h2>` : ""}
         </div>
       </div>
 
-      ${fold("brand-phone", "Ton numéro WhatsApp", `<p class="note" style="margin:0 0 10px">Les clientes qui touchent « Commander » t'écrivent sur ce numéro.</p>
+      ${fold("brand-phone", "Ton numéro WhatsApp", `<p class="note" style="margin:0 0 10px">Les commandes de ta boutique arrivent sur ce numéro.</p>
         <div style="display:flex;gap:8px">
           <input class="inp" id="brand-contact-phone" value="${esc(p.contactPhone || "")}" placeholder="+229 97 00 00 00" style="flex:1;min-width:0">
           <button class="btn sm" data-act="save-contact-phone">Enregistrer</button>
         </div>`, { open: !p.contactPhone, sub: p.contactPhone ? esc(p.contactPhone) : "à ajouter" })}
+
+      <h2 class="p-sec">L'allure de ta boutique</h2>
+      <div class="look-grid">${LOOKS.map(([k, label, icon]) => `<button class="look ${(shop.look ?? "classique") === k ? "on" : ""}" data-shop-look="${k}" aria-pressed="${(shop.look ?? "classique") === k}"><svg viewBox="0 0 54 80" fill="currentColor" aria-hidden="true">${icon}</svg>${label}</button>`).join("")}</div>
+
+      <div class="card cover-row" style="margin-top:12px">
+        ${shop.cover ? `<img src="${esc(assetUrl(shop.cover) ?? "")}" alt="Ta photo de couverture">` : ""}
+        <div><b>Ta photo de couverture</b>
+          <p class="note" style="margin:2px 0 10px">${shop.cover ? "Elle ouvre ta boutique." : "Toi, ton atelier ou tes pièces, tout en haut de ta boutique."}</p>
+          <label class="btn sm" for="shop-cover">${shop.cover ? "Changer" : "Mettre ma photo"}</label>
+          ${shop.cover ? `<button class="btn ghost sm" data-act="shop-cover-del">Retirer</button>` : ""}
+          <input type="file" id="shop-cover" accept="image/*" hidden></div>
+      </div>
+
+      ${fold("brand-shop-infos", "Message et infos pratiques", `<div class="shop-fields">
+        <p class="note" style="margin:0">Tout est facultatif et s'enregistre tout seul. Ce que tu laisses vide n'apparaît pas.</p>
+        ${SHOP_FIELDS.map(([k, label, ph, max]) => `<label for="shop-${k}">${label}</label><input class="inp" id="shop-${k}" data-shop-field="${k}" maxlength="${max}" placeholder="${esc(ph)}" value="${esc(shop[k] ?? "")}">`).join("")}</div>`)}
 
       <h2 class="p-sec">Aperçu</h2>
       <div style="border-radius:24px;border:1px solid var(--trait);overflow:hidden;box-shadow:var(--card-shadow)">

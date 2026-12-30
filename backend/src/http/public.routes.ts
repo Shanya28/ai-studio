@@ -32,5 +32,7 @@ publicRoutes.get("/i/:slug", readLimit, asyncRoute(async (req, res) => {
     bio: p.modules.social?.bio ?? null,
     photos: { brand: imageLink(p, "brand"), product: imageLink(p, "product"), packaging: imageLink(p, "packaging"), social: imageLink(p, "social"), logo: imageLink(p, "logo") },
     contactPhone: p.contactPhone ?? null,
+    /** Ses réglages de boutique (domain/shop.ts), la couverture à son adresse. */
+    shop: { ...(p.shop ?? {}), cover: imageLink(p, "cover") },
   });
 }));

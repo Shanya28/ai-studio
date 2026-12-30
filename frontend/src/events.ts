@@ -3,7 +3,7 @@ import { toggleSide } from "./views/side";
 import type { PaletteKey, Project } from "./types";
 import { logoCard } from "./lib/cards";
 import { photoUrl, inlinePhoto } from "./lib/photo";
-import { readPhotoFile, readAvatarFile } from "./lib/photoInput";
+import { readPhotoFile, COVER_MAX, readAvatarFile } from "./lib/photoInput";
 import { state, $, cur, go, toast, replaceProject, removeProject, renderFn, loadBillingState, loadAdminPending, loadAdminFeedback, loadAdminAccounts, loadAdminService, resetDraft, referralLink, publicLink } from "./state";
 import { runFx } from "./fx";
 import { submitAuth, submitForgotPassword, submitVerifyEmail, resendVerificationCode } from "./views/auth";
@@ -24,7 +24,16 @@ import { haptic } from "./lib/haptics";
 import { STEPS, guideIndex, setGuide } from "./lib/guide";
 import { openKkiapayPayment } from "./lib/kkiapay";
 import { resetFeedback, submitFeedback, SCREENSHOT_MAX, setMissionCode, clearMissionCode, toggleMissionStep } from "./views/feedback";
+import { addTo } from "./lib/cart";
 import { exportFeedbackCsv } from "./lib/feedbackCsv";
+
+/** Un réglage de boutique. En cas de refus, l'écran n'est pas redessiné : ce qu'elle a tapé reste. */
+async function saveShop(p: Project, body: Record<string, unknown>, done: string): Promise<void> {
+  try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body })); }
+  catch (err: any) { return toast(err.message); }
+  toast(done);
+  renderFn();
+}
 
 export async function sendAI(): Promise<void> {
   const inp = $("#ai-in") as HTMLInputElement | null; if (!inp) return;
@@ -57,6 +66,11 @@ document.addEventListener("click", async e => {
     state.adminFeedbackFilter = fbFilter.dataset.fbFilter === "tous" ? "tous" : "nouveau";
     return renderFn();
   }
+  // Boutique publique : le panier de la cliente (lib/cart.ts).
+  const qty = el("[data-bb-qty]");
+  if (qty) { haptic(10); addTo(qty.dataset.shop!, qty.dataset.name!, Number(qty.dataset.bbQty)); return renderFn(); }
+  const look = el("[data-shop-look]");
+  if (look && p) return saveShop(p, { shop: { look: look.dataset.shopLook } }, "Nouvelle allure enregistrée");
   const prodPhotoDel = el("[data-prod-photo-del]");
   if (prodPhotoDel && p) {
     try { replaceProject(await api<Project>(`/projects/${p.id}`, { method: "PATCH", body: { productPhoto: { name: prodPhotoDel.dataset.prodPhotoDel, photo: null } } })); }
@@ -620,6 +634,7 @@ document.addEventListener("click", async e => {
       if (navigator.clipboard) await navigator.clipboard.writeText(url);
       return toast("Lien de ta boutique copié ! Colle-le dans ta bio.");
     }
+    if (a === "shop-cover-del" && p) return saveShop(p, { shopCover: null }, "Photo retirée");
     if (a === "save-contact-phone") {
       if (!p) return;
       const inp = $("#brand-contact-phone") as HTMLInputElement | null;
@@ -767,6 +782,15 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", async e => {
   const p = cur();
   const target = e.target as HTMLElement;
+  const shopField = target.closest("[data-shop-field]") as HTMLInputElement | null;
+  if (shopField && p) return saveShop(p, { shop: { [shopField.dataset.shopField!]: shopField.value } }, "Enregistré");
+  if (target.id === "shop-cover" && p) {
+    const input = target as HTMLInputElement, file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    try { return await saveShop(p, { shopCover: await readPhotoFile(file, COVER_MAX) }, "Ta photo est en haut de ta boutique"); }
+    catch (err: any) { return toast(userFriendlyMessage(err)); }
+  }
   // Vraie photo d'un produit de la vitrine : réduite comme les autres photos envoyées.
   const prodPhoto = target.closest("[data-prod-photo]") as HTMLInputElement | null;
   if (prodPhoto && p) {

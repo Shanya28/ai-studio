@@ -132,6 +132,34 @@ test("vitrine : une vraie photo par produit, servie à son adresse, retirée ave
   assert.equal((await fetch(base() + (Object.values(afterRename.body.productPhotos)[0] as string))).status, 404);
 });
 
+test("boutique : allure, infos et couverture réglées par la créatrice, vues par ses clientes", async (t) => {
+  process.env.LAUNCH_FREE = "true";
+  await start(); t.after(async () => { await stop(); delete process.env.LAUNCH_FREE; });
+  const c = await signup({ email: "vitrine@example.com", password: "motdepasse1" });
+  const H = bearer(c.body.token);
+  const b = await call("/projects", { method: "POST", headers: H, body: JSON.stringify({ text: "je lance ma marque de bougies parfumées à Cotonou" }) });
+  const patch = (body: unknown) => call(`/projects/${b.body.id}`, { method: "PATCH", headers: H, body: JSON.stringify(body) });
+
+  assert.equal((await patch({ shop: { look: "inventee" } })).status, 400);
+  const bad = await patch({ shop: { look: "photo", instagram: "javascript:alert(1)" } });
+  assert.equal(bad.status, 400);
+  assert.match(bad.body.error, /Instagram/);
+  assert.equal((await patch({ shopCover: pngUri(3000, 3000) })).status, 400, "trop grande");
+
+  await patch({ shop: { look: "photo", notice: "Livraison offerte", instagram: "https://instagram.com/bougies.awa/" } });
+  const up = await patch({ shopCover: pngUri(1000, 1000) });
+  assert.match(up.body.shop.cover, /^\/img\/.+\/cover-[0-9a-f]{16}\?s=/, "jamais l'URI data dans la réponse");
+  assert.equal((await fetch(base() + up.body.shop.cover)).status, 200);
+
+  const pub = await call(`/public/${b.body.link}`);
+  assert.deepEqual(pub.body.shop, { look: "photo", notice: "Livraison offerte", instagram: "bougies.awa", cover: up.body.shop.cover });
+
+  const off = await patch({ shopCover: null });
+  assert.equal(off.body.shop.cover, undefined);
+  assert.equal(off.body.shop.look, "photo", "retirer la photo ne touche pas au reste");
+  assert.equal((await fetch(base() + up.body.shop.cover)).status, 404);
+});
+
 test("aperçu admin : signaux d'intérêt (revenues, parrainées)", async (t) => {
   await start(); t.after(stop);
   // Le stockage en mémoire est partagé entre les tests : le compte admin peut déjà exister.
